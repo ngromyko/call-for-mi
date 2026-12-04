@@ -1,7 +1,8 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { homeJsonLd, renderPrerenderedHome, renderSitemap, renderStaticPages } from "./seo/render.js";
 
 const defaultSiteUrl = "https://callforme.xyz";
 
@@ -19,6 +20,10 @@ function escapeHtml(value) {
     .replaceAll('"', "&quot;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
+}
+
+function jsonLdScript(data) {
+  return `<script type="application/ld+json">${JSON.stringify(data).replaceAll("<", "\\u003c")}</script>`;
 }
 
 function seoFilesPlugin() {
@@ -43,7 +48,18 @@ function seoFilesPlugin() {
         .replace(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${escapeHtml(imageUrl)}">`)
         .replace(/<meta property="og:image:secure_url" content="[^"]*">/, `<meta property="og:image:secure_url" content="${escapeHtml(imageUrl)}">`)
         .replace(/<meta name="twitter:image" content="[^"]*">/, `<meta name="twitter:image" content="${escapeHtml(imageUrl)}">`)
-        .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${escapeHtml(homeUrl)}">`);
+        .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${escapeHtml(homeUrl)}">`)
+        .replace("<!-- seo:alternates -->", [
+          `<link rel="alternate" hreflang="ru" href="${escapeHtml(homeUrl)}">`,
+          `<link rel="alternate" hreflang="uk" href="${escapeHtml(`${siteUrl}/uk/`)}">`,
+          `<link rel="alternate" hreflang="en" href="${escapeHtml(`${siteUrl}/en/`)}">`,
+          `<link rel="alternate" hreflang="x-default" href="${escapeHtml(homeUrl)}">`
+        ].join("\n  "))
+        .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, () =>
+          homeJsonLd(siteUrl, "ru").map(jsonLdScript).join("\n  "))
+        // Crawler-visible Russian landing. React replaces it on mount; the inline
+        // "js" class hides it meanwhile so app users don't see a flash.
+        .replace("<!-- seo:landing -->", () => renderPrerenderedHome("ru"));
     },
     closeBundle() {
       const siteUrl = readSiteUrl();
@@ -61,21 +77,14 @@ function seoFilesPlugin() {
 
       if (siteUrl) {
         robotsLines.push("", `Sitemap: ${siteUrl}/sitemap.xml`);
-        writeFileSync(
-          resolve(outDir, "sitemap.xml"),
-          [
-            '<?xml version="1.0" encoding="UTF-8"?>',
-            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-            "  <url>",
-            `    <loc>${siteUrl}/</loc>`,
-            "    <changefreq>weekly</changefreq>",
-            "    <priority>1.0</priority>",
-            "  </url>",
-            "</urlset>",
-            ""
-          ].join("\n"),
-          "utf8"
-        );
+        writeFileSync(resolve(outDir, "sitemap.xml"), renderSitemap(siteUrl), "utf8");
+
+        // Static landing pages (/en/, /uk/, /{lang}/{use-case}/), served by UseDefaultFiles.
+        for (const page of renderStaticPages(siteUrl)) {
+          const file = resolve(outDir, `.${page.path}index.html`);
+          mkdirSync(dirname(file), { recursive: true });
+          writeFileSync(file, page.html, "utf8");
+        }
       }
 
       writeFileSync(resolve(outDir, "robots.txt"), `${robotsLines.join("\n")}\n`, "utf8");

@@ -1,0 +1,179 @@
+/* Styles for the static, crawler-visible pages (/en/, /uk/, /{lang}/{use-case}/)
+   and the Russian landing prerendered into #root of index.html.
+   Everything is scoped to .seo-page / .seo-body so the React app is unaffected. */
+
+html:not(.js) body { overflow: auto; }
+
+.seo-body {
+  margin: 0;
+  background: #0d0d12;
+  color: #f4f2f7;
+  font-family: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color-scheme: dark;
+}
+
+.seo-page {
+  --seo-bg: #0d0d12;
+  --seo-surface: #14141b;
+  --seo-surface-2: #191922;
+  --seo-line: #2d2c37;
+  --seo-text: #f4f2f7;
+  --seo-muted: #a09ca9;
+  --seo-accent: #8f70bc;
+  --seo-accent-soft: #31273e;
+  --seo-link: #9fc2ef;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 16px 48px;
+  color: var(--seo-text);
+  font-family: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+  line-height: 1.6;
+  font-size: 16px;
+}
+
+.seo-page *, .seo-page *::before, .seo-page *::after { box-sizing: border-box; }
+.seo-page a { color: var(--seo-link); }
+.seo-page h1 { font-size: clamp(28px, 5vw, 42px); line-height: 1.15; margin: 0 0 16px; }
+.seo-page h2 { font-size: clamp(21px, 3.2vw, 26px); line-height: 1.25; margin: 0 0 14px; }
+.seo-page h3 { font-size: 17px; margin: 0 0 6px; }
+.seo-page p { margin: 0 0 12px; }
+.seo-page ul, .seo-page ol { margin: 0; padding-left: 22px; }
+.seo-page li { margin-bottom: 6px; }
+
+.seo-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--seo-line);
+}
+.seo-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--seo-text) !important;
+  text-decoration: none;
+  margin-right: auto;
+}
+.seo-langs { display: flex; gap: 10px; font-size: 14px; font-weight: 600; }
+.seo-langs span { color: var(--seo-text); }
+.seo-langs a { color: var(--seo-muted); text-decoration: none; }
+.seo-langs a:hover { color: var(--seo-text); }
+
+.seo-button {
+  display: inline-block;
+  padding: 12px 22px;
+  border-radius: 999px;
+  background: var(--seo-accent);
+  color: #fff !important;
+  font-weight: 700;
+  text-decoration: none;
+}
+.seo-button:hover { filter: brightness(1.1); }
+.seo-button-small { padding: 8px 16px; font-size: 14px; }
+
+.seo-breadcrumbs { padding: 16px 0 0; font-size: 14px; color: var(--seo-muted); }
+.seo-breadcrumbs a { color: var(--seo-muted); }
+
+.seo-main { display: grid; gap: 40px; padding-top: 32px; }
+.seo-hero .seo-lead { font-size: 18px; color: var(--seo-text); }
+.seo-hero p { color: var(--seo-muted); max-width: 760px; }
+.seo-muted { color: var(--seo-muted); }
+.seo-section p, .seo-section li { color: #d9d6df; }
+
+.seo-steps { list-style: none; padding: 0; display: grid; gap: 14px; counter-reset: seo-step; }
+.seo-steps li {
+  counter-increment: seo-step;
+  position: relative;
+  padding: 16px 16px 16px 60px;
+  background: var(--seo-surface);
+  border: 1px solid var(--seo-line);
+  border-radius: 18px;
+  margin: 0;
+}
+.seo-steps li::before {
+  content: counter(seo-step);
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--seo-accent-soft);
+  color: var(--seo-text);
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.seo-steps p { margin: 0; }
+
+.seo-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.seo-card {
+  display: block;
+  padding: 16px;
+  background: var(--seo-surface);
+  border: 1px solid var(--seo-line);
+  border-radius: 18px;
+}
+.seo-card p { margin: 0; color: var(--seo-muted); }
+.seo-card-link { color: var(--seo-text) !important; text-decoration: none; }
+.seo-card-link:hover { border-color: var(--seo-accent); background: var(--seo-surface-2); }
+
+.seo-example {
+  margin: 0;
+  padding: 16px 18px;
+  border-left: 4px solid var(--seo-accent);
+  background: var(--seo-surface);
+  border-radius: 0 14px 14px 0;
+  font-style: italic;
+}
+
+.seo-glossary { display: grid; gap: 8px; margin: 0; }
+.seo-glossary div {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) 2fr;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--seo-surface);
+  border-radius: 12px;
+}
+.seo-glossary dt { font-weight: 700; }
+.seo-glossary dd { margin: 0; color: var(--seo-muted); }
+
+.seo-page details {
+  padding: 14px 16px;
+  background: var(--seo-surface);
+  border: 1px solid var(--seo-line);
+  border-radius: 14px;
+  margin-bottom: 10px;
+}
+.seo-page summary { font-weight: 700; cursor: pointer; }
+.seo-page details p { margin: 8px 0 0; color: #d9d6df; }
+
+.seo-cta {
+  padding: 24px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, var(--seo-accent-soft), var(--seo-surface));
+  border: 1px solid var(--seo-line);
+}
+
+.seo-footer {
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--seo-line);
+  font-size: 14px;
+  color: var(--seo-muted);
+  display: grid;
+  gap: 12px;
+}
+.seo-footer nav { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.seo-footer a { color: var(--seo-muted); }
+.seo-footer p { margin: 0; }
+
+@media (max-width: 560px) {
+  .seo-glossary div { grid-template-columns: 1fr; gap: 2px; }
+  .seo-header .seo-button-small { width: 100%; text-align: center; }
+}
