@@ -99,8 +99,13 @@ export function useAppData({ showToast, t }) {
 
     setConfig(current => ({
       ...current,
-      tonPayments: tonInfo ? { ...(current.tonPayments || {}), ...tonInfo, enabled: !!tonInfo.enabled } : { ...(current.tonPayments || {}), enabled: false },
-      usdtPayments: usdtInfo ? { ...(current.usdtPayments || {}), ...usdtInfo, enabled: !!usdtInfo.enabled } : { ...(current.usdtPayments || {}), enabled: false }
+      // A failed request (server restarting, session expired) is not the same as "payments are switched off".
+      tonPayments: tonInfo
+        ? { ...(current.tonPayments || {}), ...tonInfo, enabled: !!tonInfo.enabled, loadFailed: false }
+        : { ...(current.tonPayments || {}), loadFailed: true },
+      usdtPayments: usdtInfo
+        ? { ...(current.usdtPayments || {}), ...usdtInfo, enabled: !!usdtInfo.enabled, loadFailed: false }
+        : { ...(current.usdtPayments || {}), loadFailed: true }
     }));
 
     setTonPayments(await apiClient.tonDeposits().catch(() => []));

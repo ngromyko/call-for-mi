@@ -31,7 +31,8 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
     return { current, min, amount: normalizedAmount, credits };
   }, [amount, config, currency]);
 
-  const enabled = !!payment.current.enabled;
+  const loadFailed = !!payment.current.loadFailed;
+  const enabled = !!payment.current.enabled && !loadFailed;
   const amountValue = Number(amount || 0) < payment.min ? String(payment.min) : amount;
   const qrAmount = encodeURIComponent(String(payment.amount));
   const isUsdt = currency === "USDT";
@@ -88,7 +89,12 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
         </button>
       </form>
 
-      {showDetails && !enabled ? <p className="topup-unavailable">{t("topup.unavailable", { currency: currencyLabel })}</p> : null}
+      {showDetails && !enabled ? (
+        <p className="topup-unavailable">
+          {loadFailed ? t("topup.loadFailed") : t("topup.unavailable", { currency: currencyLabel })}
+          {loadFailed ? <button type="button" className="link-button" onClick={onRefreshTon}>{t("topup.retry")}</button> : null}
+        </p>
+      ) : null}
 
       <div className="ton-payment-box" ref={detailsRef} hidden={!showDetails || !enabled}>
         <strong>{isUsdt ? t("topup.usdtDetails") : t("topup.tonDetails")}</strong>
