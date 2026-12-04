@@ -87,6 +87,14 @@ function Message({ entry, call }) {
             <div className="message-original">{entry.text}</div>
           )}
         </div>
+        {entry.interrupted ? (
+          <div className="message-note">
+            <span className="material-symbols-rounded" aria-hidden="true">front_hand</span>
+            <span>{entry.heardText
+              ? t("conversation.interruptedHeard", { text: entry.heardText })
+              : t("conversation.interrupted")}</span>
+          </div>
+        ) : null}
       </div>
     </div>
   );

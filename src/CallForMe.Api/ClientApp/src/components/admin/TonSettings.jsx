@@ -7,7 +7,7 @@ function paymentAmountText(payment) {
   const currency = String(payment.currency || "TON").toUpperCase();
   return currency === "USDT"
     ? `${formatUsdt(payment.tonAmount)} USDT`
-    : `${formatTon(payment.tonAmount)} TON`;
+    : `${formatTon(payment.tonAmount)} GRAM`;
 }
 
 export function TonSettings({ config, payments, onSave }) {
@@ -25,7 +25,7 @@ export function TonSettings({ config, payments, onSave }) {
 
   return (
     <div className="settings-section">
-      <h3>TON</h3>
+      <h3>Gram (TON)</h3>
       <div className="settings-form ton-settings-form">
         <label>
           <span>{t("admin.tonWallet")}</span>

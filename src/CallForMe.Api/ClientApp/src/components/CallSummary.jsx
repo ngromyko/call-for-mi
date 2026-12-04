@@ -45,11 +45,7 @@ export function CallSummary({ call }) {
       <div>
         <span className="eyebrow">{t("conversation.summaryTitle")}</span>
         <strong>{summary.outcome || t("conversation.summaryFallbackOutcome")}</strong>
-        <p>{summary.keyPoint || t("conversation.summaryFallbackPoint")}</p>
-        <div className="summary-stats">
-          {summary.tone ? <span>{summary.tone}</span> : null}
-          {call.durationSeconds ? <span>{Math.max(1, Math.round(call.durationSeconds / 60))} min.</span> : null}
-        </div>
+        {summary.keyPoint ? <p>{summary.keyPoint}</p> : null}
         {summary.nextStep ? <small>{summary.nextStep}</small> : null}
       </div>
     </section>

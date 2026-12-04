@@ -50,12 +50,54 @@ public sealed class AiOptions
 {
     public const string SectionName = "AI";
 
+    public const string OpenAi = "openai";
+    public const string Anthropic = "anthropic";
+    public const string DefaultOpenAiModel = "gpt-6-luna";
+    public const string DefaultAnthropicModel = "claude-haiku-5-5";
+
     public bool Enabled { get; set; }
+    /// <summary>"openai" (Responses API) or "anthropic" (Claude Messages API). Empty = guessed from the key.</summary>
+    public string Provider { get; set; } = "";
     public string ApiKey { get; set; } = "";
-    public string Model { get; set; } = "gpt-5.4-mini";
-    public string BaseUrl { get; set; } = "https://api.openai.com/v1";
-    /// <summary>Optional reasoning effort for the live-call decisions (e.g. "none", "minimal", "low"). Empty = model default.</summary>
+    public string Model { get; set; } = "";
+    /// <summary>OpenAI-compatible endpoint, or a custom Claude endpoint. Empty = the provider's default.</summary>
+    public string BaseUrl { get; set; } = "";
+    /// <summary>
+    /// Optional reasoning effort for the live-call decisions. OpenAI: e.g. "none", "minimal", "low".
+    /// Claude: "low", "medium" or "high" turns thinking on at that effort; empty keeps thinking off for the fastest reply.
+    /// </summary>
     public string ReasoningEffort { get; set; } = "";
+
+    public bool IsAnthropic => string.Equals(Provider, Anthropic, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Fills in the provider (from the key shape), the model and the endpoint when they are not set.</summary>
+    public void Normalize()
+    {
+        var provider = Provider?.Trim().ToLowerInvariant();
+        Provider = provider switch
+        {
+            Anthropic or "claude" => Anthropic,
+            OpenAi => OpenAi,
+            _ => ApiKey.StartsWith("sk-ant-", StringComparison.Ordinal) ? Anthropic : OpenAi
+        };
+        if (string.IsNullOrWhiteSpace(Model) ||
+            (IsAnthropic && Model.StartsWith("gpt", StringComparison.OrdinalIgnoreCase)))
+        {
+            Model = IsAnthropic ? DefaultAnthropicModel : DefaultOpenAiModel;
+        }
+
+        if (IsAnthropic)
+        {
+            if (BaseUrl.Contains("openai.com", StringComparison.OrdinalIgnoreCase))
+            {
+                BaseUrl = "";
+            }
+        }
+        else if (string.IsNullOrWhiteSpace(BaseUrl))
+        {
+            BaseUrl = "https://api.openai.com/v1";
+        }
+    }
 
     public bool IsConfigured => Enabled && !string.IsNullOrWhiteSpace(ApiKey);
 
@@ -82,6 +124,8 @@ public sealed class CallAgentOptions
     /// <summary>Longest time the assistant stays on hold before giving up.</summary>
     public int MaxHoldMinutes { get; set; } = 25;
     public int MaxCallMinutes { get; set; } = 40;
+    /// <summary>In manual mode: if the user has not answered after this many seconds, say "one moment, please". 0 turns it off.</summary>
+    public int ManualFillerSeconds { get; set; } = 8;
 }
 
 public sealed class StorageOptions

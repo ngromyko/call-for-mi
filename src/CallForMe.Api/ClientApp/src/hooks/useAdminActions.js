@@ -20,7 +20,7 @@ export function useAdminActions({
     }
 
     try {
-      await apiClient.saveOpenAi({ apiKey: payload.apiKey.trim(), model: payload.model?.trim() });
+      await apiClient.saveOpenAi({ provider: payload.provider, apiKey: payload.apiKey.trim(), model: payload.model?.trim() });
       afterSuccess?.();
       await loadConfig();
       showToast(t("admin.openAiSaved"));

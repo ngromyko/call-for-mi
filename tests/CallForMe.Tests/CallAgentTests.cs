@@ -17,7 +17,8 @@ public sealed class CallAgentTests
         SilenceNudgeSeconds = 1,
         MaxSilenceNudges = 2,
         MaxHoldMinutes = 25,
-        MaxCallMinutes = 40
+        MaxCallMinutes = 40,
+        ManualFillerSeconds = 1
     };
 
     [Fact]
@@ -211,6 +212,56 @@ public sealed class CallAgentTests
     }
 
     [Fact]
+    public async Task In_manual_mode_asks_the_other_side_to_wait_while_the_user_types()
+    {
+        var world = new World(_ => Say("must not be spoken"), autoPilot: false);
+        world.Call.Language = "pl-PL";
+        world.Start();
+
+        world.Hear("Mamy wolne miejsce jutro o 10:30.");
+        await world.Settle(700);
+        Assert.Empty(world.Line.Spoken);
+
+        await world.Settle(1500);
+        Assert.Equal([FillerPhrases.For("pl-PL")], world.Line.Spoken);
+
+        // Once per turn only.
+        await world.Settle(2500);
+        Assert.Single(world.Line.Spoken);
+    }
+
+    [Fact]
+    public async Task In_manual_mode_stays_quiet_when_the_user_answers_in_time()
+    {
+        var world = new World(_ => Say("must not be spoken"), autoPilot: false);
+        world.Start();
+
+        world.Hear("Mamy wolne miejsce jutro o 10:30.");
+        await world.Settle(400);
+        world.Post(AgentSignal.OperatorSpoke("Tak, poproszę."));
+        await world.Settle(2000);
+
+        Assert.Empty(world.Line.Spoken);
+    }
+
+    [Fact]
+    public async Task Remembers_what_was_heard_when_interrupted()
+    {
+        var world = new World(_ => Say("We would like Friday afternoon, around three o'clock if possible."));
+        world.Start();
+
+        world.Hear("Which day would you like?");
+        await world.Settle();
+        world.Post(AgentSignal.Interrupted("We would like Friday"));
+        await world.Settle(200);
+
+        var spoken = world.Call.Transcript.Single(entry => entry.Speaker == TranscriptSpeaker.Assistant);
+        Assert.True(spoken.Interrupted);
+        Assert.Equal("We would like Friday", spoken.HeardText);
+        Assert.Contains("heard only: \"We would like Friday\"", AiConversationService.RenderTranscript(world.Call, 10));
+    }
+
+    [Fact]
     public async Task Stores_the_question_for_the_user()
     {
         var world = new World(_ => new AgentDecision(AgentAction.Say, "One moment, I will check.", "", RemoteKind.Human, "Какая у вас дата рождения?"));
@@ -265,6 +316,7 @@ public sealed class CallAgentTests
         public void Prepare() => _manager.PrepareOpening(Call);
         public void Start() => _session = _manager.Start(Call.Id);
         public void Hear(string text) => _session!.Post(AgentSignal.Final(text));
+        public void Post(AgentSignal signal) => _session!.Post(signal);
         public Task Settle(int milliseconds = 500) => Task.Delay(milliseconds);
     }
 
@@ -355,6 +407,7 @@ public sealed class CallAgentTests
                 {
                     Id = call.Id,
                     PhoneNumber = call.PhoneNumber,
+                    Language = call.Language,
                     Prompt = call.Prompt,
                     AutoPilot = call.AutoPilot,
                     Status = call.Status,
@@ -418,7 +471,17 @@ public sealed class CallAgentTests
             return Task.CompletedTask;
         }
 
-        public Task MarkInterruptedAsync(Guid callId, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task MarkInterruptedAsync(Guid callId, string? heardText, CancellationToken cancellationToken)
+        {
+            lock (_gate)
+            {
+                var last = call.Transcript.Last(entry => entry.Speaker == TranscriptSpeaker.Assistant);
+                last.Interrupted = true;
+                last.HeardText = heardText;
+            }
+
+            return Task.CompletedTask;
+        }
 
         private TranscriptEntry Add(TranscriptSpeaker speaker, string text, string source)
         {

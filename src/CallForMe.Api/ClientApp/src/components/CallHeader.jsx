@@ -1,5 +1,5 @@
 import { Icon } from "./Dialog.jsx";
-import { callDurationSeconds, callStatusMeta, contactName, isFailedCall, isLive } from "../utils/callState.js";
+import { agentPhase, callDurationSeconds, callStatusMeta, contactName, isFailedCall, isLive } from "../utils/callState.js";
 import { callPrice } from "../utils/callMetrics.js";
 import { formatBalance, formatDuration, formatPhone } from "../utils/format.js";
 import { callLanguageName } from "../data/languages.js";
@@ -21,6 +21,11 @@ export function CallHeader({ call, config, elapsedSeconds }) {
   const duration = live ? elapsedSeconds : callDurationSeconds(call);
   const timer = live ? formatDuration(duration) || "00:00" : (duration && duration > 0 ? formatDuration(duration) : "");
   const cost = callCostCredits(call, config, duration);
+  // elapsedSeconds ticks every second, so the hold timer below stays current.
+  const holdSince = live && agentPhase(call) === "OnHold" && call?.agent?.phaseSince
+    ? Math.max(0, (Date.now() - new Date(call.agent.phaseSince).getTime()) / 1000)
+    : null;
+  const statusText = holdSince !== null ? `${status.text} · ${formatDuration(holdSince) || "0:00"}` : status.text;
   const goal = isFailedCall(call)
     ? call.error
     : call?.prompt || (config.readyForRealCalls ? t("call.selectNumberGoal") : (config.setupReason || t("setup.finishBeforeCall")));
@@ -33,37 +38,26 @@ export function CallHeader({ call, config, elapsedSeconds }) {
         <Icon id="contactAvatarIcon">{call ? "phone_in_talk" : "add_box"}</Icon>
       </div>
       <div className="contact-main">
-        <span className="eyebrow">{call ? (live ? t("call.active") : t("call.past")) : t("call.panelIdle")}</span>
         <h1>{call ? contactName(call, t) : t("call.ready")}</h1>
-        <span>{call?.phoneNumber ? formatPhone(call.phoneNumber, t) : t("call.tapNewCall")}</span>
+        <span>
+          {call?.phoneNumber
+            ? `${formatPhone(call.phoneNumber, t)} · ${callLanguageName(call.language, t("languages.autoShort"))}`
+            : t("call.tapNewCall")}
+        </span>
       </div>
       <div className="header-divider" />
       <div className="call-goal">
         <span className="eyebrow">{t("call.goal")}</span>
-        <strong>{goal}</strong>
+        <p title={goal}>{goal}</p>
       </div>
       <div className="header-divider" />
       <div className="call-state">
-        <span className="live-label"><i /><span>{call ? status.text : t("call.waiting")}</span></span>
+        <span className="live-label"><i /><span>{call ? statusText : t("call.waiting")}</span></span>
         <strong>{timer}</strong>
         {cost ? <small className="call-cost">{t("call.costCredits", { amount: formatBalance(cost) })}</small> : null}
         <div className="mini-eq" aria-hidden="true">
           <span /><span /><span /><span /><span />
         </div>
-      </div>
-      <div className="language-badge">
-        <Icon>auto_awesome</Icon>
-        <span>
-          {call ? (
-            <>
-              {t("call.languageBadge")}<br />{callLanguageName(call.language, t("languages.autoShort"))}
-            </>
-          ) : (
-            <>
-              {t("call.languageBadgeIdle")}<br />{t("call.languageBadgeIdleSecond")}
-            </>
-          )}
-        </span>
       </div>
     </header>
   );

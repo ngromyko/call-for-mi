@@ -2,28 +2,48 @@ import { useEffect, useState } from "react";
 import { Icon } from "../Dialog.jsx";
 import { useI18n } from "../../i18n/I18nContext.jsx";
 
+const PROVIDERS = {
+  openai: { label: "OpenAI", keyHint: "sk-...", model: "gpt-6-luna" },
+  anthropic: { label: "Claude (Anthropic)", keyHint: "sk-ant-...", model: "claude-haiku-5-5" }
+};
+
 export function OpenAiSettings({ config, onSave }) {
   const { t } = useI18n();
+  const savedProvider = PROVIDERS[config.aiProvider] ? config.aiProvider : "openai";
+  const [provider, setProvider] = useState(savedProvider);
   const [apiKey, setApiKey] = useState("");
-  const [model, setModel] = useState(config.aiModel || "gpt-5.4-mini");
+  const [model, setModel] = useState(config.aiModel || PROVIDERS[savedProvider].model);
 
   useEffect(() => {
-    setModel(config.aiModel || "gpt-5.4-mini");
-  }, [config.aiModel]);
+    setProvider(savedProvider);
+    setModel(config.aiModel || PROVIDERS[savedProvider].model);
+  }, [config.aiModel, savedProvider]);
+
+  const changeProvider = next => {
+    setProvider(next);
+    setApiKey("");
+    setModel(next === savedProvider && config.aiModel ? config.aiModel : PROVIDERS[next].model);
+  };
 
   return (
     <div className="settings-section">
-      <h3>OpenAI</h3>
+      <h3>{t("admin.aiTitle")}</h3>
       <div className="settings-form">
         <label>
+          <span>{t("admin.aiProvider")}</span>
+          <select value={provider} onChange={event => changeProvider(event.target.value)}>
+            {Object.entries(PROVIDERS).map(([id, item]) => <option key={id} value={id}>{item.label}</option>)}
+          </select>
+        </label>
+        <label>
           <span>{t("admin.apiKey")}</span>
-          <input type="password" placeholder="sk-..." autoComplete="off" value={apiKey} onChange={event => setApiKey(event.target.value)} />
+          <input type="password" placeholder={PROVIDERS[provider].keyHint} autoComplete="off" value={apiKey} onChange={event => setApiKey(event.target.value)} />
         </label>
         <label>
           <span>{t("admin.model")}</span>
           <input type="text" autoComplete="off" value={model} onChange={event => setModel(event.target.value)} />
         </label>
-        <button type="button" className="primary-button" onClick={() => onSave({ apiKey, model }, () => setApiKey(""))}>
+        <button type="button" className="primary-button" onClick={() => onSave({ provider, apiKey, model }, () => setApiKey(""))}>
           <Icon>key</Icon>
           {t("admin.saveOpenAi")}
         </button>

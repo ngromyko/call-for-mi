@@ -95,7 +95,7 @@ public sealed class CallUsageMetrics
             OperatorMessages = transcript.Count(entry => entry.Source == "operator"),
             AutopilotMessages = transcript.Count(entry => entry.Source == "autopilot"),
             SystemMessages = transcript.Count(entry => entry.Speaker == TranscriptSpeaker.System),
-            Interruptions = transcript.Count(entry => entry.Source == "conversation-relay" && entry.Speaker == TranscriptSpeaker.System),
+            Interruptions = transcript.Count(entry => entry.Interrupted || (entry.Source == "conversation-relay" && entry.Speaker == TranscriptSpeaker.System)),
             SuggestionsAvailable = call.Suggestions.Count,
             TranscriptCharacters = transcript.Sum(entry => entry.Text.Length),
             TranslationCharacters = transcript.Sum(entry => entry.Translation?.Length ?? 0),
@@ -121,6 +121,10 @@ public sealed class TranscriptEntry
     public required string Text { get; set; }
     public string? Translation { get; set; }
     public required string Source { get; set; }
+    /// <summary>The other side started talking over this line before it was finished.</summary>
+    public bool Interrupted { get; set; }
+    /// <summary>The part of the line that was actually played before the interruption, when known.</summary>
+    public string? HeardText { get; set; }
     public DateTimeOffset Timestamp { get; set; } = DateTimeOffset.UtcNow;
 }
 

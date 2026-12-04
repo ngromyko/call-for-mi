@@ -48,7 +48,10 @@ builder.Services.PostConfigure<TwilioOptions>(options =>
 });
 builder.Services.PostConfigure<AiOptions>(options =>
 {
-    options.ApiKey = FirstPresent(options.ApiKey, "OPENAI_API_KEY", "AI__APIKEY", "AI__API_KEY");
+    options.ApiKey = string.Equals(options.Provider, AiOptions.Anthropic, StringComparison.OrdinalIgnoreCase)
+        ? FirstPresent(options.ApiKey, "ANTHROPIC_API_KEY", "AI__APIKEY", "AI__API_KEY")
+        : FirstPresent(options.ApiKey, "OPENAI_API_KEY", "AI__APIKEY", "AI__API_KEY", "ANTHROPIC_API_KEY");
+    options.Normalize();
     if (!options.Enabled && !string.IsNullOrWhiteSpace(options.ApiKey))
     {
         options.Enabled = true;
@@ -484,7 +487,7 @@ app.MapGet("/api/ton/qr", (
     {
         return Results.Problem(
             title: "TON payments are not configured",
-            detail: "TON-пополнение пока не настроено.",
+            detail: "Пополнение в GRAM пока не настроено.",
             statusCode: StatusCodes.Status503ServiceUnavailable);
     }
 
@@ -642,6 +645,7 @@ app.MapGet("/api/config", (HttpRequest request, IOptionsMonitor<TwilioOptions> t
         accountSid = MaskSecret(twilioOptions.AccountSid),
         hasAuthToken = !string.IsNullOrWhiteSpace(twilioOptions.AuthToken),
         aiModel = aiOptions.Model,
+        aiProvider = aiOptions.Provider,
         hasAiKey = !string.IsNullOrWhiteSpace(aiOptions.ApiKey),
         adminConfigured = admin.CurrentValue.IsConfigured,
         adminAuthenticated = IsAdmin(request, admin.CurrentValue),
@@ -684,17 +688,23 @@ app.MapPost("/api/config/openai", async (
         return AdminRequired();
     }
 
-    if (string.IsNullOrWhiteSpace(request.ApiKey) ||
-        !request.ApiKey.Trim().StartsWith("sk-", StringComparison.Ordinal))
+    var provider = string.Equals(request.Provider?.Trim(), AiOptions.Anthropic, StringComparison.OrdinalIgnoreCase)
+        ? AiOptions.Anthropic
+        : AiOptions.OpenAi;
+    var apiKey = request.ApiKey?.Trim() ?? "";
+    var isClaudeKey = apiKey.StartsWith("sk-ant-", StringComparison.Ordinal);
+    if (provider == AiOptions.Anthropic ? !isClaudeKey : !apiKey.StartsWith("sk-", StringComparison.Ordinal) || isClaudeKey)
     {
         return Results.ValidationProblem(new Dictionary<string, string[]>
         {
-            ["apiKey"] = ["OpenAI key должен начинаться с sk-."]
+            ["apiKey"] = [provider == AiOptions.Anthropic
+                ? "Ключ Claude должен начинаться с sk-ant-."
+                : "Ключ OpenAI должен начинаться с sk- (ключ sk-ant- — это Claude, выберите его в списке)."]
         });
     }
 
-    await writer.SaveOpenAiAsync(request.ApiKey.Trim(), request.Model?.Trim(), cancellationToken);
-    return Results.Ok(new { aiEnabled = true, message = "OpenAI key saved locally." });
+    await writer.SaveAiAsync(provider, apiKey, request.Model?.Trim(), cancellationToken);
+    return Results.Ok(new { aiEnabled = true, aiProvider = provider, message = "AI key saved locally." });
 });
 
 app.MapPost("/api/config/twilio", async (
@@ -1328,7 +1338,7 @@ app.Map("/twilio/conversation-relay", async context =>
                 }
                 else if (type == "interrupt")
                 {
-                    session.Post(AgentSignal.Interrupt);
+                    session.Post(AgentSignal.Interrupted(ConversationRelayMessageParser.GetHeardUntilInterrupt(root)));
                 }
                 else if (type == "dtmf")
                 {
@@ -2057,7 +2067,7 @@ static string SetupReason(TwilioOptions twilio, AiOptions ai)
 
 public partial class Program;
 
-public sealed record SaveOpenAiSettingsRequest(string ApiKey, string? Model);
+public sealed record SaveOpenAiSettingsRequest(string ApiKey, string? Model, string? Provider = null);
 
 public sealed record AdminLoginRequest(string Password);
 

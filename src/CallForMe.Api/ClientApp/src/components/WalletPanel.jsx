@@ -12,7 +12,7 @@ function paymentCurrency(item) {
 function paymentAmountText(item) {
   return paymentCurrency(item) === "USDT"
     ? `${formatUsdt(item.tonAmount)} USDT`
-    : `${formatTon(item.tonAmount)} TON`;
+    : `${formatTon(item.tonAmount)} GRAM`;
 }
 
 export function WalletPanel({
