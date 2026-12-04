@@ -1,13 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./Dialog.jsx";
 import { formatBalance, formatTon, formatUsdt, isTonUsdtNetwork, tonTransferLink, usdtTransferLink } from "../utils/format.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
+
+// The wallet connector is heavy, so it is only loaded once payment details are opened.
+const TonConnectPay = lazy(() => import("./TonConnectPay.jsx"));
 
 export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment }) {
   const { t } = useI18n();
   const [currency, setCurrency] = useState("TON");
   const [amount, setAmount] = useState("0.1");
   const [showDetails, setShowDetails] = useState(false);
+  const [notice, setNotice] = useState("");
   const detailsRef = useRef(null);
 
   // The details open below the form, often under the fold: bring them into view so Pay visibly does something.
@@ -126,9 +130,24 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
             </div>
           </div>
         </div>
+        {showDetails && enabled && !isUsdt ? (
+          <Suspense fallback={null}>
+            <TonConnectPay
+              walletAddress={walletAddress}
+              amount={payment.amount}
+              comment={comment}
+              onPaid={() => {
+                setNotice(t("topup.walletPaid"));
+                onRefreshTon?.();
+              }}
+              onError={() => setNotice(t("topup.walletFailed"))}
+            />
+          </Suspense>
+        ) : null}
+        {notice ? <p className="topup-notice">{notice}</p> : null}
         {canOpenWallet ? (
           <a
-            className="primary-button open-wallet-button"
+            className={isUsdt ? "primary-button open-wallet-button" : "secondary-button open-wallet-button"}
             href={paymentLink}
             target="_blank"
             rel="noreferrer"

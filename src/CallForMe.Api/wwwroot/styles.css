@@ -2932,3 +2932,11 @@ input:checked + .toggle-visual span { transform: translateX(16px); background: w
 }
 .message-note .material-symbols-rounded { font-size: 15px; flex: none; }
 .message-row.assistant .message-note { justify-content: flex-end; text-align: right; }
+
+.wallet-connect-pay { display: grid; gap: 6px; margin-top: 12px; }
+.wallet-connect-pay .primary-button { width: 100%; justify-content: center; }
+.wallet-connect-pay small { color: var(--muted); font-size: 12px; line-height: 1.4; text-align: center; }
+.wallet-connect-pay .link-button { justify-self: center; padding: 4px 8px; border: 0; background: none; color: var(--muted); font-size: 12px; text-decoration: underline; cursor: pointer; }
+.topup-notice { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); color: var(--text); font-size: 13px; line-height: 1.4; }
+.ton-payment-box .primary-button span, .ton-payment-box .secondary-button span { color: inherit; }
+.ton-payment-box .primary-button > span:not(.material-symbols-rounded), .ton-payment-box .secondary-button > span:not(.material-symbols-rounded) { font-size: 13px; }
