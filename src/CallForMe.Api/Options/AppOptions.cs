@@ -52,7 +52,7 @@ public sealed class AiOptions
 
     public const string OpenAi = "openai";
     public const string Anthropic = "anthropic";
-    public const string DefaultOpenAiModel = "gpt-5.4-mini";
+    public const string DefaultOpenAiModel = "gpt-6-luna";
     public const string DefaultAnthropicModel = "claude-haiku-5-5";
 
     public bool Enabled { get; set; }

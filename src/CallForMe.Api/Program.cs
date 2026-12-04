@@ -487,7 +487,7 @@ app.MapGet("/api/ton/qr", (
     {
         return Results.Problem(
             title: "TON payments are not configured",
-            detail: "TON-пополнение пока не настроено.",
+            detail: "Пополнение в GRAM пока не настроено.",
             statusCode: StatusCodes.Status503ServiceUnavailable);
     }
 

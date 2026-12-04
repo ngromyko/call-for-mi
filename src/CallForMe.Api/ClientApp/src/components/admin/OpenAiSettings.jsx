@@ -3,7 +3,7 @@ import { Icon } from "../Dialog.jsx";
 import { useI18n } from "../../i18n/I18nContext.jsx";
 
 const PROVIDERS = {
-  openai: { label: "OpenAI", keyHint: "sk-...", model: "gpt-5.4-mini" },
+  openai: { label: "OpenAI", keyHint: "sk-...", model: "gpt-6-luna" },
   anthropic: { label: "Claude (Anthropic)", keyHint: "sk-ant-...", model: "claude-haiku-5-5" }
 };
 

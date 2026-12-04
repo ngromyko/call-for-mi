@@ -38,14 +38,17 @@ export function CallHeader({ call, config, elapsedSeconds }) {
         <Icon id="contactAvatarIcon">{call ? "phone_in_talk" : "add_box"}</Icon>
       </div>
       <div className="contact-main">
-        <span className="eyebrow">{call ? (live ? t("call.active") : t("call.past")) : t("call.panelIdle")}</span>
         <h1>{call ? contactName(call, t) : t("call.ready")}</h1>
-        <span>{call?.phoneNumber ? formatPhone(call.phoneNumber, t) : t("call.tapNewCall")}</span>
+        <span>
+          {call?.phoneNumber
+            ? `${formatPhone(call.phoneNumber, t)} · ${callLanguageName(call.language, t("languages.autoShort"))}`
+            : t("call.tapNewCall")}
+        </span>
       </div>
       <div className="header-divider" />
       <div className="call-goal">
         <span className="eyebrow">{t("call.goal")}</span>
-        <strong>{goal}</strong>
+        <p title={goal}>{goal}</p>
       </div>
       <div className="header-divider" />
       <div className="call-state">
@@ -55,20 +58,6 @@ export function CallHeader({ call, config, elapsedSeconds }) {
         <div className="mini-eq" aria-hidden="true">
           <span /><span /><span /><span /><span />
         </div>
-      </div>
-      <div className="language-badge">
-        <Icon>auto_awesome</Icon>
-        <span>
-          {call ? (
-            <>
-              {t("call.languageBadge")}<br />{callLanguageName(call.language, t("languages.autoShort"))}
-            </>
-          ) : (
-            <>
-              {t("call.languageBadgeIdle")}<br />{t("call.languageBadgeIdleSecond")}
-            </>
-          )}
-        </span>
       </div>
     </header>
   );

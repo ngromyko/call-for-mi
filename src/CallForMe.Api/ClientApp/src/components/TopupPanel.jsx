@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./Dialog.jsx";
 import { formatBalance, formatTon, formatUsdt, isTonUsdtNetwork, tonTransferLink, usdtTransferLink } from "../utils/format.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
@@ -8,6 +8,14 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
   const [currency, setCurrency] = useState("TON");
   const [amount, setAmount] = useState("0.1");
   const [showDetails, setShowDetails] = useState(false);
+  const detailsRef = useRef(null);
+
+  // The details open below the form, often under the fold: bring them into view so Pay visibly does something.
+  useEffect(() => {
+    if (showDetails) {
+      detailsRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [showDetails, currency]);
 
   const payment = useMemo(() => {
     const ton = config.tonPayments || {};
@@ -23,6 +31,8 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
   const amountValue = Number(amount || 0) < payment.min ? String(payment.min) : amount;
   const qrAmount = encodeURIComponent(String(payment.amount));
   const isUsdt = currency === "USDT";
+  // The coin of the TON network is called Gram now; "TON" stays as the internal currency code.
+  const currencyLabel = isUsdt ? "USDT" : "GRAM";
   const walletAddress = payment.current.walletAddress || "";
   const comment = payment.current.comment || "";
   const paymentLink = isUsdt
@@ -48,7 +58,7 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
         setShowDetails(true);
       }}>
         <label>
-          <span>{t("topup.amountCurrency", { currency })}</span>
+          <span>{t("topup.amountCurrency", { currency: currencyLabel })}</span>
           <div className="amount-input-shell">
             <input
               type="number"
@@ -58,13 +68,13 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
               inputMode="decimal"
               onChange={event => setAmount(event.target.value)}
             />
-            <span>{currency} {t("topup.approxUsd", { amount: formatBalance(payment.credits) })}</span>
+            <span>{currencyLabel} {t("topup.approxUsd", { amount: formatBalance(payment.credits) })}</span>
           </div>
         </label>
         <label>
           <span>{t("topup.currency")}</span>
           <select value={currency} onChange={event => setCurrency(event.target.value)} autoComplete="off">
-            <option value="TON">TON</option>
+            <option value="TON">GRAM</option>
             <option value="USDT">USDT</option>
           </select>
         </label>
@@ -74,7 +84,9 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
         </button>
       </form>
 
-      <div className="ton-payment-box" hidden={!showDetails || !enabled}>
+      {showDetails && !enabled ? <p className="topup-unavailable">{t("topup.unavailable", { currency: currencyLabel })}</p> : null}
+
+      <div className="ton-payment-box" ref={detailsRef} hidden={!showDetails || !enabled}>
         <strong>{isUsdt ? t("topup.usdtDetails") : t("topup.tonDetails")}</strong>
         <span>{text}</span>
         <div className="payment-details-layout">
