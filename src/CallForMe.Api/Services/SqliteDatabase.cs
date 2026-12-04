@@ -146,6 +146,7 @@ public sealed class SqliteDatabase
         AddColumnIfMissing(connection, "calls", "pricing_tier", "TEXT NULL");
         AddColumnIfMissing(connection, "calls", "billing_json", "TEXT NULL");
         AddColumnIfMissing(connection, "calls", "usage_json", "TEXT NULL");
+        AddColumnIfMissing(connection, "calls", "agent_json", "TEXT NULL");
         AddColumnIfMissing(connection, "ton_payments", "external_id", "TEXT NULL");
         AddColumnIfMissing(connection, "ton_payments", "sender_address", "TEXT NULL");
         AddColumnIfMissing(connection, "ton_payments", "asset_currency", "TEXT NULL");

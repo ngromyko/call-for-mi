@@ -11,7 +11,7 @@ const initialForm = {
   prompt: "",
   userLanguage: "ru-RU",
   language: "auto",
-  autoPilot: false
+  autoPilot: true
 };
 
 export function NewCallDialog({ open, config, onClose, onSubmit, submitting }) {

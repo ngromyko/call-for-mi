@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Icon } from "./Dialog.jsx";
-import { isLive, translationStatus } from "../utils/callState.js";
+import { agentPhase, isLive, liveHint, pendingQuestion } from "../utils/callState.js";
 import { callLanguageName } from "../data/languages.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
@@ -31,11 +31,24 @@ export function ReplyArea({ call, onSendMessage, onToggleAutoPilot, onEndCall, d
 
   if (!live) return null;
 
+  const question = pendingQuestion(call);
+  const phase = agentPhase(call);
+
   return (
     <div className="reply-area">
-      <div className="translation-status" hidden={!live}>
-        <Icon>graphic_eq</Icon>
-        <span>{translationStatus(call, latest, t)}</span>
+      {question ? (
+        <div className="agent-question" role="alert">
+          <Icon>contact_support</Icon>
+          <div>
+            <strong>{t("conversation.questionTitle")}</strong>
+            <span>{question}</span>
+          </div>
+        </div>
+      ) : null}
+
+      <div className={`translation-status phase-${phase.toLowerCase()}`}>
+        <Icon>{phase === "OnHold" ? "hourglass_top" : phase === "Menu" ? "dialpad" : "graphic_eq"}</Icon>
+        <span>{liveHint(call, latest, t)}</span>
       </div>
 
       <div className="suggestions" hidden={!live}>
@@ -67,7 +80,7 @@ export function ReplyArea({ call, onSendMessage, onToggleAutoPilot, onEndCall, d
         <div className="composer-field">
           <textarea
             rows="2"
-            placeholder={placeholder}
+            placeholder={question ? t("conversation.questionPlaceholder") : placeholder}
             aria-label={t("conversation.messageAria")}
             value={draft}
             disabled={!call || !live || sending}

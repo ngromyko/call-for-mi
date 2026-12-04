@@ -27,6 +27,7 @@ builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, relo
 
 builder.Services.Configure<TwilioOptions>(builder.Configuration.GetSection(TwilioOptions.SectionName));
 builder.Services.Configure<AiOptions>(builder.Configuration.GetSection(AiOptions.SectionName));
+builder.Services.Configure<CallAgentOptions>(builder.Configuration.GetSection(CallAgentOptions.SectionName));
 builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection(StorageOptions.SectionName));
 builder.Services.Configure<AdminOptions>(builder.Configuration.GetSection(AdminOptions.SectionName));
 builder.Services.Configure<TelegramAuthOptions>(builder.Configuration.GetSection(TelegramAuthOptions.SectionName));
@@ -105,6 +106,11 @@ builder.Services.AddSingleton<IBillingRepository, SqliteBillingRepository>();
 builder.Services.AddSingleton<IUserRepository, SqliteUserRepository>();
 builder.Services.AddSingleton<ActiveRelayRegistry>();
 builder.Services.AddSingleton<ConversationOrchestrator>();
+builder.Services.AddSingleton<ICallJournal>(provider => provider.GetRequiredService<ConversationOrchestrator>());
+builder.Services.AddSingleton<ICallLine>(provider => provider.GetRequiredService<ActiveRelayRegistry>());
+builder.Services.AddSingleton<ICallBrain>(provider => provider.GetRequiredService<AiConversationService>());
+builder.Services.AddSingleton<ICallHangup, CallHangupService>();
+builder.Services.AddSingleton<CallAgentManager>();
 builder.Services.AddSingleton<CallBillingService>();
 builder.Services.AddSingleton<TwilioCostRefreshService>();
 builder.Services.AddSingleton<TonDepositMonitor>();
@@ -888,6 +894,7 @@ app.MapPost("/api/calls", async (
     ICallRepository repository,
     IBillingRepository billing,
     TwilioCallService twilio,
+    CallAgentManager agents,
     IOptionsMonitor<AiOptions> ai,
     CancellationToken cancellationToken) =>
 {
@@ -962,10 +969,16 @@ app.MapPost("/api/calls", async (
         call = (await repository.MutateAsync(call.Id, stored =>
         {
             stored.TwilioCallSid = sid;
-            stored.Status = CallStatus.Calling;
+            // The status webhook may already have moved the call further along.
+            if (stored.Status is CallStatus.Queued or CallStatus.Created)
+            {
+                stored.Status = CallStatus.Calling;
+            }
+
             stored.Error = null;
             stored.UpdatedAt = DateTimeOffset.UtcNow;
         }, cancellationToken))!;
+        agents.PrepareOpening(call);
     }
     catch (TwilioApiException exception)
     {
@@ -1003,6 +1016,7 @@ app.MapPost("/api/calls/{id:guid}/messages", async (
     SendMessageRequest request,
     ICallRepository repository,
     ConversationOrchestrator orchestrator,
+    CallAgentManager agents,
     CancellationToken cancellationToken) =>
 {
     if (string.IsNullOrWhiteSpace(request.Text))
@@ -1023,6 +1037,12 @@ app.MapPost("/api/calls/{id:guid}/messages", async (
         request.Text.Trim(),
         request.SpokenText?.Trim(),
         cancellationToken);
+    if (call is not null)
+    {
+        var spoken = call.Transcript.LastOrDefault(entry => entry.Source == "operator")?.Text ?? request.Text;
+        agents.Post(id, AgentSignal.OperatorSpoke(spoken));
+    }
+
     return call is null ? Results.NotFound() : Results.Ok(call);
 });
 
@@ -1164,7 +1184,19 @@ app.MapPost("/twilio/status", async (
     var call = await repository.MutateAsync(callId, stored =>
     {
         var now = DateTimeOffset.UtcNow;
-        stored.Status = TwilioStatusMapper.Map(status);
+        var mapped = TwilioStatusMapper.Map(status);
+        // Webhooks can arrive late or out of order: never reopen a finished call or step backwards.
+        if (IsLiveStatus(stored.Status) && (!IsLiveStatus(mapped) || StatusRank(mapped) >= StatusRank(stored.Status)))
+        {
+            stored.Status = mapped;
+        }
+
+        if (!IsLiveStatus(stored.Status))
+        {
+            stored.Agent.Phase = CallPhase.Ended;
+            stored.Agent.PendingQuestion = null;
+        }
+
         if (!string.IsNullOrWhiteSpace(sid))
         {
             stored.TwilioCallSid = sid;
@@ -1238,7 +1270,10 @@ app.Map("/twilio/conversation-relay", async context =>
     var socket = await context.WebSockets.AcceptWebSocketAsync();
     var registry = context.RequestServices.GetRequiredService<ActiveRelayRegistry>();
     var orchestrator = context.RequestServices.GetRequiredService<ConversationOrchestrator>();
+    var agents = context.RequestServices.GetRequiredService<CallAgentManager>();
+    var relayLogger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("ConversationRelay");
     Guid? callId = null;
+    CallAgentSession? session = null;
     var buffer = new byte[32 * 1024];
 
     try
@@ -1259,37 +1294,77 @@ app.Map("/twilio/conversation-relay", async context =>
                 message.Write(buffer, 0, result.Count);
             } while (!result.EndOfMessage);
 
-            using var document = JsonDocument.Parse(message.ToArray());
-            var root = document.RootElement;
-            var type = root.TryGetProperty("type", out var typeElement) ? typeElement.GetString() : null;
+            // The loop only listens and forwards: the agent session does the thinking, so a slow or
+            // failed AI request can never block the line or drop the call.
+            try
+            {
+                using var document = JsonDocument.Parse(message.ToArray());
+                var root = document.RootElement;
+                var type = root.TryGetProperty("type", out var typeElement) ? typeElement.GetString() : null;
 
-            if (type == "setup")
-            {
-                callId = ConversationRelayMessageParser.GetCallId(root);
-                if (callId is not null)
+                if (type == "setup")
                 {
-                    registry.Register(callId.Value, socket);
-                    await orchestrator.MarkConnectedAsync(callId.Value, context.RequestAborted);
+                    callId = ConversationRelayMessageParser.GetCallId(root);
+                    if (callId is not null)
+                    {
+                        registry.Register(callId.Value, socket);
+                        await orchestrator.MarkConnectedAsync(callId.Value, context.RequestAborted);
+                        session = agents.Start(callId.Value);
+                    }
+                }
+                else if (session is null)
+                {
+                    continue;
+                }
+                else if (type == "prompt")
+                {
+                    var text = ConversationRelayMessageParser.GetVoicePrompt(root);
+                    if (!string.IsNullOrWhiteSpace(text))
+                    {
+                        session.Post(ConversationRelayMessageParser.IsFinal(root)
+                            ? AgentSignal.Final(text)
+                            : AgentSignal.Partial(text));
+                    }
+                }
+                else if (type == "interrupt")
+                {
+                    session.Post(AgentSignal.Interrupt);
+                }
+                else if (type == "dtmf")
+                {
+                    var digit = ConversationRelayMessageParser.GetDigit(root);
+                    if (!string.IsNullOrWhiteSpace(digit))
+                    {
+                        session.Post(AgentSignal.Digit(digit));
+                    }
+                }
+                else if (type == "error")
+                {
+                    relayLogger.LogWarning("ConversationRelay error for call {CallId}: {Message}", callId, root.GetRawText());
                 }
             }
-            else if (type == "prompt" && callId is not null && ConversationRelayMessageParser.IsFinal(root))
+            catch (JsonException exception)
             {
-                var text = ConversationRelayMessageParser.GetVoicePrompt(root);
-                if (!string.IsNullOrWhiteSpace(text))
-                {
-                    await orchestrator.HandleRemotePromptAsync(callId.Value, text, context.RequestAborted);
-                }
-            }
-            else if (type == "interrupt" && callId is not null)
-            {
-                await orchestrator.MarkInterruptedAsync(callId.Value, context.RequestAborted);
+                relayLogger.LogWarning(exception, "Ignored a malformed ConversationRelay message for call {CallId}.", callId);
             }
         }
+    }
+    catch (OperationCanceledException)
+    {
+    }
+    catch (WebSocketException exception)
+    {
+        relayLogger.LogInformation(exception, "ConversationRelay socket closed for call {CallId}.", callId);
     }
     finally
     {
         if (callId is not null)
         {
+            if (session is not null)
+            {
+                agents.Stop(callId.Value, session);
+            }
+
             registry.Unregister(callId.Value, socket);
         }
     }
@@ -1843,6 +1918,16 @@ static bool IsAlreadyEndedTwilioError(TwilioApiException exception) =>
      exception.Message.Contains("not in-progress", StringComparison.OrdinalIgnoreCase) ||
      exception.Message.Contains("not found", StringComparison.OrdinalIgnoreCase) ||
      exception.TwilioCode is 20001 or 21220);
+
+static int StatusRank(CallStatus status) => status switch
+{
+    CallStatus.Created => 0,
+    CallStatus.Queued => 1,
+    CallStatus.Calling => 2,
+    CallStatus.Ringing => 3,
+    CallStatus.InProgress => 4,
+    _ => 5
+};
 
 static bool IsLiveStatus(CallStatus status) => status is
     CallStatus.Created or

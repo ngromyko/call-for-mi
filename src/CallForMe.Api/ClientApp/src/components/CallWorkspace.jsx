@@ -4,6 +4,7 @@ import { CallStatusBanner } from "./CallStatusBanner.jsx";
 import { Conversation } from "./Conversation.jsx";
 import { HistoryPanel } from "./HistoryPanel.jsx";
 import { ReplyArea } from "./ReplyArea.jsx";
+import { useI18n } from "../i18n/I18nContext.jsx";
 
 export function CallWorkspace({
   call,
@@ -22,11 +23,12 @@ export function CallWorkspace({
   onEndCall,
   onEnsureSummary
 }) {
+  const { t } = useI18n();
   return (
     <main className="main">
       <Brand className="screen-brand" />
       <CallHeader call={call} config={config} elapsedSeconds={elapsedSeconds} />
-      <section className="mobile-home-history" aria-label="Call history">
+      <section className="mobile-home-history" aria-label={t("sidebar.history")}>
         <HistoryPanel
           calls={calls}
           activeCall={call}

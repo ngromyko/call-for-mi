@@ -64,6 +64,22 @@ export function Sidebar({
       <Brand />
 
       {!profileVisible ? (
+        <div className="start-card">
+          <h2>{t("start.title")}</h2>
+          <p>{t("start.text")}</p>
+          <ul>
+            <li><Icon>dialpad</Icon>{t("start.pointMenu")}</li>
+            <li><Icon>hourglass_top</Icon>{t("start.pointHold")}</li>
+            <li><Icon>translate</Icon>{t("start.pointTranslate")}</li>
+          </ul>
+          <button type="button" className="primary-button" onClick={onNewCall}>
+            <Icon>add_call</Icon>
+            <span>{t("sidebar.newCall")}</span>
+          </button>
+        </div>
+      ) : null}
+
+      {!profileVisible ? (
         <button
           className="new-call-button"
           type="button"

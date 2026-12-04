@@ -10,8 +10,8 @@
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone", "browser"],
   "orientation": "portrait-primary",
-  "background_color": "#0d0d12",
-  "theme_color": "#0d0d12",
+  "background_color": "#f4f2f9",
+  "theme_color": "#f4f2f9",
   "categories": ["productivity", "utilities"],
   "icons": [
     {

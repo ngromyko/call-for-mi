@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { CallSummary } from "./CallSummary.jsx";
-import { callStatusMeta, isLive, shouldShowTranslation, speakerName, statusName } from "../utils/callState.js";
+import { callStatusMeta, isLive, shouldShowTranslation, speakerName, statusName, systemMessage } from "../utils/callState.js";
 import { formatTime } from "../utils/format.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
@@ -57,7 +57,13 @@ function Message({ entry, call }) {
   const { t } = useI18n();
   const speaker = speakerName(entry);
   if (speaker === "System") {
-    return <div className="system-message">{entry.text}</div>;
+    const system = systemMessage(entry, t);
+    return (
+      <div className={`system-message source-${entry.source || "info"}`}>
+        <span className="material-symbols-rounded" aria-hidden="true">{system.icon}</span>
+        <span>{system.text}</span>
+      </div>
+    );
   }
 
   const assistant = speaker === "Assistant";
@@ -66,12 +72,20 @@ function Message({ entry, call }) {
       {!assistant ? <span className="speaker-avatar material-symbols-rounded">person</span> : null}
       <div className="message-wrap">
         <div className="message-meta">
-          <span>{assistant ? t("conversation.speakerAssistant") : t("conversation.speakerRemote")}</span>
+          <span>{assistant
+            ? (entry.source === "operator" ? t("conversation.speakerYou") : t("conversation.speakerAssistant"))
+            : t("conversation.speakerRemote")}</span>
           <time>{formatTime(entry.timestamp)}</time>
         </div>
         <div className="message-bubble">
-          <div className="message-original">{entry.text}</div>
-          {shouldShowTranslation(entry, call) ? <div className="message-translation">{entry.translation}</div> : null}
+          {shouldShowTranslation(entry, call) ? (
+            <>
+              <div className="message-original">{entry.translation}</div>
+              <div className="message-translation">{entry.text}</div>
+            </>
+          ) : (
+            <div className="message-original">{entry.text}</div>
+          )}
         </div>
       </div>
     </div>

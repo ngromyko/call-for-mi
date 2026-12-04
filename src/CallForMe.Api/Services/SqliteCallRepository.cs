@@ -115,14 +115,14 @@ public sealed class SqliteCallRepository : ICallRepository
                 ringing_at, answered_at, completed_at, duration_seconds, billed_seconds,
                 estimated_customer_cost, estimated_provider_cost, estimated_margin,
                 twilio_voice_actual_cost, final_provider_cost, final_margin, pricing_tier,
-                billing_json, usage_json, error, summary_json, transcript_json, suggestions_json
+                billing_json, usage_json, error, summary_json, transcript_json, suggestions_json, agent_json
             ) VALUES (
                 $id, $user_id, $display_name, $phone_number, $prompt, $language, $user_language, $auto_pilot,
                 $recording_consent_confirmed, $hidden, $twilio_call_sid, $status, $created_at, $updated_at,
                 $ringing_at, $answered_at, $completed_at, $duration_seconds, $billed_seconds,
                 $estimated_customer_cost, $estimated_provider_cost, $estimated_margin,
                 $twilio_voice_actual_cost, $final_provider_cost, $final_margin, $pricing_tier,
-                $billing_json, $usage_json, $error, $summary_json, $transcript_json, $suggestions_json
+                $billing_json, $usage_json, $error, $summary_json, $transcript_json, $suggestions_json, $agent_json
             )
             ON CONFLICT(id) DO UPDATE SET
                 user_id = excluded.user_id,
@@ -155,7 +155,8 @@ public sealed class SqliteCallRepository : ICallRepository
                 error = excluded.error,
                 summary_json = excluded.summary_json,
                 transcript_json = excluded.transcript_json,
-                suggestions_json = excluded.suggestions_json;
+                suggestions_json = excluded.suggestions_json,
+                agent_json = excluded.agent_json;
             """;
         command.Parameters.AddWithValue("$id", call.Id.ToString());
         command.Parameters.AddWithValue("$user_id", call.UserId is null ? DBNull.Value : call.UserId.Value.ToString());
@@ -189,6 +190,7 @@ public sealed class SqliteCallRepository : ICallRepository
         command.Parameters.AddWithValue("$summary_json", call.Summary is null ? DBNull.Value : JsonSerializer.Serialize(call.Summary, _jsonOptions));
         command.Parameters.AddWithValue("$transcript_json", JsonSerializer.Serialize(call.Transcript, _jsonOptions));
         command.Parameters.AddWithValue("$suggestions_json", JsonSerializer.Serialize(call.Suggestions, _jsonOptions));
+        command.Parameters.AddWithValue("$agent_json", JsonSerializer.Serialize(call.Agent, _jsonOptions));
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
@@ -216,6 +218,7 @@ public sealed class SqliteCallRepository : ICallRepository
         Usage = ReadJson<CallUsageMetrics>(reader, "usage_json") ?? new(),
         Error = ReadNullableString(reader, "error"),
         Summary = ReadJson<CallSummary>(reader, "summary_json"),
+        Agent = ReadJson<CallAgentState>(reader, "agent_json") ?? new(),
         Transcript = ReadJson<List<TranscriptEntry>>(reader, "transcript_json") ?? [],
         Suggestions = ReadJson<List<ReplySuggestion>>(reader, "suggestions_json") ?? []
     };

@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace CallForMe.Api.Services;
 
-public sealed class ActiveRelayRegistry
+public sealed class ActiveRelayRegistry : ICallLine
 {
     private readonly ConcurrentDictionary<Guid, RelayConnection> _connections = new();
 
@@ -25,7 +25,28 @@ public sealed class ActiveRelayRegistry
         }
     }
 
-    public async Task<bool> SendTextAsync(Guid callId, string text, CancellationToken cancellationToken)
+    public Task<bool> SendTextAsync(Guid callId, string text, CancellationToken cancellationToken) =>
+        SendAsync(callId, new
+        {
+            type = "text",
+            token = text,
+            last = true,
+            interruptible = true,
+            preemptible = true
+        }, cancellationToken);
+
+    /// <summary>Presses keypad digits on the call (IVR menus). Allowed: 0-9, #, *, and "w" for a half-second pause.</summary>
+    public Task<bool> SendDigitsAsync(Guid callId, string digits, CancellationToken cancellationToken) =>
+        SendAsync(callId, new { type = "sendDigits", digits }, cancellationToken);
+
+    /// <summary>Ends the ConversationRelay session; Twilio then finishes the call.</summary>
+    public Task<bool> SendEndAsync(Guid callId, CancellationToken cancellationToken) =>
+        SendAsync(callId, new { type = "end" }, cancellationToken);
+
+    public bool IsConnected(Guid callId) =>
+        _connections.TryGetValue(callId, out var connection) && connection.Socket.State == WebSocketState.Open;
+
+    private async Task<bool> SendAsync(Guid callId, object message, CancellationToken cancellationToken)
     {
         if (!_connections.TryGetValue(callId, out var connection) ||
             connection.Socket.State != WebSocketState.Open)
@@ -33,16 +54,17 @@ public sealed class ActiveRelayRegistry
             return false;
         }
 
-        var payload = JsonSerializer.SerializeToUtf8Bytes(new
-        {
-            type = "text",
-            token = text,
-            last = true,
-            interruptible = true,
-            preemptible = true
-        });
+        var payload = JsonSerializer.SerializeToUtf8Bytes(message);
 
-        await connection.SendGate.WaitAsync(cancellationToken);
+        try
+        {
+            await connection.SendGate.WaitAsync(cancellationToken);
+        }
+        catch (ObjectDisposedException)
+        {
+            return false;
+        }
+
         try
         {
             if (connection.Socket.State != WebSocketState.Open)
@@ -102,4 +124,7 @@ public static class ConversationRelayMessageParser
 
     public static bool IsFinal(JsonElement root) =>
         !root.TryGetProperty("last", out var last) || last.GetBoolean();
+
+    public static string? GetDigit(JsonElement root) =>
+        root.TryGetProperty("digit", out var digit) ? digit.GetString() : null;
 }

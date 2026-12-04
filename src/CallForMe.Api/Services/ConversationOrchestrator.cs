@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace CallForMe.Api.Services;
 
-public sealed class ConversationOrchestrator
+public sealed class ConversationOrchestrator : ICallJournal
 {
     private readonly ICallRepository _repository;
     private readonly AiConversationService _ai;
@@ -26,17 +26,21 @@ public sealed class ConversationOrchestrator
         _billing = billing;
     }
 
-    public async Task<CallSession?> HandleRemotePromptAsync(
-        Guid callId,
-        string text,
-        CancellationToken cancellationToken)
+    public Task<CallSession?> GetCallAsync(Guid callId, CancellationToken cancellationToken) =>
+        _repository.GetAsync(callId, cancellationToken);
+
+    public async Task<TranscriptEntry?> AddRemoteAsync(Guid callId, string text, CancellationToken cancellationToken)
     {
-        var remoteEntry = NewEntry(TranscriptSpeaker.Remote, text, "conversation-relay");
+        var entry = NewEntry(TranscriptSpeaker.Remote, text, "conversation-relay");
         var call = await _repository.MutateAsync(callId, stored =>
         {
-            stored.Status = CallStatus.InProgress;
+            if (IsLive(stored.Status))
+            {
+                stored.Status = CallStatus.InProgress;
+            }
+
             stored.AnsweredAt ??= DateTimeOffset.UtcNow;
-            stored.Transcript.Add(remoteEntry);
+            stored.Transcript.Add(entry);
             stored.Usage = CallUsageMetrics.From(stored);
             stored.UpdatedAt = DateTimeOffset.UtcNow;
         }, cancellationToken);
@@ -45,36 +49,112 @@ public sealed class ConversationOrchestrator
             return null;
         }
 
-        await PublishTranscriptAsync(callId, remoteEntry, cancellationToken);
-        var turn = await _ai.GenerateTurnAsync(call, cancellationToken);
-        call = await _repository.MutateAsync(callId, stored =>
+        await PublishTranscriptAsync(callId, entry, cancellationToken);
+        return entry;
+    }
+
+    public async Task AnnotateRemoteAsync(
+        Guid callId,
+        Guid entryId,
+        RemoteAnnotation annotation,
+        bool replaceSuggestions,
+        CancellationToken cancellationToken)
+    {
+        var call = await _repository.MutateAsync(callId, stored =>
         {
-            var entry = stored.Transcript.LastOrDefault(candidate => candidate.Id == remoteEntry.Id);
-            if (entry is not null)
+            var entry = stored.Transcript.LastOrDefault(candidate => candidate.Id == entryId);
+            if (entry is not null && !string.IsNullOrWhiteSpace(annotation.Translation))
             {
-                entry.Translation = turn.RemoteTranslation;
+                entry.Translation = annotation.Translation;
             }
 
-            stored.Suggestions = turn.Suggestions.ToList();
+            // Only offer replies to the newest thing the other side said.
+            if (replaceSuggestions &&
+                stored.Transcript.LastOrDefault(candidate => candidate.Speaker != TranscriptSpeaker.System)?.Id == entryId)
+            {
+                stored.Suggestions = annotation.Suggestions.ToList();
+            }
+
             stored.Usage = CallUsageMetrics.From(stored);
             stored.UpdatedAt = DateTimeOffset.UtcNow;
         }, cancellationToken);
-
-        if (call?.AutoPilot == true)
-        {
-            call = await SendAssistantMessageAsync(
-                callId,
-                turn.Reply,
-                turn.ReplyTranslation,
-                "autopilot",
-                cancellationToken);
-        }
-        else if (call is not null)
+        if (call is not null)
         {
             await PublishCallAsync(call, cancellationToken);
         }
+    }
 
-        return call;
+    public async Task<TranscriptEntry?> SayAsync(
+        Guid callId,
+        string spokenText,
+        string? translation,
+        string source,
+        CancellationToken cancellationToken)
+    {
+        var call = await SendAssistantMessageAsync(callId, spokenText, translation, source, cancellationToken);
+        return call?.Transcript.LastOrDefault(entry => entry.Speaker == TranscriptSpeaker.Assistant && entry.Text == spokenText);
+    }
+
+    public async Task SetTranslationAsync(Guid callId, Guid entryId, string translation, CancellationToken cancellationToken)
+    {
+        var call = await _repository.MutateAsync(callId, stored =>
+        {
+            var entry = stored.Transcript.LastOrDefault(candidate => candidate.Id == entryId);
+            if (entry is not null)
+            {
+                entry.Translation = translation;
+            }
+
+            stored.Usage = CallUsageMetrics.From(stored);
+            stored.UpdatedAt = DateTimeOffset.UtcNow;
+        }, cancellationToken);
+        if (call is not null)
+        {
+            await PublishCallAsync(call, cancellationToken);
+        }
+    }
+
+    public async Task AddSystemAsync(Guid callId, string text, string source, CancellationToken cancellationToken)
+    {
+        var entry = NewEntry(TranscriptSpeaker.System, text, source);
+        var call = await _repository.MutateAsync(callId, stored =>
+        {
+            stored.Transcript.Add(entry);
+            stored.Usage = CallUsageMetrics.From(stored);
+            stored.UpdatedAt = DateTimeOffset.UtcNow;
+        }, cancellationToken);
+        if (call is not null)
+        {
+            await PublishTranscriptAsync(callId, entry, cancellationToken);
+        }
+    }
+
+    public async Task SetAgentStateAsync(
+        Guid callId,
+        CallPhase phase,
+        string? pendingQuestion,
+        bool updateQuestion,
+        CancellationToken cancellationToken)
+    {
+        var call = await _repository.MutateAsync(callId, stored =>
+        {
+            if (stored.Agent.Phase != phase)
+            {
+                stored.Agent.Phase = phase;
+                stored.Agent.PhaseSince = DateTimeOffset.UtcNow;
+            }
+
+            if (updateQuestion)
+            {
+                stored.Agent.PendingQuestion = string.IsNullOrWhiteSpace(pendingQuestion) ? null : pendingQuestion.Trim();
+            }
+
+            stored.UpdatedAt = DateTimeOffset.UtcNow;
+        }, cancellationToken);
+        if (call is not null)
+        {
+            await PublishCallAsync(call, cancellationToken);
+        }
     }
 
     public Task<CallSession?> SendOperatorMessageAsync(
@@ -135,30 +215,20 @@ public sealed class ConversationOrchestrator
 
     public async Task<CallSession?> MarkConnectedAsync(Guid callId, CancellationToken cancellationToken)
     {
-        TranscriptEntry? greetingEntry = null;
         var call = await _repository.MutateAsync(callId, stored =>
         {
-            stored.Status = CallStatus.InProgress;
-            stored.AnsweredAt ??= DateTimeOffset.UtcNow;
-            if (!stored.Transcript.Any(entry => entry.Source == "welcome-greeting"))
+            if (IsLive(stored.Status))
             {
-                greetingEntry = NewEntry(
-                    TranscriptSpeaker.Assistant,
-                    TwimlFactory.WelcomeGreeting(stored.Language),
-                    "welcome-greeting");
-                stored.Transcript.Add(greetingEntry);
+                stored.Status = CallStatus.InProgress;
             }
 
-            stored.Usage = CallUsageMetrics.From(stored);
+            stored.AnsweredAt ??= DateTimeOffset.UtcNow;
+            stored.Agent.Phase = CallPhase.Connecting;
+            stored.Agent.PhaseSince = DateTimeOffset.UtcNow;
             stored.UpdatedAt = DateTimeOffset.UtcNow;
         }, cancellationToken);
         if (call is not null)
         {
-            if (greetingEntry is not null)
-            {
-                await PublishTranscriptAsync(callId, greetingEntry, cancellationToken);
-            }
-
             await PublishCallAsync(call, cancellationToken);
         }
 
@@ -185,6 +255,8 @@ public sealed class ConversationOrchestrator
         var call = await _repository.MutateAsync(callId, stored =>
         {
             stored.Status = CallStatus.Completed;
+            stored.Agent.Phase = CallPhase.Ended;
+            stored.Agent.PendingQuestion = null;
             stored.CompletedAt ??= DateTimeOffset.UtcNow;
             stored.DurationSeconds ??= EstimateDurationSeconds(stored);
             stored.Usage = CallUsageMetrics.From(stored);
@@ -226,6 +298,11 @@ public sealed class ConversationOrchestrator
         {
             stored.Transcript.Add(entry);
             stored.Suggestions.Clear();
+            if (source == "operator")
+            {
+                stored.Agent.PendingQuestion = null;
+            }
+
             stored.Usage = CallUsageMetrics.From(stored);
             stored.UpdatedAt = DateTimeOffset.UtcNow;
         }, cancellationToken);
@@ -250,7 +327,17 @@ public sealed class ConversationOrchestrator
             return null;
         }
 
-        spokenText ??= await _ai.TranslateAsync(text, call.Language, cancellationToken);
+        if (spokenText is null)
+        {
+            // With automatic language detection, speak the language the other side actually uses.
+            var isAuto = string.IsNullOrWhiteSpace(call.Language) || call.Language.Equals("auto", StringComparison.OrdinalIgnoreCase);
+            var sample = call.Transcript.LastOrDefault(entry => entry.Speaker == TranscriptSpeaker.Remote)?.Text;
+            var target = !isAuto
+                ? call.Language
+                : sample is null ? "English" : $"the language this sample is written in: \"{sample}\"";
+            spokenText = await _ai.TranslateAsync(text, target, cancellationToken);
+        }
+
         return await SendAssistantMessageAsync(callId, spokenText, text, "operator", cancellationToken);
     }
 
@@ -259,6 +346,9 @@ public sealed class ConversationOrchestrator
 
     private Task PublishTranscriptAsync(Guid callId, TranscriptEntry entry, CancellationToken cancellationToken) =>
         _hub.Clients.Group(CallHub.GroupName(callId)).SendAsync("TranscriptAdded", entry, cancellationToken);
+
+    private static bool IsLive(CallStatus status) => status is
+        CallStatus.Created or CallStatus.Queued or CallStatus.Calling or CallStatus.Ringing or CallStatus.InProgress;
 
     private static TranscriptEntry NewEntry(TranscriptSpeaker speaker, string text, string source) => new()
     {
