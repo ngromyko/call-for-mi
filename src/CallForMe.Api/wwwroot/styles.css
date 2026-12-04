@@ -2940,3 +2940,4 @@ input:checked + .toggle-visual span { transform: translateX(16px); background: w
 .topup-notice { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); color: var(--text); font-size: 13px; line-height: 1.4; }
 .ton-payment-box .primary-button span, .ton-payment-box .secondary-button span { color: inherit; }
 .ton-payment-box .primary-button > span:not(.material-symbols-rounded), .ton-payment-box .secondary-button > span:not(.material-symbols-rounded) { font-size: 13px; }
+.topup-unavailable .link-button { margin-left: 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
