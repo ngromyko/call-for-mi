@@ -107,6 +107,8 @@ dotnet user-secrets set "AI:Enabled" "true" --project src/CallForMe.Api
 dotnet user-secrets set "AI:ApiKey" "..." --project src/CallForMe.Api
 ```
 
+The AI provider is chosen by `AI:Provider`: `openai` (Responses API, default model `gpt-5.4-mini`) or `anthropic` (Claude Messages API, default model `claude-haiku-5-5`). When it is not set, a key starting with `sk-ant-` selects Claude. `AI:Model` overrides the model; the admin page has the same switch.
+
 Telegram login uses the current Telegram Login library. Create a bot through BotFather, configure
 the site domain, get the Telegram Login `Client ID`, then configure:
 

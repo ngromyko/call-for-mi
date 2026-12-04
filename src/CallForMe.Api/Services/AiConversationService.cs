@@ -1,6 +1,9 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using Anthropic;
+using Anthropic.Exceptions;
+using Anthropic.Models.Messages;
 using CallForMe.Api.Models;
 using CallForMe.Api.Options;
 using Microsoft.Extensions.Options;
@@ -60,6 +63,7 @@ public sealed class AiConversationService : ICallBrain
             - The first time you talk to a live person, say in one sentence that you are an AI assistant calling on behalf of a client, then state the purpose. Do this again briefly when a new person picks up after a menu or hold. Do not repeat it otherwise.
             - Use only facts from the goal. Never invent names, dates, numbers, prices, consent or commitments.
             - If the person needs information that is not in the goal, say you will check with the client, and put the exact question for the user (in {{call.UserLanguage}}) into "askUser". Otherwise "askUser" is an empty string. Lines marked USER in the transcript are answers the user typed; they were already spoken aloud.
+            - If a line of yours is marked as talked over, the other side did not hear all of it: answer what they said first, then repeat the lost part briefly if it still matters.
             - Do not repeat yourself. If you already asked something and are waiting for the answer, use "wait".
             - On a "silence" event: if you were talking to a person, check once that they can hear you; if you are in a menu that expects input, press or say the best option; if it is the last check and nobody answers, hang up.
             - When the goal is achieved, confirm the result in one sentence, thank them and hang up. Do not drag the call on.
@@ -156,6 +160,11 @@ public sealed class AiConversationService : ICallBrain
             throw new InvalidOperationException("AI is not configured. Set AI:Enabled and AI:ApiKey before handling real calls.");
         }
 
+        if (options.IsAnthropic)
+        {
+            return await CompleteWithClaudeAsync(options, instructions, input, maxOutputTokens, schema, liveCall, cancellationToken);
+        }
+
         var structured = schema is not null && !_plainRequestsOnly;
         var (status, json) = await SendAsync(structured);
         if (status == 400 && structured)
@@ -204,7 +213,90 @@ public sealed class AiConversationService : ICallBrain
         return ExtractOutputText(json) ?? throw new InvalidOperationException("AI response contained no text.");
     }
 
-    internal static string RenderTranscript(CallSession call, int take)
+    private async Task<string> CompleteWithClaudeAsync(
+        AiOptions options,
+        string instructions,
+        string input,
+        int maxOutputTokens,
+        object? schema,
+        bool liveCall,
+        CancellationToken cancellationToken)
+    {
+        // The call agent has its own failure handling, so one quick retry is enough here.
+        // The endpoint is always explicit so a stray ANTHROPIC_BASE_URL on the host cannot redirect calls.
+        var client = new AnthropicClient
+        {
+            ApiKey = options.ApiKey,
+            HttpClient = _httpClient,
+            MaxRetries = 1,
+            BaseUrl = string.IsNullOrWhiteSpace(options.BaseUrl) ? "https://api.anthropic.com" : options.BaseUrl.Trim()
+        };
+
+        Effort? effort = options.ReasoningEffort.Trim().ToLowerInvariant() switch
+        {
+            "low" => Effort.Low,
+            "medium" => Effort.Medium,
+            "high" => Effort.High,
+            _ => null
+        };
+        // On a live call every second of silence is heard by the other side: unless an effort is configured,
+        // thinking is off and effort is low. Summaries and other offline work use the model's defaults.
+        var fast = liveCall && effort is null;
+        // Only the Haiku line lets thinking be switched off outright; other models just run at low effort.
+        var noThinking = fast && options.Model.Contains("haiku", StringComparison.OrdinalIgnoreCase);
+
+        async Task<Message> SendAsync(bool rich)
+        {
+            var parameters = new MessageCreateParams
+            {
+                Model = options.Model,
+                // With thinking on, the thinking tokens count towards the cap too.
+                MaxTokens = rich && noThinking ? maxOutputTokens : maxOutputTokens + 3000,
+                System = instructions,
+                Messages = [new UserMessageParam { Content = input }],
+                Thinking = rich && noThinking ? new ThinkingConfigDisabled() : null,
+                OutputConfig = !rich
+                    ? null
+                    : new OutputConfig
+                    {
+                        Effort = fast ? Effort.Low : effort,
+                        Format = schema is null
+                            ? null
+                            : new JsonOutputFormat
+                            {
+                                Schema = JsonSerializer.SerializeToElement(schema)
+                                    .EnumerateObject()
+                                    .ToDictionary(property => property.Name, property => property.Value.Clone())
+                            }
+                    }
+            };
+            return await client.Messages.Create(parameters, cancellationToken: cancellationToken);
+        }
+
+        Message message;
+        try
+        {
+            message = await SendAsync(!_plainRequestsOnly);
+        }
+        catch (AnthropicBadRequestException exception) when (!_plainRequestsOnly)
+        {
+            // The configured model rejected structured output or the thinking / effort settings.
+            // The prompts also ask for JSON in words, so fall back to a plain request from now on.
+            _logger.LogWarning(exception, "Claude rejected the structured request; falling back to plain requests.");
+            _plainRequestsOnly = true;
+            message = await SendAsync(false);
+        }
+
+        if (message.StopReason == "refusal")
+        {
+            throw new InvalidOperationException("Claude declined the request (stop_reason: refusal).");
+        }
+
+        var text = string.Concat(message.Content.Select(block => block.Value).OfType<TextBlock>().Select(block => block.Text)).Trim();
+        return text.Length > 0 ? text : throw new InvalidOperationException("AI response contained no text.");
+    }
+
+    public static string RenderTranscript(CallSession call, int take)
     {
         var lines = new List<string>();
         foreach (var entry in call.Transcript.TakeLast(take))
@@ -216,6 +308,11 @@ public sealed class AiConversationService : ICallBrain
                     break;
                 case TranscriptSpeaker.Assistant when entry.Source == "operator":
                     lines.Add($"USER (typed by the user, already spoken by you): {entry.Text}");
+                    break;
+                case TranscriptSpeaker.Assistant when entry.Interrupted:
+                    lines.Add(entry.HeardText is null
+                        ? $"YOU (they talked over you; they may not have heard all of it): {entry.Text}"
+                        : $"YOU (they talked over you and heard only: \"{entry.HeardText}\"): {entry.Text}");
                     break;
                 case TranscriptSpeaker.Assistant:
                     lines.Add($"YOU: {entry.Text}");
@@ -337,21 +434,11 @@ public sealed class AiConversationService : ICallBrain
             return text;
         }
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{options.BaseUrl.TrimEnd('/')}/responses");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
-        request.Content = new StringContent(JsonSerializer.Serialize(new
-        {
-            model = options.Model,
-            instructions = $"Translate the message into {targetLanguage}. Return only the translation.",
-            input = text,
-            max_output_tokens = 400
-        }), Encoding.UTF8, "application/json");
-
         try
         {
-            using var response = await _httpClient.SendAsync(request, cancellationToken);
-            var json = await response.Content.ReadAsStringAsync(cancellationToken);
-            return response.IsSuccessStatusCode ? ExtractOutputText(json) ?? text : text;
+            return await CompleteAsync(
+                $"Translate the message into {targetLanguage}. Return only the translation.",
+                text, 400, null, null, liveCall: true, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -387,27 +474,11 @@ public sealed class AiConversationService : ICallBrain
             Be factual. Do not invent results, dates, names, promises, or prices. If the transcript is too thin, say that briefly.
             """; 
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{options.BaseUrl.TrimEnd('/')}/responses");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
-        request.Content = new StringContent(JsonSerializer.Serialize(new
-        {
-            model = options.Model,
-            instructions = $"Summarize phone calls for a private user. Write in {call.UserLanguage}. Keep it short, useful, and calm.",
-            input,
-            max_output_tokens = 260
-        }), Encoding.UTF8, "application/json");
-
         try
         {
-            using var response = await _httpClient.SendAsync(request, cancellationToken);
-            var json = await response.Content.ReadAsStringAsync(cancellationToken);
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.LogWarning("Summary request failed with status {Status}: {Body}", (int)response.StatusCode, json);
-                return null;
-            }
-
-            return ParseSummary(json);
+            return ParseSummary(await CompleteAsync(
+                $"Summarize phone calls for a private user. Write in {call.UserLanguage}. Keep it short, useful, and calm.",
+                input, 400, SummarySchema, "call_summary", liveCall: false, cancellationToken));
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -415,6 +486,20 @@ public sealed class AiConversationService : ICallBrain
             return null;
         }
     }
+
+    private static readonly object SummarySchema = new
+    {
+        type = "object",
+        additionalProperties = false,
+        required = new[] { "outcome", "keyPoint", "nextStep", "tone" },
+        properties = new
+        {
+            outcome = new { type = "string" },
+            keyPoint = new { type = "string" },
+            nextStep = new { type = "string" },
+            tone = new { type = "string" }
+        }
+    };
 
     private static string? ExtractOutputText(string responseJson)
     {
@@ -438,9 +523,9 @@ public sealed class AiConversationService : ICallBrain
         return null;
     }
 
-    private static AiCallSummary? ParseSummary(string responseJson)
+    private static AiCallSummary? ParseSummary(string? text)
     {
-        var text = StripJsonFence(ExtractOutputText(responseJson));
+        text = StripJsonFence(text);
         if (string.IsNullOrWhiteSpace(text))
         {
             return null;

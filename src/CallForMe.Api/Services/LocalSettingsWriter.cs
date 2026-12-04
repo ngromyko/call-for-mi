@@ -29,15 +29,20 @@ public sealed class LocalSettingsWriter
         _usdtOptions = usdtOptions;
     }
 
-    public async Task SaveOpenAiAsync(string apiKey, string? model, CancellationToken cancellationToken)
+    public async Task SaveAiAsync(string provider, string apiKey, string? model, CancellationToken cancellationToken)
     {
         var root = await LoadAsync(cancellationToken);
         var current = _aiOptions.CurrentValue;
+        var sameProvider = string.Equals(current.Provider, provider, StringComparison.OrdinalIgnoreCase);
         var ai = GetSection(root, AiOptions.SectionName);
         ai["Enabled"] = true;
+        ai["Provider"] = provider;
         ai["ApiKey"] = apiKey;
-        ai["Model"] = string.IsNullOrWhiteSpace(model) ? current.Model : model;
-        ai["BaseUrl"] = string.IsNullOrWhiteSpace(current.BaseUrl) ? "https://api.openai.com/v1" : current.BaseUrl;
+        // A model or endpoint of the other provider would not work, so they are only kept within one provider.
+        ai["Model"] = !string.IsNullOrWhiteSpace(model)
+            ? model
+            : sameProvider ? current.Model : "";
+        ai["BaseUrl"] = sameProvider ? current.BaseUrl : "";
         await SaveAsync(root, cancellationToken);
     }
 

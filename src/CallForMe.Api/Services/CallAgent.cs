@@ -22,6 +22,7 @@ public sealed record RemoteAnnotation(string Translation, IReadOnlyList<ReplySug
 public static class AgentSources
 {
     public const string Autopilot = "autopilot";
+    public const string Filler = "filler";
     public const string DigitsSent = "dtmf-sent";
     public const string DigitsReceived = "dtmf-received";
     public const string HoldStart = "hold-start";
@@ -61,7 +62,7 @@ public interface ICallJournal
     Task SetTranslationAsync(Guid callId, Guid entryId, string translation, CancellationToken cancellationToken);
     Task AddSystemAsync(Guid callId, string text, string source, CancellationToken cancellationToken);
     Task SetAgentStateAsync(Guid callId, CallPhase phase, string? pendingQuestion, bool updateQuestion, CancellationToken cancellationToken);
-    Task MarkInterruptedAsync(Guid callId, CancellationToken cancellationToken);
+    Task MarkInterruptedAsync(Guid callId, string? heardText, CancellationToken cancellationToken);
 }
 
 public interface ICallHangup
@@ -134,7 +135,7 @@ public sealed class CallAgentManager(
     }
 }
 
-public enum AgentSignalKind { Partial, Final, Interrupt, Digit, OperatorSpoke, Tick, Decided, DecisionFailed, Stop }
+public enum AgentSignalKind { Partial, Final, Interrupt, Digit, OperatorSpoke, UserTurn, Tick, Decided, DecisionFailed, Stop }
 
 public sealed record AgentSignal(AgentSignalKind Kind, string? Text = null, AgentDecision? Decision = null, int Turn = 0)
 {
@@ -144,7 +145,8 @@ public sealed record AgentSignal(AgentSignalKind Kind, string? Text = null, Agen
     public static AgentSignal Final(string text) => new(AgentSignalKind.Final, text);
     public static AgentSignal Digit(string digit) => new(AgentSignalKind.Digit, digit);
     public static AgentSignal OperatorSpoke(string text) => new(AgentSignalKind.OperatorSpoke, text);
-    public static readonly AgentSignal Interrupt = new(AgentSignalKind.Interrupt);
+    public static AgentSignal Interrupted(string? heardText) => new(AgentSignalKind.Interrupt, heardText);
+    public static readonly AgentSignal UserTurn = new(AgentSignalKind.UserTurn);
 }
 
 /// <summary>
@@ -174,6 +176,7 @@ public sealed class CallAgentSession
     private DateTimeOffset _agentQuietAt = DateTimeOffset.MinValue;
     private DateTimeOffset? _hangupAt;
     private DateTimeOffset? _redoAt;
+    private DateTimeOffset? _fillerAt;
     private string _hangupSource = AgentSources.AgentHangup;
     private CancellationTokenSource? _turnCts;
     private int _turn;
@@ -291,6 +294,7 @@ public sealed class CallAgentSession
                 _quietSince = now;
                 _nudges = 0;
                 _redoAt = null;
+                _fillerAt = null;
                 _pending.Add(signal.Text.Trim());
                 _pendingDueAt = now.AddMilliseconds(_options.ReplyDebounceMs);
                 // Whatever we were about to answer is out of date now.
@@ -301,7 +305,16 @@ public sealed class CallAgentSession
                 _agentQuietAt = now;
                 if (_phase != CallPhase.OnHold)
                 {
-                    await _journal.MarkInterruptedAsync(_callId, ct);
+                    await _journal.MarkInterruptedAsync(_callId, signal.Text, ct);
+                }
+
+                break;
+
+            case AgentSignalKind.UserTurn:
+                // Manual mode: a person said something and now waits for the user to type.
+                if (_options.ManualFillerSeconds > 0)
+                {
+                    _fillerAt = now.AddSeconds(_options.ManualFillerSeconds);
                 }
 
                 break;
@@ -315,6 +328,7 @@ public sealed class CallAgentSession
                 break;
 
             case AgentSignalKind.OperatorSpoke:
+                _fillerAt = null;
                 CancelTurn();
                 _anyAgentSpeech = true;
                 _openingTried = true;
@@ -406,6 +420,27 @@ public sealed class CallAgentSession
         {
             _redoAt = null;
             StartDecision(new AgentEvent(AgentEventKind.RemoteSpeech));
+            return;
+        }
+
+        // Manual mode: the user is still typing, so ask the other side to hold on instead of leaving dead air.
+        if (_fillerAt is not null && now >= _fillerAt && !remoteMidSentence)
+        {
+            _fillerAt = null;
+            var waiting = await _journal.GetCallAsync(_callId, ct);
+            if (waiting is { AutoPilot: false })
+            {
+                var text = FillerPhrases.For(waiting.Language);
+                var entry = await _journal.SayAsync(_callId, text, null, AgentSources.Filler, ct);
+                _anyAgentSpeech = true;
+                _agentQuietAt = now + EstimateSpeech(text);
+                _quietSince = _agentQuietAt;
+                if (entry is not null)
+                {
+                    _ = TranslateInBackgroundAsync(entry, text);
+                }
+            }
+
             return;
         }
 
@@ -644,6 +679,11 @@ public sealed class CallAgentSession
         {
             var annotation = await _brain.AnnotateAsync(call, text, withSuggestions, _lifetime.Token);
             await _journal.AnnotateRemoteAsync(_callId, entry.Id, annotation, withSuggestions, _lifetime.Token);
+            // Suggestions are only produced for a live person, never for recordings, menus or hold messages.
+            if (withSuggestions && annotation.Suggestions.Count > 0)
+            {
+                Post(AgentSignal.UserTurn);
+            }
         }
         catch (OperationCanceledException)
         {
@@ -708,4 +748,21 @@ public sealed class CallAgentSession
 
     private static int WordCount(string text) =>
         text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length;
+}
+
+/// <summary>"One moment, please" in the call language, for when the user needs time to answer.</summary>
+public static class FillerPhrases
+{
+    public static string For(string? language) => (language ?? "").Split('-')[0].ToLowerInvariant() switch
+    {
+        "ru" => "Одну минуту, пожалуйста, я уточняю.",
+        "uk" => "Хвилинку, будь ласка, я уточнюю.",
+        "pl" => "Proszę o chwilę, już sprawdzam.",
+        "de" => "Einen Moment bitte, ich kläre das kurz.",
+        "es" => "Un momento, por favor, lo estoy comprobando.",
+        "fr" => "Un instant, s'il vous plaît, je vérifie.",
+        "it" => "Un momento, per favore, sto verificando.",
+        "cs" => "Okamžik prosím, hned to ověřím.",
+        _ => "One moment, please, I am checking."
+    };
 }

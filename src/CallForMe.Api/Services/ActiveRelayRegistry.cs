@@ -125,6 +125,11 @@ public static class ConversationRelayMessageParser
     public static bool IsFinal(JsonElement root) =>
         !root.TryGetProperty("last", out var last) || last.GetBoolean();
 
+    public static string? GetHeardUntilInterrupt(JsonElement root) =>
+        root.TryGetProperty("utteranceUntilInterrupt", out var heard) && heard.ValueKind == JsonValueKind.String
+            ? heard.GetString()
+            : null;
+
     public static string? GetDigit(JsonElement root) =>
         root.TryGetProperty("digit", out var digit) ? digit.GetString() : null;
 }

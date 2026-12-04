@@ -235,18 +235,29 @@ public sealed class ConversationOrchestrator : ICallJournal
         return call;
     }
 
-    public async Task MarkInterruptedAsync(Guid callId, CancellationToken cancellationToken)
+    public async Task MarkInterruptedAsync(Guid callId, string? heardText, CancellationToken cancellationToken)
     {
-        var entry = NewEntry(TranscriptSpeaker.System, "Собеседник перебил ответ ассистента.", "conversation-relay");
         var call = await _repository.MutateAsync(callId, stored =>
         {
-            stored.Transcript.Add(entry);
+            var last = stored.Transcript.LastOrDefault(entry => entry.Speaker != TranscriptSpeaker.System);
+            if (last is not { Speaker: TranscriptSpeaker.Assistant })
+            {
+                return;
+            }
+
+            last.Interrupted = true;
+            heardText = heardText?.Trim();
+            if (!string.IsNullOrEmpty(heardText) && heardText.Length < last.Text.Length)
+            {
+                last.HeardText = heardText;
+            }
+
             stored.Usage = CallUsageMetrics.From(stored);
             stored.UpdatedAt = DateTimeOffset.UtcNow;
         }, cancellationToken);
         if (call is not null)
         {
-            await PublishTranscriptAsync(callId, entry, cancellationToken);
+            await PublishCallAsync(call, cancellationToken);
         }
     }
 

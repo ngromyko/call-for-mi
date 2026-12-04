@@ -1,0 +1,92 @@
+using System.Net;
+using Xunit;
+using System.Text;
+using System.Text.Json;
+using CallForMe.Api.Models;
+using CallForMe.Api.Options;
+using CallForMe.Api.Services;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace CallForMe.Tests;
+
+public class AiProviderTests
+{
+    [Fact]
+    public async Task Claude_provider_sends_a_structured_messages_request_and_reads_the_decision()
+    {
+        var handler = new RecordingHandler("""
+            {"id":"msg_1","type":"message","role":"assistant","model":"claude-haiku-5-5",
+             "content":[{"type":"text","text":"{\"remoteKind\":\"hold\",\"action\":\"wait\",\"say\":\"\",\"digits\":\"\",\"askUser\":\"\"}"}],
+             "stop_reason":"end_turn","stop_sequence":null,
+             "usage":{"input_tokens":10,"output_tokens":5}}
+            """);
+        var options = new AiOptions { Enabled = true, ApiKey = "sk-ant-test" };
+        options.Normalize();
+        var service = new AiConversationService(new HttpClient(handler), new StaticOptions(options), NullLogger<AiConversationService>.Instance);
+
+        var decision = await service.DecideAsync(
+            new CallSession { PhoneNumber = "+15550100", Prompt = "Book a table", Language = "en-US", UserLanguage = "ru" },
+            new AgentEvent(AgentEventKind.RemoteSpeech),
+            CancellationToken.None);
+
+        Assert.Equal(AgentAction.Wait, decision.Action);
+        Assert.Equal(RemoteKind.Hold, decision.Kind);
+
+        Assert.Equal(AiOptions.Anthropic, options.Provider);
+        Assert.EndsWith("/v1/messages", handler.Uri!.AbsolutePath);
+        Assert.True(handler.Headers!.Contains("x-api-key: sk-ant-test", StringComparison.OrdinalIgnoreCase) || handler.Headers.Contains("Authorization: Bearer sk-ant-test"), "the configured key was not sent");
+        using var body = JsonDocument.Parse(handler.Body!);
+        var root = body.RootElement;
+        Assert.Equal("claude-haiku-5-5", root.GetProperty("model").GetString());
+        Assert.Contains("Book a table", root.GetProperty("system").ToString());
+        Assert.Equal("disabled", root.GetProperty("thinking").GetProperty("type").GetString());
+        var output = root.GetProperty("output_config");
+        Assert.Equal("low", output.GetProperty("effort").GetString());
+        Assert.Equal("json_schema", output.GetProperty("format").GetProperty("type").GetString());
+        Assert.Equal("object", output.GetProperty("format").GetProperty("schema").GetProperty("type").GetString());
+    }
+
+    [Fact]
+    public void Provider_model_and_endpoint_are_filled_in_from_the_key()
+    {
+        var openAi = new AiOptions { ApiKey = "sk-proj-123" };
+        openAi.Normalize();
+        Assert.Equal(AiOptions.OpenAi, openAi.Provider);
+        Assert.Equal(AiOptions.DefaultOpenAiModel, openAi.Model);
+        Assert.Equal("https://api.openai.com/v1", openAi.BaseUrl);
+
+        var claude = new AiOptions { Provider = "Claude", ApiKey = "sk-ant-1", Model = "gpt-5.4-mini", BaseUrl = "https://api.openai.com/v1" };
+        claude.Normalize();
+        Assert.True(claude.IsAnthropic);
+        Assert.Equal(AiOptions.DefaultAnthropicModel, claude.Model);
+        Assert.Equal("", claude.BaseUrl);
+    }
+
+    private sealed class StaticOptions(AiOptions value) : IOptionsMonitor<AiOptions>
+    {
+        public AiOptions CurrentValue => value;
+        public AiOptions Get(string? name) => value;
+        public IDisposable? OnChange(Action<AiOptions, string?> listener) => null;
+    }
+
+    private sealed class RecordingHandler(string responseJson) : HttpMessageHandler
+    {
+        public Uri? Uri { get; private set; }
+        public string? Body { get; private set; }
+        public string? Headers { get; private set; }
+        public string? ApiKeyHeader { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Uri = request.RequestUri;
+            Headers = request.Headers.ToString();
+            ApiKeyHeader = request.Headers.TryGetValues("x-api-key", out var values) ? values.FirstOrDefault() : null;
+            Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(responseJson, Encoding.UTF8, "application/json")
+            };
+        }
+    }
+}
