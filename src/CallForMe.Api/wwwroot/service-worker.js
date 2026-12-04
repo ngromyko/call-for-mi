@@ -1,8 +1,8 @@
-const CACHE_NAME = "callforme-wallet-pwa-shell-v20";
+const CACHE_NAME = "callforme-light-shell-v21";
 const APP_SHELL = [
   "/",
   "/index.html",
-  "/styles.css?v=wallet-pwa-19",
+  "/styles.css?v=light-20",
   "/vendor/signalr.min.js?v=8.0.7",
   "/manifest.webmanifest?v=2",
   "/icon.svg?v=2",

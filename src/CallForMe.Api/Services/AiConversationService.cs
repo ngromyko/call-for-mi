@@ -7,23 +7,18 @@ using Microsoft.Extensions.Options;
 
 namespace CallForMe.Api.Services;
 
-public sealed record AiTurn(
-    string RemoteTranslation,
-    string Reply,
-    string ReplyTranslation,
-    IReadOnlyList<ReplySuggestion> Suggestions);
-
 public sealed record AiCallSummary(
     string Outcome,
     string KeyPoint,
     string NextStep,
     string Tone);
 
-public sealed class AiConversationService
+public sealed class AiConversationService : ICallBrain
 {
     private readonly HttpClient _httpClient;
     private readonly IOptionsMonitor<AiOptions> _options;
     private readonly ILogger<AiConversationService> _logger;
+    private static volatile bool _plainRequestsOnly;
 
     public AiConversationService(
         HttpClient httpClient,
@@ -35,7 +30,125 @@ public sealed class AiConversationService
         _logger = logger;
     }
 
-    public async Task<AiTurn> GenerateTurnAsync(CallSession call, CancellationToken cancellationToken)
+    public async Task<AgentDecision> DecideAsync(CallSession call, AgentEvent agentEvent, CancellationToken cancellationToken)
+    {
+        var callLanguage = IsAutoLanguage(call.Language)
+            ? "the language the other party speaks (detect it from their speech; start in English if unknown)"
+            : call.Language;
+        var instructions = $$"""
+            You are the voice of an AI phone assistant. You place a real phone call on behalf of a user and speak for them.
+            You hear the other side only as a speech-to-text transcript, so you cannot hear music, tones or silence directly.
+            Speak {{callLanguage}}. The user reads {{call.UserLanguage}} and may be watching the call live.
+
+            THE USER'S GOAL FOR THIS CALL:
+            {{call.Prompt}}
+
+            After every event choose exactly ONE action:
+            - "say": speak to a live person. Put the words in "say". Keep it natural, polite and short (under 30 words, one question at a time).
+            - "wait": say nothing and keep listening. Use it when:
+                * you are on hold or in a queue ("please hold", "your call is important to us", "all operators are busy", queue position, estimated wait, adverts, song lyrics, repeated recorded announcements);
+                * a person asked you to wait or is checking something;
+                * an automated menu is still listing its options or a recording needs no answer;
+                * the last words are obviously cut off mid-sentence, are background noise, or are just "mhm / okay" that needs no reply.
+              Never thank, greet or answer a recording. Waiting on hold is normal: stay silent for as long as it takes until a live person speaks.
+            - "press": press keypad digits in an automated phone menu. Put them in "digits" (0-9, * and #). Pick the option that best fits the goal; if none fits, pick the option for an operator / other questions. If the menu wants a spoken answer instead, use "say" with a very short phrase.
+            - "hangup": end the call. Use it when the goal is reached and goodbyes are done, the other side ended the conversation, it is a wrong number, or nothing more can be achieved. Put your final goodbye in "say" (or leave it empty if a goodbye was already said). If you reach voicemail or an answering machine: leave one short message in "say" only if the goal can be served by a message, otherwise leave "say" empty; then hang up.
+
+            "remoteKind" is what is on the line right now: "human", "ivr" (automated menu / robot), "hold" (hold or queue), "voicemail", or "unknown".
+
+            Rules:
+            - The first time you talk to a live person, say in one sentence that you are an AI assistant calling on behalf of a client, then state the purpose. Do this again briefly when a new person picks up after a menu or hold. Do not repeat it otherwise.
+            - Use only facts from the goal. Never invent names, dates, numbers, prices, consent or commitments.
+            - If the person needs information that is not in the goal, say you will check with the client, and put the exact question for the user (in {{call.UserLanguage}}) into "askUser". Otherwise "askUser" is an empty string. Lines marked USER in the transcript are answers the user typed; they were already spoken aloud.
+            - Do not repeat yourself. If you already asked something and are waiting for the answer, use "wait".
+            - On a "silence" event: if you were talking to a person, check once that they can hear you; if you are in a menu that expects input, press or say the best option; if it is the last check and nobody answers, hang up.
+            - When the goal is achieved, confirm the result in one sentence, thank them and hang up. Do not drag the call on.
+            Return only a JSON object with exactly these string keys: "remoteKind", "action", "say", "digits", "askUser".
+            """;
+
+        var transcript = RenderTranscript(call, 40);
+        var latest = agentEvent.Kind switch
+        {
+            AgentEventKind.RemoteSpeech => "EVENT: the other side just spoke (last OTHER line above).",
+            AgentEventKind.ConnectedSilent => "EVENT: the call was just answered and nobody has said anything yet. Start the conversation.",
+            AgentEventKind.Silence => $"EVENT: silence for about {agentEvent.SilenceSeconds} seconds since anyone spoke (check {agentEvent.Attempt}{(agentEvent.LastChance ? ", this is the last check" : "")}).",
+            _ => "EVENT: continue."
+        };
+        var input = $"""
+            Current line state: {call.Agent.Phase}
+            Transcript so far:
+            {(transcript.Length == 0 ? "(nothing yet)" : transcript)}
+
+            {latest}
+            """;
+
+        var text = await CompleteAsync(instructions, input, 1000, DecisionSchema, "call_decision", liveCall: true, cancellationToken);
+        return ParseDecision(text) ?? throw new InvalidOperationException("AI response did not contain a valid decision.");
+    }
+
+    public async Task<RemoteAnnotation> AnnotateAsync(
+        CallSession call,
+        string remoteText,
+        bool withSuggestions,
+        CancellationToken cancellationToken)
+    {
+        if (!withSuggestions)
+        {
+            return new RemoteAnnotation(await TranslateAsync(remoteText, call.UserLanguage, cancellationToken), []);
+        }
+
+        var callLanguage = IsAutoLanguage(call.Language) ? "the language of the other party" : call.Language;
+        var instructions = $"You help a user steer a live phone call they cannot understand. The call is in {callLanguage}; the user reads {call.UserLanguage}. Return only JSON.";
+        var input = $$"""
+            User's goal for the call:
+            {{call.Prompt}}
+
+            Transcript so far:
+            {{RenderTranscript(call, 20)}}
+
+            Latest words from the other side:
+            {{remoteText}}
+
+            Return JSON with:
+            - "translation": the latest words translated into {{call.UserLanguage}};
+            - "suggestions": up to three short, different replies that move the goal forward. For each: "text" in {{call.UserLanguage}} and "spokenText" — the same reply in the call language. If the latest words are a recording, hold message or menu, return an empty list.
+            Never invent facts, dates, prices or personal data.
+            """;
+        var text = await CompleteAsync(instructions, input, 1000, AnnotationSchema, "call_annotation", liveCall: true, cancellationToken);
+        using var document = JsonDocument.Parse(StripJsonFence(text) ?? "{}");
+        var root = document.RootElement;
+        var suggestions = root.TryGetProperty("suggestions", out var list) && list.ValueKind == JsonValueKind.Array
+            ? list.EnumerateArray()
+                .Select(value => new ReplySuggestion(GetText(value, "text"), GetText(value, "spokenText")))
+                .Where(value => !string.IsNullOrWhiteSpace(value.Text) && !string.IsNullOrWhiteSpace(value.SpokenText))
+                .Take(3)
+                .ToList()
+            : [];
+        return new RemoteAnnotation(GetText(root, "translation"), suggestions);
+    }
+
+    public async Task<string?> OpeningAsync(CallSession call, CancellationToken cancellationToken)
+    {
+        var language = IsAutoLanguage(call.Language) ? "en-US" : call.Language;
+        var instructions = $"You write the first thing an AI phone assistant says when a person picks up. Write in {language}. Return only the words to speak, no quotes.";
+        var input = $"""
+            The assistant calls on behalf of a client. The client's goal:
+            {call.Prompt}
+
+            Write the opening: greet, say in one short sentence that you are an AI assistant calling on behalf of a client, then state the purpose of the call as one short request or question. Under 35 words. Do not include personal data beyond what is needed to open the conversation.
+            """;
+        var text = await CompleteAsync(instructions, input, 800, null, null, liveCall: true, cancellationToken);
+        return string.IsNullOrWhiteSpace(text) ? null : text.Trim().Trim('"');
+    }
+
+    private async Task<string> CompleteAsync(
+        string instructions,
+        string input,
+        int maxOutputTokens,
+        object? schema,
+        string? schemaName,
+        bool liveCall,
+        CancellationToken cancellationToken)
     {
         var options = _options.CurrentValue;
         if (!options.IsConfigured)
@@ -43,106 +156,178 @@ public sealed class AiConversationService
             throw new InvalidOperationException("AI is not configured. Set AI:Enabled and AI:ApiKey before handling real calls.");
         }
 
-        var transcript = string.Join("\n", call.Transcript.TakeLast(20).Select(entry =>
-            $"{entry.Speaker}: {entry.Text}"));
-        var callLanguage = IsAutoLanguage(call.Language)
-            ? "the remote party's language, detected from their speech"
-            : call.Language;
-        var input = $$"""
-            Goal for this phone call:
-            {{call.Prompt}}
-
-            Call language: {{callLanguage}}
-            User language: {{call.UserLanguage}}
-
-            Transcript:
-            {{transcript}}
-
-            Translate the latest remote message into the user's language: {{call.UserLanguage}}.
-
-            Return only valid compact JSON:
-            {"remoteTranslation":"latest remote message translated into the user's language","reply":"best short answer in the call language","replyTranslation":"reply translated into the user's language","suggestions":[{"text":"option in user language","spokenText":"same option in call language"}]}
-            If the call language is auto, detect the remote party's language from the latest remote speech and reply in that same language.
-            Keep the reply natural and under 35 words. Never invent facts, commitments, prices, or personal data.
-            If uncertain, ask a clarifying question.
-            """;
-
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{options.BaseUrl.TrimEnd('/')}/responses");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
-        request.Content = new StringContent(JsonSerializer.Serialize(new
+        var structured = schema is not null && !_plainRequestsOnly;
+        var (status, json) = await SendAsync(structured);
+        if (status == 400 && structured)
         {
-            model = options.Model,
-            instructions = $"You operate a disclosed AI phone assistant. Speak {callLanguage}; translate every remote message and assistant reply for a user who reads {call.UserLanguage}. Follow the user's goal and stay concise.",
-            input,
-            max_output_tokens = 300
-        }), Encoding.UTF8, "application/json");
+            // The configured model or gateway rejected structured output / reasoning settings.
+            // The prompts also ask for JSON in words, so fall back to a plain request from now on.
+            _logger.LogWarning("AI rejected the structured request; falling back to plain requests. Response: {Body}", json);
+            _plainRequestsOnly = true;
+            (status, json) = await SendAsync(false);
+        }
 
-        try
+        if (status is < 200 or >= 300)
         {
+            throw new InvalidOperationException($"AI request failed with status {status}: {json}");
+        }
+
+        async Task<(int Status, string Json)> SendAsync(bool rich)
+        {
+            var body = new Dictionary<string, object?>
+            {
+                ["model"] = options.Model,
+                ["instructions"] = instructions,
+                ["input"] = input,
+                ["max_output_tokens"] = maxOutputTokens
+            };
+            if (rich && schema is not null)
+            {
+                body["text"] = new
+                {
+                    format = new { type = "json_schema", name = schemaName, strict = true, schema }
+                };
+            }
+
+            if (rich && liveCall && !string.IsNullOrWhiteSpace(options.ReasoningEffort))
+            {
+                body["reasoning"] = new { effort = options.ReasoningEffort.Trim() };
+            }
+
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"{options.BaseUrl.TrimEnd('/')}/responses");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
+            request.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
             using var response = await _httpClient.SendAsync(request, cancellationToken);
-            var json = await response.Content.ReadAsStringAsync(cancellationToken);
-            if (!response.IsSuccessStatusCode)
-            {
-                throw new InvalidOperationException($"AI request failed with status {(int)response.StatusCode}: {json}");
-            }
+            return ((int)response.StatusCode, await response.Content.ReadAsStringAsync(cancellationToken));
+        }
 
-            return ParseTurn(json) ?? throw new InvalidOperationException("AI response did not contain a valid turn.");
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            _logger.LogWarning(exception, "AI request failed.");
-            throw;
-        }
+        return ExtractOutputText(json) ?? throw new InvalidOperationException("AI response contained no text.");
     }
 
-    private static AiTurn? ParseTurn(string responseJson)
+    internal static string RenderTranscript(CallSession call, int take)
     {
-        using var response = JsonDocument.Parse(responseJson);
-        foreach (var output in response.RootElement.GetProperty("output").EnumerateArray())
+        var lines = new List<string>();
+        foreach (var entry in call.Transcript.TakeLast(take))
         {
-            if (!output.TryGetProperty("content", out var content))
+            switch (entry.Speaker)
             {
-                continue;
-            }
-
-            foreach (var item in content.EnumerateArray())
-            {
-                if (!item.TryGetProperty("text", out var textElement))
-                {
-                    continue;
-                }
-
-                var text = StripJsonFence(textElement.GetString());
-                if (string.IsNullOrWhiteSpace(text))
-                {
-                    continue;
-                }
-
-                using var turn = JsonDocument.Parse(text);
-                var remoteTranslation = turn.RootElement.GetProperty("remoteTranslation").GetString();
-                var reply = turn.RootElement.GetProperty("reply").GetString();
-                var replyTranslation = turn.RootElement.GetProperty("replyTranslation").GetString();
-                var suggestions = turn.RootElement.GetProperty("suggestions")
-                    .EnumerateArray()
-                    .Select(value => new ReplySuggestion(
-                        value.GetProperty("text").GetString() ?? "",
-                        value.GetProperty("spokenText").GetString() ?? ""))
-                    .Where(value => !string.IsNullOrWhiteSpace(value.Text) && !string.IsNullOrWhiteSpace(value.SpokenText))
-                    .Take(3)
-                    .ToList();
-                if (!string.IsNullOrWhiteSpace(reply))
-                {
-                    return new AiTurn(
-                        remoteTranslation ?? "",
-                        reply,
-                        replyTranslation ?? "",
-                        suggestions);
-                }
+                case TranscriptSpeaker.Remote:
+                    lines.Add($"OTHER: {entry.Text}");
+                    break;
+                case TranscriptSpeaker.Assistant when entry.Source == "operator":
+                    lines.Add($"USER (typed by the user, already spoken by you): {entry.Text}");
+                    break;
+                case TranscriptSpeaker.Assistant:
+                    lines.Add($"YOU: {entry.Text}");
+                    break;
+                case TranscriptSpeaker.System when entry.Source == AgentSources.DigitsSent:
+                    lines.Add($"[you pressed {entry.Text}]");
+                    break;
+                case TranscriptSpeaker.System when entry.Source == AgentSources.HoldStart:
+                    lines.Add("[you are waiting on hold]");
+                    break;
+                case TranscriptSpeaker.System when entry.Source == AgentSources.HoldEnd:
+                    lines.Add("[hold ended]");
+                    break;
             }
         }
 
-        return null;
+        return string.Join("\n", lines);
     }
+
+    internal static AgentDecision? ParseDecision(string? text)
+    {
+        text = StripJsonFence(text);
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        using var document = JsonDocument.Parse(text);
+        var root = document.RootElement;
+        var action = GetText(root, "action").ToLowerInvariant() switch
+        {
+            "say" => AgentAction.Say,
+            "wait" => AgentAction.Wait,
+            "press" => AgentAction.Press,
+            "hangup" => AgentAction.Hangup,
+            _ => (AgentAction?)null
+        };
+        if (action is null)
+        {
+            return null;
+        }
+
+        var kind = GetText(root, "remoteKind").ToLowerInvariant() switch
+        {
+            "human" => RemoteKind.Human,
+            "ivr" => RemoteKind.Ivr,
+            "hold" => RemoteKind.Hold,
+            "voicemail" => RemoteKind.Voicemail,
+            _ => RemoteKind.Unknown
+        };
+        var say = GetText(root, "say").Trim();
+        var digits = new string(GetText(root, "digits").Where(ch => char.IsAsciiDigit(ch) || ch is '*' or '#' or 'w').ToArray());
+        if (action == AgentAction.Say && say.Length == 0)
+        {
+            action = AgentAction.Wait;
+        }
+
+        if (action == AgentAction.Press && digits.Length == 0)
+        {
+            action = AgentAction.Wait;
+        }
+
+        return new AgentDecision(action.Value, say, digits, kind, GetText(root, "askUser").Trim());
+    }
+
+    private static string GetText(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object &&
+        element.TryGetProperty(name, out var value) &&
+        value.ValueKind == JsonValueKind.String
+            ? value.GetString() ?? ""
+            : "";
+
+    private static readonly object DecisionSchema = new
+    {
+        type = "object",
+        additionalProperties = false,
+        required = new[] { "remoteKind", "action", "say", "digits", "askUser" },
+        properties = new
+        {
+            remoteKind = new { type = "string", @enum = new[] { "human", "ivr", "hold", "voicemail", "unknown" } },
+            action = new { type = "string", @enum = new[] { "say", "wait", "press", "hangup" } },
+            say = new { type = "string" },
+            digits = new { type = "string" },
+            askUser = new { type = "string" }
+        }
+    };
+
+    private static readonly object AnnotationSchema = new
+    {
+        type = "object",
+        additionalProperties = false,
+        required = new[] { "translation", "suggestions" },
+        properties = new
+        {
+            translation = new { type = "string" },
+            suggestions = new
+            {
+                type = "array",
+                items = new
+                {
+                    type = "object",
+                    additionalProperties = false,
+                    required = new[] { "text", "spokenText" },
+                    properties = new
+                    {
+                        text = new { type = "string" },
+                        spokenText = new { type = "string" }
+                    }
+                }
+            }
+        }
+    };
 
     public async Task<string> TranslateAsync(string text, string targetLanguage, CancellationToken cancellationToken)
     {
@@ -159,7 +344,7 @@ public sealed class AiConversationService
             model = options.Model,
             instructions = $"Translate the message into {targetLanguage}. Return only the translation.",
             input = text,
-            max_output_tokens = 120
+            max_output_tokens = 400
         }), Encoding.UTF8, "application/json");
 
         try
@@ -243,7 +428,7 @@ public sealed class AiConversationService
 
             foreach (var item in content.EnumerateArray())
             {
-                if (item.TryGetProperty("text", out var text))
+                if (item.TryGetProperty("text", out var text) && text.ValueKind == JsonValueKind.String)
                 {
                     return text.GetString()?.Trim();
                 }

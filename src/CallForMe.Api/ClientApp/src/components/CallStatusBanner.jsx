@@ -15,7 +15,8 @@ export function CallStatusBanner({ call }) {
     }
   }, [bannerKey, dismissedKey]);
 
-  if (!call || isLive(call)) return null;
+  // A finished call already shows its status and summary; only problems need a banner.
+  if (!call || isLive(call) || normalizedStatus === "Completed") return null;
   if (dismissedKey === bannerKey) return null;
 
   const status = callStatusMeta(call, t);

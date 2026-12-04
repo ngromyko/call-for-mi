@@ -20,6 +20,27 @@ language. Open `http://localhost:5226` after starting the app.
 - Includes a small MCP stdio server so Codex/ChatGPT-style clients can call the service tools.
 - Starts only real Twilio calls; demo and simulated calls are disabled.
 
+## How a call is driven
+
+Twilio ConversationRelay turns the other side's speech into text and speaks our replies. The
+`CallAgentSession` (see `Services/CallAgent.cs`) decides what to do after every event:
+
+- **say** – talk to a live person;
+- **wait** – stay silent: hold/queue announcements, "one moment please", unfinished menus;
+- **press** – press keypad digits in an automated phone menu;
+- **hangup** – say goodbye and end the call (goal reached, voicemail, dead line).
+
+It also joins sentences split by speech recognition, drops answers that became stale while the
+other side kept talking, checks the line after long silence, asks the user when information is
+missing (`agent.pendingQuestion`), and never drops the call when an AI request fails.
+Timings live in the optional `CallAgent` config section (`ReplyDebounceMs`, `OpeningDelayMs`,
+`SilenceNudgeSeconds`, `MaxHoldMinutes`, `MaxCallMinutes`). Optional voice settings:
+`Twilio:TtsProvider`, `Twilio:Voice`, `Twilio:TranscriptionProvider`, `Twilio:SpeechModel`,
+and `AI:ReasoningEffort` for faster live answers.
+
+Tests: `dotnet test` (simulated calls, no Twilio or OpenAI needed). To check the prompts against
+the real model, set `CALLFORME_LIVE_AI_KEY` and run `dotnet test --filter LiveBrainProbe`.
+
 ## Run locally
 
 ```powershell

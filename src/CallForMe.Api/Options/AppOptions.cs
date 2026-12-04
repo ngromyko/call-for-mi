@@ -12,6 +12,12 @@ public sealed class TwilioOptions
     public bool ValidateSignatures { get; set; } = true;
     public bool? CredentialsValid { get; set; }
 
+    // Optional ConversationRelay voice settings. Empty means "use Twilio's default".
+    public string TtsProvider { get; set; } = "";
+    public string Voice { get; set; } = "";
+    public string TranscriptionProvider { get; set; } = "";
+    public string SpeechModel { get; set; } = "";
+
     public bool IsConfigured =>
         Enabled &&
         !string.IsNullOrWhiteSpace(AccountSid) &&
@@ -48,6 +54,8 @@ public sealed class AiOptions
     public string ApiKey { get; set; } = "";
     public string Model { get; set; } = "gpt-5.4-mini";
     public string BaseUrl { get; set; } = "https://api.openai.com/v1";
+    /// <summary>Optional reasoning effort for the live-call decisions (e.g. "none", "minimal", "low"). Empty = model default.</summary>
+    public string ReasoningEffort { get; set; } = "";
 
     public bool IsConfigured => Enabled && !string.IsNullOrWhiteSpace(ApiKey);
 
@@ -58,6 +66,22 @@ public sealed class AiOptions
         if (string.IsNullOrWhiteSpace(ApiKey)) missing.Add("AI:ApiKey");
         return missing;
     }
+}
+
+public sealed class CallAgentOptions
+{
+    public const string SectionName = "CallAgent";
+
+    /// <summary>How long to wait for more speech before answering, so split sentences are answered once.</summary>
+    public int ReplyDebounceMs { get; set; } = 450;
+    /// <summary>If the callee picks up and says nothing, the assistant starts talking after this delay.</summary>
+    public int OpeningDelayMs { get; set; } = 1800;
+    /// <summary>Silence after which the assistant checks whether anyone is still there.</summary>
+    public int SilenceNudgeSeconds { get; set; } = 10;
+    public int MaxSilenceNudges { get; set; } = 3;
+    /// <summary>Longest time the assistant stays on hold before giving up.</summary>
+    public int MaxHoldMinutes { get; set; } = 25;
+    public int MaxCallMinutes { get; set; } = 40;
 }
 
 public sealed class StorageOptions

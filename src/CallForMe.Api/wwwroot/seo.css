@@ -6,22 +6,22 @@ html:not(.js) body { overflow: auto; }
 
 .seo-body {
   margin: 0;
-  background: #0d0d12;
-  color: #f4f2f7;
+  background: #f4f2f9;
+  color: #1c1828;
   font-family: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 .seo-page {
-  --seo-bg: #0d0d12;
-  --seo-surface: #14141b;
-  --seo-surface-2: #191922;
-  --seo-line: #2d2c37;
-  --seo-text: #f4f2f7;
-  --seo-muted: #a09ca9;
-  --seo-accent: #8f70bc;
-  --seo-accent-soft: #31273e;
-  --seo-link: #9fc2ef;
+  --seo-bg: #f4f2f9;
+  --seo-surface: #ffffff;
+  --seo-surface-2: #f6f3fc;
+  --seo-line: #e0dbec;
+  --seo-text: #1c1828;
+  --seo-muted: #5d586d;
+  --seo-accent: #7650c4;
+  --seo-accent-soft: #efe8fb;
+  --seo-link: #2c6fc4;
   max-width: 960px;
   margin: 0 auto;
   padding: 0 16px 48px;
@@ -82,7 +82,7 @@ html:not(.js) body { overflow: auto; }
 .seo-hero .seo-lead { font-size: 18px; color: var(--seo-text); }
 .seo-hero p { color: var(--seo-muted); max-width: 760px; }
 .seo-muted { color: var(--seo-muted); }
-.seo-section p, .seo-section li { color: #d9d6df; }
+.seo-section p, .seo-section li { color: #454154; }
 
 .seo-steps { list-style: none; padding: 0; display: grid; gap: 14px; counter-reset: seo-step; }
 .seo-steps li {
@@ -151,7 +151,7 @@ html:not(.js) body { overflow: auto; }
   margin-bottom: 10px;
 }
 .seo-page summary { font-weight: 700; cursor: pointer; }
-.seo-page details p { margin: 8px 0 0; color: #d9d6df; }
+.seo-page details p { margin: 8px 0 0; color: #454154; }
 
 .seo-cta {
   padding: 24px;

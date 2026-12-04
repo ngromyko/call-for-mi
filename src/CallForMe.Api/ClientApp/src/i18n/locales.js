@@ -94,7 +94,39 @@ export const messages = {
       canceled: "Отменён",
       dialing: "Дозваниваемся",
       ringing: "Звонит",
-      live: "Идёт разговор"
+      live: "Идёт разговор",
+      connected: "Соединились",
+      onHold: "На удержании",
+      menu: "Голосовое меню",
+      voicemail: "Автоответчик"
+    },
+    system: {
+      digitsSent: "Ассистент нажал {{digits}}",
+      digitsReceived: "На линии нажали {{digits}}",
+      holdStart: "Поставили на удержание. Ассистент молча ждёт на линии.",
+      holdEnd: "Ожидание закончилось — на линии снова человек.",
+      holdTimeout: "Ждали слишком долго. Ассистент завершил звонок.",
+      voicemail: "Ответил автоответчик. Ассистент завершил звонок.",
+      agentHangup: "Ассистент попрощался и завершил звонок.",
+      callTooLong: "Звонок длился слишком долго и был завершён.",
+      aiError: "ИИ не смог ответить. Напишите ответ сами или завершите звонок."
+    },
+    start: {
+      title: "Кому позвонить за вас?",
+      text: "Напишите номер и что нужно узнать или сделать. Ассистент позвонит, поговорит на языке собеседника и покажет вам весь разговор с переводом.",
+      pointMenu: "Сам пройдёт голосовое меню",
+      pointHold: "Подождёт на линии, пока ответит человек",
+      pointTranslate: "Переведёт разговор и спросит вас, если не уверен"
+    },
+    hint: {
+      dialing: "Дозваниваемся. Разговор появится здесь, как только ответят.",
+      onHold: "Вас поставили в очередь. Ассистент ждёт и заговорит, когда ответит человек.",
+      menu: "Отвечает автоматическое меню. Ассистент выбирает нужный пункт.",
+      voicemail: "Похоже, это автоответчик.",
+      thinking: "Собеседник говорит. Ассистент готовит ответ.",
+      autopilot: "Ассистент ведёт разговор сам. Можно вмешаться в любой момент.",
+      yourTurn: "Собеседник ждёт ответа. Выберите вариант или напишите свой.",
+      manual: "Вы отвечаете сами: ИИ переведёт и озвучит."
     },
     contacts: {
       clinic: "Клиника",
@@ -130,7 +162,10 @@ export const messages = {
       summaryLoadingText: "Сейчас появится аккуратный итог разговора.",
       summaryFallbackOutcome: "Звонок завершён",
       summaryFallbackPoint: "Summary сохранён в истории.",
-      speakerAssistant: "Вы через ИИ",
+      speakerAssistant: "Ассистент",
+      speakerYou: "Вы через ИИ",
+      questionTitle: "Ассистенту нужен ваш ответ",
+      questionPlaceholder: "Ответьте ассистенту — он передаст собеседнику",
       speakerRemote: "Собеседник",
       actionNoAnswer: "Собеседник не поднял трубку. Можно попробовать позже или начать новый звонок.",
       actionBusy: "Линия была занята. Можно попробовать ещё раз позже.",
@@ -437,7 +472,39 @@ export const messages = {
       canceled: "Canceled",
       dialing: "Dialing",
       ringing: "Ringing",
-      live: "In progress"
+      live: "In conversation",
+      connected: "Connected",
+      onHold: "On hold",
+      menu: "Phone menu",
+      voicemail: "Voicemail"
+    },
+    system: {
+      digitsSent: "The assistant pressed {{digits}}",
+      digitsReceived: "The other side pressed {{digits}}",
+      holdStart: "Put on hold. The assistant is waiting silently on the line.",
+      holdEnd: "The wait is over — a person is back on the line.",
+      holdTimeout: "The wait was too long. The assistant ended the call.",
+      voicemail: "Voicemail answered. The assistant ended the call.",
+      agentHangup: "The assistant said goodbye and ended the call.",
+      callTooLong: "The call ran too long and was ended.",
+      aiError: "AI could not answer. Type a reply yourself or end the call."
+    },
+    start: {
+      title: "Who should we call for you?",
+      text: "Enter a number and what you need to find out or get done. The assistant calls, speaks the other person's language and shows you the whole conversation translated.",
+      pointMenu: "Gets through phone menus by itself",
+      pointHold: "Waits on hold until a person answers",
+      pointTranslate: "Translates the call and asks you when unsure"
+    },
+    hint: {
+      dialing: "Dialing. The conversation appears here as soon as someone answers.",
+      onHold: "You are in a queue. The assistant waits and speaks when a person answers.",
+      menu: "An automated menu answered. The assistant is choosing an option.",
+      voicemail: "This looks like voicemail.",
+      thinking: "The other person is speaking. The assistant is preparing a reply.",
+      autopilot: "The assistant is handling the call. You can step in at any time.",
+      yourTurn: "The other person is waiting. Pick an option or type your own.",
+      manual: "You reply yourself: AI translates and speaks."
     },
     contacts: {
       clinic: "Clinic",
@@ -473,7 +540,10 @@ export const messages = {
       summaryLoadingText: "A clean call summary will appear here.",
       summaryFallbackOutcome: "Call completed",
       summaryFallbackPoint: "Summary saved in history.",
-      speakerAssistant: "You via AI",
+      speakerAssistant: "Assistant",
+      speakerYou: "You via AI",
+      questionTitle: "The assistant needs your answer",
+      questionPlaceholder: "Answer the assistant — it will pass it on",
       speakerRemote: "Other person",
       actionNoAnswer: "The other person did not answer. You can try later or start a new call.",
       actionBusy: "The line was busy. You can try again later.",

@@ -37,7 +37,14 @@ export function callStatusMeta(call, t) {
   if (status === "Queued" || status === "Calling") {
     return { className: "live", icon: "radio_button_checked", text: t("status.dialing") };
   }
-  if (isLive(call)) return { className: "live", icon: "radio_button_checked", text: t("status.live") };
+  if (isLive(call)) {
+    const phase = agentPhase(call);
+    if (phase === "OnHold") return { className: "hold", icon: "hourglass_top", text: t("status.onHold") };
+    if (phase === "Menu") return { className: "live", icon: "dialpad", text: t("status.menu") };
+    if (phase === "Voicemail") return { className: "warning", icon: "voicemail", text: t("status.voicemail") };
+    if (phase === "Connecting") return { className: "live", icon: "radio_button_checked", text: t("status.connected") };
+    return { className: "live", icon: "radio_button_checked", text: t("status.live") };
+  }
   return { className: "warning", icon: "info", text: status };
 }
 
@@ -91,4 +98,46 @@ export function translationStatus(call, latestEntry, t) {
 
 function normalize(text = "") {
   return text.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+}
+
+const phases = ["Connecting", "Talking", "Menu", "OnHold", "Voicemail", "Ended"];
+
+export function agentPhase(call) {
+  const phase = call?.agent?.phase;
+  return phases[Number(phase)] || phase || "Connecting";
+}
+
+export function pendingQuestion(call) {
+  return isLive(call) ? (call?.agent?.pendingQuestion || "") : "";
+}
+
+const systemSources = {
+  "dtmf-sent": { icon: "dialpad", key: "system.digitsSent" },
+  "dtmf-received": { icon: "dialpad", key: "system.digitsReceived" },
+  "hold-start": { icon: "hourglass_top", key: "system.holdStart" },
+  "hold-end": { icon: "record_voice_over", key: "system.holdEnd" },
+  "hold-timeout": { icon: "timer_off", key: "system.holdTimeout" },
+  "voicemail": { icon: "voicemail", key: "system.voicemail" },
+  "agent-hangup": { icon: "call_end", key: "system.agentHangup" },
+  "call-too-long": { icon: "timer_off", key: "system.callTooLong" },
+  "ai-error": { icon: "error", key: "system.aiError" }
+};
+
+export function systemMessage(entry, t) {
+  const known = systemSources[entry?.source];
+  if (!known) return { icon: "info", text: entry?.text || "" };
+  return { icon: known.icon, text: t(known.key, { digits: entry.text }) };
+}
+
+export function liveHint(call, latestEntry, t) {
+  const phase = agentPhase(call);
+  const status = statusName(call?.status);
+  if (status !== "InProgress") return t("hint.dialing");
+  if (phase === "OnHold") return t("hint.onHold");
+  if (phase === "Menu") return t("hint.menu");
+  if (phase === "Voicemail") return t("hint.voicemail");
+  if (!call.autoPilot) {
+    return speakerName(latestEntry) === "Remote" ? t("hint.yourTurn") : t("hint.manual");
+  }
+  return speakerName(latestEntry) === "Remote" ? t("hint.thinking") : t("hint.autopilot");
 }

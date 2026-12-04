@@ -196,7 +196,7 @@ function document({ lang, siteUrl, slug, title, description, body, ld }) {
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="${e(url)}">
   ${alternateLinks(siteUrl, slug)}
-  <meta name="theme-color" content="#0d0d12">
+  <meta name="theme-color" content="#f4f2f9">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Call for me">
   <meta property="og:title" content="${e(title)}">
@@ -213,7 +213,7 @@ function document({ lang, siteUrl, slug, title, description, body, ld }) {
   <link rel="icon" href="/favicon.ico?v=2" sizes="any">
   <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icon-192.png?v=2">
-  <link rel="stylesheet" href="/seo.css?v=1">
+  <link rel="stylesheet" href="/seo.css?v=2">
   ${ld.map(jsonLd).join("\n  ")}
 </head>
 <body class="seo-body">

@@ -344,17 +344,34 @@ public static class TwimlFactory
             .Replace("http://", "ws://", StringComparison.OrdinalIgnoreCase);
         relayUrl += "/twilio/conversation-relay";
 
-        var response = new XElement("Response",
-            new XElement("Connect",
-                new XElement("ConversationRelay",
-                    new XAttribute("url", relayUrl),
-                    new XAttribute("language", TwilioRelayLanguage(call.Language)),
-                    new XAttribute("welcomeGreeting", WelcomeGreeting(call.Language)),
-                    new XElement("Parameter",
-                        new XAttribute("name", "callId"),
-                        new XAttribute("value", call.Id)))));
+        // No canned greeting: the agent decides what to say once it knows whether a person,
+        // a menu, a queue or voicemail answered.
+        var relay = new XElement("ConversationRelay",
+            new XAttribute("url", relayUrl),
+            new XAttribute("language", TwilioRelayLanguage(call.Language)),
+            new XAttribute("dtmfDetection", "true"),
+            new XAttribute("partialPrompts", "true"),
+            new XAttribute("ignoreBackchannel", "true"),
+            new XAttribute("preemptible", "true"));
+        AddIfSet(relay, "ttsProvider", options.TtsProvider);
+        AddIfSet(relay, "voice", options.Voice);
+        AddIfSet(relay, "transcriptionProvider", options.TranscriptionProvider);
+        AddIfSet(relay, "speechModel", options.SpeechModel);
+        relay.Add(new XElement("Parameter",
+            new XAttribute("name", "callId"),
+            new XAttribute("value", call.Id)));
+
+        var response = new XElement("Response", new XElement("Connect", relay));
 
         return new XDocument(new XDeclaration("1.0", "UTF-8", null), response).ToString();
+    }
+
+    private static void AddIfSet(XElement element, string name, string? value)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            element.Add(new XAttribute(name, value.Trim()));
+        }
     }
 
     public static string WelcomeGreeting(string language) => language.Split('-')[0].ToLowerInvariant() switch

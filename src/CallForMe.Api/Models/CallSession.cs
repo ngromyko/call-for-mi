@@ -24,8 +24,28 @@ public sealed class CallSession
     public CallUsageMetrics Usage { get; set; } = new();
     public string? Error { get; set; }
     public CallSummary? Summary { get; set; }
+    public CallAgentState Agent { get; set; } = new();
     public List<TranscriptEntry> Transcript { get; set; } = [];
     public List<ReplySuggestion> Suggestions { get; set; } = [];
+}
+
+public sealed class CallAgentState
+{
+    /// <summary>What the assistant believes is on the other end of the line right now.</summary>
+    public CallPhase Phase { get; set; } = CallPhase.Connecting;
+    public DateTimeOffset? PhaseSince { get; set; }
+    /// <summary>A question the assistant needs the user to answer (in the user's language).</summary>
+    public string? PendingQuestion { get; set; }
+}
+
+public enum CallPhase
+{
+    Connecting,
+    Talking,
+    Menu,
+    OnHold,
+    Voicemail,
+    Ended
 }
 
 public sealed class CallBilling
