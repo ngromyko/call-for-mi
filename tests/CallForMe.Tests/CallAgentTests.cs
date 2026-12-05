@@ -316,6 +316,28 @@ public sealed class CallAgentTests
     }
 
     [Fact]
+    public async Task Tracks_who_is_speaking_when_a_bot_hands_over_to_a_person()
+    {
+        var decisions = new Queue<AgentDecision>([
+            new(AgentAction.Say, "A blocked card.", "", RemoteKind.Ivr, "", "", "Marek, бот mBank"),
+            new(AgentAction.Say, "Consultant, please.", "", RemoteKind.Ivr, "", "", "Marek, бот mBank"),
+            new(AgentAction.Say, "Good evening, it is about a card.", "", RemoteKind.Human, "", "", ""),
+            new(AgentAction.Say, "Thank you, Marta.", "", RemoteKind.Human, "", "", "Marta, консультант")
+        ]);
+        var world = new World(_ => decisions.Dequeue());
+        world.Start();
+
+        foreach (var line in new[] { "I am Marek, the bank bot.", "Which card?", "Good evening.", "My name is Marta." })
+        {
+            world.Hear(line);
+            await world.Settle();
+        }
+
+        Assert.Equal(["Marek, бот mBank", null, "Marta, консультант"], world.Journal.RemoteNames);
+        Assert.Equal("Marta, консультант", world.Call.Agent.RemoteName);
+    }
+
+    [Fact]
     public async Task Stores_the_question_for_the_user()
     {
         var world = new World(_ => new AgentDecision(AgentAction.Say, "One moment, I will check.", "", RemoteKind.Human, "Какая у вас дата рождения?"));
@@ -522,6 +544,19 @@ public sealed class CallAgentTests
             Add(TranscriptSpeaker.System, text, source);
             return Task.CompletedTask;
         }
+
+        public Task SetRemoteNameAsync(Guid callId, string? name, CancellationToken cancellationToken)
+        {
+            lock (_gate)
+            {
+                call.Agent.RemoteName = name;
+                RemoteNames.Add(name);
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public List<string?> RemoteNames { get; } = [];
 
         public Task SetPendingSecretAsync(Guid callId, string? label, CancellationToken cancellationToken)
         {

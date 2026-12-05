@@ -162,6 +162,50 @@ public sealed class ConversationOrchestrator : ICallJournal
         }
     }
 
+    public async Task SetRemoteNameAsync(Guid callId, string? name, CancellationToken cancellationToken)
+    {
+        var call = await _repository.MutateAsync(callId, stored =>
+        {
+            stored.Agent.RemoteName = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+            if (stored.Agent.RemoteName is { } current)
+            {
+                // The name is learned right after the introduction, so the lines of that same speaker
+                // (back to the previous named speaker, a hold or our own keypad input) get it too.
+                for (var index = stored.Transcript.Count - 1; index >= 0; index--)
+                {
+                    var entry = stored.Transcript[index];
+                    if (entry.Speaker == TranscriptSpeaker.System)
+                    {
+                        if (entry.Source is AgentSources.HoldStart or AgentSources.HoldEnd or AgentSources.DigitsSent)
+                        {
+                            break;
+                        }
+
+                        continue;
+                    }
+
+                    if (entry.Speaker != TranscriptSpeaker.Remote)
+                    {
+                        continue;
+                    }
+
+                    if (entry.SpeakerName is not null)
+                    {
+                        break;
+                    }
+
+                    entry.SpeakerName = current;
+                }
+            }
+
+            stored.UpdatedAt = DateTimeOffset.UtcNow;
+        }, cancellationToken);
+        if (call is not null)
+        {
+            await PublishCallAsync(call, cancellationToken);
+        }
+    }
+
     public async Task SetPendingSecretAsync(Guid callId, string? label, CancellationToken cancellationToken)
     {
         var call = await _repository.MutateAsync(callId, stored =>

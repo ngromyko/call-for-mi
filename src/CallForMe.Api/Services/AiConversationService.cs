@@ -57,6 +57,8 @@ public sealed class AiConversationService : ICallBrain
             - "press": press keypad digits in an automated phone menu. Put them in "digits" (0-9, * and #). Pick the option that best fits the goal; if none fits, pick the option for an operator / other questions. If the menu wants a spoken answer instead, use "say" with a very short phrase.
             - "hangup": end the call. Use it when the goal is reached and goodbyes are done, the other side ended the conversation, it is a wrong number, or nothing more can be achieved. Put your final goodbye in "say" (or leave it empty if a goodbye was already said). If you reach voicemail or an answering machine: leave one short message in "say" only if the goal can be served by a message, otherwise leave "say" empty; then hang up.
 
+            "remoteName" is who is speaking on the other side right now, only if they introduced themselves: the name and role in a few words, written in {{call.UserLanguage}} with the name kept as spoken (e.g. "Marek, бот mBank" or "Marta Dębska-Jedlińska, консультант"). Keep returning the same value while the same speaker is on the line; return an empty string when nobody has introduced themselves or a new unnamed speaker took over.
+
             "remoteKind" is what is on the line right now: "human", "ivr" (automated menu / robot), "hold" (hold or queue), "voicemail", or "unknown".
 
             Rules:
@@ -71,7 +73,7 @@ public sealed class AiConversationService : ICallBrain
             - Do not repeat yourself. If you already asked something and are waiting for the answer, use "wait".
             - On a "silence" event: if you were talking to a person, check once that they can hear you; if you are in a menu that expects input, press or say the best option; if it is the last check and nobody answers, hang up.
             - When the goal is achieved, confirm the result in one sentence, thank them and hang up. Do not drag the call on.
-            Return only a JSON object with exactly these string keys: "remoteKind", "action", "say", "digits", "askUser", "needSecret".
+            Return only a JSON object with exactly these string keys: "remoteKind", "remoteName", "action", "say", "digits", "askUser", "needSecret".
             """;
 
         var transcript = RenderTranscript(call, 40);
@@ -308,7 +310,7 @@ public sealed class AiConversationService : ICallBrain
             switch (entry.Speaker)
             {
                 case TranscriptSpeaker.Remote:
-                    lines.Add($"OTHER: {entry.Text}");
+                    lines.Add(entry.SpeakerName is null ? $"OTHER: {entry.Text}" : $"OTHER ({entry.SpeakerName}): {entry.Text}");
                     break;
                 case TranscriptSpeaker.Assistant when entry.Source == "operator":
                     lines.Add($"USER (typed by the user, already spoken by you): {entry.Text}");
@@ -382,7 +384,7 @@ public sealed class AiConversationService : ICallBrain
             action = AgentAction.Wait;
         }
 
-        return new AgentDecision(action.Value, say, digits, kind, GetText(root, "askUser").Trim(), GetText(root, "needSecret").Trim());
+        return new AgentDecision(action.Value, say, digits, kind, GetText(root, "askUser").Trim(), GetText(root, "needSecret").Trim(), GetText(root, "remoteName").Trim());
     }
 
     private static string GetText(JsonElement element, string name) =>
@@ -396,7 +398,7 @@ public sealed class AiConversationService : ICallBrain
     {
         type = "object",
         additionalProperties = false,
-        required = new[] { "remoteKind", "action", "say", "digits", "askUser", "needSecret" },
+        required = new[] { "remoteKind", "remoteName", "action", "say", "digits", "askUser", "needSecret" },
         properties = new
         {
             remoteKind = new { type = "string", @enum = new[] { "human", "ivr", "hold", "voicemail", "unknown" } },
@@ -404,7 +406,8 @@ public sealed class AiConversationService : ICallBrain
             say = new { type = "string" },
             digits = new { type = "string" },
             askUser = new { type = "string" },
-            needSecret = new { type = "string" }
+            needSecret = new { type = "string" },
+            remoteName = new { type = "string" }
         }
     };
 

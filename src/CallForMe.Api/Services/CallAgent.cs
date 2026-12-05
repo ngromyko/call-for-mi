@@ -14,7 +14,7 @@ public enum AgentEventKind { RemoteSpeech, ConnectedSilent, Silence }
 
 public sealed record AgentEvent(AgentEventKind Kind, int SilenceSeconds = 0, int Attempt = 0, bool LastChance = false);
 
-public sealed record AgentDecision(AgentAction Action, string Say, string Digits, RemoteKind Kind, string AskUser, string NeedSecret = "");
+public sealed record AgentDecision(AgentAction Action, string Say, string Digits, RemoteKind Kind, string AskUser, string NeedSecret = "", string RemoteName = "");
 
 public sealed record RemoteAnnotation(string Translation, IReadOnlyList<ReplySuggestion> Suggestions);
 
@@ -67,6 +67,8 @@ public interface ICallJournal
     Task SetAgentStateAsync(Guid callId, CallPhase phase, string? pendingQuestion, bool updateQuestion, CancellationToken cancellationToken);
     /// <summary>Shows (or clears, with null) the request for a secret code the user enters on the keypad.</summary>
     Task SetPendingSecretAsync(Guid callId, string? label, CancellationToken cancellationToken) => Task.CompletedTask;
+    /// <summary>Records who is on the line now (null = a new, not yet introduced speaker) and labels their recent lines.</summary>
+    Task SetRemoteNameAsync(Guid callId, string? name, CancellationToken cancellationToken) => Task.CompletedTask;
     Task MarkInterruptedAsync(Guid callId, string? heardText, CancellationToken cancellationToken);
 }
 
@@ -193,6 +195,8 @@ public sealed class CallAgentSession
     private bool _openingTried;
     private bool _aiErrorReported;
     private bool _secretRequested;
+    private string _remoteName = "";
+    private RemoteKind _speakerKind = RemoteKind.Unknown;
     private bool _protectNextSpeech;
     private bool _lastSpeechProtected;
     private string _lastSaid = "";
@@ -611,6 +615,8 @@ public sealed class CallAgentSession
             await _journal.SetAgentStateAsync(_callId, _phase, decision.AskUser, updateQuestion: true, ct);
         }
 
+        await TrackSpeakerAsync(decision, ct);
+
         if (!string.IsNullOrWhiteSpace(decision.NeedSecret) && !_secretRequested)
         {
             _secretRequested = true;
@@ -667,6 +673,30 @@ public sealed class CallAgentSession
 
                 _hangupSource = decision.Kind == RemoteKind.Voicemail ? AgentSources.Voicemail : AgentSources.AgentHangup;
                 break;
+        }
+    }
+
+    /// <summary>Keeps the "who is speaking" label current: a name once they introduce themselves, reset when a bot hands over to a person.</summary>
+    private async Task TrackSpeakerAsync(AgentDecision decision, CancellationToken ct)
+    {
+        var name = decision.RemoteName.Trim();
+        var kind = decision.Kind is RemoteKind.Human or RemoteKind.Ivr ? decision.Kind : _speakerKind;
+        var switched = kind != _speakerKind && _speakerKind != RemoteKind.Unknown;
+        _speakerKind = kind;
+
+        if (name.Length > 0 && name.Length <= 80)
+        {
+            if (!string.Equals(name, _remoteName, StringComparison.OrdinalIgnoreCase))
+            {
+                _remoteName = name;
+                await _journal.SetRemoteNameAsync(_callId, name, ct);
+            }
+        }
+        else if (switched && _remoteName.Length > 0)
+        {
+            // Bot -> person (or back) and the new speaker has not introduced themselves: drop the old name.
+            _remoteName = "";
+            await _journal.SetRemoteNameAsync(_callId, null, ct);
         }
     }
 

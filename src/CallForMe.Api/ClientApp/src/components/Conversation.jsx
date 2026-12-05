@@ -11,7 +11,8 @@ function groupRemoteLines(transcript) {
   const groups = [];
   for (const entry of transcript) {
     const last = groups[groups.length - 1];
-    if (last && speakerName(entry) === "Remote" && speakerName(last) === "Remote") {
+    if (last && speakerName(entry) === "Remote" && speakerName(last) === "Remote" &&
+        (last.speakerName || "") === (entry.speakerName || "")) {
       groups[groups.length - 1] = {
         ...last,
         text: `${last.text} ${entry.text}`,
@@ -76,7 +77,7 @@ export function Conversation({ call, config, isAdmin, onEnsureSummary }) {
           <div className="message-row remote live-partial">
             <span className="speaker-avatar material-symbols-rounded">person</span>
             <div className="message-wrap">
-              <div className="message-meta"><span>{t("conversation.speakerRemote")}</span></div>
+              <div className="message-meta"><span>{call?.agent?.remoteName || t("conversation.speakerRemote")}</span></div>
               <div className="message-bubble">
                 <div className="message-original">{livePartial}<span className="live-caret" aria-hidden="true" /></div>
               </div>
@@ -109,7 +110,7 @@ function Message({ entry, call }) {
         <div className="message-meta">
           <span>{assistant
             ? (entry.source === "operator" ? t("conversation.speakerYou") : t("conversation.speakerAssistant"))
-            : t("conversation.speakerRemote")}</span>
+            : (entry.speakerName || t("conversation.speakerRemote"))}</span>
           <time>{formatTime(entry.timestamp)}</time>
         </div>
         <div className="message-bubble">

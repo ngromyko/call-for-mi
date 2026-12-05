@@ -41,7 +41,11 @@ export function CallHeader({ call, config, elapsedSeconds }) {
         <h1>{call ? contactName(call, t) : t("call.ready")}</h1>
         <span>
           {call?.phoneNumber
-            ? `${formatPhone(call.phoneNumber, t)} · ${callLanguageName(call.language, t("languages.autoShort"))}`
+            ? [
+              formatPhone(call.phoneNumber, t),
+              callLanguageName(call.language, t("languages.autoShort")),
+              live ? call.agent?.remoteName : null
+            ].filter(Boolean).join(" · ")
             : t("call.tapNewCall")}
         </span>
       </div>
