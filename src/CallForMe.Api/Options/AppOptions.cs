@@ -19,6 +19,10 @@ public sealed class TwilioOptions
     public string SpeechModel { get; set; } = "";
     /// <summary>Optional ConversationRelay interruptSensitivity ("low", "medium", "high"): how easily the other side's sound cuts the assistant off. Empty = Twilio default.</summary>
     public string InterruptSensitivity { get; set; } = "";
+    /// <summary>Twilio drops the assistant's own voice when it leaks back into the microphone.</summary>
+    public bool EchoPromptFiltering { get; set; } = true;
+    /// <summary>Twilio's turn detection model: waits for the end of a thought, not just a pause. Off unless set.</summary>
+    public bool TurnDetection { get; set; }
 
     public bool IsConfigured =>
         Enabled &&

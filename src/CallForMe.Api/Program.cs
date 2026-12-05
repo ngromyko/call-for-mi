@@ -125,6 +125,26 @@ var app = builder.Build();
 
 app.UseCors();
 app.UseAuthentication();
+// A connection key ("Authorization: Bearer cfm_…") signs the request in as its account,
+// so AI assistants use the same API as the site. Keys never belong to the admin account.
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated != true && McpEndpoint.BearerKey(context.Request) is { } key)
+    {
+        var keyUser = await context.RequestServices.GetRequiredService<IUserRepository>()
+            .FindByApiKeyAsync(key, context.RequestAborted);
+        if (keyUser is not null && !string.Equals(keyUser.Username, AdminUsername, StringComparison.OrdinalIgnoreCase))
+        {
+            context.User = new ClaimsPrincipal(new ClaimsIdentity(
+            [
+                new Claim(ClaimTypes.NameIdentifier, keyUser.Id.ToString()),
+                new Claim(ClaimTypes.Name, keyUser.Username)
+            ], McpEndpoint.KeyAuthenticationType));
+        }
+    }
+
+    await next();
+});
 app.UseWebSockets();
 app.UseDefaultFiles();
 app.UseStaticFiles(new StaticFileOptions
@@ -294,6 +314,51 @@ app.MapPost("/api/auth/logout", async (HttpContext context) =>
     await context.SignOutAsync(UserCookieScheme);
     return Results.NoContent();
 });
+
+// The connection key for AI assistants (MCP). Managed only from a browser session,
+// so a leaked key cannot mint or revoke keys itself.
+app.MapGet("/api/account/mcp-key", async (HttpContext context, IUserRepository users, CancellationToken cancellationToken) =>
+{
+    if (SiteSessionUserId(context) is not { } userId)
+    {
+        return UserRequired();
+    }
+
+    var info = await users.GetApiKeyInfoAsync(userId, cancellationToken);
+    return Results.Ok(new { exists = info is not null, hint = info?.Hint, createdAt = info?.CreatedAt });
+});
+
+app.MapPost("/api/account/mcp-key", async (HttpContext context, IUserRepository users, CancellationToken cancellationToken) =>
+{
+    if (SiteSessionUserId(context) is not { } userId)
+    {
+        return UserRequired();
+    }
+
+    if (string.Equals(context.User.FindFirstValue(ClaimTypes.Name), AdminUsername, StringComparison.OrdinalIgnoreCase))
+    {
+        return Results.Problem(
+            title: "Not available for admin",
+            detail: "Для администратора ключ подключения не выдаётся. Войдите под обычным аккаунтом.",
+            statusCode: StatusCodes.Status400BadRequest);
+    }
+
+    var key = await users.CreateApiKeyAsync(userId, cancellationToken);
+    return Results.Ok(new { key });
+});
+
+app.MapDelete("/api/account/mcp-key", async (HttpContext context, IUserRepository users, CancellationToken cancellationToken) =>
+{
+    if (SiteSessionUserId(context) is not { } userId)
+    {
+        return UserRequired();
+    }
+
+    await users.RevokeApiKeyAsync(userId, cancellationToken);
+    return Results.NoContent();
+});
+
+app.MapMcp();
 
 app.MapGet("/api/admin/status", (HttpRequest request, IOptionsMonitor<AdminOptions> admin) => Results.Ok(new
 {
@@ -1796,6 +1861,9 @@ static Guid? CurrentUserId(HttpContext context)
     var value = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
     return Guid.TryParse(value, out var id) ? id : null;
 }
+
+static Guid? SiteSessionUserId(HttpContext context) =>
+    context.User.Identity?.AuthenticationType == UserCookieScheme ? CurrentUserId(context) : null;
 
 static string BalanceClientId(Guid userId) => $"user-{userId:N}";
 

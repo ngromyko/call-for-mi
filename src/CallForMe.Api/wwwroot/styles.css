@@ -2950,3 +2950,54 @@ input:checked + .toggle-visual span { transform: translateX(16px); background: w
 .secret-code-row input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 16px; letter-spacing: .2em; }
 .secret-code-row .primary-button { white-space: nowrap; }
 .secret-code-error { display: block; margin-top: 6px; color: #b3261e; }
+
+/* Connect an AI assistant (MCP) */
+.mcp-connect .mcp-text {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.mcp-connect .mcp-warning { color: #8a5a00; }
+.mcp-connect .mcp-error { color: #b3261e; }
+.mcp-connect .mcp-field {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.mcp-connect .mcp-copy-row {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.mcp-connect .mcp-copy-row input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f6f8fb;
+  color: #1c2430;
+  font: 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.mcp-connect .mcp-copy-row button {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: #1f5aa8;
+  cursor: pointer;
+}
+.mcp-connect .mcp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.mcp-connect .mcp-revoke { color: #b3261e; }

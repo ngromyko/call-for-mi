@@ -354,6 +354,16 @@ public static class TwimlFactory
             new XAttribute("ignoreBackchannel", "true"),
             new XAttribute("preemptible", "true"));
         AddIfSet(relay, "interruptSensitivity", options.InterruptSensitivity);
+        if (options.EchoPromptFiltering)
+        {
+            relay.Add(new XAttribute("echoPromptFiltering", "true"));
+        }
+
+        if (options.TurnDetection)
+        {
+            relay.Add(new XAttribute("turnDetection", "true"));
+        }
+
         AddIfSet(relay, "ttsProvider", options.TtsProvider);
         AddIfSet(relay, "voice", options.Voice);
         AddIfSet(relay, "transcriptionProvider", options.TranscriptionProvider);

@@ -13,11 +13,82 @@ public interface IUserRepository
     Task<(UserAccountView? User, string? Error)> RegisterAsync(string username, string password, CancellationToken cancellationToken);
     Task<UserAccountView?> ValidateLoginAsync(string username, string password, CancellationToken cancellationToken);
     Task<UserAccountView> GetOrCreateTelegramAsync(TelegramUserProfile profile, CancellationToken cancellationToken);
+    /// <summary>Creates (or replaces) the account's connection key. The key itself is returned once and never stored.</summary>
+    Task<string> CreateApiKeyAsync(Guid userId, CancellationToken cancellationToken);
+    Task<ApiKeyInfo?> GetApiKeyInfoAsync(Guid userId, CancellationToken cancellationToken);
+    Task RevokeApiKeyAsync(Guid userId, CancellationToken cancellationToken);
+    Task<UserAccountView?> FindByApiKeyAsync(string key, CancellationToken cancellationToken);
 }
+
+public sealed record ApiKeyInfo(string Hint, DateTimeOffset CreatedAt);
 
 public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonitor<AdminOptions> adminOptions) : IUserRepository
 {
     private const string AdminUsername = "admin";
+
+    public const string ApiKeyPrefix = "cfm_";
+
+    public async Task<string> CreateApiKeyAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var key = ApiKeyPrefix + Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
+        await using var connection = database.OpenConnection();
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO api_keys (user_id, key_hash, hint, created_at)
+            VALUES ($user, $hash, $hint, $created)
+            ON CONFLICT(user_id) DO UPDATE SET key_hash = $hash, hint = $hint, created_at = $created
+            """;
+        command.Parameters.AddWithValue("$user", userId.ToString());
+        command.Parameters.AddWithValue("$hash", HashApiKey(key));
+        command.Parameters.AddWithValue("$hint", key[..8] + "…" + key[^4..]);
+        command.Parameters.AddWithValue("$created", DateTimeOffset.UtcNow.ToString("O"));
+        await command.ExecuteNonQueryAsync(cancellationToken);
+        return key;
+    }
+
+    public async Task<ApiKeyInfo?> GetApiKeyInfoAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var connection = database.OpenConnection();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT hint, created_at FROM api_keys WHERE user_id = $user";
+        command.Parameters.AddWithValue("$user", userId.ToString());
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        return await reader.ReadAsync(cancellationToken)
+            ? new ApiKeyInfo(reader.GetString(0), DateTimeOffset.Parse(reader.GetString(1), System.Globalization.CultureInfo.InvariantCulture))
+            : null;
+    }
+
+    public async Task RevokeApiKeyAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var connection = database.OpenConnection();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM api_keys WHERE user_id = $user";
+        command.Parameters.AddWithValue("$user", userId.ToString());
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public async Task<UserAccountView?> FindByApiKeyAsync(string key, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(key) || key.Length > 128 || !key.StartsWith(ApiKeyPrefix, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        await using var connection = database.OpenConnection();
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT u.id, u.username, u.display_name
+            FROM api_keys k JOIN users u ON u.id = k.user_id
+            WHERE k.key_hash = $hash
+            """;
+        command.Parameters.AddWithValue("$hash", HashApiKey(key));
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        return await reader.ReadAsync(cancellationToken) ? ToView(reader) : null;
+    }
+
+    // The key is 24 random bytes, so a plain SHA-256 is enough: there is nothing to brute-force.
+    private static string HashApiKey(string key) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(key)));
 
     public async Task<UserAccountView?> GetAsync(Guid id, CancellationToken cancellationToken)
     {

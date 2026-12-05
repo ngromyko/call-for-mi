@@ -85,6 +85,13 @@ public sealed class SqliteDatabase
                 created_at TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS api_keys (
+                user_id TEXT PRIMARY KEY,
+                key_hash TEXT NOT NULL UNIQUE,
+                hint TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS promo_codes (
                 id TEXT PRIMARY KEY,
                 code TEXT NOT NULL UNIQUE,
