@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Icon } from "./Dialog.jsx";
 import { apiClient } from "../api/client.js";
-import { callLanguageName, callLanguages, defaultUserLanguage, rememberUserLanguage } from "../data/languages.js";
+import { callLanguageName, callLanguages, defaultUserLanguage, rememberUserLanguage, remoteLanguages } from "../data/languages.js";
 import { callPrice } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
 import { useSpeechInput } from "../hooks/useSpeechInput.js";
@@ -13,6 +13,7 @@ export function BatchCallFlow({ config, onStart, onClose }) {
   const { locale, t } = useI18n();
   const [query, setQuery] = useState("");
   const [userLanguage, setUserLanguage] = useState(() => defaultUserLanguage(locale));
+  const [remoteLanguage, setRemoteLanguage] = useState("auto");
   const [step, setStep] = useState("ask");
   const [found, setFound] = useState(null);
   const [goal, setGoal] = useState("");
@@ -68,7 +69,7 @@ export function BatchCallFlow({ config, onStart, onClose }) {
       displayName: place.name,
       prompt,
       userLanguage,
-      language: "auto",
+      language: remoteLanguage,
       autoPilot: true
     })));
     if (result.started > 0) {
@@ -164,10 +165,21 @@ export function BatchCallFlow({ config, onStart, onClose }) {
         <small className="field-hint">{speech.listening ? t("batch.listening") : t("batch.queryHint")}</small>
       </label>
 
+      <label>
+        <span>{t("newCall.remoteLanguage")}</span>
+        <select value={remoteLanguage} onChange={event => setRemoteLanguage(event.target.value)}>
+          {remoteLanguages.map(language => (
+            <option key={language.code} value={language.code}>
+              {typeof language.name === "string" ? language.name : language.name[locale] || language.name.ru}
+            </option>
+          ))}
+        </select>
+      </label>
+
       <details className="lang-settings">
         <summary>
           <Icon>translate</Icon>
-          <span>{t("newCall.langSummaryAuto", { user: callLanguageName(userLanguage) })}</span>
+          <span>{t("newCall.langSummaryUser", { user: callLanguageName(userLanguage) })}</span>
           <em>{t("newCall.langChange")}</em>
         </summary>
         <label>

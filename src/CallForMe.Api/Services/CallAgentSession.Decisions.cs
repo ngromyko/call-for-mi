@@ -159,7 +159,7 @@ public sealed partial class CallAgentSession
         }
 
         var call = await _journal.GetCallAsync(_callId, ct);
-        if (call is null || CallLanguages.SameLanguage(call.Language, language))
+        if (call is null || call.LanguageByUser || CallLanguages.SameLanguage(call.Language, language))
         {
             return;
         }

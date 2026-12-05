@@ -134,36 +134,30 @@ export function NewCallDialog({ open, config, onClose, onSubmit, onSubmitBatch, 
           />
         </Field>
 
-        {/* Languages are right by default almost every time, so they sit behind one quiet line. */}
+        <label>
+          <span>{t("newCall.remoteLanguage")}</span>
+          <select value={form.language} onChange={event => update("language", event.target.value)}>
+            {remoteLanguages.map(language => (
+              <option key={language.code} value={language.code}>
+                {typeof language.name === "string" ? language.name : language.name[locale] || language.name.ru}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        {/* The user's own language is right almost every time, so it sits behind one quiet line. */}
         <details className="lang-settings">
           <summary>
             <Icon>translate</Icon>
-            <span>
-              {form.language === "auto"
-                ? t("newCall.langSummaryAuto", { user: callLanguageName(form.userLanguage) })
-                : t("newCall.langSummary", { user: callLanguageName(form.userLanguage), remote: callLanguageName(form.language) })}
-            </span>
+            <span>{t("newCall.langSummaryUser", { user: callLanguageName(form.userLanguage) })}</span>
             <em>{t("newCall.langChange")}</em>
           </summary>
-        <div className="language-row">
           <label>
             <span>{t("newCall.userLanguage")}</span>
             <select value={form.userLanguage} onChange={event => update("userLanguage", event.target.value)}>
               {callLanguages.map(language => <option key={language.code} value={language.code}>{language.name}</option>)}
             </select>
           </label>
-          <Icon>arrow_forward</Icon>
-          <label>
-            <span>{t("newCall.remoteLanguage")}</span>
-            <select value={form.language} onChange={event => update("language", event.target.value)}>
-              {remoteLanguages.map(language => (
-                <option key={language.code} value={language.code}>
-                  {typeof language.name === "string" ? language.name : language.name[locale] || language.name.ru}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
         </details>
 
         <label className="modal-toggle">

@@ -106,6 +106,8 @@ public static class CallEndpoints
                 PhoneNumber = request.PhoneNumber.Trim(),
                 Prompt = request.Prompt.Trim(),
                 Language = NormalizeCallLanguage(request.Language, request.PhoneNumber),
+                LanguageByUser = !string.IsNullOrWhiteSpace(request.Language) &&
+                    !request.Language.Trim().Equals("auto", StringComparison.OrdinalIgnoreCase),
                 UserLanguage = string.IsNullOrWhiteSpace(request.UserLanguage) ? "ru-RU" : request.UserLanguage.Trim(),
                 AutoPilot = request.AutoPilot,
                 RecordingConsentConfirmed = request.RecordingConsentConfirmed,

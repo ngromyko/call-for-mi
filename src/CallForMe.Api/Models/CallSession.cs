@@ -7,6 +7,8 @@ public sealed class CallSession
     public string? DisplayName { get; set; }
     /// <summary>The caller chose the name, so the AI leaves it alone.</summary>
     public bool NamedByUser { get; set; }
+    /// <summary>The user picked the call language, so the assistant keeps to it and does not switch.</summary>
+    public bool LanguageByUser { get; set; }
     public required string PhoneNumber { get; set; }
     public required string Prompt { get; set; }
     public string Language { get; set; } = "en-US";
