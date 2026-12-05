@@ -3229,3 +3229,24 @@ input:checked + .toggle-visual span { transform: translateX(16px); background: w
 .live-bar.tone-ask .live-bar-icon::after { display: block; }
 .live-bar-text strong { font-size: 15px; }
 .live-bar.tone-ask .live-bar-text span { color: var(--text); font-size: 14px; font-weight: 600; }
+
+/* Quiet live call: no pulsing, floating, glowing or breathing; plain thin borders */
+body.is-live-call .contact-avatar,
+body.is-live-call .contact-avatar::before,
+body.is-live-call #contactAvatarIcon,
+body.is-live-call .conversation-card,
+.live-bar-icon::after,
+.live-bar.tone-ask .live-bar-icon::after { animation: none; }
+body.is-live-call .contact-avatar { box-shadow: none; border-width: 1px; }
+body.is-live-call .contact-avatar::before,
+.live-bar.tone-ask .live-bar-icon::after { display: none; }
+body.is-live-call .call-header { background: none; padding: 0; margin: 0; border-radius: 0; }
+body.is-live-call .conversation-card,
+body.remote-speaking .conversation-card {
+  border-color: var(--line);
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(38,26,80,.04);
+}
+.live-bar { margin: 12px 14px 0; padding: 9px 12px; border-radius: 12px; }
+.live-bar.tone-ask { box-shadow: inset 0 0 0 1px rgba(194,65,12,.45); }
+.live-bar-icon { width: 32px; height: 32px; }
