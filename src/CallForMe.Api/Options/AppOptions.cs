@@ -29,6 +29,13 @@ public sealed class TwilioOptions
     /// languages keep Twilio's default model. Ignored when TranscriptionProvider/SpeechModel are set.
     /// </summary>
     public bool FluxForSupportedLanguages { get; set; } = true;
+    /// <summary>Twilio masks swear words in recognised speech unless this is off. Off: the transcript keeps what was said.</summary>
+    public bool ProfanityFilter { get; set; }
+    /// <summary>
+    /// Whether caller speech and keypad presses reach us while the assistant is talking: none, dtmf, speech or any.
+    /// Twilio's default is none, which silently drops whatever the person says over a reply that is not interrupted.
+    /// </summary>
+    public string ReportInputDuringAgentSpeech { get; set; } = "any";
 
     public bool IsConfigured =>
         Enabled &&
