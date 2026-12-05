@@ -33,7 +33,7 @@ public sealed partial class CallAgentSession
     private DateTimeOffset? _redoAt;
     private DateTimeOffset? _fillerAt;
     private string _hangupSource = AgentSources.AgentHangup;
-    private const int MaxLanguageSwitches = 3;
+    private const int MaxLanguageSwitches = 4;
     private int _languageSwitches;
     private CancellationTokenSource? _turnCts;
     private int _turn;
