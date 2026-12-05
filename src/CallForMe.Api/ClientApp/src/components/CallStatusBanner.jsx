@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./Dialog.jsx";
-import { callStatusMeta, isLive, statusName } from "../utils/callState.js";
+import { callErrorText, callStatusMeta, isLive, statusName } from "../utils/callState.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
 export function CallStatusBanner({ call }) {
@@ -44,6 +44,6 @@ function actionText(status, call, t) {
   if (status === "NoAnswer") return t("conversation.actionNoAnswer");
   if (status === "Busy") return t("conversation.actionBusy");
   if (status === "Canceled") return t("conversation.actionCanceled");
-  if (status === "Failed") return call?.error || t("conversation.actionFailed");
+  if (status === "Failed") return callErrorText(call?.error, t) || t("conversation.actionFailed");
   return t("conversation.actionCompleted");
 }

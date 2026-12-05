@@ -140,6 +140,7 @@ public sealed class SqliteDatabase
             """;
         command.ExecuteNonQuery();
         AddColumnIfMissing(connection, "calls", "user_id", "TEXT NULL");
+        AddColumnIfMissing(connection, "calls", "named_by_user", "INTEGER NOT NULL DEFAULT 0");
         AddColumnIfMissing(connection, "calls", "ringing_at", "TEXT NULL");
         AddColumnIfMissing(connection, "calls", "answered_at", "TEXT NULL");
         AddColumnIfMissing(connection, "calls", "completed_at", "TEXT NULL");

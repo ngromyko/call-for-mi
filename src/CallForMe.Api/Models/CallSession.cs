@@ -5,6 +5,8 @@ public sealed class CallSession
     public Guid Id { get; set; }
     public Guid? UserId { get; set; }
     public string? DisplayName { get; set; }
+    /// <summary>The caller chose the name, so the AI leaves it alone.</summary>
+    public bool NamedByUser { get; set; }
     public required string PhoneNumber { get; set; }
     public required string Prompt { get; set; }
     public string Language { get; set; } = "en-US";

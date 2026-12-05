@@ -55,6 +55,30 @@ public sealed class CallAgentTests
     }
 
     [Fact]
+    public async Task Moves_the_call_to_the_language_the_other_side_speaks()
+    {
+        // A Polish voice heard by Russian speech recognition comes out as gibberish.
+        var world = new World(text => text.Contains("Ужитковник")
+            ? Say("Dzień dobry, czy może Pan powtórzyć?") with { SpokenLanguage = "pl-PL" }
+            : Say("Dziękuję.") with { SpokenLanguage = "pl-PL" });
+        world.Call.Language = "ru-RU";
+        world.Start();
+
+        world.Hear("Ужитковник Доктюра Готзониш не стать неотповяда.");
+        await world.Settle();
+
+        Assert.Equal(["pl-PL"], world.Line.Languages);
+        Assert.Equal("pl-PL", world.Call.Language);
+        Assert.Single(world.Call.Transcript, entry => entry.Source == AgentSources.LanguageSwitch);
+        Assert.Single(world.Line.Spoken);
+
+        // Already in Polish: naming the same language again changes nothing.
+        world.Hear("Tak, słucham.");
+        await world.Settle();
+        Assert.Single(world.Line.Languages);
+    }
+
+    [Fact]
     public async Task Presses_a_digit_in_a_phone_menu()
     {
         var world = new World(text => text.Contains("press")
@@ -469,6 +493,15 @@ public sealed class CallAgentTests
             Ended = true;
             return Task.FromResult(true);
         }
+
+        private readonly ConcurrentQueue<string> _languages = new();
+        public string[] Languages => _languages.ToArray();
+
+        public Task<bool> SendLanguageAsync(Guid callId, string language, CancellationToken cancellationToken)
+        {
+            _languages.Enqueue(language);
+            return Task.FromResult(true);
+        }
     }
 
     private sealed class FakeHangup : ICallHangup
@@ -504,6 +537,16 @@ public sealed class CallAgentTests
                     Suggestions = call.Suggestions.ToList()
                 });
             }
+        }
+
+        public Task SetLanguageAsync(Guid callId, string language, CancellationToken cancellationToken)
+        {
+            lock (_gate)
+            {
+                call.Language = language;
+            }
+
+            return Task.CompletedTask;
         }
 
         public Task<TranscriptEntry?> AddRemoteAsync(Guid callId, string text, CancellationToken cancellationToken) =>

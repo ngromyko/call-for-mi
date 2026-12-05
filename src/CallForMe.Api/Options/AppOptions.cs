@@ -31,6 +31,12 @@ public sealed class TwilioOptions
     public bool FluxForSupportedLanguages { get; set; } = true;
     /// <summary>Twilio masks swear words in recognised speech unless this is off. Off: the transcript keeps what was said.</summary>
     public bool ProfanityFilter { get; set; }
+
+    /// <summary>
+    /// Declares every supported language on the line so the assistant can move the call to the language
+    /// the other side really speaks. Turn off if Twilio rejects the call instructions.
+    /// </summary>
+    public bool LanguageSwitching { get; set; } = true;
     /// <summary>
     /// Whether caller speech and keypad presses reach us while the assistant is talking: none, dtmf, speech or any.
     /// Twilio's default is none, which silently drops whatever the person says over a reply that is not interrupted.

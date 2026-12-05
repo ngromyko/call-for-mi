@@ -1,0 +1,98 @@
+/* Shared controls: buttons, toggles, segmented choices and the styled dropdowns used across the app. */
+
+/* Remaining dropdowns: a styled list where the browser supports it, the native one elsewhere */
+select {
+  font: inherit;
+  appearance: none;
+  padding-right: 34px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235d586d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  cursor: pointer;
+}
+.primary-button {
+  border: 1px solid #6a45b8;
+  background: var(--violet);
+  color: white;
+  font-weight: 600;
+  box-shadow: 0 12px 30px rgba(118,80,196,.18);
+}
+.primary-button:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+.icon-button { border: 0; background: transparent; color: var(--muted); padding: 6px; border-radius: 9px; }
+.icon-button:hover { color: var(--text); background: var(--surface-3); }
+.toggle-visual { width: 38px; height: 22px; flex: 0 0 auto; padding: 3px; border-radius: 999px; background: #d3cde0; transition: .2s ease; }
+.toggle-visual span { display: block; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: .2s ease; }
+input:checked + .toggle-visual { background: var(--violet); }
+input:checked + .toggle-visual span { transform: translateX(16px); background: white; }
+.primary-button, .secondary-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 11px;
+  font-size: 12px;
+}
+.secondary-button { border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); }
+.primary-button.wide { width: 100%; }
+/* Either/or choices as side-by-side buttons instead of dropdowns */
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--surface-3);
+}
+.segmented button {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.segmented button:hover { color: var(--text); }
+.segmented button.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(38,26,80,.14); }
+
+@media (max-width: 780px) {
+  select { font-size: 16px; }
+  .toggle-visual {
+    padding: 3px;
+    width: 38px;
+    height: 22px;
+  }
+  .toggle-visual span { width: 16px; height: 16px; }
+  input:checked + .toggle-visual span { transform: translateX(16px); }
+}
+
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select::picker-icon { display: none; }
+  ::picker(select) {
+    margin-top: 6px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 14px 36px rgba(38,26,80,.16);
+  }
+  select option {
+    padding: 9px 12px;
+    border-radius: 9px;
+    color: var(--text);
+    font-size: 13px;
+  }
+  select option::checkmark { display: none; }
+  select option:hover, select option:focus { background: var(--surface-2); outline: none; }
+  select option:checked { background: var(--violet-soft); color: #4f3396; font-weight: 700; }
+}

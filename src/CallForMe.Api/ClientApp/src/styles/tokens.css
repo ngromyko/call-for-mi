@@ -1,0 +1,85 @@
+/* Tokens and base elements: colour and size tokens, the page reset and base typography. */
+
+:root {
+  color-scheme: light;
+  --bg: #f4f2f9;
+  --sidebar: #fbfaff;
+  --surface: #ffffff;
+  --surface-2: #f6f3fc;
+  --surface-3: #ece7f6;
+  --line: #e0dbec;
+  --line-soft: #ebe7f3;
+  --text: #1c1828;
+  --muted: #5d586d;
+  --subtle: #8b8699;
+  --violet: #7650c4;
+  --violet-soft: #efe8fb;
+  --blue: #2c6fc4;
+  --blue-soft: #e5effc;
+  --amber: #b06f0a;
+  --amber-soft: #fdf0d9;
+  --green: #1c9558;
+  --red: #d6454a;
+  --red-dark: #b1343a;
+  --shadow: 0 1px 2px rgba(38,26,80,.05), 0 10px 30px rgba(38,26,80,.07);
+  --radius-sm: 12px;
+  --radius: 18px;
+  --radius-lg: 24px;
+  font-family: "Manrope", "Segoe UI", sans-serif;
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+html {
+  min-height: 100%;
+  background: var(--bg);
+  overscroll-behavior-y: auto;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  overscroll-behavior-y: auto;
+}
+#root {
+  min-height: 100vh;
+  background: var(--bg);
+}
+button, input, textarea { font: inherit; }
+button { color: inherit; cursor: pointer; }
+.material-symbols-rounded { font-size: 22px; line-height: 1; }
+.spinning-icon {
+  animation: spin 1s linear infinite;
+}
+
+@media (max-width: 780px) {
+  html,
+  body,
+  #root {
+    min-height: 100dvh;
+    background: var(--bg);
+  }
+  body {
+    overflow-y: auto;
+    overflow-x: hidden;
+    min-height: 100dvh;
+    background: var(--bg);
+    overscroll-behavior-y: auto;
+  }
+  body.mobile-view-call {
+    overflow: hidden;
+  }
+  button, input, textarea { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinning-icon {
+    animation: none !important;
+  }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}

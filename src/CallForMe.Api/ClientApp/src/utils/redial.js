@@ -5,7 +5,6 @@ export function setRedial(call) {
   pending = call
     ? {
       phoneNumber: call.phoneNumber || "+",
-      displayName: call.displayName || "",
       prompt: call.prompt || "",
       userLanguage: call.userLanguage || "ru-RU",
       language: call.language || "auto",

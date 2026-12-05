@@ -6,6 +6,13 @@ export function formatTime(value) {
   return new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(value));
 }
 
+// History rows: the time for today's calls, the day for older ones.
+export function formatCallTime(value) {
+  const date = new Date(value);
+  if (date.toDateString() === new Date().toDateString()) return formatTime(value);
+  return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" }).format(date);
+}
+
 export function formatDuration(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) return "";
 

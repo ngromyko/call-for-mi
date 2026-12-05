@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
+import { BatchCallFlow } from "./BatchCallFlow.jsx";
 import { Dialog, Icon } from "./Dialog.jsx";
-import { callLanguages, remoteLanguages } from "../data/languages.js";
+import { Segmented } from "./Segmented.jsx";
+import { callLanguageName, callLanguages, defaultUserLanguage, rememberUserLanguage, remoteLanguages } from "../data/languages.js";
+import { callErrorText } from "../utils/callState.js";
 import { callPrice } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
 import { takeRedial } from "../utils/redial.js";
@@ -8,26 +11,28 @@ import { useI18n } from "../i18n/I18nContext.jsx";
 
 const initialForm = {
   phoneNumber: "+",
-  displayName: "",
   prompt: "",
   userLanguage: "ru-RU",
   language: "auto",
   autoPilot: true
 };
 
-export function NewCallDialog({ open, config, onClose, onSubmit, submitting }) {
+export function NewCallDialog({ open, config, onClose, onSubmit, onSubmitBatch, submitting }) {
   const { locale, t } = useI18n();
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState({});
   const [summary, setSummary] = useState("");
+  const [mode, setMode] = useState("single");
   const pricePerMinute = callPrice(config);
 
   useEffect(() => {
     if (open) {
       const redial = takeRedial();
-      if (redial) {
-        setForm({ ...initialForm, ...redial });
-      }
+      setForm(current => ({
+        ...(redial ? { ...initialForm, ...redial } : current),
+        ...(redial?.userLanguage ? {} : { userLanguage: defaultUserLanguage(locale) })
+      }));
+      setMode("single");
       setErrors({});
       setSummary("");
     }
@@ -41,8 +46,8 @@ export function NewCallDialog({ open, config, onClose, onSubmit, submitting }) {
     event.preventDefault();
     const payload = {
       ...form,
-      phoneNumber: form.phoneNumber.replace(/\s/g, ""),
-      displayName: form.displayName.trim(),
+      // People paste numbers the way they are printed: spaces, dashes, brackets.
+      phoneNumber: form.phoneNumber.replace(/[\s\-().]/g, ""),
       prompt: form.prompt.trim()
     };
 
@@ -61,35 +66,50 @@ export function NewCallDialog({ open, config, onClose, onSubmit, submitting }) {
 
     try {
       await onSubmit(payload);
+      rememberUserLanguage(payload.userLanguage);
       setForm(initialForm);
       onClose();
     } catch (error) {
       const nextErrors = normalizeErrors(error.errors || {});
       setErrors(nextErrors);
-      setSummary(firstError(nextErrors) || error.message || t("newCall.checkFields"));
+      setSummary(firstError(nextErrors) || callErrorText(error.message, t) || t("newCall.checkFields"));
     }
   }
 
   return (
     <Dialog open={open} onCancel={onClose}>
-      <form className="modal-card" noValidate onSubmit={submit}>
+      <div className="modal-card new-call-form">
         <div className="modal-header">
           <div>
-            <span className="eyebrow">{t("newCall.eyebrow")}</span>
             <h2>{t("newCall.title")}</h2>
-            <p>{t("newCall.help")}</p>
+            <p>{mode === "batch" ? t("batch.help") : t("newCall.help")}</p>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label={t("dialogs.close")}>
             <Icon>close</Icon>
           </button>
         </div>
 
+        <Segmented
+          label={t("batch.modeLabel")}
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: "single", label: t("batch.modeSingle") },
+            { value: "batch", label: t("batch.modeBatch") }
+          ]}
+        />
+
+        {mode === "batch" ? (
+          <BatchCallFlow config={config} onStart={onSubmitBatch} onClose={onClose} />
+        ) : (
+        <form noValidate onSubmit={submit}>
         <div className="form-error-summary" hidden={!summary}>{summary}</div>
 
-        <Field label={t("newCall.phone")} error={errors.phoneNumber}>
+        <Field label={t("newCall.phone")} error={errors.phoneNumber} hint={t("newCall.phoneHint")}>
           <input
             name="phoneNumber"
             type="tel"
+            inputMode="tel"
             required
             autoComplete="tel"
             placeholder={t("newCall.phonePlaceholder")}
@@ -97,19 +117,6 @@ export function NewCallDialog({ open, config, onClose, onSubmit, submitting }) {
             onChange={event => update("phoneNumber", event.target.value)}
             className={errors.phoneNumber ? "field-invalid" : ""}
             aria-invalid={!!errors.phoneNumber}
-          />
-        </Field>
-
-        <Field label={t("newCall.displayName")} error={errors.displayName}>
-          <input
-            name="displayName"
-            type="text"
-            autoComplete="off"
-            placeholder={t("newCall.displayNamePlaceholder")}
-            value={form.displayName}
-            onChange={event => update("displayName", event.target.value)}
-            className={errors.displayName ? "field-invalid" : ""}
-            aria-invalid={!!errors.displayName}
           />
         </Field>
 
@@ -126,6 +133,17 @@ export function NewCallDialog({ open, config, onClose, onSubmit, submitting }) {
           />
         </Field>
 
+        {/* Languages are right by default almost every time, so they sit behind one quiet line. */}
+        <details className="lang-settings">
+          <summary>
+            <Icon>translate</Icon>
+            <span>
+              {form.language === "auto"
+                ? t("newCall.langSummaryAuto", { user: callLanguageName(form.userLanguage) })
+                : t("newCall.langSummary", { user: callLanguageName(form.userLanguage), remote: callLanguageName(form.language) })}
+            </span>
+            <em>{t("newCall.langChange")}</em>
+          </summary>
         <div className="language-row">
           <label>
             <span>{t("newCall.userLanguage")}</span>
@@ -145,6 +163,7 @@ export function NewCallDialog({ open, config, onClose, onSubmit, submitting }) {
             </select>
           </label>
         </div>
+        </details>
 
         <label className="modal-toggle">
           <input
@@ -168,17 +187,21 @@ export function NewCallDialog({ open, config, onClose, onSubmit, submitting }) {
             <span>{submitting ? t("newCall.submitting") : t("newCall.submit")}</span>
           </button>
         </div>
-      </form>
+        </form>
+        )}
+      </div>
     </Dialog>
   );
 }
 
-function Field({ label, error, children }) {
+function Field({ label, error, hint, children }) {
+  const message = Array.isArray(error) ? error.join(" ") : error || "";
   return (
     <label>
       <span>{label}</span>
       {children}
-      <small className="field-error">{Array.isArray(error) ? error.join(" ") : error || ""}</small>
+      {hint && !message ? <small className="field-hint">{hint}</small> : null}
+      <small className="field-error">{message}</small>
     </label>
   );
 }

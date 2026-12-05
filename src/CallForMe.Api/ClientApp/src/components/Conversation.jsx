@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { CallSummary } from "./CallSummary.jsx";
-import { callStatusMeta, isLive, shouldShowTranslation, speakerName, statusName, systemMessage } from "../utils/callState.js";
+import { callErrorText, callStatusMeta, isLive, shouldShowTranslation, speakerName, statusName, systemMessage } from "../utils/callState.js";
 import { formatTime } from "../utils/format.js";
 import { useLivePartial } from "../utils/livePartial.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
@@ -49,7 +49,7 @@ export function Conversation({ call, config, isAdmin, onEnsureSummary, onRedial 
 
   const emptyTitle = terminalStatus ? terminalStatus.text : (config.readyForRealCalls ? t("conversation.emptyReadyTitle") : t("conversation.emptySetupTitle"));
   const emptyText = terminalStatus
-    ? (statusName(call.status) === "NoAnswer" ? t("conversation.emptyNoAnswer") : call.error || t("conversation.emptyNoConversation"))
+    ? (statusName(call.status) === "NoAnswer" ? t("conversation.emptyNoAnswer") : callErrorText(call.error, t) || t("conversation.emptyNoConversation"))
     : config.readyForRealCalls
       ? t("conversation.emptyReadyText")
       : isAdmin

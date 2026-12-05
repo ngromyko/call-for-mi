@@ -1,23 +1,11 @@
-using System.Net.Http.Headers;
-using System.Text;
 using System.Text.Json;
-using Anthropic;
-using Anthropic.Exceptions;
-using Anthropic.Models.Messages;
 using CallForMe.Api.Models;
 using CallForMe.Api.Options;
 using Microsoft.Extensions.Options;
 
 namespace CallForMe.Api.Services;
 
-public sealed record AiCallSummary(
-    string Outcome,
-    string KeyPoint,
-    string NextStep,
-    string Tone,
-    string Result = "");
-
-public sealed class AiConversationService : ICallBrain
+public sealed partial class AiConversationService : ICallBrain
 {
     private readonly HttpClient _httpClient;
     private readonly IOptionsMonitor<AiOptions> _options;
@@ -39,6 +27,10 @@ public sealed class AiConversationService : ICallBrain
         var callLanguage = IsAutoLanguage(call.Language)
             ? "the language the other party speaks (detect it from their speech; start in English if unknown)"
             : call.Language;
+        var recognition = IsAutoLanguage(call.Language) ? "en-US" : call.Language;
+        var countryHint = CallLanguages.ForPhone(call.PhoneNumber) is { } country && !CallLanguages.SameLanguage(country, recognition)
+            ? $"The number's country usually speaks {country}. "
+            : "";
         var instructions = $$"""
             You are the voice of an AI phone assistant. You place a real phone call on behalf of a user and speak for them.
             You hear the other side only as a speech-to-text transcript, so you cannot hear music, tones or silence directly.
@@ -74,7 +66,9 @@ public sealed class AiConversationService : ICallBrain
             - Do not repeat yourself. If you already asked something and are waiting for the answer, use "wait".
             - On a "silence" event: if you were talking to a person, check once that they can hear you; if you are in a menu that expects input, press or say the best option; if it is the last check and nobody answers, hang up.
             - When the goal is achieved, confirm the result in one sentence, thank them and hang up. Do not drag the call on.
-            Return only a JSON object with exactly these string keys: "remoteKind", "remoteName", "action", "say", "digits", "askUser", "needSecret".
+
+            "spokenLanguage": the line's speech recognition listens in ONE language at a time, right now {{recognition}}. {{countryHint}}Anything said in another language reaches you as nonsense: broken words, or that language spelled by ear in the wrong alphabet (Polish heard by a Russian recogniser looks like "Ужитковник ... не отповяда по сигнале", German heard by an English one like "goo ten tag vee kan ish"). When the OTHER lines clearly are another language, put its code here, one of: {{string.Join(", ", CallLanguages.Supported)}}. The line then listens and speaks in that language. In the same answer write "say" already in the new language (asking them to repeat is fine, since what was garbled is lost), or "wait" for a recording. Otherwise, and always when the lines read as normal {{recognition}}, it is an empty string. A single foreign word, a name or a brand is not a reason to switch.
+            Return only a JSON object with exactly these string keys: "remoteKind", "remoteName", "action", "say", "digits", "askUser", "needSecret", "spokenLanguage".
             """;
 
         var transcript = RenderTranscript(call, 40);
@@ -152,155 +146,23 @@ public sealed class AiConversationService : ICallBrain
         return string.IsNullOrWhiteSpace(text) ? null : text.Trim().Trim('"');
     }
 
-    private async Task<string> CompleteAsync(
-        string instructions,
-        string input,
-        int maxOutputTokens,
-        object? schema,
-        string? schemaName,
-        bool liveCall,
-        CancellationToken cancellationToken)
+    /// <summary>A short name for the call in the history list, written from the user's goal.</summary>
+    public async Task<string?> TitleAsync(CallSession call, CancellationToken cancellationToken)
     {
-        var options = _options.CurrentValue;
-        if (!options.IsConfigured)
+        if (!_options.CurrentValue.IsConfigured)
         {
-            throw new InvalidOperationException("AI is not configured. Set AI:Enabled and AI:ApiKey before handling real calls.");
+            return null;
         }
 
-        if (options.IsAnthropic)
-        {
-            return await CompleteWithClaudeAsync(options, instructions, input, maxOutputTokens, schema, liveCall, cancellationToken);
-        }
+        var instructions = $"You name phone calls in a call history list. Write in {call.UserLanguage}. Return only the name, no quotes, no period.";
+        var input = $"""
+            A client asked an assistant to make a phone call with this goal:
+            {call.Prompt}
 
-        var structured = schema is not null && !_plainRequestsOnly;
-        var (status, json) = await SendAsync(structured);
-        if (status == 400 && structured)
-        {
-            // The configured model or gateway rejected structured output / reasoning settings.
-            // The prompts also ask for JSON in words, so fall back to a plain request from now on.
-            _logger.LogWarning("AI rejected the structured request; falling back to plain requests. Response: {Body}", json);
-            _plainRequestsOnly = true;
-            (status, json) = await SendAsync(false);
-        }
-
-        if (status is < 200 or >= 300)
-        {
-            throw new InvalidOperationException($"AI request failed with status {status}: {json}");
-        }
-
-        async Task<(int Status, string Json)> SendAsync(bool rich)
-        {
-            var body = new Dictionary<string, object?>
-            {
-                ["model"] = options.Model,
-                ["instructions"] = instructions,
-                ["input"] = input,
-                ["max_output_tokens"] = maxOutputTokens
-            };
-            if (rich && schema is not null)
-            {
-                body["text"] = new
-                {
-                    format = new { type = "json_schema", name = schemaName, strict = true, schema }
-                };
-            }
-
-            if (rich && liveCall && !string.IsNullOrWhiteSpace(options.ReasoningEffort))
-            {
-                body["reasoning"] = new { effort = options.ReasoningEffort.Trim() };
-            }
-
-            using var request = new HttpRequestMessage(HttpMethod.Post, $"{options.BaseUrl.TrimEnd('/')}/responses");
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
-            request.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
-            using var response = await _httpClient.SendAsync(request, cancellationToken);
-            return ((int)response.StatusCode, await response.Content.ReadAsStringAsync(cancellationToken));
-        }
-
-        return ExtractOutputText(json) ?? throw new InvalidOperationException("AI response contained no text.");
-    }
-
-    private async Task<string> CompleteWithClaudeAsync(
-        AiOptions options,
-        string instructions,
-        string input,
-        int maxOutputTokens,
-        object? schema,
-        bool liveCall,
-        CancellationToken cancellationToken)
-    {
-        // The call agent has its own failure handling, so one quick retry is enough here.
-        // The endpoint is always explicit so a stray ANTHROPIC_BASE_URL on the host cannot redirect calls.
-        var client = new AnthropicClient
-        {
-            ApiKey = options.ApiKey,
-            HttpClient = _httpClient,
-            MaxRetries = 1,
-            BaseUrl = string.IsNullOrWhiteSpace(options.BaseUrl) ? "https://api.anthropic.com" : options.BaseUrl.Trim()
-        };
-
-        Effort? effort = options.ReasoningEffort.Trim().ToLowerInvariant() switch
-        {
-            "low" => Effort.Low,
-            "medium" => Effort.Medium,
-            "high" => Effort.High,
-            _ => null
-        };
-        // On a live call every second of silence is heard by the other side: unless an effort is configured,
-        // thinking is off and effort is low. Summaries and other offline work use the model's defaults.
-        var fast = liveCall && effort is null;
-        // Only the Haiku line lets thinking be switched off outright; other models just run at low effort.
-        var noThinking = fast && options.Model.Contains("haiku", StringComparison.OrdinalIgnoreCase);
-
-        async Task<Message> SendAsync(bool rich)
-        {
-            var parameters = new MessageCreateParams
-            {
-                Model = options.Model,
-                // With thinking on, the thinking tokens count towards the cap too.
-                MaxTokens = rich && noThinking ? maxOutputTokens : maxOutputTokens + 3000,
-                System = instructions,
-                Messages = [new UserMessageParam { Content = input }],
-                Thinking = rich && noThinking ? new ThinkingConfigDisabled() : null,
-                OutputConfig = !rich
-                    ? null
-                    : new OutputConfig
-                    {
-                        Effort = fast ? Effort.Low : effort,
-                        Format = schema is null
-                            ? null
-                            : new JsonOutputFormat
-                            {
-                                Schema = JsonSerializer.SerializeToElement(schema)
-                                    .EnumerateObject()
-                                    .ToDictionary(property => property.Name, property => property.Value.Clone())
-                            }
-                    }
-            };
-            return await client.Messages.Create(parameters, cancellationToken: cancellationToken);
-        }
-
-        Message message;
-        try
-        {
-            message = await SendAsync(!_plainRequestsOnly);
-        }
-        catch (AnthropicBadRequestException exception) when (!_plainRequestsOnly)
-        {
-            // The configured model rejected structured output or the thinking / effort settings.
-            // The prompts also ask for JSON in words, so fall back to a plain request from now on.
-            _logger.LogWarning(exception, "Claude rejected the structured request; falling back to plain requests.");
-            _plainRequestsOnly = true;
-            message = await SendAsync(false);
-        }
-
-        if (message.StopReason == "refusal")
-        {
-            throw new InvalidOperationException("Claude declined the request (stop_reason: refusal).");
-        }
-
-        var text = string.Concat(message.Content.Select(block => block.Value).OfType<TextBlock>().Select(block => block.Text)).Trim();
-        return text.Length > 0 ? text : throw new InvalidOperationException("AI response contained no text.");
+            Name the call in 2 to 5 words: who is being called (use the company or place name if the goal gives one) and what it is about. Do not include phone numbers or personal data.
+            """;
+        var text = await CompleteAsync(instructions, input, 200, null, null, liveCall: false, cancellationToken);
+        return CleanTitle(text);
     }
 
     public static string RenderTranscript(CallSession call, int take)
@@ -342,102 +204,6 @@ public sealed class AiConversationService : ICallBrain
         return string.Join("\n", lines);
     }
 
-    internal static AgentDecision? ParseDecision(string? text)
-    {
-        text = StripJsonFence(text);
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return null;
-        }
-
-        using var document = JsonDocument.Parse(text);
-        var root = document.RootElement;
-        var action = GetText(root, "action").ToLowerInvariant() switch
-        {
-            "say" => AgentAction.Say,
-            "wait" => AgentAction.Wait,
-            "press" => AgentAction.Press,
-            "hangup" => AgentAction.Hangup,
-            _ => (AgentAction?)null
-        };
-        if (action is null)
-        {
-            return null;
-        }
-
-        var kind = GetText(root, "remoteKind").ToLowerInvariant() switch
-        {
-            "human" => RemoteKind.Human,
-            "ivr" => RemoteKind.Ivr,
-            "hold" => RemoteKind.Hold,
-            "voicemail" => RemoteKind.Voicemail,
-            _ => RemoteKind.Unknown
-        };
-        var say = GetText(root, "say").Trim();
-        var digits = new string(GetText(root, "digits").Where(ch => char.IsAsciiDigit(ch) || ch is '*' or '#' or 'w').ToArray());
-        if (action == AgentAction.Say && say.Length == 0)
-        {
-            action = AgentAction.Wait;
-        }
-
-        if (action == AgentAction.Press && digits.Length == 0)
-        {
-            action = AgentAction.Wait;
-        }
-
-        return new AgentDecision(action.Value, say, digits, kind, GetText(root, "askUser").Trim(), GetText(root, "needSecret").Trim(), GetText(root, "remoteName").Trim());
-    }
-
-    private static string GetText(JsonElement element, string name) =>
-        element.ValueKind == JsonValueKind.Object &&
-        element.TryGetProperty(name, out var value) &&
-        value.ValueKind == JsonValueKind.String
-            ? value.GetString() ?? ""
-            : "";
-
-    private static readonly object DecisionSchema = new
-    {
-        type = "object",
-        additionalProperties = false,
-        required = new[] { "remoteKind", "remoteName", "action", "say", "digits", "askUser", "needSecret" },
-        properties = new
-        {
-            remoteKind = new { type = "string", @enum = new[] { "human", "ivr", "hold", "voicemail", "unknown" } },
-            action = new { type = "string", @enum = new[] { "say", "wait", "press", "hangup" } },
-            say = new { type = "string" },
-            digits = new { type = "string" },
-            askUser = new { type = "string" },
-            needSecret = new { type = "string" },
-            remoteName = new { type = "string" }
-        }
-    };
-
-    private static readonly object AnnotationSchema = new
-    {
-        type = "object",
-        additionalProperties = false,
-        required = new[] { "translation", "suggestions" },
-        properties = new
-        {
-            translation = new { type = "string" },
-            suggestions = new
-            {
-                type = "array",
-                items = new
-                {
-                    type = "object",
-                    additionalProperties = false,
-                    required = new[] { "text", "spokenText" },
-                    properties = new
-                    {
-                        text = new { type = "string" },
-                        spokenText = new { type = "string" }
-                    }
-                }
-            }
-        }
-    };
-
     public async Task<string> TranslateAsync(string text, string targetLanguage, CancellationToken cancellationToken)
     {
         var options = _options.CurrentValue;
@@ -474,6 +240,8 @@ public sealed class AiConversationService : ICallBrain
             User goal:
             {{call.Prompt}}
 
+            Current name of the call in the history list: {{call.DisplayName}}
+
             Call status: {{call.Status}}
             Duration seconds: {{call.DurationSeconds?.ToString() ?? "unknown"}}
 
@@ -481,10 +249,14 @@ public sealed class AiConversationService : ICallBrain
             {{transcript}}
 
             Return only compact JSON:
-            {"result":"achieved | partial | failed","outcome":"one short sentence in the user's language","keyPoint":"most important thing learned or said","nextStep":"clear next action for the user","tone":"one or two words"}
+            {"result":"achieved | partial | failed","outcome":"one short sentence in the user's language","keyPoint":"most important thing learned or said","nextStep":"clear next action for the user","tone":"one or two words","title":"name of the call"}
 
             result: "achieved" only if the user's goal was fully reached on this call; "partial" if some of it was done or
             useful information was obtained; "failed" if nothing was achieved (nobody answered properly, refused, cut off).
+
+            title: the name of this call in the history list, 2 to 5 words, in the user's language: who was actually
+            reached (the company or place name heard on the call, if any) and what the call was about. Return the
+            current name unchanged if it already says that.
 
             Be factual. Do not invent results, dates, names, promises, or prices. If the transcript is too thin, say that briefly.
             """; 
@@ -502,85 +274,7 @@ public sealed class AiConversationService : ICallBrain
         }
     }
 
-    private static readonly object SummarySchema = new
-    {
-        type = "object",
-        additionalProperties = false,
-        required = new[] { "result", "outcome", "keyPoint", "nextStep", "tone" },
-        properties = new
-        {
-            result = new { type = "string", @enum = new[] { "achieved", "partial", "failed" } },
-            outcome = new { type = "string" },
-            keyPoint = new { type = "string" },
-            nextStep = new { type = "string" },
-            tone = new { type = "string" }
-        }
-    };
-
-    private static string? ExtractOutputText(string responseJson)
-    {
-        using var response = JsonDocument.Parse(responseJson);
-        foreach (var output in response.RootElement.GetProperty("output").EnumerateArray())
-        {
-            if (!output.TryGetProperty("content", out var content))
-            {
-                continue;
-            }
-
-            foreach (var item in content.EnumerateArray())
-            {
-                if (item.TryGetProperty("text", out var text) && text.ValueKind == JsonValueKind.String)
-                {
-                    return text.GetString()?.Trim();
-                }
-            }
-        }
-
-        return null;
-    }
-
-    private static AiCallSummary? ParseSummary(string? text)
-    {
-        text = StripJsonFence(text);
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return null;
-        }
-
-        using var summary = JsonDocument.Parse(text);
-        var root = summary.RootElement;
-        return new AiCallSummary(
-            root.TryGetProperty("outcome", out var outcome) ? outcome.GetString() ?? "" : "",
-            root.TryGetProperty("keyPoint", out var keyPoint) ? keyPoint.GetString() ?? "" : "",
-            root.TryGetProperty("nextStep", out var nextStep) ? nextStep.GetString() ?? "" : "",
-            root.TryGetProperty("tone", out var tone) ? tone.GetString() ?? "" : "",
-            root.TryGetProperty("result", out var result) && result.GetString() is "achieved" or "partial" or "failed"
-                ? result.GetString()!
-                : "");
-    }
-
-    private static string? StripJsonFence(string? text)
-    {
-        text = text?.Trim();
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return null;
-        }
-
-        if (text.StartsWith("```", StringComparison.Ordinal))
-        {
-            text = text.Trim('`').Trim();
-            if (text.StartsWith("json", StringComparison.OrdinalIgnoreCase))
-            {
-                text = text[4..].Trim();
-            }
-        }
-
-        return text;
-    }
-
     private static bool IsAutoLanguage(string? language) =>
         string.IsNullOrWhiteSpace(language) ||
         language.Equals("auto", StringComparison.OrdinalIgnoreCase);
-
 }

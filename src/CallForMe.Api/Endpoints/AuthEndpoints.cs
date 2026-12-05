@@ -1,0 +1,170 @@
+using CallForMe.Api.Contracts;
+using CallForMe.Api.Models;
+using CallForMe.Api.Options;
+using CallForMe.Api.Services;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.Extensions.Options;
+using static CallForMe.Api.Endpoints.EndpointHelpers;
+using static CallForMe.Api.Endpoints.TelegramLoginValidator;
+
+namespace CallForMe.Api.Endpoints;
+
+public static class AuthEndpoints
+{
+    public static void MapAuthEndpoints(this WebApplication app)
+    {
+        app.MapGet("/api/auth/me", async (
+            HttpContext context,
+            IUserRepository users,
+            CancellationToken cancellationToken) =>
+        {
+            var userId = CurrentUserId(context);
+            if (userId is null)
+            {
+                return Results.Ok(new { authenticated = false });
+            }
+
+            var user = await users.GetAsync(userId.Value, cancellationToken);
+            return user is null
+                ? Results.Ok(new { authenticated = false })
+                : Results.Ok(new
+                {
+                    authenticated = true,
+                    user,
+                    balanceClientId = BalanceClientId(user.Id)
+                });
+        });
+
+        app.MapPost("/api/auth/register", async (
+            AuthRequest request,
+            HttpContext context,
+            IUserRepository users,
+            CancellationToken cancellationToken) =>
+        {
+            var (user, error) = await users.RegisterAsync(request.Username, request.Password, cancellationToken);
+            if (user is null)
+            {
+                return Results.Problem(title: "Регистрация не удалась", detail: error, statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            await SignInUserAsync(context, user);
+            return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id) });
+        });
+
+        app.MapPost("/api/auth/login", async (
+            AuthRequest request,
+            HttpContext context,
+            IUserRepository users,
+            CancellationToken cancellationToken) =>
+        {
+            var user = await users.ValidateLoginAsync(request.Username, request.Password, cancellationToken);
+            if (user is null)
+            {
+                return Results.Problem(title: "Вход не удался", detail: "Неверный username или пароль.", statusCode: StatusCodes.Status401Unauthorized);
+            }
+
+            await SignInUserAsync(context, user);
+            return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id) });
+        });
+
+        app.MapPost("/api/auth/telegram", async (
+            TelegramLoginRequest request,
+            HttpContext context,
+            IUserRepository users,
+            IOptionsMonitor<TelegramAuthOptions> telegram,
+            ILogger<Program> logger,
+            CancellationToken cancellationToken) =>
+        {
+            var options = telegram.CurrentValue;
+            if (!options.IsConfigured && !options.IsLegacyConfigured)
+            {
+                return Results.Problem(
+                    title: "Telegram login is not configured",
+                    detail: "Telegram-вход пока не настроен.",
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+
+            TelegramUserProfile? profile;
+            string error;
+            try
+            {
+                (profile, error) = !string.IsNullOrWhiteSpace(request.IdToken)
+                    ? await ValidateTelegramIdTokenAsync(request.IdToken, options, cancellationToken)
+                    : ValidateLegacyTelegramLogin(request, options);
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                logger.LogWarning(exception, "Telegram login token validation threw an exception.");
+                return Results.Problem(
+                    title: "Telegram login failed",
+                    detail: "Не удалось проверить Telegram-токен. Попробуйте ещё раз.",
+                    statusCode: StatusCodes.Status401Unauthorized);
+            }
+
+            if (profile is null)
+            {
+                logger.LogWarning("Telegram login rejected: {Error}", error);
+                return Results.Problem(
+                    title: "Telegram login failed",
+                    detail: error,
+                    statusCode: StatusCodes.Status401Unauthorized);
+            }
+
+            try
+            {
+                var user = await users.GetOrCreateTelegramAsync(profile, cancellationToken);
+                await SignInUserAsync(context, user);
+                return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id) });
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                logger.LogError(exception, "Telegram login failed while creating or signing in user {TelegramId}.", profile.Id);
+                return Results.Problem(
+                    title: "Telegram login failed",
+                    detail: "Telegram подтвердил вход, но сервер не смог создать сессию.",
+                    statusCode: StatusCodes.Status500InternalServerError);
+            }
+        });
+
+        app.MapPost("/api/auth/logout", async (HttpContext context) =>
+        {
+            await context.SignOutAsync(UserCookieScheme);
+            return Results.NoContent();
+        });
+
+        // The connection key for AI assistants (MCP). Managed only from a browser session,
+        // so a leaked key cannot mint or revoke keys itself.
+        app.MapGet("/api/account/mcp-key", async (HttpContext context, IUserRepository users, CancellationToken cancellationToken) =>
+        {
+            if (SiteSessionUserId(context) is not { } userId)
+            {
+                return UserRequired();
+            }
+
+            var info = await users.GetApiKeyInfoAsync(userId, cancellationToken);
+            return Results.Ok(new { exists = info is not null, hint = info?.Hint, createdAt = info?.CreatedAt });
+        });
+
+        app.MapPost("/api/account/mcp-key", async (HttpContext context, IUserRepository users, CancellationToken cancellationToken) =>
+        {
+            if (SiteSessionUserId(context) is not { } userId)
+            {
+                return UserRequired();
+            }
+
+            var key = await users.CreateApiKeyAsync(userId, cancellationToken);
+            return Results.Ok(new { key });
+        });
+
+        app.MapDelete("/api/account/mcp-key", async (HttpContext context, IUserRepository users, CancellationToken cancellationToken) =>
+        {
+            if (SiteSessionUserId(context) is not { } userId)
+            {
+                return UserRequired();
+            }
+
+            await users.RevokeApiKeyAsync(userId, cancellationToken);
+            return Results.NoContent();
+        });
+    }
+}

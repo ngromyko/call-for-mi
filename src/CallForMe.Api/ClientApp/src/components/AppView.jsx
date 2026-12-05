@@ -90,6 +90,7 @@ export function AppView({ app }) {
           onToggleAutoPilot={app.callActions.toggleAutoPilot}
           onEndCall={app.callActions.endCall}
           onEnsureSummary={app.callActions.ensureSummary}
+          onBack={() => app.setMobileView("history")}
           onRedial={call => {
             setRedial(call);
             app.callActions.openNewCall();
@@ -111,6 +112,7 @@ export function AppView({ app }) {
         submitting={app.newCallSubmitting}
         onClose={() => app.setNewCallOpen(false)}
         onSubmit={app.callActions.submitNewCall}
+        onSubmitBatch={app.callActions.submitBatch}
       />
       <AuthDialog
         open={app.authDialog.open}

@@ -11,6 +11,7 @@ public sealed record CreateCallRequest(
     bool AutoPilot = true,
     bool RecordingConsentConfirmed = false);
 
+public sealed record PlaceSearchRequest(string Query, string? UserLanguage = "ru-RU");
 public sealed record SendMessageRequest(string Text, string? SpokenText = null);
 public sealed record SetAutoPilotRequest(bool Enabled);
 public sealed record CreatePromoCodeRequest(string Code, decimal Amount, int? MaxRedemptions = null, DateTimeOffset? ExpiresAt = null);

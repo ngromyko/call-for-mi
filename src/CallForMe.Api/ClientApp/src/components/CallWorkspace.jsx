@@ -23,13 +23,14 @@ export function CallWorkspace({
   onToggleAutoPilot,
   onEndCall,
   onEnsureSummary,
-  onRedial
+  onRedial,
+  onBack
 }) {
   const { t } = useI18n();
   return (
     <main className="main">
       <Brand className="screen-brand" />
-      <CallHeader call={call} config={config} elapsedSeconds={elapsedSeconds} />
+      <CallHeader call={call} config={config} elapsedSeconds={elapsedSeconds} onBack={onBack} />
       <section className="mobile-home-history" aria-label={t("sidebar.history")}>
         <HistoryPanel
           calls={calls}

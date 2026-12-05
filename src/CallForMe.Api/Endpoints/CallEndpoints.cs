@@ -1,0 +1,394 @@
+using CallForMe.Api.Contracts;
+using CallForMe.Api.Models;
+using CallForMe.Api.Options;
+using CallForMe.Api.Services;
+using Microsoft.Extensions.Options;
+using static CallForMe.Api.Endpoints.CallHelpers;
+using static CallForMe.Api.Endpoints.EndpointHelpers;
+
+namespace CallForMe.Api.Endpoints;
+
+public static class CallEndpoints
+{
+    public static void MapCallEndpoints(this WebApplication app)
+    {
+        app.MapGet("/api/calls", async (HttpContext context, ICallRepository repository, CancellationToken cancellationToken) =>
+        {
+            var userId = CurrentUserId(context);
+            if (userId is null)
+            {
+                return UserRequired();
+            }
+
+            var calls = await repository.ListAsync(cancellationToken);
+            return Results.Ok(calls.Where(call => CanAccessCall(call, userId)));
+        });
+
+        app.MapGet("/api/calls/{id:guid}", async (Guid id, HttpContext context, ICallRepository repository, CancellationToken cancellationToken) =>
+        {
+            var userId = CurrentUserId(context);
+            if (userId is null)
+            {
+                return UserRequired();
+            }
+
+            var call = await repository.GetAsync(id, cancellationToken);
+            return call is null || !CanAccessCall(call, userId) ? Results.NotFound() : Results.Ok(call);
+        });
+
+        app.MapPost("/api/calls", async (
+            CreateCallRequest request,
+            HttpContext context,
+            ICallRepository repository,
+            IBillingRepository billing,
+            TwilioCallService twilio,
+            CallAgentManager agents,
+            ConversationOrchestrator orchestrator,
+            ILoggerFactory loggerFactory,
+            IOptionsMonitor<AiOptions> ai,
+            CancellationToken cancellationToken) =>
+        {
+            var userId = CurrentUserId(context);
+            if (userId is null)
+            {
+                return UserRequired();
+            }
+
+            var errors = RequestValidation.Validate(request);
+            if (errors.Count > 0)
+            {
+                return Results.ValidationProblem(errors);
+            }
+
+            var balanceClientId = BalanceClientId(userId.Value);
+            var balance = await billing.GetBalanceAsync(balanceClientId, cancellationToken);
+            if (balance.Balance < CallPrice)
+            {
+                return Results.Problem(
+                    title: "Balance required",
+                    detail: $"Одна минута стоит {CallPrice:0.00} USD (кредиты). Пополните баланс, чтобы начать звонок.",
+                    statusCode: StatusCodes.Status402PaymentRequired);
+            }
+
+            if (!twilio.IsConfigured)
+            {
+                return Results.Problem(
+                    title: "Twilio is not configured",
+                    detail: "Set Twilio:Enabled=true, AccountSid, AuthToken, FromNumber, and PublicBaseUrl to start real calls.",
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+
+            if (!ai.CurrentValue.IsConfigured)
+            {
+                return Results.Problem(
+                    title: "AI is not configured",
+                    detail: "Set AI:Enabled=true and AI:ApiKey to translate and answer real calls.",
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+
+            var call = new CallSession
+            {
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                DisplayName = CreateDisplayName(request.DisplayName, request.Prompt),
+                NamedByUser = !string.IsNullOrWhiteSpace(request.DisplayName),
+                PhoneNumber = request.PhoneNumber.Trim(),
+                Prompt = request.Prompt.Trim(),
+                Language = NormalizeCallLanguage(request.Language, request.PhoneNumber),
+                UserLanguage = string.IsNullOrWhiteSpace(request.UserLanguage) ? "ru-RU" : request.UserLanguage.Trim(),
+                AutoPilot = request.AutoPilot,
+                RecordingConsentConfirmed = request.RecordingConsentConfirmed,
+                Status = CallStatus.Queued,
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow
+            };
+
+            var debit = await billing.DebitBalanceAsync(balanceClientId, CallPrice, cancellationToken);
+            if (debit.Balance is null)
+            {
+                return Results.Problem(
+                    title: "Balance required",
+                    detail: debit.Error ?? $"Одна минута стоит {CallPrice:0.00} USD (кредиты).",
+                    statusCode: StatusCodes.Status402PaymentRequired);
+            }
+
+            await repository.CreateAsync(call, cancellationToken);
+
+            try
+            {
+                var sid = await twilio.StartCallAsync(call, cancellationToken);
+                call = (await repository.MutateAsync(call.Id, stored =>
+                {
+                    stored.TwilioCallSid = sid;
+                    // The status webhook may already have moved the call further along.
+                    if (stored.Status is CallStatus.Queued or CallStatus.Created)
+                    {
+                        stored.Status = CallStatus.Calling;
+                    }
+
+                    stored.Error = null;
+                    stored.UpdatedAt = DateTimeOffset.UtcNow;
+                }, cancellationToken))!;
+                agents.PrepareOpening(call);
+            }
+            catch (TwilioApiException exception)
+            {
+                await billing.CreditBalanceAsync(balanceClientId, CallPrice, CancellationToken.None);
+                await repository.MutateAsync(call.Id, stored =>
+                {
+                    stored.Status = CallStatus.Failed;
+                    stored.Error = exception.Message;
+                    stored.UpdatedAt = DateTimeOffset.UtcNow;
+                }, cancellationToken);
+
+                return Results.Problem(
+                    title: "Twilio call failed",
+                    detail: exception.Message,
+                    statusCode: StatusCodes.Status400BadRequest);
+            }
+            catch (Exception exception)
+            {
+                await billing.CreditBalanceAsync(balanceClientId, CallPrice, CancellationToken.None);
+                await repository.MutateAsync(call.Id, stored =>
+                {
+                    stored.Status = CallStatus.Failed;
+                    stored.Error = exception.Message;
+                    stored.UpdatedAt = DateTimeOffset.UtcNow;
+                }, cancellationToken);
+                throw;
+            }
+
+            if (string.IsNullOrWhiteSpace(request.DisplayName))
+            {
+                // Nobody named the call: the AI names it from the goal, the way chat apps title a conversation.
+                var unnamed = call;
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+                        await orchestrator.NameCallAsync(unnamed, timeout.Token);
+                    }
+                    catch (Exception exception)
+                    {
+                        loggerFactory.CreateLogger("CallNaming").LogWarning(exception, "Could not name call {CallId}.", unnamed.Id);
+                    }
+                });
+            }
+
+            return Results.Created($"/api/calls/{call.Id}", call);
+        });
+
+        // "Find places and call them all": the AI searches the web and returns places with phone numbers.
+        // Nothing is called here; the client shows the list and starts ordinary calls for the places the user keeps.
+        app.MapPost("/api/place-search", async (
+            PlaceSearchRequest request,
+            HttpContext context,
+            IBillingRepository billing,
+            AiConversationService aiService,
+            IOptionsMonitor<AiOptions> ai,
+            ILoggerFactory loggerFactory,
+            CancellationToken cancellationToken) =>
+        {
+            var userId = CurrentUserId(context);
+            if (userId is null)
+            {
+                return UserRequired();
+            }
+
+            var query = (request.Query ?? "").Trim();
+            if (query.Length is < 10 or > 600)
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["query"] = ["Describe what to find and what to ask, in 10 to 600 characters."]
+                });
+            }
+
+            if (!ai.CurrentValue.IsConfigured)
+            {
+                return Results.Problem(title: "AI is not configured", statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+
+            // A search costs the service money, so it is for accounts that can pay for at least one call.
+            var balance = await billing.GetBalanceAsync(BalanceClientId(userId.Value), cancellationToken);
+            if (balance.Balance < CallPrice)
+            {
+                return Results.Problem(
+                    title: "Balance required",
+                    detail: $"Одна минута стоит {CallPrice:0.00} USD (кредиты). Пополните баланс, чтобы искать и звонить.",
+                    statusCode: StatusCodes.Status402PaymentRequired);
+            }
+
+            if (!PlaceSearchThrottle.TryEnter(userId.Value))
+            {
+                return Results.Problem(title: "Too many searches", detail: "Подождите несколько секунд и повторите поиск.", statusCode: StatusCodes.Status429TooManyRequests);
+            }
+
+            try
+            {
+                var language = string.IsNullOrWhiteSpace(request.UserLanguage) ? "ru-RU" : request.UserLanguage.Trim();
+                var found = await aiService.FindPlacesAsync(query, language, cancellationToken);
+                return Results.Ok(found ?? new AiPlaceSearch("", []));
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                loggerFactory.CreateLogger("PlaceSearch").LogWarning(exception, "Place search failed.");
+                return Results.Problem(title: "Search failed", detail: "Поиск не удался. Попробуйте ещё раз.", statusCode: StatusCodes.Status502BadGateway);
+            }
+        });
+
+        app.MapPost("/api/calls/{id:guid}/messages", async (
+            Guid id,
+            HttpContext context,
+            SendMessageRequest request,
+            ICallRepository repository,
+            ConversationOrchestrator orchestrator,
+            CallAgentManager agents,
+            CancellationToken cancellationToken) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.Text))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["text"] = ["Message text is required."]
+                });
+            }
+
+            if (!await CanAccessCallAsync(id, context, repository, cancellationToken))
+            {
+                return Results.NotFound();
+            }
+
+            var call = await orchestrator.SendOperatorMessageAsync(
+                id,
+                request.Text.Trim(),
+                request.SpokenText?.Trim(),
+                cancellationToken);
+            if (call is not null)
+            {
+                var spoken = call.Transcript.LastOrDefault(entry => entry.Source == "operator")?.Text ?? request.Text;
+                agents.Post(id, AgentSignal.OperatorSpoke(spoken));
+            }
+
+            return call is null ? Results.NotFound() : Results.Ok(call);
+        });
+
+        // A secret code (identifier, PIN, phone-banking code) typed by the user. It goes to the line as keypad tones
+        // and is held only in memory for that moment: it is not stored, logged or shown to the AI.
+        app.MapPost("/api/calls/{id:guid}/secret-digits", async (
+            Guid id,
+            HttpContext context,
+            SendSecretDigitsRequest request,
+            ICallRepository repository,
+            ActiveRelayRegistry line,
+            CallAgentManager agents,
+            CancellationToken cancellationToken) =>
+        {
+            var digits = new string((request.Digits ?? "").Where(ch => !char.IsWhiteSpace(ch) && ch != '-').ToArray());
+            if (digits.Length is 0 or > 32 || digits.Any(ch => !char.IsAsciiDigit(ch) && ch is not ('*' or '#')))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["digits"] = ["Только цифры, * и #, не больше 32 знаков."]
+                });
+            }
+
+            if (!await CanAccessCallAsync(id, context, repository, cancellationToken))
+            {
+                return Results.NotFound();
+            }
+
+            if (!line.IsConnected(id))
+            {
+                return Results.Conflict(new { message = "Звонок уже не на линии." });
+            }
+
+            agents.Post(id, AgentSignal.SecretDigits(digits));
+            return Results.Ok(new { sent = true });
+        });
+
+        app.MapPost("/api/calls/{id:guid}/autopilot", async (
+            Guid id,
+            HttpContext context,
+            SetAutoPilotRequest request,
+            ICallRepository repository,
+            ConversationOrchestrator orchestrator,
+            CancellationToken cancellationToken) =>
+        {
+            if (!await CanAccessCallAsync(id, context, repository, cancellationToken))
+            {
+                return Results.NotFound();
+            }
+
+            var call = await orchestrator.SetAutoPilotAsync(id, request.Enabled, cancellationToken);
+            return call is null ? Results.NotFound() : Results.Ok(call);
+        });
+
+        app.MapPost("/api/calls/{id:guid}/end", async (
+            Guid id,
+            HttpContext context,
+            ICallRepository repository,
+            ConversationOrchestrator orchestrator,
+            TwilioCallService twilio,
+            TwilioCostRefreshService costRefresh,
+            CancellationToken cancellationToken) =>
+        {
+            if (!await CanAccessCallAsync(id, context, repository, cancellationToken))
+            {
+                return Results.NotFound();
+            }
+
+            var call = await orchestrator.EndAsync(id, cancellationToken);
+            if (call is null)
+            {
+                return Results.NotFound();
+            }
+
+            try
+            {
+                await twilio.EndCallAsync(call, cancellationToken);
+            }
+            catch (TwilioApiException exception) when (IsAlreadyEndedTwilioError(exception))
+            {
+            }
+            costRefresh.Queue(call.Id);
+            return Results.Ok(call);
+        });
+
+        app.MapPost("/api/calls/{id:guid}/summary", async (
+            Guid id,
+            HttpContext context,
+            ICallRepository repository,
+            ConversationOrchestrator orchestrator,
+            CancellationToken cancellationToken) =>
+        {
+            if (!await CanAccessCallAsync(id, context, repository, cancellationToken))
+            {
+                return Results.NotFound();
+            }
+
+            var call = await orchestrator.EnsureSummaryAsync(id, cancellationToken);
+            return call is null ? Results.NotFound() : Results.Ok(call);
+        });
+
+        app.MapPost("/api/calls/{id:guid}/hide", async (
+            Guid id,
+            HttpContext context,
+            ICallRepository repository,
+            CancellationToken cancellationToken) =>
+        {
+            if (!await CanAccessCallAsync(id, context, repository, cancellationToken))
+            {
+                return Results.NotFound();
+            }
+
+            var call = await repository.MutateAsync(id, stored =>
+            {
+                stored.Hidden = true;
+                stored.UpdatedAt = DateTimeOffset.UtcNow;
+            }, cancellationToken);
+            return call is null ? Results.NotFound() : Results.NoContent();
+        });
+    }
+}

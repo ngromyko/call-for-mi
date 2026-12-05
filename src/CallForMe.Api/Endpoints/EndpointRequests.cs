@@ -1,0 +1,35 @@
+using System.Text.Json.Serialization;
+
+public sealed record SendSecretDigitsRequest(string? Digits);
+public sealed record SaveOpenAiSettingsRequest(string ApiKey, string? Model, string? Provider = null);
+
+public sealed record AdminLoginRequest(string Password);
+
+public sealed record AuthRequest(string Username, string Password);
+
+public sealed record TelegramLoginRequest(
+    [property: JsonPropertyName("id_token")] string? IdToken,
+    [property: JsonPropertyName("id")] long Id,
+    [property: JsonPropertyName("first_name")] string? FirstName,
+    [property: JsonPropertyName("last_name")] string? LastName,
+    [property: JsonPropertyName("username")] string? Username,
+    [property: JsonPropertyName("photo_url")] string? PhotoUrl,
+    [property: JsonPropertyName("auth_date")] long AuthDate,
+    [property: JsonPropertyName("hash")] string? Hash);
+
+public sealed record SaveTwilioSettingsRequest(
+    string AccountSid,
+    string AuthToken,
+    string FromNumber,
+    string PublicBaseUrl);
+
+public sealed record SaveTonPaymentsSettingsRequest(
+    string WalletAddress,
+    decimal CreditsPerTon,
+    decimal MinTonAmount);
+
+public sealed record SaveUsdtPaymentsSettingsRequest(
+    string WalletAddress,
+    string Network,
+    decimal CreditsPerUsdt,
+    decimal MinUsdtAmount);

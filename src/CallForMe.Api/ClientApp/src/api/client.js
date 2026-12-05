@@ -44,6 +44,7 @@ export const apiClient = {
 
   calls: () => api("/api/calls"),
   call: id => api(`/api/calls/${id}`),
+  placeSearch: payload => api("/api/place-search", { method: "POST", body: JSON.stringify(payload) }),
   createCall: payload => api("/api/calls", { method: "POST", body: JSON.stringify(payload) }),
   sendMessage: (id, payload) => api(`/api/calls/${id}/messages`, { method: "POST", body: JSON.stringify(payload) }),
   sendSecretDigits: (id, digits) => api(`/api/calls/${id}/secret-digits`, { method: "POST", body: JSON.stringify({ digits }) }),

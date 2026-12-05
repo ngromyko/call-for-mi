@@ -1,5 +1,5 @@
 import { Icon } from "./Dialog.jsx";
-import { agentPhase, callDurationSeconds, callStatusMeta, contactName, isFailedCall, isLive } from "../utils/callState.js";
+import { agentPhase, callDurationSeconds, callErrorText, callStatusMeta, contactName, isFailedCall, isLive } from "../utils/callState.js";
 import { callPrice } from "../utils/callMetrics.js";
 import { formatBalance, formatDuration, formatPhone } from "../utils/format.js";
 import { callLanguageName } from "../data/languages.js";
@@ -14,7 +14,7 @@ function callCostCredits(call, config, duration) {
   return paidMinutes * pricePerMinute;
 }
 
-export function CallHeader({ call, config, elapsedSeconds }) {
+export function CallHeader({ call, config, elapsedSeconds, onBack }) {
   const { t } = useI18n();
   const live = isLive(call);
   const status = callStatusMeta(call, t);
@@ -27,11 +27,15 @@ export function CallHeader({ call, config, elapsedSeconds }) {
     : null;
   const statusText = holdSince !== null ? `${status.text} · ${formatDuration(holdSince) || "0:00"}` : status.text;
   const goal = isFailedCall(call)
-    ? call.error
+    ? callErrorText(call.error, t)
     : call?.prompt || (config.readyForRealCalls ? t("call.selectNumberGoal") : (config.setupReason || t("setup.finishBeforeCall")));
 
   return (
     <header className="call-header">
+      {/* Phones only: the call opens over the history list, this goes back to it. */}
+      <button type="button" className="call-back" onClick={onBack} aria-label={t("sidebar.history")}>
+        <Icon>arrow_back</Icon>
+      </button>
       <div className="contact-avatar">
         <span className="avatar-orbit orbit-one" />
         <span className="avatar-orbit orbit-two" />

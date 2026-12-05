@@ -1,0 +1,12 @@
+/* App styles, one file per area. Order matters: later files may override earlier ones. */
+@import "./tokens.css"; /* Tokens and base elements */
+@import "./buttons-forms.css"; /* Shared controls */
+@import "./layout.css"; /* App shell and navigation */
+@import "./history.css"; /* Home screen and call history */
+@import "./call.css"; /* Call screen */
+@import "./dialogs.css"; /* Dialogs */
+@import "./new-call.css"; /* New call form */
+@import "./wallet.css"; /* Wallet and top-up */
+@import "./account.css"; /* Account */
+@import "./admin.css"; /* Admin */
+@import "./toasts.css"; /* Toasts */
