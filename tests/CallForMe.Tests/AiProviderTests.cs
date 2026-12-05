@@ -109,4 +109,39 @@ public class TwimlTests
         Assert.Contains("turnDetection=\"true\"", tuned);
         Assert.DoesNotContain("echoPromptFiltering", tuned);
     }
+
+    [Theory]
+    [InlineData("ru-RU", true)]
+    [InlineData("en-US", true)]
+    [InlineData("de-DE", true)]
+    [InlineData("pl-PL", false)]
+    [InlineData("uk-UA", false)]
+    [InlineData("cs-CZ", false)]
+    public void Flux_is_used_only_for_languages_it_supports(string language, bool flux)
+    {
+        var call = new CallForMe.Api.Models.CallSession { PhoneNumber = "+48123456789", Prompt = "x", Language = language };
+        var options = new CallForMe.Api.Options.TwilioOptions { PublicBaseUrl = "https://example.test" };
+
+        var twiml = CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options);
+
+        Assert.Equal(flux, twiml.Contains("speechModel=\"flux\""));
+        Assert.Equal(flux, twiml.Contains("transcriptionProvider=\"Deepgram\""));
+    }
+
+    [Fact]
+    public void Explicit_speech_settings_win_over_flux()
+    {
+        var call = new CallForMe.Api.Models.CallSession { PhoneNumber = "+48123456789", Prompt = "x", Language = "ru-RU" };
+        var options = new CallForMe.Api.Options.TwilioOptions
+        {
+            PublicBaseUrl = "https://example.test",
+            TranscriptionProvider = "Google",
+            SpeechModel = "telephony"
+        };
+
+        var twiml = CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options);
+
+        Assert.DoesNotContain("flux", twiml);
+        Assert.Contains("transcriptionProvider=\"Google\"", twiml);
+    }
 }
