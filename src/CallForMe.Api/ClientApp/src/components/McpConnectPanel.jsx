@@ -7,16 +7,14 @@ import { useI18n } from "../i18n/I18nContext.jsx";
 // uses as an MCP server. The link is shown once, right after it is created.
 export function McpConnectPanel({ onCopy }) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
   const [info, setInfo] = useState(null);
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!open || info) return;
-    apiClient.mcpKey().then(setInfo).catch(() => setError(t("mcp.failed")));
-  }, [open, info, t]);
+    apiClient.mcpKey().then(setInfo).catch(() => setInfo({ exists: false }));
+  }, []);
 
   const run = async action => {
     setBusy(true);
@@ -33,7 +31,7 @@ export function McpConnectPanel({ onCopy }) {
   const create = () => run(async () => {
     const created = await apiClient.createMcpKey();
     setKey(created.key);
-    setInfo({ exists: true, hint: "" });
+    setInfo({ exists: true });
   });
 
   const revoke = () => run(async () => {
@@ -46,53 +44,69 @@ export function McpConnectPanel({ onCopy }) {
   const command = key
     ? `claude mcp add --transport http callforme ${window.location.origin}/mcp --header "Authorization: Bearer ${key}"`
     : "";
+  const connected = !!info?.exists;
 
   return (
-    <details className="promo-collapse mcp-connect" onToggle={event => setOpen(event.currentTarget.open)}>
-      <summary>{t("mcp.title")}</summary>
-      <p className="mcp-text">{t("mcp.about")}</p>
+    <section className="acct-card mcp-card">
+      <div className="mcp-head">
+        <span className="mcp-icon"><Icon>smart_toy</Icon></span>
+        <div>
+          <strong>{t("mcp.title")}</strong>
+          <span>{t("mcp.about")}</span>
+        </div>
+        {connected && !key ? <em className="mcp-badge">{t("mcp.connected")}</em> : null}
+      </div>
 
       {key ? (
         <>
-          <label className="mcp-field">
-            <span>{t("mcp.link")}</span>
-            <div className="mcp-copy-row">
-              <input type="text" readOnly value={link} onFocus={event => event.target.select()} />
-              <button type="button" aria-label={t("mcp.copy")} onClick={() => onCopy(link)}>
-                <Icon>content_copy</Icon>
-              </button>
-            </div>
-          </label>
-          <p className="mcp-text">{t("mcp.howTo")}</p>
-          <label className="mcp-field">
-            <span>{t("mcp.claudeCode")}</span>
-            <div className="mcp-copy-row">
-              <input type="text" readOnly value={command} onFocus={event => event.target.select()} />
-              <button type="button" aria-label={t("mcp.copy")} onClick={() => onCopy(command)}>
-                <Icon>content_copy</Icon>
-              </button>
-            </div>
-          </label>
-          <p className="mcp-text mcp-warning">{t("mcp.keepSecret")}</p>
+          <CopyField label={t("mcp.link")} value={link} onCopy={onCopy} copyLabel={t("mcp.copy")} />
+          <p className="mcp-note">{t("mcp.howTo")}</p>
+          <details className="mcp-more">
+            <summary>{t("mcp.claudeCode")}</summary>
+            <CopyField value={command} onCopy={onCopy} copyLabel={t("mcp.copy")} />
+          </details>
+          <p className="mcp-note mcp-warning"><Icon>lock</Icon>{t("mcp.keepSecret")}</p>
         </>
-      ) : info?.exists ? (
-        <p className="mcp-text">{t("mcp.exists")}</p>
+      ) : connected ? (
+        <p className="mcp-note">{t("mcp.exists")}</p>
       ) : null}
 
-      {error ? <p className="mcp-text mcp-error" role="alert">{error}</p> : null}
+      {error ? <p className="mcp-note mcp-error" role="alert">{error}</p> : null}
 
       <div className="mcp-actions">
-        <button type="button" className="account-button" disabled={busy || (open && !info)} onClick={create}>
-          <Icon>link</Icon>
-          {info?.exists ? t("mcp.recreate") : t("mcp.create")}
-        </button>
-        {info?.exists ? (
-          <button type="button" className="account-button mcp-revoke" disabled={busy} onClick={revoke}>
-            <Icon>link_off</Icon>
-            {t("mcp.revoke")}
+        {!connected ? (
+          <button type="button" className="acct-primary" disabled={busy || !info} onClick={create}>
+            <Icon>link</Icon>
+            {t("mcp.create")}
           </button>
-        ) : null}
+        ) : (
+          <>
+            <button type="button" className="acct-quiet" disabled={busy} onClick={create}>
+              <Icon>refresh</Icon>
+              {t("mcp.recreate")}
+            </button>
+            <button type="button" className="acct-quiet danger" disabled={busy} onClick={revoke}>
+              <Icon>link_off</Icon>
+              {t("mcp.revoke")}
+            </button>
+          </>
+        )}
       </div>
-    </details>
+    </section>
+  );
+}
+
+function CopyField({ label, value, onCopy, copyLabel }) {
+  return (
+    <label className="mcp-field">
+      {label ? <span>{label}</span> : null}
+      <div className="mcp-copy-row">
+        <input type="text" readOnly value={value} onFocus={event => event.target.select()} />
+        <button type="button" onClick={() => onCopy(value)}>
+          <Icon>content_copy</Icon>
+          {copyLabel}
+        </button>
+      </div>
+    </label>
   );
 }

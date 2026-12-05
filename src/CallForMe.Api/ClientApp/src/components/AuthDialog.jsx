@@ -79,49 +79,44 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
       <form className="modal-card" noValidate onSubmit={submit}>
         <div className="modal-header">
           <div>
-            <span className="eyebrow">{t("auth.eyebrow")}</span>
-            <h2>{isRegister ? t("auth.registerTitle") : t("auth.loginTitle")}</h2>
+            <h2>{t("auth.eyebrow")}</h2>
             <p>{t("auth.help")}</p>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label={t("dialogs.close")}>
             <Icon>close</Icon>
           </button>
         </div>
+        <div className="auth-switch" role="tablist">
+          <button type="button" role="tab" aria-selected={!isRegister} className={!isRegister ? "active" : ""} onClick={() => onModeChange("login")}>{t("auth.login")}</button>
+          <button type="button" role="tab" aria-selected={isRegister} className={isRegister ? "active" : ""} onClick={() => onModeChange("register")}>{t("auth.register")}</button>
+        </div>
         <div className="form-error-summary" hidden={!error}>{error}</div>
         <label>
           <span>{t("auth.username")}</span>
-          <input type="text" autoComplete="username" placeholder={t("auth.username")} value={username} onChange={event => setUsername(event.target.value)} />
+          <input type="text" autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} />
         </label>
         <label>
           <span>{t("auth.password")}</span>
           <input
             type="password"
             autoComplete={isRegister ? "new-password" : "current-password"}
-            placeholder={t("auth.passwordPlaceholder")}
+            placeholder={isRegister ? t("auth.passwordPlaceholder") : ""}
             value={password}
             onChange={event => setPassword(event.target.value)}
           />
         </label>
-        <div className="auth-switch">
-          <button type="button" className={!isRegister ? "active" : ""} onClick={() => onModeChange("login")}>{t("auth.login")}</button>
-          <button type="button" className={isRegister ? "active" : ""} onClick={() => onModeChange("register")}>{t("auth.register")}</button>
-        </div>
+        <button type="submit" className="primary-button auth-submit" disabled={submitting}>
+          <span>{isRegister ? t("auth.registerSubmit") : t("auth.loginSubmit")}</span>
+        </button>
         {telegramClientId ? (
           <div className="telegram-auth-block">
             <span>{t("auth.orTelegram")}</span>
             <button type="button" className="telegram-login-button" onClick={submitTelegram} disabled={submitting}>
               <Icon>send</Icon>
-              {t("auth.telegramLogin")}
+              Telegram
             </button>
           </div>
         ) : null}
-        <div className="modal-actions">
-          <button type="button" className="secondary-button" onClick={onClose}>{t("dialogs.cancel")}</button>
-          <button type="submit" className="primary-button" disabled={submitting}>
-            <Icon>{isRegister ? "person_add" : "login"}</Icon>
-            <span>{isRegister ? t("auth.registerSubmit") : t("auth.loginSubmit")}</span>
-          </button>
-        </div>
       </form>
     </Dialog>
   );

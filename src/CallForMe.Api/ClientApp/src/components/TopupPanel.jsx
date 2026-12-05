@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./Dialog.jsx";
+import { Segmented } from "./Segmented.jsx";
 import { formatBalance, formatTon, formatUsdt, isTonUsdtNetwork, tonTransferLink, usdtTransferLink } from "../utils/format.js";
 import { callPrice } from "../utils/callMetrics.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
@@ -108,13 +109,15 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
             <span>{currencyLabel} {t("topup.approxUsd", { amount: formatBalance(payment.credits) })}</span>
           </div>
         </label>
-        <label>
+        <div className="field">
           <span>{t("topup.currency")}</span>
-          <select value={currency} onChange={event => setCurrency(event.target.value)} autoComplete="off">
-            <option value="TON">GRAM</option>
-            <option value="USDT">USDT</option>
-          </select>
-        </label>
+          <Segmented
+            label={t("topup.currency")}
+            value={currency}
+            options={[{ value: "TON", label: "GRAM" }, { value: "USDT", label: "USDT" }]}
+            onChange={setCurrency}
+          />
+        </div>
         {minutes > 0 ? (
           <p className="pack-summary">
             {t("topup.youGet", { credits: formatBalance(payment.credits), minutes })}
