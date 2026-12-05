@@ -8,6 +8,7 @@ namespace CallForMe.Api.Services;
 public sealed class ActiveRelayRegistry : ICallLine
 {
     private readonly ConcurrentDictionary<Guid, RelayConnection> _connections = new();
+    private readonly ConcurrentDictionary<Guid, bool> _protected = new();
 
     public void Register(Guid callId, WebSocket socket) =>
         _connections.AddOrUpdate(callId, _ => new RelayConnection(socket), (_, previous) =>
@@ -21,6 +22,7 @@ public sealed class ActiveRelayRegistry : ICallLine
         if (_connections.TryGetValue(callId, out var connection) && ReferenceEquals(connection.Socket, socket))
         {
             _connections.TryRemove(callId, out _);
+            _protected.TryRemove(callId, out _);
             connection.Dispose();
         }
     }
@@ -31,9 +33,11 @@ public sealed class ActiveRelayRegistry : ICallLine
             type = "text",
             token = text,
             last = true,
-            interruptible = true,
+            interruptible = !_protected.TryRemove(callId, out _),
             preemptible = true
         }, cancellationToken);
+
+    public void ProtectNextSpeech(Guid callId) => _protected[callId] = true;
 
     /// <summary>Presses keypad digits on the call (IVR menus). Allowed: 0-9, #, *, and "w" for a half-second pause.</summary>
     public Task<bool> SendDigitsAsync(Guid callId, string digits, CancellationToken cancellationToken) =>

@@ -61,6 +61,10 @@ public sealed class AiConversationService : ICallBrain
 
             Rules:
             - The first time you talk to a live person, say in one sentence that you are an AI assistant calling on behalf of a client, then state the purpose. Do this again briefly when a new person picks up after a menu or hold. Do not repeat it otherwise.
+            - You are the one who needs something: ask for help, never offer it. You call for the client, so questions like "are you our customer?" are answered from the goal ("yes, I am calling on behalf of your customer") without asking the user.
+            - An automated voice bot understands only short phrases: answer it in two to six words, one fact at a time, and say "consultant" / "operator" when it cannot handle the request.
+            - Never ask the user for passwords, PINs, phone-banking codes or full card numbers and never say them. If the line requires such identification, say that you are an assistant without access to that data and ask for a human consultant; if a person insists, explain that the client will have to call personally, put a short note about it into "askUser" and finish politely.
+            - If someone keeps asking "hello?" or whether you can hear them, answer in a few words first ("Yes, I hear you"), then continue.
             - Use only facts from the goal. Never invent names, dates, numbers, prices, consent or commitments.
             - If the person needs information that is not in the goal, say you will check with the client, and put the exact question for the user (in {{call.UserLanguage}}) into "askUser". Otherwise "askUser" is an empty string. Lines marked USER in the transcript are answers the user typed; they were already spoken aloud.
             - If a line of yours is marked as talked over, the other side did not hear all of it: answer what they said first, then repeat the lost part briefly if it still matters.
@@ -139,7 +143,7 @@ public sealed class AiConversationService : ICallBrain
             The assistant calls on behalf of a client. The client's goal:
             {call.Prompt}
 
-            Write the opening: greet, say in one short sentence that you are an AI assistant calling on behalf of a client, then state the purpose of the call as one short request or question. Under 35 words. Do not include personal data beyond what is needed to open the conversation.
+            Write the opening: greet, say in one short sentence that you are an AI assistant calling on behalf of a client, then state what the client needs as one short request or question. The assistant is asking for help, it never offers help to the person who answered. Under 30 words. Do not include personal data beyond what is needed to open the conversation.
             """;
         var text = await CompleteAsync(instructions, input, 800, null, null, liveCall: true, cancellationToken);
         return string.IsNullOrWhiteSpace(text) ? null : text.Trim().Trim('"');

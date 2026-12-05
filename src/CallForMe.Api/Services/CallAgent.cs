@@ -48,6 +48,8 @@ public interface ICallBrain
 public interface ICallLine
 {
     Task<bool> SendTextAsync(Guid callId, string text, CancellationToken cancellationToken);
+    /// <summary>The next thing said on this call cannot be cut off by sound from the other side.</summary>
+    void ProtectNextSpeech(Guid callId) { }
     Task<bool> SendDigitsAsync(Guid callId, string digits, CancellationToken cancellationToken);
     Task<bool> SendEndAsync(Guid callId, CancellationToken cancellationToken);
 }
@@ -185,6 +187,11 @@ public sealed class CallAgentSession
     private bool _anyAgentSpeech;
     private bool _openingTried;
     private bool _aiErrorReported;
+    private bool _protectNextSpeech;
+    private bool _lastSpeechProtected;
+    private string _lastSaid = "";
+    private DateTimeOffset _lastSaidAt = DateTimeOffset.MinValue;
+    private bool _lastSaidCutOff;
     private bool _ended;
     private int _nudges;
     private CallPhase _phase = CallPhase.Connecting;
@@ -307,6 +314,11 @@ public sealed class CallAgentSession
                 {
                     await _journal.MarkInterruptedAsync(_callId, signal.Text, ct);
                 }
+
+                // A "hello?" or line noise keeps cutting the assistant off and the other side never hears it.
+                // So the next reply is spoken through — but only one in a row, to stay polite to a real talker.
+                _lastSaidCutOff = true;
+                _protectNextSpeech = !_lastSpeechProtected;
 
                 break;
 
@@ -581,6 +593,12 @@ public sealed class CallAgentSession
         {
             case AgentAction.Say:
                 await SetPhaseAsync(decision.Kind == RemoteKind.Voicemail ? CallPhase.Voicemail : CallPhase.Talking, ct);
+                if (IsEcho(decision.Say, now))
+                {
+                    // The same sentence was just said in full; saying it again only sounds broken.
+                    break;
+                }
+
                 await SpeakAsync(decision.Say, now, ct);
                 break;
 
@@ -624,8 +642,23 @@ public sealed class CallAgentSession
         }
     }
 
+    private bool IsEcho(string text, DateTimeOffset now) =>
+        !_lastSaidCutOff &&
+        now - _lastSaidAt < TimeSpan.FromSeconds(12) &&
+        string.Equals(text.Trim(), _lastSaid, StringComparison.OrdinalIgnoreCase);
+
     private async Task SpeakAsync(string text, DateTimeOffset now, CancellationToken ct)
     {
+        _lastSpeechProtected = _protectNextSpeech;
+        if (_protectNextSpeech)
+        {
+            _protectNextSpeech = false;
+            _line.ProtectNextSpeech(_callId);
+        }
+
+        _lastSaid = text.Trim();
+        _lastSaidAt = now;
+        _lastSaidCutOff = false;
         var entry = await _journal.SayAsync(_callId, text, null, AgentSources.Autopilot, ct);
         _anyAgentSpeech = true;
         _agentQuietAt = now + EstimateSpeech(text);

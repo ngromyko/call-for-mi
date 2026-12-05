@@ -17,6 +17,8 @@ public sealed class TwilioOptions
     public string Voice { get; set; } = "";
     public string TranscriptionProvider { get; set; } = "";
     public string SpeechModel { get; set; } = "";
+    /// <summary>Optional ConversationRelay interruptSensitivity ("low", "medium", "high"): how easily the other side's sound cuts the assistant off. Empty = Twilio default.</summary>
+    public string InterruptSensitivity { get; set; } = "";
 
     public bool IsConfigured =>
         Enabled &&
