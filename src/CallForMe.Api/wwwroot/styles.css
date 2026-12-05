@@ -3263,3 +3263,26 @@ body.remote-speaking .conversation-card {
   .live-bar-icon::after,
   .live-bar.tone-ask .live-bar-icon::after { animation: none; display: none; }
 }
+
+/* Call avatar: a flat tinted circle, no inner blob or mismatched ring */
+.contact-avatar::after { display: none; }
+body.is-live-call .contact-avatar,
+body.remote-speaking .contact-avatar { border-color: rgba(28,149,88,.35); }
+body.call-status-dialing.is-live-call .contact-avatar,
+body.call-status-ringing.is-live-call .contact-avatar { border-color: rgba(200,133,24,.45); }
+
+/* Composer: the send button sits centred inside the field */
+.composer textarea { display: block; border-color: var(--line); }
+.composer textarea:focus { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(118,80,196,.12); }
+.send-button { top: 50%; bottom: auto; transform: translateY(-50%); cursor: pointer; }
+.send-button:disabled { background: #cfc6e3; cursor: default; }
+
+/* Who is who: the other side is neutral grey, the assistant is violet, your own words are solid violet */
+.message-row.remote .message-bubble { border-color: #dcdce4; background: #f3f3f6; }
+.message-row.remote .message-translation { border-color: #dcdce4; }
+.message-row.remote .speaker-avatar { background: #e6e6ec; color: #565666; }
+.message-row.assistant .message-bubble { border-color: #cdbcf0; background: var(--violet-soft); }
+.message-row.assistant .message-translation { border-color: #dccff5; color: #5a4a80; }
+.message-row.assistant .message-meta span { color: #6542ad; font-weight: 700; }
+.message-row.operator .message-bubble { border-color: var(--violet); background: var(--violet); color: #fff; }
+.message-row.operator .message-translation { border-color: rgba(255,255,255,.28); color: rgba(255,255,255,.82); }

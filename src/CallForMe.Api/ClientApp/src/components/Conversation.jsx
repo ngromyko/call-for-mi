@@ -120,7 +120,7 @@ function Message({ entry, call }) {
 
   const assistant = speaker === "Assistant";
   return (
-    <div className={`message-row ${assistant ? "assistant" : "remote"}`}>
+    <div className={`message-row ${assistant ? "assistant" : "remote"} ${entry.source === "operator" ? "operator" : ""}`}>
       {!assistant ? <span className="speaker-avatar material-symbols-rounded">person</span> : null}
       <div className="message-wrap">
         <div className="message-meta">
