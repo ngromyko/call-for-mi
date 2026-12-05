@@ -262,9 +262,7 @@ export const messages = {
       partial: "Получилось частично",
       failed: "Не получилось",
       nextStep: "Что дальше",
-      redial: "Перезвонить",
-      showTranscript: "Показать разговор",
-      hideTranscript: "Скрыть разговор"
+      redial: "Перезвонить"
     },
     account: {
       minutesLeft: "хватит примерно на {{minutes}} мин разговора",
@@ -700,9 +698,7 @@ export const messages = {
       partial: "Partly done",
       failed: "Did not work out",
       nextStep: "What next",
-      redial: "Call again",
-      showTranscript: "Show the conversation",
-      hideTranscript: "Hide the conversation"
+      redial: "Call again"
     },
     account: {
       minutesLeft: "enough for about {{minutes}} min of calls",
