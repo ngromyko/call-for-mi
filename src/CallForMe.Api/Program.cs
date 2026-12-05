@@ -1056,6 +1056,40 @@ app.MapPost("/api/calls/{id:guid}/messages", async (
     return call is null ? Results.NotFound() : Results.Ok(call);
 });
 
+// A secret code (identifier, PIN, phone-banking code) typed by the user. It goes to the line as keypad tones
+// and is held only in memory for that moment: it is not stored, logged or shown to the AI.
+app.MapPost("/api/calls/{id:guid}/secret-digits", async (
+    Guid id,
+    HttpContext context,
+    SendSecretDigitsRequest request,
+    ICallRepository repository,
+    ActiveRelayRegistry line,
+    CallAgentManager agents,
+    CancellationToken cancellationToken) =>
+{
+    var digits = new string((request.Digits ?? "").Where(ch => !char.IsWhiteSpace(ch) && ch != '-').ToArray());
+    if (digits.Length is 0 or > 32 || digits.Any(ch => !char.IsAsciiDigit(ch) && ch is not ('*' or '#')))
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]>
+        {
+            ["digits"] = ["Только цифры, * и #, не больше 32 знаков."]
+        });
+    }
+
+    if (!await CanAccessCallAsync(id, context, repository, cancellationToken))
+    {
+        return Results.NotFound();
+    }
+
+    if (!line.IsConnected(id))
+    {
+        return Results.Conflict(new { message = "Звонок уже не на линии." });
+    }
+
+    agents.Post(id, AgentSignal.SecretDigits(digits));
+    return Results.Ok(new { sent = true });
+});
+
 app.MapPost("/api/calls/{id:guid}/autopilot", async (
     Guid id,
     HttpContext context,
@@ -1282,6 +1316,7 @@ app.Map("/twilio/conversation-relay", async context =>
     var orchestrator = context.RequestServices.GetRequiredService<ConversationOrchestrator>();
     var agents = context.RequestServices.GetRequiredService<CallAgentManager>();
     var relayLogger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("ConversationRelay");
+    var relayHub = context.RequestServices.GetRequiredService<Microsoft.AspNetCore.SignalR.IHubContext<CallHub>>();
     Guid? callId = null;
     CallAgentSession? session = null;
     var buffer = new byte[32 * 1024];
@@ -1331,9 +1366,14 @@ app.Map("/twilio/conversation-relay", async context =>
                     var text = ConversationRelayMessageParser.GetVoicePrompt(root);
                     if (!string.IsNullOrWhiteSpace(text))
                     {
-                        session.Post(ConversationRelayMessageParser.IsFinal(root)
-                            ? AgentSignal.Final(text)
-                            : AgentSignal.Partial(text));
+                        var final = ConversationRelayMessageParser.IsFinal(root);
+                        session.Post(final ? AgentSignal.Final(text) : AgentSignal.Partial(text));
+                        if (!final && callId is { } liveCallId)
+                        {
+                            // Words as they are being said, so the screen fills in live instead of jumping a sentence at a time.
+                            _ = relayHub.Clients.Group(CallHub.GroupName(liveCallId))
+                                .SendAsync("RemotePartial", new { callId = liveCallId, text }, context.RequestAborted);
+                        }
                     }
                 }
                 else if (type == "interrupt")
@@ -2067,6 +2107,7 @@ static string SetupReason(TwilioOptions twilio, AiOptions ai)
 
 public partial class Program;
 
+public sealed record SendSecretDigitsRequest(string? Digits);
 public sealed record SaveOpenAiSettingsRequest(string ApiKey, string? Model, string? Provider = null);
 
 public sealed record AdminLoginRequest(string Password);

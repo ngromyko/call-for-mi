@@ -107,6 +107,10 @@ export function agentPhase(call) {
   return phases[Number(phase)] || phase || "Connecting";
 }
 
+export function pendingSecret(call) {
+  return isLive(call) ? (call?.agent?.pendingSecret || "") : "";
+}
+
 export function pendingQuestion(call) {
   return isLive(call) ? (call?.agent?.pendingQuestion || "") : "";
 }
@@ -114,6 +118,7 @@ export function pendingQuestion(call) {
 const systemSources = {
   "dtmf-sent": { icon: "dialpad", key: "system.digitsSent" },
   "dtmf-received": { icon: "dialpad", key: "system.digitsReceived" },
+  "dtmf-secret": { icon: "password", key: "system.secretDigits" },
   "hold-start": { icon: "hourglass_top", key: "system.holdStart" },
   "hold-end": { icon: "record_voice_over", key: "system.holdEnd" },
   "hold-timeout": { icon: "timer_off", key: "system.holdTimeout" },

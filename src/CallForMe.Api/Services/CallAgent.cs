@@ -14,7 +14,7 @@ public enum AgentEventKind { RemoteSpeech, ConnectedSilent, Silence }
 
 public sealed record AgentEvent(AgentEventKind Kind, int SilenceSeconds = 0, int Attempt = 0, bool LastChance = false);
 
-public sealed record AgentDecision(AgentAction Action, string Say, string Digits, RemoteKind Kind, string AskUser);
+public sealed record AgentDecision(AgentAction Action, string Say, string Digits, RemoteKind Kind, string AskUser, string NeedSecret = "");
 
 public sealed record RemoteAnnotation(string Translation, IReadOnlyList<ReplySuggestion> Suggestions);
 
@@ -25,6 +25,7 @@ public static class AgentSources
     public const string Filler = "filler";
     public const string DigitsSent = "dtmf-sent";
     public const string DigitsReceived = "dtmf-received";
+    public const string SecretDigits = "dtmf-secret";
     public const string HoldStart = "hold-start";
     public const string HoldEnd = "hold-end";
     public const string HoldTimeout = "hold-timeout";
@@ -64,6 +65,8 @@ public interface ICallJournal
     Task SetTranslationAsync(Guid callId, Guid entryId, string translation, CancellationToken cancellationToken);
     Task AddSystemAsync(Guid callId, string text, string source, CancellationToken cancellationToken);
     Task SetAgentStateAsync(Guid callId, CallPhase phase, string? pendingQuestion, bool updateQuestion, CancellationToken cancellationToken);
+    /// <summary>Shows (or clears, with null) the request for a secret code the user enters on the keypad.</summary>
+    Task SetPendingSecretAsync(Guid callId, string? label, CancellationToken cancellationToken) => Task.CompletedTask;
     Task MarkInterruptedAsync(Guid callId, string? heardText, CancellationToken cancellationToken);
 }
 
@@ -137,7 +140,7 @@ public sealed class CallAgentManager(
     }
 }
 
-public enum AgentSignalKind { Partial, Final, Interrupt, Digit, OperatorSpoke, UserTurn, Tick, Decided, DecisionFailed, Stop }
+public enum AgentSignalKind { Partial, Final, Interrupt, Digit, SecretDigits, OperatorSpoke, UserTurn, Tick, Decided, DecisionFailed, Stop }
 
 public sealed record AgentSignal(AgentSignalKind Kind, string? Text = null, AgentDecision? Decision = null, int Turn = 0)
 {
@@ -146,6 +149,8 @@ public sealed record AgentSignal(AgentSignalKind Kind, string? Text = null, Agen
     public static AgentSignal Partial(string text) => new(AgentSignalKind.Partial, text);
     public static AgentSignal Final(string text) => new(AgentSignalKind.Final, text);
     public static AgentSignal Digit(string digit) => new(AgentSignalKind.Digit, digit);
+    /// <summary>A secret code typed by the user: sent to the line as keypad tones, never written anywhere.</summary>
+    public static AgentSignal SecretDigits(string digits) => new(AgentSignalKind.SecretDigits, digits);
     public static AgentSignal OperatorSpoke(string text) => new(AgentSignalKind.OperatorSpoke, text);
     public static AgentSignal Interrupted(string? heardText) => new(AgentSignalKind.Interrupt, heardText);
     public static readonly AgentSignal UserTurn = new(AgentSignalKind.UserTurn);
@@ -187,6 +192,7 @@ public sealed class CallAgentSession
     private bool _anyAgentSpeech;
     private bool _openingTried;
     private bool _aiErrorReported;
+    private bool _secretRequested;
     private bool _protectNextSpeech;
     private bool _lastSpeechProtected;
     private string _lastSaid = "";
@@ -335,6 +341,22 @@ public sealed class CallAgentSession
                 if (!string.IsNullOrWhiteSpace(signal.Text))
                 {
                     await _journal.AddSystemAsync(_callId, signal.Text, AgentSources.DigitsReceived, ct);
+                }
+
+                break;
+
+            case AgentSignalKind.SecretDigits:
+                if (!string.IsNullOrEmpty(signal.Text))
+                {
+                    CancelTurn();
+                    await _line.SendDigitsAsync(_callId, signal.Text, ct);
+                    // The transcript only records that a code was entered — not the code.
+                    await _journal.AddSystemAsync(_callId, "•••", AgentSources.SecretDigits, ct);
+                    await _journal.SetPendingSecretAsync(_callId, null, ct);
+                    _secretRequested = false;
+                    _nudges = 0;
+                    _agentQuietAt = now.AddSeconds(1 + signal.Text.Length * 0.3);
+                    _quietSince = _agentQuietAt;
                 }
 
                 break;
@@ -587,6 +609,12 @@ public sealed class CallAgentSession
         if (!string.IsNullOrWhiteSpace(decision.AskUser))
         {
             await _journal.SetAgentStateAsync(_callId, _phase, decision.AskUser, updateQuestion: true, ct);
+        }
+
+        if (!string.IsNullOrWhiteSpace(decision.NeedSecret) && !_secretRequested)
+        {
+            _secretRequested = true;
+            await _journal.SetPendingSecretAsync(_callId, decision.NeedSecret.Trim(), ct);
         }
 
         switch (decision.Action)

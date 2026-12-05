@@ -295,6 +295,27 @@ public sealed class CallAgentTests
     }
 
     [Fact]
+    public async Task Secret_code_goes_to_the_line_as_tones_and_is_never_written_down()
+    {
+        var world = new World(_ => new AgentDecision(AgentAction.Say, "One moment, please.", "", RemoteKind.Ivr, "", "8-значный идентификатор"));
+        world.Start();
+
+        world.Hear("Please enter your eight digit identifier.");
+        await world.Settle();
+        Assert.Equal("8-значный идентификатор", world.Call.Agent.PendingSecret);
+
+        world.Post(AgentSignal.SecretDigits("12345678"));
+        await world.Settle(300);
+
+        Assert.Contains("12345678", world.Line.Digits);
+        Assert.Null(world.Call.Agent.PendingSecret);
+        Assert.DoesNotContain(world.Call.Transcript, entry => entry.Text.Contains("12345678"));
+        Assert.Contains(world.Call.Transcript, entry => entry.Source == AgentSources.SecretDigits);
+        Assert.Contains("entered the requested code", AiConversationService.RenderTranscript(world.Call, 10));
+        Assert.DoesNotContain("12345678", AiConversationService.RenderTranscript(world.Call, 10));
+    }
+
+    [Fact]
     public async Task Stores_the_question_for_the_user()
     {
         var world = new World(_ => new AgentDecision(AgentAction.Say, "One moment, I will check.", "", RemoteKind.Human, "Какая у вас дата рождения?"));
@@ -499,6 +520,16 @@ public sealed class CallAgentTests
         public Task AddSystemAsync(Guid callId, string text, string source, CancellationToken cancellationToken)
         {
             Add(TranscriptSpeaker.System, text, source);
+            return Task.CompletedTask;
+        }
+
+        public Task SetPendingSecretAsync(Guid callId, string? label, CancellationToken cancellationToken)
+        {
+            lock (_gate)
+            {
+                call.Agent.PendingSecret = label;
+            }
+
             return Task.CompletedTask;
         }
 
