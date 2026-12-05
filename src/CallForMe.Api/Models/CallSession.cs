@@ -38,6 +38,8 @@ public sealed class CallAgentState
     public string? PendingQuestion { get; set; }
     /// <summary>What secret code the line is asking for (label only, in the user's language). The code itself is never stored.</summary>
     public string? PendingSecret { get; set; }
+    /// <summary>Who is on the line right now, as they introduced themselves (e.g. "Marta, consultant"). Null when unknown.</summary>
+    public string? RemoteName { get; set; }
 }
 
 public enum CallPhase
@@ -127,6 +129,8 @@ public sealed class TranscriptEntry
     public bool Interrupted { get; set; }
     /// <summary>The part of the line that was actually played before the interruption, when known.</summary>
     public string? HeardText { get; set; }
+    /// <summary>For the other side's lines: who was speaking, when they introduced themselves.</summary>
+    public string? SpeakerName { get; set; }
     public DateTimeOffset Timestamp { get; set; } = DateTimeOffset.UtcNow;
 }
 
