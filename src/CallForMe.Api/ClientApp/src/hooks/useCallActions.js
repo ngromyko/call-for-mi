@@ -59,6 +59,31 @@ export function useCallActions({
     }
   }, [loadBalance, mergeCall, setActiveCall, setMobileView, setNewCallSubmitting, showToast, subscribeActiveCall, t]);
 
+  // A round of calls to the places the user kept from a search: every call starts at once and runs on autopilot.
+  const submitBatch = useCallback(async payloads => {
+    let started = 0;
+    let error = "";
+    for (const payload of payloads) {
+      try {
+        mergeCall(await apiClient.createCall(payload));
+        started += 1;
+      } catch (failure) {
+        error = failure.message || "";
+        // Out of credits: the rest would fail the same way.
+        if (failure.status === 402) break;
+      }
+    }
+
+    await loadBalance().catch(() => {});
+    if (started > 0) {
+      setMobileView("history");
+      showToast(started < payloads.length
+        ? t("batch.startedSome", { started, total: payloads.length })
+        : t("batch.started", { count: started }));
+    }
+    return { started, error };
+  }, [loadBalance, mergeCall, setMobileView, showToast, t]);
+
   const selectCall = useCallback(async id => {
     if (isDemoCall(id)) {
       setActiveCall(demoCall);
@@ -173,6 +198,7 @@ export function useCallActions({
     selectCall,
     sendMessage,
     submitNewCall,
+    submitBatch,
     toggleAutoPilot
   };
 }

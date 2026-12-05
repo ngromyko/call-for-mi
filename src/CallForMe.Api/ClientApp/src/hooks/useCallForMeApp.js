@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiClient } from "../api/client.js";
 import { defaultAuth } from "../data/defaults.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
+import { isLive } from "../utils/callState.js";
 import { pushRoute, isAdminPath } from "../utils/routing.js";
 import { useAdminActions } from "./useAdminActions.js";
 import { useAppData } from "./useAppData.js";
@@ -120,6 +121,22 @@ export function useCallForMeApp() {
     showToast,
     t
   });
+
+  // Calls running in the background (a round of calls, or one left for the history) get no live updates:
+  // only the open call is subscribed. While any of them is live, the list is refreshed every few seconds.
+  const activeCallId = data.activeCall?.id;
+  const backgroundLive = data.calls.some(call => isLive(call) && call.id !== activeCallId);
+  useEffect(() => {
+    if (!backgroundLive) return undefined;
+    const interval = setInterval(async () => {
+      try {
+        data.setCalls(await apiClient.calls());
+      } catch {
+        // The next tick tries again.
+      }
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [backgroundLive, data.setCalls]);
 
   const callActions = useCallActions({
     activeCallRef: data.activeCallRef,

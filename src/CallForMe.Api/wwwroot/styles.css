@@ -3786,3 +3786,79 @@ select {
   .history-group-label { display: block; margin: 10px 2px 0; font-size: 13px; color: var(--muted); }
   .history-more { min-height: 48px; margin-top: 2px; font-size: 14px; background: var(--surface); }
 }
+
+/* ---- Find and call: search, list of places, voice input ------------------- */
+.new-call-form > .segmented { display: flex; margin-bottom: 20px; }
+.new-call-form > .segmented button { flex: 1; min-height: 40px; font-size: 14px; }
+.voice-field { position: relative; }
+.voice-field textarea { padding-right: 58px; }
+.voice-button {
+  position: absolute;
+  right: 10px;
+  bottom: 26px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--violet);
+}
+.voice-button:hover { background: var(--violet-soft); }
+.voice-button.listening { border-color: var(--red); background: var(--red); color: #fff; }
+.batch-list-heading { margin: 4px 0 10px; }
+.batch-list-heading strong { display: block; font-size: 15px; }
+.batch-list-heading span { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.batch-list { display: grid; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; max-height: 320px; overflow-y: auto; }
+.batch-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface-2);
+}
+.batch-list li:has(input:checked) { border-color: #cbbbe6; background: var(--surface); }
+.batch-place { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 12px; padding: 12px 6px 12px 12px; cursor: pointer; }
+.new-call-form .batch-place input { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; opacity: 0; }
+.batch-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border: 1.5px solid var(--subtle);
+  border-radius: 7px;
+  color: transparent;
+}
+.batch-check .material-symbols-rounded { font-size: 17px; }
+.batch-place input:checked + .batch-check { border-color: var(--violet); background: var(--violet); color: #fff; }
+.batch-place input:focus-visible + .batch-check { box-shadow: 0 0 0 3px rgba(118,80,196,.25); }
+.batch-place-text { min-width: 0; }
+.new-call-form .batch-place-text strong { display: block; font-size: 14px; font-weight: 700; line-height: 1.35; }
+.new-call-form .batch-place-text span { display: block; margin: 2px 0 0; color: var(--muted); font-size: 13px; font-weight: 500; line-height: 1.4; }
+.new-call-form .batch-place-text .batch-phone { color: var(--text); font-variant-numeric: tabular-nums; }
+.batch-source { flex: none; display: grid; place-items: center; width: 40px; height: 44px; color: var(--subtle); }
+.batch-source:hover { color: var(--violet); }
+.batch-source .material-symbols-rounded { font-size: 19px; }
+.batch-flow .primary-button .material-symbols-rounded { font-size: 20px; }
+@media (max-width: 780px) {
+  .batch-list { max-height: none; }
+  .new-call-form .modal-actions .batch-back { display: flex; justify-content: center; }
+  .new-call-form > .segmented button { min-height: 44px; }
+}
+@media (max-width: 780px) {
+  /* "Change the request" is a quiet link under the main button, so the pinned footer stays low. */
+  .new-call-form .modal-actions .batch-back {
+    order: 2;
+    min-height: 34px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--violet);
+    font-size: 14px;
+  }
+}

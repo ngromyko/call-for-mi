@@ -1099,6 +1099,65 @@ app.MapPost("/api/calls", async (
     return Results.Created($"/api/calls/{call.Id}", call);
 });
 
+// "Find places and call them all": the AI searches the web and returns places with phone numbers.
+// Nothing is called here; the client shows the list and starts ordinary calls for the places the user keeps.
+app.MapPost("/api/place-search", async (
+    PlaceSearchRequest request,
+    HttpContext context,
+    IBillingRepository billing,
+    AiConversationService aiService,
+    IOptionsMonitor<AiOptions> ai,
+    ILoggerFactory loggerFactory,
+    CancellationToken cancellationToken) =>
+{
+    var userId = CurrentUserId(context);
+    if (userId is null)
+    {
+        return UserRequired();
+    }
+
+    var query = (request.Query ?? "").Trim();
+    if (query.Length is < 10 or > 600)
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]>
+        {
+            ["query"] = ["Describe what to find and what to ask, in 10 to 600 characters."]
+        });
+    }
+
+    if (!ai.CurrentValue.IsConfigured)
+    {
+        return Results.Problem(title: "AI is not configured", statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+
+    // A search costs the service money, so it is for accounts that can pay for at least one call.
+    var balance = await billing.GetBalanceAsync(BalanceClientId(userId.Value), cancellationToken);
+    if (balance.Balance < CallPrice)
+    {
+        return Results.Problem(
+            title: "Balance required",
+            detail: $"Одна минута стоит {CallPrice:0.00} USD (кредиты). Пополните баланс, чтобы искать и звонить.",
+            statusCode: StatusCodes.Status402PaymentRequired);
+    }
+
+    if (!PlaceSearchThrottle.TryEnter(userId.Value))
+    {
+        return Results.Problem(title: "Too many searches", detail: "Подождите несколько секунд и повторите поиск.", statusCode: StatusCodes.Status429TooManyRequests);
+    }
+
+    try
+    {
+        var language = string.IsNullOrWhiteSpace(request.UserLanguage) ? "ru-RU" : request.UserLanguage.Trim();
+        var found = await aiService.FindPlacesAsync(query, language, cancellationToken);
+        return Results.Ok(found ?? new AiPlaceSearch("", []));
+    }
+    catch (Exception exception) when (exception is not OperationCanceledException)
+    {
+        loggerFactory.CreateLogger("PlaceSearch").LogWarning(exception, "Place search failed.");
+        return Results.Problem(title: "Search failed", detail: "Поиск не удался. Попробуйте ещё раз.", statusCode: StatusCodes.Status502BadGateway);
+    }
+});
+
 app.MapPost("/api/calls/{id:guid}/messages", async (
     Guid id,
     HttpContext context,

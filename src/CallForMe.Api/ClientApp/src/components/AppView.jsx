@@ -112,6 +112,7 @@ export function AppView({ app }) {
         submitting={app.newCallSubmitting}
         onClose={() => app.setNewCallOpen(false)}
         onSubmit={app.callActions.submitNewCall}
+        onSubmitBatch={app.callActions.submitBatch}
       />
       <AuthDialog
         open={app.authDialog.open}
