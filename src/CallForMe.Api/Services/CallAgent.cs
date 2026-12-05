@@ -14,7 +14,7 @@ public enum AgentEventKind { RemoteSpeech, ConnectedSilent, Silence }
 
 public sealed record AgentEvent(AgentEventKind Kind, int SilenceSeconds = 0, int Attempt = 0, bool LastChance = false);
 
-public sealed record AgentDecision(AgentAction Action, string Say, string Digits, RemoteKind Kind, string AskUser, string NeedSecret = "", string RemoteName = "");
+public sealed record AgentDecision(AgentAction Action, string Say, string Digits, RemoteKind Kind, string AskUser, string NeedSecret = "", string RemoteName = "", string SpokenLanguage = "");
 
 public sealed record RemoteAnnotation(string Translation, IReadOnlyList<ReplySuggestion> Suggestions);
 
@@ -34,6 +34,7 @@ public static class AgentSources
     public const string SilenceHangup = "silence-hangup";
     public const string CallTooLong = "call-too-long";
     public const string AiError = "ai-error";
+    public const string LanguageSwitch = "language-switch";
 }
 
 /// <summary>The language model behind the call.</summary>
@@ -53,6 +54,8 @@ public interface ICallLine
     void ProtectNextSpeech(Guid callId) { }
     Task<bool> SendDigitsAsync(Guid callId, string digits, CancellationToken cancellationToken);
     Task<bool> SendEndAsync(Guid callId, CancellationToken cancellationToken);
+    /// <summary>Switches what the line listens for and speaks in. False when the line cannot switch.</summary>
+    Task<bool> SendLanguageAsync(Guid callId, string language, CancellationToken cancellationToken) => Task.FromResult(false);
 }
 
 /// <summary>Call storage plus live updates to the user's screen.</summary>
@@ -69,6 +72,8 @@ public interface ICallJournal
     Task SetPendingSecretAsync(Guid callId, string? label, CancellationToken cancellationToken) => Task.CompletedTask;
     /// <summary>Records who is on the line now (null = a new, not yet introduced speaker) and labels their recent lines.</summary>
     Task SetRemoteNameAsync(Guid callId, string? name, CancellationToken cancellationToken) => Task.CompletedTask;
+    /// <summary>Records the language the call moved to.</summary>
+    Task SetLanguageAsync(Guid callId, string language, CancellationToken cancellationToken) => Task.CompletedTask;
     Task MarkInterruptedAsync(Guid callId, string? heardText, CancellationToken cancellationToken);
 }
 
@@ -187,6 +192,8 @@ public sealed class CallAgentSession
     private DateTimeOffset? _redoAt;
     private DateTimeOffset? _fillerAt;
     private string _hangupSource = AgentSources.AgentHangup;
+    private const int MaxLanguageSwitches = 3;
+    private int _languageSwitches;
     private CancellationTokenSource? _turnCts;
     private int _turn;
     private bool _deciding;
@@ -615,6 +622,8 @@ public sealed class CallAgentSession
             await _journal.SetAgentStateAsync(_callId, _phase, decision.AskUser, updateQuestion: true, ct);
         }
 
+        await SwitchLanguageAsync(decision.SpokenLanguage, ct);
+
         await TrackSpeakerAsync(decision, ct);
 
         if (!string.IsNullOrWhiteSpace(decision.NeedSecret) && !_secretRequested)
@@ -698,6 +707,31 @@ public sealed class CallAgentSession
             _remoteName = "";
             await _journal.SetRemoteNameAsync(_callId, null, ct);
         }
+    }
+
+    // The line recognises one language at a time. When the brain hears that the other side speaks
+    // a different one, recognition and the voice both move to it.
+    private async Task SwitchLanguageAsync(string spokenLanguage, CancellationToken ct)
+    {
+        if (CallLanguages.Normalize(spokenLanguage) is not { } language || _languageSwitches >= MaxLanguageSwitches)
+        {
+            return;
+        }
+
+        var call = await _journal.GetCallAsync(_callId, ct);
+        if (call is null || CallLanguages.SameLanguage(call.Language, language))
+        {
+            return;
+        }
+
+        if (!await _line.SendLanguageAsync(_callId, language, ct))
+        {
+            return;
+        }
+
+        _languageSwitches++;
+        await _journal.SetLanguageAsync(_callId, language, ct);
+        await _journal.AddSystemAsync(_callId, language, AgentSources.LanguageSwitch, ct);
     }
 
     private bool IsEcho(string text, DateTimeOffset now) =>

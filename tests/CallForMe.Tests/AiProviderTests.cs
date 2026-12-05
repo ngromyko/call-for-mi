@@ -124,9 +124,36 @@ public class TwimlTests
 
         var twiml = CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options);
 
-        Assert.Equal(flux, twiml.Contains("speechModel=\"flux\""));
-        Assert.Equal(flux, twiml.Contains("transcriptionProvider=\"Deepgram\""));
+        var relay = System.Xml.Linq.XDocument.Parse(twiml).Descendants("ConversationRelay").Single();
+        Assert.Equal(flux ? "flux" : null, relay.Attribute("speechModel")?.Value);
+        Assert.Equal(flux ? "Deepgram" : null, relay.Attribute("transcriptionProvider")?.Value);
     }
+
+    [Fact]
+    public void Every_supported_language_is_declared_so_the_call_can_switch_to_it()
+    {
+        var call = new CallForMe.Api.Models.CallSession { PhoneNumber = "+48123456789", Prompt = "x", Language = "ru-RU" };
+        var options = new CallForMe.Api.Options.TwilioOptions { PublicBaseUrl = "https://example.test" };
+
+        var languages = System.Xml.Linq.XDocument.Parse(CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options))
+            .Descendants("Language")
+            .ToDictionary(item => item.Attribute("code")!.Value, item => item.Attribute("speechModel")!.Value);
+
+        Assert.Equal(CallForMe.Api.Services.CallLanguages.Supported.Order(), languages.Keys.Order());
+        Assert.Equal("flux", languages["de-DE"]);
+        Assert.Equal("nova-3-general", languages["pl-PL"]);
+
+        options.LanguageSwitching = false;
+        Assert.DoesNotContain("<Language", CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options));
+    }
+
+    [Theory]
+    [InlineData("+48732786917", "pl-PL")]
+    [InlineData("+375291234567", "ru-RU")]
+    [InlineData("+41441234567", "de-DE")]
+    [InlineData("+3725123456", null)]
+    public void The_country_of_the_number_gives_the_first_language(string phone, string? language) =>
+        Assert.Equal(language, CallForMe.Api.Services.CallLanguages.ForPhone(phone));
 
     [Fact]
     public void Explicit_speech_settings_win_over_flux()

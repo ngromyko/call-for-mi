@@ -43,6 +43,10 @@ public sealed class AiConversationService : ICallBrain
         var callLanguage = IsAutoLanguage(call.Language)
             ? "the language the other party speaks (detect it from their speech; start in English if unknown)"
             : call.Language;
+        var recognition = IsAutoLanguage(call.Language) ? "en-US" : call.Language;
+        var countryHint = CallLanguages.ForPhone(call.PhoneNumber) is { } country && !CallLanguages.SameLanguage(country, recognition)
+            ? $"The number's country usually speaks {country}. "
+            : "";
         var instructions = $$"""
             You are the voice of an AI phone assistant. You place a real phone call on behalf of a user and speak for them.
             You hear the other side only as a speech-to-text transcript, so you cannot hear music, tones or silence directly.
@@ -78,7 +82,9 @@ public sealed class AiConversationService : ICallBrain
             - Do not repeat yourself. If you already asked something and are waiting for the answer, use "wait".
             - On a "silence" event: if you were talking to a person, check once that they can hear you; if you are in a menu that expects input, press or say the best option; if it is the last check and nobody answers, hang up.
             - When the goal is achieved, confirm the result in one sentence, thank them and hang up. Do not drag the call on.
-            Return only a JSON object with exactly these string keys: "remoteKind", "remoteName", "action", "say", "digits", "askUser", "needSecret".
+
+            "spokenLanguage": the line's speech recognition listens in ONE language at a time, right now {{recognition}}. {{countryHint}}Anything said in another language reaches you as nonsense: broken words, or that language spelled by ear in the wrong alphabet (Polish heard by a Russian recogniser looks like "Ужитковник ... не отповяда по сигнале", German heard by an English one like "goo ten tag vee kan ish"). When the OTHER lines clearly are another language, put its code here, one of: {{string.Join(", ", CallLanguages.Supported)}}. The line then listens and speaks in that language. In the same answer write "say" already in the new language (asking them to repeat is fine, since what was garbled is lost), or "wait" for a recording. Otherwise, and always when the lines read as normal {{recognition}}, it is an empty string. A single foreign word, a name or a brand is not a reason to switch.
+            Return only a JSON object with exactly these string keys: "remoteKind", "remoteName", "action", "say", "digits", "askUser", "needSecret", "spokenLanguage".
             """;
 
         var transcript = RenderTranscript(call, 40);
@@ -608,7 +614,7 @@ public sealed class AiConversationService : ICallBrain
             action = AgentAction.Wait;
         }
 
-        return new AgentDecision(action.Value, say, digits, kind, GetText(root, "askUser").Trim(), GetText(root, "needSecret").Trim(), GetText(root, "remoteName").Trim());
+        return new AgentDecision(action.Value, say, digits, kind, GetText(root, "askUser").Trim(), GetText(root, "needSecret").Trim(), GetText(root, "remoteName").Trim(), CallLanguages.Normalize(GetText(root, "spokenLanguage")) ?? "");
     }
 
     private static string GetText(JsonElement element, string name) =>
@@ -622,9 +628,10 @@ public sealed class AiConversationService : ICallBrain
     {
         type = "object",
         additionalProperties = false,
-        required = new[] { "remoteKind", "remoteName", "action", "say", "digits", "askUser", "needSecret" },
+        required = new[] { "remoteKind", "remoteName", "action", "say", "digits", "askUser", "needSecret", "spokenLanguage" },
         properties = new
         {
+            spokenLanguage = new { type = "string", @enum = CallLanguages.Supported.Prepend("").ToArray() },
             remoteKind = new { type = "string", @enum = new[] { "human", "ivr", "hold", "voicemail", "unknown" } },
             action = new { type = "string", @enum = new[] { "say", "wait", "press", "hangup" } },
             say = new { type = "string" },

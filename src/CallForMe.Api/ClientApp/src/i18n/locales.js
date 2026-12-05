@@ -117,7 +117,8 @@ export const messages = {
       voicemail: "Ответил автоответчик. Ассистент завершил звонок.",
       agentHangup: "Ассистент попрощался и завершил звонок.",
       callTooLong: "Звонок длился слишком долго и был завершён.",
-      aiError: "ИИ не смог ответить. Напишите ответ сами или завершите звонок."
+      aiError: "ИИ не смог ответить. Напишите ответ сами или завершите звонок.",
+      languageSwitch: "Собеседник говорит на другом языке. Ассистент перешёл на {{language}}."
     },
     start: {
       title: "Кому позвонить за вас?",
@@ -233,8 +234,11 @@ export const messages = {
       phoneHint: "С кодом страны: +48 для Польши, +49 для Германии.",
       prompt: "Что нужно узнать или сделать?",
       promptPlaceholder: "Например: записаться к семейному врачу на следующей неделе утром",
-      userLanguage: "Я понимаю",
-      remoteLanguage: "Организация говорит",
+      userLanguage: "Переводить для меня на",
+      remoteLanguage: "Язык звонка",
+      langSummaryAuto: "Перевод: {{user}}. Язык звонка ассистент определит сам",
+      langSummary: "Перевод: {{user}}. Язык звонка: {{remote}}",
+      langChange: "изменить",
       autoPilot: "Разрешить ИИ отвечать самостоятельно",
       autoPilotHelp: "Вы сможете вмешаться в любой момент",
       pricePerMinute: "{{price}} кредитов за минуту разговора",
@@ -586,7 +590,8 @@ export const messages = {
       voicemail: "Voicemail answered. The assistant ended the call.",
       agentHangup: "The assistant said goodbye and ended the call.",
       callTooLong: "The call ran too long and was ended.",
-      aiError: "AI could not answer. Type a reply yourself or end the call."
+      aiError: "AI could not answer. Type a reply yourself or end the call.",
+      languageSwitch: "They speak another language. The assistant switched to {{language}}."
     },
     start: {
       title: "Who should we call for you?",
@@ -702,8 +707,11 @@ export const messages = {
       phoneHint: "With the country code: +48 for Poland, +49 for Germany.",
       prompt: "What should we find out or do?",
       promptPlaceholder: "For example: book a family doctor appointment next week in the morning",
-      userLanguage: "I understand",
-      remoteLanguage: "Organization speaks",
+      userLanguage: "Translate for me into",
+      remoteLanguage: "Call language",
+      langSummaryAuto: "Translation: {{user}}. The assistant picks the call language",
+      langSummary: "Translation: {{user}}. Call language: {{remote}}",
+      langChange: "change",
       autoPilot: "Allow AI to answer independently",
       autoPilotHelp: "You can interrupt at any time",
       pricePerMinute: "{{price}} credits per minute of the call",

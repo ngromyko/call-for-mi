@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Icon } from "./Dialog.jsx";
 import { apiClient } from "../api/client.js";
-import { callLanguages } from "../data/languages.js";
+import { callLanguageName, callLanguages, defaultUserLanguage, rememberUserLanguage } from "../data/languages.js";
 import { callPrice } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
 import { useSpeechInput } from "../hooks/useSpeechInput.js";
@@ -10,9 +10,9 @@ import { useI18n } from "../i18n/I18nContext.jsx";
 // "Find every place that rents out X in Y and call them": the AI searches the web, the user checks the list,
 // and each place they keep gets an ordinary call with the same goal.
 export function BatchCallFlow({ config, onStart, onClose }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [query, setQuery] = useState("");
-  const [userLanguage, setUserLanguage] = useState("ru-RU");
+  const [userLanguage, setUserLanguage] = useState(() => defaultUserLanguage(locale));
   const [step, setStep] = useState("ask");
   const [found, setFound] = useState(null);
   const [goal, setGoal] = useState("");
@@ -72,6 +72,7 @@ export function BatchCallFlow({ config, onStart, onClose }) {
       autoPilot: true
     })));
     if (result.started > 0) {
+      rememberUserLanguage(userLanguage);
       onClose();
       return;
     }
@@ -163,12 +164,19 @@ export function BatchCallFlow({ config, onStart, onClose }) {
         <small className="field-hint">{speech.listening ? t("batch.listening") : t("batch.queryHint")}</small>
       </label>
 
-      <label>
-        <span>{t("newCall.userLanguage")}</span>
-        <select value={userLanguage} onChange={event => setUserLanguage(event.target.value)}>
-          {callLanguages.map(language => <option key={language.code} value={language.code}>{language.name}</option>)}
-        </select>
-      </label>
+      <details className="lang-settings">
+        <summary>
+          <Icon>translate</Icon>
+          <span>{t("newCall.langSummaryAuto", { user: callLanguageName(userLanguage) })}</span>
+          <em>{t("newCall.langChange")}</em>
+        </summary>
+        <label>
+          <span>{t("newCall.userLanguage")}</span>
+          <select value={userLanguage} onChange={event => setUserLanguage(event.target.value)}>
+            {callLanguages.map(language => <option key={language.code} value={language.code}>{language.name}</option>)}
+          </select>
+        </label>
+      </details>
 
       <div className="modal-actions">
         <button type="button" className="secondary-button" onClick={onClose}>{t("dialogs.cancel")}</button>

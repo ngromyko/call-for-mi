@@ -2,10 +2,12 @@ using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using CallForMe.Api.Options;
+using Microsoft.Extensions.Options;
 
 namespace CallForMe.Api.Services;
 
-public sealed class ActiveRelayRegistry : ICallLine
+public sealed class ActiveRelayRegistry(IOptions<TwilioOptions> options) : ICallLine
 {
     private readonly ConcurrentDictionary<Guid, RelayConnection> _connections = new();
     private readonly ConcurrentDictionary<Guid, bool> _protected = new();
@@ -46,6 +48,12 @@ public sealed class ActiveRelayRegistry : ICallLine
     /// <summary>Ends the ConversationRelay session; Twilio then finishes the call.</summary>
     public Task<bool> SendEndAsync(Guid callId, CancellationToken cancellationToken) =>
         SendAsync(callId, new { type = "end" }, cancellationToken);
+
+    /// <summary>Moves speech recognition and the voice to another language declared for the call.</summary>
+    public Task<bool> SendLanguageAsync(Guid callId, string language, CancellationToken cancellationToken) =>
+        options.Value.LanguageSwitching
+            ? SendAsync(callId, new { type = "language", ttsLanguage = language, transcriptionLanguage = language }, cancellationToken)
+            : Task.FromResult(false);
 
     public bool IsConnected(Guid callId) =>
         _connections.TryGetValue(callId, out var connection) && connection.Socket.State == WebSocketState.Open;

@@ -1,0 +1,27 @@
+using System.IO;
+using CallForMe.Api.Contracts;
+using CallForMe.Api.Models;
+using CallForMe.Api.Services;
+
+namespace CallForMe.Api.Endpoints;
+
+public static class AdminPageEndpoints
+{
+    public static void MapAdminPageEndpoints(this WebApplication app)
+    {
+        var adminHtmlPath = Path.Combine(app.Environment.WebRootPath, "index.html");
+        app.MapGet("/admin", () => File.Exists(adminHtmlPath)
+            ? Results.File(adminHtmlPath, "text/html")
+            : Results.Problem(
+                title: "Admin page is unavailable",
+                detail: "Не найден файл wwwroot/index.html.",
+                statusCode: StatusCodes.Status500InternalServerError));
+        app.MapGet("/admin.html", () => Results.Redirect("/admin", permanent: false));
+        app.MapGet("/admin/{*path}", () => File.Exists(adminHtmlPath)
+            ? Results.File(adminHtmlPath, "text/html")
+            : Results.Problem(
+                title: "Admin page is unavailable",
+                detail: "Не найден файл wwwroot/index.html.",
+                statusCode: StatusCodes.Status500InternalServerError));
+    }
+}

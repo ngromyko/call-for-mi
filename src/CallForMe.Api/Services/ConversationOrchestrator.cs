@@ -162,6 +162,19 @@ public sealed class ConversationOrchestrator : ICallJournal
         }
     }
 
+    public async Task SetLanguageAsync(Guid callId, string language, CancellationToken cancellationToken)
+    {
+        var call = await _repository.MutateAsync(callId, stored =>
+        {
+            stored.Language = language;
+            stored.UpdatedAt = DateTimeOffset.UtcNow;
+        }, cancellationToken);
+        if (call is not null)
+        {
+            await PublishCallAsync(call, cancellationToken);
+        }
+    }
+
     public async Task SetRemoteNameAsync(Guid callId, string? name, CancellationToken cancellationToken)
     {
         var call = await _repository.MutateAsync(callId, stored =>

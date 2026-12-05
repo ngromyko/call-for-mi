@@ -381,6 +381,32 @@ public static class TwimlFactory
             AddIfSet(relay, "transcriptionProvider", options.TranscriptionProvider);
             AddIfSet(relay, "speechModel", options.SpeechModel);
         }
+        if (options.LanguageSwitching)
+        {
+            // Speech recognition hears one language at a time. Each language declared here can be
+            // switched to in the middle of the call with a single "language" message.
+            foreach (var code in CallLanguages.Supported)
+            {
+                var language = new XElement("Language", new XAttribute("code", code));
+                AddIfSet(language, "ttsProvider", options.TtsProvider);
+                AddIfSet(language, "voice", options.Voice);
+                if (string.IsNullOrWhiteSpace(options.TranscriptionProvider) &&
+                    string.IsNullOrWhiteSpace(options.SpeechModel))
+                {
+                    language.Add(new XAttribute("transcriptionProvider", "Deepgram"));
+                    language.Add(new XAttribute("speechModel",
+                        options.FluxForSupportedLanguages && IsFluxLanguage(code) ? "flux" : "nova-3-general"));
+                }
+                else
+                {
+                    AddIfSet(language, "transcriptionProvider", options.TranscriptionProvider);
+                    AddIfSet(language, "speechModel", options.SpeechModel);
+                }
+
+                relay.Add(language);
+            }
+        }
+
         relay.Add(new XElement("Parameter",
             new XAttribute("name", "callId"),
             new XAttribute("value", call.Id)));

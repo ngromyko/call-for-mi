@@ -135,13 +135,14 @@ const systemSources = {
   "voicemail": { icon: "voicemail", key: "system.voicemail" },
   "agent-hangup": { icon: "call_end", key: "system.agentHangup" },
   "call-too-long": { icon: "timer_off", key: "system.callTooLong" },
-  "ai-error": { icon: "error", key: "system.aiError" }
+  "ai-error": { icon: "error", key: "system.aiError" },
+  "language-switch": { icon: "translate", key: "system.languageSwitch" }
 };
 
 export function systemMessage(entry, t) {
   const known = systemSources[entry?.source];
   if (!known) return { icon: "info", text: entry?.text || "" };
-  return { icon: known.icon, text: t(known.key, { digits: entry.text }) };
+  return { icon: known.icon, text: t(known.key, { digits: entry.text, language: callLanguageName(entry.text) }) };
 }
 
 export function liveHint(call, latestEntry, t) {

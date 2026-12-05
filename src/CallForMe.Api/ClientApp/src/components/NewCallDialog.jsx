@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { BatchCallFlow } from "./BatchCallFlow.jsx";
 import { Dialog, Icon } from "./Dialog.jsx";
 import { Segmented } from "./Segmented.jsx";
-import { callLanguages, remoteLanguages } from "../data/languages.js";
+import { callLanguageName, callLanguages, defaultUserLanguage, rememberUserLanguage, remoteLanguages } from "../data/languages.js";
 import { callErrorText } from "../utils/callState.js";
 import { callPrice } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
@@ -28,9 +28,10 @@ export function NewCallDialog({ open, config, onClose, onSubmit, onSubmitBatch, 
   useEffect(() => {
     if (open) {
       const redial = takeRedial();
-      if (redial) {
-        setForm({ ...initialForm, ...redial });
-      }
+      setForm(current => ({
+        ...(redial ? { ...initialForm, ...redial } : current),
+        ...(redial?.userLanguage ? {} : { userLanguage: defaultUserLanguage(locale) })
+      }));
       setMode("single");
       setErrors({});
       setSummary("");
@@ -65,6 +66,7 @@ export function NewCallDialog({ open, config, onClose, onSubmit, onSubmitBatch, 
 
     try {
       await onSubmit(payload);
+      rememberUserLanguage(payload.userLanguage);
       setForm(initialForm);
       onClose();
     } catch (error) {
@@ -131,6 +133,17 @@ export function NewCallDialog({ open, config, onClose, onSubmit, onSubmitBatch, 
           />
         </Field>
 
+        {/* Languages are right by default almost every time, so they sit behind one quiet line. */}
+        <details className="lang-settings">
+          <summary>
+            <Icon>translate</Icon>
+            <span>
+              {form.language === "auto"
+                ? t("newCall.langSummaryAuto", { user: callLanguageName(form.userLanguage) })
+                : t("newCall.langSummary", { user: callLanguageName(form.userLanguage), remote: callLanguageName(form.language) })}
+            </span>
+            <em>{t("newCall.langChange")}</em>
+          </summary>
         <div className="language-row">
           <label>
             <span>{t("newCall.userLanguage")}</span>
@@ -150,6 +163,7 @@ export function NewCallDialog({ open, config, onClose, onSubmit, onSubmitBatch, 
             </select>
           </label>
         </div>
+        </details>
 
         <label className="modal-toggle">
           <input
