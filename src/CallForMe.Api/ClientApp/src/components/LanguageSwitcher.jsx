@@ -1,3 +1,4 @@
+import { Segmented } from "./Segmented.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
 export function LanguageSwitcher() {
@@ -5,12 +6,13 @@ export function LanguageSwitcher() {
 
   return (
     <section className="language-switcher" aria-label={t("languages.uiLanguage")}>
-      <label>
-        <span>{t("languages.uiLanguage")}</span>
-        <select value={locale} onChange={event => setLocale(event.target.value)} autoComplete="off">
-          {locales.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
-        </select>
-      </label>
+      <span className="language-switcher-label">{t("languages.uiLanguage")}</span>
+      <Segmented
+        label={t("languages.uiLanguage")}
+        value={locale}
+        options={locales.map(item => ({ value: item.code, label: item.name }))}
+        onChange={setLocale}
+      />
     </section>
   );
 }

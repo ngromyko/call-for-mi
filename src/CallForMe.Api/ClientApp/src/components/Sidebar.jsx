@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BalanceCard } from "./BalanceCard.jsx";
+import { AccountPanel } from "./AccountPanel.jsx";
 import { Brand } from "./Brand.jsx";
 import { Icon } from "./Dialog.jsx";
 import { HistoryPanel } from "./HistoryPanel.jsx";
-import { LanguageSwitcher } from "./LanguageSwitcher.jsx";
-import { McpConnectPanel } from "./McpConnectPanel.jsx";
 import { WalletPanel } from "./WalletPanel.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
@@ -94,67 +92,17 @@ export function Sidebar({
       ) : null}
 
       {accountVisible ? (
-        <>
-          <section className="account-card" onClick={() => !authenticated && onOpenAuth("login")}>
-            <div>
-              <span>{t("sidebar.account")}</span>
-              <strong>{authenticated ? (auth.user.displayName || auth.user.username) : t("sidebar.guest")}</strong>
-            </div>
-            <div className="account-actions">
-              {!authenticated ? (
-                <button
-                  type="button"
-                  className="account-button"
-                  onClick={event => {
-                    event.stopPropagation();
-                    onOpenAuth("login");
-                  }}
-                >
-                  <Icon>login</Icon>
-                  {t("sidebar.login")}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="account-button"
-                  onClick={event => {
-                    event.stopPropagation();
-                    onLogout();
-                  }}
-                >
-                  <Icon>logout</Icon>
-                  {t("sidebar.logout")}
-                </button>
-              )}
-              {isAdmin ? (
-                <button
-                  type="button"
-                  className="account-button admin-account-button"
-                  onClick={event => {
-                    event.stopPropagation();
-                    onOpenSettings();
-                  }}
-                >
-                  <Icon>tune</Icon>
-                  {t("navigation.admin")}
-                </button>
-              ) : null}
-            </div>
-          </section>
-
-          <LanguageSwitcher />
-
-          {authenticated ? (
-            <BalanceCard
-              authenticated={authenticated}
-              balance={balance}
-              config={config}
-              onOpenTopup={onOpenTopup}
-            />
-          ) : null}
-
-          {authenticated ? <McpConnectPanel onCopy={onCopyAddress} /> : null}
-        </>
+        <AccountPanel
+          auth={auth}
+          balance={balance}
+          config={config}
+          isAdmin={isAdmin}
+          onOpenAuth={onOpenAuth}
+          onLogout={onLogout}
+          onOpenSettings={onOpenSettings}
+          onOpenTopup={onOpenTopup}
+          onCopy={onCopyAddress}
+        />
       ) : null}
 
       {walletVisible ? (
