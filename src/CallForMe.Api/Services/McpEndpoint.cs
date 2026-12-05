@@ -1,0 +1,488 @@
+using System.Globalization;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+
+namespace CallForMe.Api.Services;
+
+/// <summary>
+/// Remote MCP server (JSON-RPC over HTTP POST) for AI assistants. An account's connection key
+/// identifies the user: either as "Authorization: Bearer cfm_…" on /mcp, or inside the address,
+/// /mcp/cfm_…, for clients that only take a URL. Every tool goes through the ordinary HTTP API
+/// with that key, so the tools can do exactly what the account can do on the site and no more.
+/// Secret codes (PIN, telecode) are deliberately not reachable from here.
+/// </summary>
+public static class McpEndpoint
+{
+    public const string KeyAuthenticationType = "callforme_key";
+    private const string DefaultProtocolVersion = "2025-03-26";
+    private static readonly string[] KnownProtocolVersions = ["2025-06-18", "2025-03-26", "2024-11-05"];
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public static string? BearerKey(HttpRequest request)
+    {
+        var header = request.Headers.Authorization.ToString();
+        if (!header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var value = header["Bearer ".Length..].Trim();
+        return value.StartsWith(SqliteUserRepository.ApiKeyPrefix, StringComparison.Ordinal) ? value : null;
+    }
+
+    public static void MapMcp(this WebApplication app)
+    {
+        // The cast keeps this a route handler: a bare HttpContext lambda would bind as a
+        // RequestDelegate and the returned result would be dropped.
+        app.MapPost("/mcp", (Delegate)((HttpContext context) => HandleAsync(context, BearerKey(context.Request))));
+        app.MapPost("/mcp/{key}", (HttpContext context, string key) => HandleAsync(context, key));
+        // No server-initiated stream: clients that probe with GET are told so.
+        app.MapGet("/mcp", () => Results.StatusCode(StatusCodes.Status405MethodNotAllowed));
+        app.MapGet("/mcp/{key}", (string key) => Results.StatusCode(StatusCodes.Status405MethodNotAllowed));
+    }
+
+    private static async Task<IResult> HandleAsync(HttpContext context, string? key)
+    {
+        var users = context.RequestServices.GetRequiredService<IUserRepository>();
+        var user = key is null ? null : await users.FindByApiKeyAsync(key, context.RequestAborted);
+        if (user is null)
+        {
+            context.Response.Headers.WWWAuthenticate = "Bearer";
+            return Results.Json(
+                RpcError(null, -32001, "Connection key is missing or no longer valid. Create one on the Call for me site: Wallet → Connect an AI assistant."),
+                statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        context.Items["mcp-user-id"] = user.Id;
+        JsonNode? body;
+        try
+        {
+            body = await JsonNode.ParseAsync(context.Request.Body, cancellationToken: context.RequestAborted);
+        }
+        catch (JsonException)
+        {
+            return Results.Json(RpcError(null, -32700, "Parse error"), statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var api = new ApiCaller(context, key!);
+        if (body is JsonArray batch)
+        {
+            var replies = new JsonArray();
+            foreach (var item in batch)
+            {
+                if (await DispatchAsync(item as JsonObject, api) is { } reply)
+                {
+                    replies.Add(reply);
+                }
+            }
+
+            return replies.Count == 0 ? Results.Accepted() : JsonResult(replies);
+        }
+
+        var single = await DispatchAsync(body as JsonObject, api);
+        return single is null ? Results.Accepted() : JsonResult(single);
+    }
+
+    private static IResult JsonResult(JsonNode node) =>
+        Results.Content(node.ToJsonString(Json), "application/json", Encoding.UTF8);
+
+    private static async Task<JsonObject?> DispatchAsync(JsonObject? request, ApiCaller api)
+    {
+        if (request is null)
+        {
+            return RpcError(null, -32600, "Invalid request");
+        }
+
+        var id = request["id"]?.DeepClone();
+        var method = request["method"]?.GetValue<string>();
+        if (id is null)
+        {
+            // A notification (for example notifications/initialized) gets no reply.
+            return null;
+        }
+
+        try
+        {
+            JsonObject result;
+            switch (method)
+            {
+                case "initialize":
+                    result = InitializeResult(request["params"]?["protocolVersion"]?.GetValue<string>());
+                    break;
+                case "ping":
+                    result = new JsonObject();
+                    break;
+                case "tools/list":
+                    result = new JsonObject { ["tools"] = Tools() };
+                    break;
+                case "tools/call":
+                    result = await CallToolAsync(request["params"] as JsonObject, api);
+                    break;
+                default:
+                    return RpcError(id, -32601, $"Unknown method: {method}");
+            }
+
+            return new JsonObject { ["jsonrpc"] = "2.0", ["id"] = id, ["result"] = result };
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or FormatException or JsonException)
+        {
+            return RpcError(id, -32602, exception.Message);
+        }
+    }
+
+    private static JsonObject InitializeResult(string? requested) => new()
+    {
+        ["protocolVersion"] = KnownProtocolVersions.Contains(requested) ? requested : DefaultProtocolVersion,
+        ["serverInfo"] = new JsonObject { ["name"] = "call-for-me", ["version"] = "1.0.0" },
+        ["capabilities"] = new JsonObject { ["tools"] = new JsonObject() },
+        ["instructions"] =
+            "Call for me makes phone calls on the user's behalf: an AI assistant talks on the line in the callee's language. " +
+            "Start with create_call, then poll get_call to follow the transcript and the summary. If get_call shows the " +
+            "assistant is waiting for the user, relay the question and answer with send_call_message. Calls cost credits " +
+            "(1 credit is about 1 USD): check get_balance, and use top_up to get payment details when the balance is low. " +
+            "Secret codes (PIN, telecode) can only be entered by the user on the site, never through these tools."
+    };
+
+    private static JsonArray Tools() =>
+    [
+        Tool("create_call", "Start a phone call. The AI assistant phones the number and pursues the goal. Returns the call with its id.",
+            Schema(["phoneNumber", "prompt"],
+                ("phoneNumber", "string", "Number to call, E.164, e.g. +48123456789"),
+                ("prompt", "string", "What to achieve on the call, with every detail the assistant needs (names, dates, order numbers)"),
+                ("language", "string", "Language to speak on the call, e.g. pl-PL. Default: chosen from the phone number"),
+                ("userLanguage", "string", "Language of the user, for translations and the summary. Default ru-RU"),
+                ("autoPilot", "boolean", "true (default): the assistant talks by itself. false: it only speaks what send_call_message sends"))),
+        Tool("get_call", "Get one call: status, live transcript, questions the assistant has for the user, summary.",
+            Schema(["id"], ("id", "string", "Call id"))),
+        Tool("list_calls", "List the account's recent calls (without transcripts).", Schema([])),
+        Tool("send_call_message", "Tell the assistant on a live call what to say or answer its question to the user.",
+            Schema(["id", "text"],
+                ("id", "string", "Call id"),
+                ("text", "string", "Message in the user's language"))),
+        Tool("set_autopilot", "Turn the assistant's autopilot on a live call on or off.",
+            Schema(["id", "enabled"], ("id", "string", "Call id"), ("enabled", "boolean", "true = the assistant talks by itself"))),
+        Tool("end_call", "Hang up a live call.", Schema(["id"], ("id", "string", "Call id"))),
+        Tool("get_balance", "Credit balance of the account.", Schema([])),
+        Tool("top_up", "Payment details to add credits: crypto transfer in GRAM (Toncoin) or USDT on the TON network. " +
+                       "Show the user the link or the address with the comment; the comment is mandatory. Credits arrive within a minute or two after the transfer.",
+            Schema([],
+                ("credits", "number", "How many credits to buy (1 credit ≈ 1 USD). Default: the minimum amount"))),
+        Tool("check_payment", "Look for the user's incoming payment right now and return the balance and recent top-ups.", Schema([])),
+        Tool("redeem_promo_code", "Apply a promo code to the account.", Schema(["code"], ("code", "string", "Promo code")))
+    ];
+
+    private static async Task<JsonObject> CallToolAsync(JsonObject? parameters, ApiCaller api)
+    {
+        var name = parameters?["name"]?.GetValue<string>() ?? throw new InvalidOperationException("Tool name is required.");
+        var arguments = parameters?["arguments"] as JsonObject ?? new JsonObject();
+        ApiReply reply;
+        switch (name)
+        {
+            case "create_call":
+                reply = await api.PostAsync("/api/calls", new JsonObject
+                {
+                    ["phoneNumber"] = Required(arguments, "phoneNumber"),
+                    ["prompt"] = Required(arguments, "prompt"),
+                    ["userLanguage"] = Text(arguments, "userLanguage") ?? "ru-RU",
+                    ["language"] = Text(arguments, "language") ?? "auto",
+                    ["autoPilot"] = Flag(arguments, "autoPilot") ?? true,
+                    ["recordingConsentConfirmed"] = false
+                });
+                break;
+            case "get_call":
+                reply = await api.GetAsync($"/api/calls/{CallId(arguments)}");
+                break;
+            case "list_calls":
+                reply = await api.GetAsync("/api/calls");
+                if (reply.Ok && reply.Body is JsonArray calls)
+                {
+                    // Transcripts make the list huge; get_call returns them for one call.
+                    foreach (var call in calls.OfType<JsonObject>())
+                    {
+                        call.Remove("transcript");
+                        call.Remove("suggestions");
+                    }
+                }
+
+                break;
+            case "send_call_message":
+                reply = await api.PostAsync($"/api/calls/{CallId(arguments)}/messages", new JsonObject
+                {
+                    ["text"] = Required(arguments, "text")
+                });
+                break;
+            case "set_autopilot":
+                reply = await api.PostAsync($"/api/calls/{CallId(arguments)}/autopilot", new JsonObject
+                {
+                    ["enabled"] = Flag(arguments, "enabled") ?? throw new InvalidOperationException("Argument 'enabled' is required.")
+                });
+                break;
+            case "end_call":
+                reply = await api.PostAsync($"/api/calls/{CallId(arguments)}/end", new JsonObject());
+                break;
+            case "get_balance":
+                reply = await api.GetAsync($"/api/balance/{api.ClientId}");
+                break;
+            case "top_up":
+                reply = await TopUpAsync(arguments, api);
+                break;
+            case "check_payment":
+                reply = await api.PostAsync("/api/ton/refresh", new JsonObject());
+                break;
+            case "redeem_promo_code":
+                reply = await api.PostAsync("/api/promocodes/redeem", new JsonObject
+                {
+                    ["clientId"] = api.ClientId,
+                    ["code"] = Required(arguments, "code")
+                });
+                break;
+            default:
+                throw new InvalidOperationException($"Unknown tool: {name}");
+        }
+
+        return new JsonObject
+        {
+            ["content"] = new JsonArray
+            {
+                new JsonObject { ["type"] = "text", ["text"] = reply.Text }
+            },
+            ["isError"] = !reply.Ok
+        };
+    }
+
+    private static async Task<ApiReply> TopUpAsync(JsonObject arguments, ApiCaller api)
+    {
+        var credits = Number(arguments, "credits");
+        if (credits is <= 0 or > 10_000)
+        {
+            throw new InvalidOperationException("Argument 'credits' must be between 0 and 10000.");
+        }
+
+        var gram = await api.GetAsync("/api/ton/deposit-info");
+        var usdt = await api.GetAsync("/api/usdt/deposit-info");
+        if (!gram.Ok)
+        {
+            return gram;
+        }
+
+        var options = new JsonArray();
+        if (gram.Body?["enabled"]?.GetValue<bool>() == true)
+        {
+            var wallet = gram.Body["walletAddress"]!.GetValue<string>();
+            var comment = gram.Body["comment"]!.GetValue<string>();
+            var rate = gram.Body["creditsPerTon"]!.GetValue<decimal>();
+            var minimum = gram.Body["minTonAmount"]!.GetValue<decimal>();
+            var amount = credits is null || rate <= 0
+                ? minimum
+                : Math.Max(minimum, Math.Ceiling(credits.Value / rate * 100m) / 100m);
+            var nano = decimal.ToInt64(decimal.Round(amount * 1_000_000_000m, 0));
+            options.Add(new JsonObject
+            {
+                ["currency"] = "GRAM",
+                ["network"] = "TON",
+                ["amount"] = amount,
+                ["credits"] = decimal.Round(amount * rate, 2),
+                ["address"] = wallet,
+                ["comment"] = comment,
+                ["walletLink"] = $"ton://transfer/{Uri.EscapeDataString(wallet)}?amount={nano}&text={Uri.EscapeDataString(comment)}",
+                ["webLink"] = $"https://app.tonkeeper.com/transfer/{Uri.EscapeDataString(wallet)}?amount={nano}&text={Uri.EscapeDataString(comment)}"
+            });
+        }
+
+        if (usdt.Ok && usdt.Body?["enabled"]?.GetValue<bool>() == true)
+        {
+            var wallet = usdt.Body["walletAddress"]!.GetValue<string>();
+            var comment = usdt.Body["comment"]!.GetValue<string>();
+            var rate = usdt.Body["creditsPerUsdt"]!.GetValue<decimal>();
+            var minimum = usdt.Body["minUsdtAmount"]!.GetValue<decimal>();
+            var jetton = usdt.Body["jettonMasterAddress"]?.GetValue<string>() ?? "";
+            var amount = credits is null || rate <= 0
+                ? minimum
+                : Math.Max(minimum, Math.Ceiling(credits.Value / rate * 100m) / 100m);
+            var micros = decimal.ToInt64(decimal.Round(amount * 1_000_000m, 0));
+            var option = new JsonObject
+            {
+                ["currency"] = "USDT",
+                ["network"] = usdt.Body["network"]?.GetValue<string>() ?? "TON",
+                ["amount"] = amount,
+                ["credits"] = decimal.Round(amount * rate, 2),
+                ["address"] = wallet,
+                ["comment"] = comment
+            };
+            if (jetton.Length > 0 && string.Equals(option["network"]!.GetValue<string>(), "TON", StringComparison.OrdinalIgnoreCase))
+            {
+                option["webLink"] =
+                    $"https://app.tonkeeper.com/transfer/{Uri.EscapeDataString(wallet)}?jetton={Uri.EscapeDataString(jetton)}&amount={micros}&text={Uri.EscapeDataString(comment)}";
+            }
+
+            options.Add(option);
+        }
+
+        if (options.Count == 0)
+        {
+            return new ApiReply(false, null, "Payments are not set up on this server yet.");
+        }
+
+        var result = new JsonObject
+        {
+            ["options"] = options,
+            ["note"] = "Send exactly to the address with the comment, or open a link in a TON wallet (Tonkeeper, Telegram Wallet). " +
+                       "Without the comment the payment cannot be matched to the account. Then call check_payment.",
+            ["payOnSite"] = api.PublicBaseUrl
+        };
+        return new ApiReply(true, result, result.ToJsonString(Json));
+    }
+
+    private static string CallId(JsonObject arguments) =>
+        Guid.TryParse(Required(arguments, "id"), out var id)
+            ? id.ToString()
+            : throw new InvalidOperationException("Argument 'id' must be a call id.");
+
+    private static string Required(JsonObject arguments, string name) =>
+        Text(arguments, name) is { Length: > 0 } value
+            ? value
+            : throw new InvalidOperationException($"Argument '{name}' is required.");
+
+    private static string? Text(JsonObject arguments, string name) =>
+        arguments[name] is JsonValue value && value.TryGetValue<string>(out var text) ? text.Trim() : null;
+
+    private static bool? Flag(JsonObject arguments, string name) =>
+        arguments[name] is JsonValue value && value.TryGetValue<bool>(out var flag) ? flag : null;
+
+    private static decimal? Number(JsonObject arguments, string name)
+    {
+        if (arguments[name] is not JsonValue value)
+        {
+            return null;
+        }
+
+        if (value.TryGetValue<decimal>(out var number))
+        {
+            return number;
+        }
+
+        return value.TryGetValue<string>(out var text) &&
+               decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed)
+            ? parsed
+            : throw new InvalidOperationException($"Argument '{name}' must be a number.");
+    }
+
+    private static JsonObject Tool(string name, string description, JsonObject schema) => new()
+    {
+        ["name"] = name,
+        ["description"] = description,
+        ["inputSchema"] = schema
+    };
+
+    private static JsonObject Schema(string[] required, params (string Name, string Type, string Description)[] properties)
+    {
+        var props = new JsonObject();
+        foreach (var (name, type, description) in properties)
+        {
+            props[name] = new JsonObject { ["type"] = type, ["description"] = description };
+        }
+
+        return new JsonObject
+        {
+            ["type"] = "object",
+            ["properties"] = props,
+            ["required"] = new JsonArray(required.Select(item => (JsonNode)item).ToArray())
+        };
+    }
+
+    private static JsonObject RpcError(JsonNode? id, int code, string message) => new()
+    {
+        ["jsonrpc"] = "2.0",
+        ["id"] = id,
+        ["error"] = new JsonObject { ["code"] = code, ["message"] = message }
+    };
+
+    private sealed record ApiReply(bool Ok, JsonNode? Body, string Text);
+
+    /// <summary>Calls this server's own HTTP API as the key's account.</summary>
+    private sealed class ApiCaller(HttpContext context, string key)
+    {
+        private readonly IHttpClientFactory _clients = context.RequestServices.GetRequiredService<IHttpClientFactory>();
+        private readonly string _baseUrl = LoopbackUrl(context);
+        private string? _clientId;
+
+        public string PublicBaseUrl { get; } = $"{context.Request.Scheme}://{context.Request.Host}";
+
+        public string ClientId => _clientId ??= ReadClientId();
+
+        public Task<ApiReply> GetAsync(string path) => SendAsync(HttpMethod.Get, path, null);
+
+        public Task<ApiReply> PostAsync(string path, JsonObject body) => SendAsync(HttpMethod.Post, path, body);
+
+        private string ReadClientId()
+        {
+            var id = context.Items["mcp-user-id"] as Guid?;
+            return id is null
+                ? throw new InvalidOperationException("Account not found.")
+                : $"user-{id.Value:N}";
+        }
+
+        private async Task<ApiReply> SendAsync(HttpMethod method, string path, JsonObject? body)
+        {
+            using var request = new HttpRequestMessage(method, _baseUrl + path);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+            if (body is not null)
+            {
+                request.Content = new StringContent(body.ToJsonString(Json), Encoding.UTF8, "application/json");
+            }
+
+            using var client = _clients.CreateClient();
+            using var response = await client.SendAsync(request, context.RequestAborted);
+            var text = await response.Content.ReadAsStringAsync(context.RequestAborted);
+            JsonNode? node = null;
+            try
+            {
+                node = string.IsNullOrWhiteSpace(text) ? null : JsonNode.Parse(text);
+            }
+            catch (JsonException)
+            {
+            }
+
+            if (response.IsSuccessStatusCode)
+            {
+                return new ApiReply(true, node, node?.ToJsonString(Json) ?? "{\"ok\":true}");
+            }
+
+            // Problem details carry the readable reason in "detail" (or per-field "errors").
+            var reason = node?["detail"]?.GetValue<string>()
+                ?? node?["errors"]?.ToJsonString(Json)
+                ?? node?["title"]?.GetValue<string>()
+                ?? text;
+            return new ApiReply(false, node, $"Error {(int)response.StatusCode}: {reason}".Trim());
+        }
+
+        private static string LoopbackUrl(HttpContext context)
+        {
+            var configured = context.RequestServices.GetRequiredService<IConfiguration>()["Mcp:LoopbackUrl"];
+            if (!string.IsNullOrWhiteSpace(configured))
+            {
+                return configured.TrimEnd('/');
+            }
+
+            var addresses = context.RequestServices.GetRequiredService<IServer>()
+                .Features.Get<IServerAddressesFeature>()?.Addresses ?? [];
+            var address = addresses.FirstOrDefault(item => item.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+                ?? addresses.FirstOrDefault();
+            if (address is null)
+            {
+                return $"{context.Request.Scheme}://{context.Request.Host}";
+            }
+
+            return address
+                .Replace("://+", "://127.0.0.1", StringComparison.Ordinal)
+                .Replace("://*", "://127.0.0.1", StringComparison.Ordinal)
+                .Replace("://[::]", "://127.0.0.1", StringComparison.Ordinal)
+                .Replace("://0.0.0.0", "://127.0.0.1", StringComparison.Ordinal)
+                .TrimEnd('/');
+        }
+    }
+}

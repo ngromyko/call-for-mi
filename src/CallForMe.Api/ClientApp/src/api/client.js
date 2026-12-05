@@ -52,6 +52,10 @@ export const apiClient = {
   summarizeCall: id => api(`/api/calls/${id}/summary`, { method: "POST" }),
   hideCall: id => api(`/api/calls/${id}/hide`, { method: "POST" }),
 
+  mcpKey: () => api("/api/account/mcp-key"),
+  createMcpKey: () => api("/api/account/mcp-key", { method: "POST" }),
+  revokeMcpKey: () => api("/api/account/mcp-key", { method: "DELETE" }),
+
   tonDepositInfo: () => api("/api/ton/deposit-info"),
   usdtDepositInfo: () => api("/api/usdt/deposit-info"),
   tonDeposits: () => api("/api/ton/deposits"),

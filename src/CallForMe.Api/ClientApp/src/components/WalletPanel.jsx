@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Icon } from "./Dialog.jsx";
 import { PaymentProcessingBanner } from "./PaymentProcessingBanner.jsx";
 import { TopupPanel } from "./TopupPanel.jsx";
+import { McpConnectPanel } from "./McpConnectPanel.jsx";
 import { formatBalance, formatShortDate, formatTon, formatUsdt } from "../utils/format.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
@@ -84,6 +85,8 @@ export function WalletPanel({
               </button>
             </form>
           </details>
+
+          <McpConnectPanel onCopy={onCopyAddress} />
 
           {lastTransaction ? (
             <section className="last-transaction-card" aria-label={t("topup.lastTransaction")}>

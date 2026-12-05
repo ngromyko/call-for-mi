@@ -17,6 +17,9 @@ if (string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(adminPassw
     password = adminPassword;
 }
 
+// Simplest setup: CALLFORME_API_KEY, the connection key from the site (Wallet → Connect an AI assistant).
+var apiKey = Environment.GetEnvironmentVariable("CALLFORME_API_KEY");
+
 var signedIn = false;
 string? balanceClientId = null;
 var cookies = new CookieContainer();
@@ -24,6 +27,11 @@ using var http = new HttpClient(new HttpClientHandler { CookieContainer = cookie
 {
     BaseAddress = new Uri(baseUrl)
 };
+
+if (!string.IsNullOrWhiteSpace(apiKey))
+{
+    http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey.Trim());
+}
 
 var jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web)
 {
@@ -220,10 +228,24 @@ async Task EnsureSignedInAsync()
         return;
     }
 
+    if (!string.IsNullOrWhiteSpace(apiKey))
+    {
+        using var me = await http.GetAsync("/api/auth/me");
+        var account = JsonNode.Parse(await me.Content.ReadAsStringAsync());
+        if (account?["authenticated"]?.GetValue<bool>() != true)
+        {
+            throw new InvalidOperationException("CALLFORME_API_KEY is not valid. Create a new connection key on the site.");
+        }
+
+        balanceClientId = account["balanceClientId"]?.GetValue<string>();
+        signedIn = true;
+        return;
+    }
+
     if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
     {
         throw new InvalidOperationException(
-            "Set CALLFORME_USERNAME and CALLFORME_PASSWORD (an account of the Call for me site) for the MCP server.");
+            "Set CALLFORME_API_KEY (connection key from the site), or CALLFORME_USERNAME and CALLFORME_PASSWORD, for the MCP server.");
     }
 
     using var response = await http.PostAsJsonAsync("/api/auth/login", new { username, password }, jsonOptions);

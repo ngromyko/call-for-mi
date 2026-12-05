@@ -36,6 +36,7 @@ missing (`agent.pendingQuestion`), and never drops the call when an AI request f
 Timings live in the optional `CallAgent` config section (`ReplyDebounceMs`, `OpeningDelayMs`,
 `SilenceNudgeSeconds`, `MaxHoldMinutes`, `MaxCallMinutes`). Optional voice settings:
 `Twilio:TtsProvider`, `Twilio:Voice`, `Twilio:TranscriptionProvider`, `Twilio:SpeechModel`,
+`Twilio:EchoPromptFiltering` (on by default), `Twilio:TurnDetection` (Twilio's end-of-turn model, off by default),
 and `AI:ReasoningEffort` for faster live answers.
 
 Tests: `dotnet test` (simulated calls, no Twilio or OpenAI needed). To check the prompts against
@@ -149,7 +150,20 @@ Relevant endpoints:
 
 ## MCP server
 
-Run the MCP stdio server with:
+### Remote (one link)
+
+The site itself is an MCP server at `/mcp` (JSON-RPC over HTTP POST). A user creates a connection key in
+the app (Wallet → Connect an AI assistant) and gets a personal link `https://callforme.xyz/mcp/cfm_…` to
+paste as a custom connector; clients that send headers can use `https://callforme.xyz/mcp` with
+`Authorization: Bearer cfm_…`. The key is stored only as a hash, is shown once, and can be replaced or
+revoked in the app. Tools: `create_call`, `get_call`, `list_calls`, `send_call_message`, `set_autopilot`,
+`end_call`, `get_balance`, `top_up` (GRAM / USDT payment details and wallet links), `check_payment`,
+`redeem_promo_code`. The same key also works as a bearer token for the HTTP API.
+
+### Local stdio
+
+Run the MCP stdio server with (`CALLFORME_API_KEY` with a connection key works instead of the
+username and password):
 
 ```powershell
 $env:CALLFORME_API_URL = "http://localhost:5226"   # or https://callforme.xyz

@@ -90,3 +90,23 @@ public class AiProviderTests
         }
     }
 }
+
+public class TwimlTests
+{
+    [Fact]
+    public void Relay_filters_echo_by_default_and_turn_detection_is_opt_in()
+    {
+        var call = new CallForMe.Api.Models.CallSession { PhoneNumber = "+48123456789", Prompt = "x", Language = "pl-PL" };
+        var options = new CallForMe.Api.Options.TwilioOptions { PublicBaseUrl = "https://example.test" };
+
+        var plain = CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options);
+        Assert.Contains("echoPromptFiltering=\"true\"", plain);
+        Assert.DoesNotContain("turnDetection", plain);
+
+        options.TurnDetection = true;
+        options.EchoPromptFiltering = false;
+        var tuned = CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options);
+        Assert.Contains("turnDetection=\"true\"", tuned);
+        Assert.DoesNotContain("echoPromptFiltering", tuned);
+    }
+}

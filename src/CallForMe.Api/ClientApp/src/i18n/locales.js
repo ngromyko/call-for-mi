@@ -247,6 +247,20 @@ export const messages = {
       telegramFailed: "Не удалось войти через Telegram.",
       failed: "Не удалось войти."
     },
+    mcp: {
+      title: "Подключить ИИ-ассистента",
+      about: "Claude, ChatGPT и другие ассистенты смогут звонить за вас, следить за разговором и подсказывать, как пополнить баланс. Нужна одна ссылка.",
+      create: "Получить ссылку",
+      recreate: "Новая ссылка",
+      revoke: "Отключить",
+      link: "Ваша ссылка для подключения",
+      howTo: "В ассистенте откройте «Коннекторы» → «Добавить свой коннектор» и вставьте ссылку. Больше ничего вводить не нужно.",
+      claudeCode: "Команда для Claude Code",
+      keepSecret: "Ссылка показывается один раз и работает как пароль от аккаунта: не публикуйте её. Если она утекла, нажмите «Новая ссылка», старая перестанет работать.",
+      exists: "Ассистент уже подключён. Саму ссылку мы не храним: если она потерялась, создайте новую (старая отключится).",
+      copy: "Скопировать",
+      failed: "Не получилось. Попробуйте ещё раз."
+    },
     topup: {
       availableCredits: "Доступные кредиты",
       payment: "Оплата",
@@ -643,6 +657,20 @@ export const messages = {
       telegramUnavailable: "Telegram login is still loading. Try again.",
       telegramFailed: "Could not log in with Telegram.",
       failed: "Could not log in."
+    },
+    mcp: {
+      title: "Connect an AI assistant",
+      about: "Claude, ChatGPT and other assistants can place calls for you, follow the conversation and help you top up. One link is all it takes.",
+      create: "Get the link",
+      recreate: "New link",
+      revoke: "Disconnect",
+      link: "Your connection link",
+      howTo: "In the assistant open Connectors → Add custom connector and paste the link. Nothing else to enter.",
+      claudeCode: "Command for Claude Code",
+      keepSecret: "The link is shown once and works like a password to your account: do not share it. If it leaks, press New link and the old one stops working.",
+      exists: "An assistant is already connected. We do not keep the link itself: if you lost it, create a new one (the old one stops working).",
+      copy: "Copy",
+      failed: "That did not work. Please try again."
     },
     topup: {
       availableCredits: "Available credits",
