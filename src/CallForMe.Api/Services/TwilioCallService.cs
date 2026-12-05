@@ -352,8 +352,10 @@ public static class TwimlFactory
             new XAttribute("dtmfDetection", "true"),
             new XAttribute("partialPrompts", "true"),
             new XAttribute("ignoreBackchannel", "true"),
+            new XAttribute("profanityFilter", options.ProfanityFilter ? "true" : "false"),
             new XAttribute("preemptible", "true"));
         AddIfSet(relay, "interruptSensitivity", options.InterruptSensitivity);
+        AddIfSet(relay, "reportInputDuringAgentSpeech", options.ReportInputDuringAgentSpeech);
         if (options.EchoPromptFiltering)
         {
             relay.Add(new XAttribute("echoPromptFiltering", "true"));

@@ -144,4 +144,17 @@ public class TwimlTests
         Assert.DoesNotContain("flux", twiml);
         Assert.Contains("transcriptionProvider=\"Google\"", twiml);
     }
+
+    [Fact]
+    public void Swear_words_are_not_masked_by_default()
+    {
+        var call = new CallForMe.Api.Models.CallSession { PhoneNumber = "+48123456789", Prompt = "x", Language = "ru-RU" };
+        var options = new CallForMe.Api.Options.TwilioOptions { PublicBaseUrl = "https://example.test" };
+
+        var twiml = CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options);
+        Assert.Contains("profanityFilter=\"false\"", twiml);
+        Assert.Contains("reportInputDuringAgentSpeech=\"any\"", twiml);
+        options.ProfanityFilter = true;
+        Assert.Contains("profanityFilter=\"true\"", CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options));
+    }
 }
