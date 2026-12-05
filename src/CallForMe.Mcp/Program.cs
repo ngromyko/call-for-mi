@@ -5,8 +5,20 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 
 var baseUrl = Environment.GetEnvironmentVariable("CALLFORME_API_URL")?.TrimEnd('/') ?? "http://localhost:5226";
+// The API needs a signed-in account. CALLFORME_USERNAME / CALLFORME_PASSWORD name it;
+// with only an admin password set, the server signs in as the admin account.
 var adminPassword = Environment.GetEnvironmentVariable("CALLFORME_ADMIN_PASSWORD") ??
     Environment.GetEnvironmentVariable("ADMIN_PASSWORD");
+var username = Environment.GetEnvironmentVariable("CALLFORME_USERNAME");
+var password = Environment.GetEnvironmentVariable("CALLFORME_PASSWORD");
+if (string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(adminPassword))
+{
+    username = "admin";
+    password = adminPassword;
+}
+
+var signedIn = false;
+string? balanceClientId = null;
 var cookies = new CookieContainer();
 using var http = new HttpClient(new HttpClientHandler { CookieContainer = cookies })
 {
@@ -65,7 +77,7 @@ JsonObject InitializeResult() => new()
     ["serverInfo"] = new JsonObject
     {
         ["name"] = "call-for-me",
-        ["version"] = "0.1.0"
+        ["version"] = "0.2.0"
     },
     ["capabilities"] = new JsonObject
     {
@@ -84,16 +96,21 @@ JsonObject ToolsListResult() => new()
             ("prompt", "string", "Call goal"),
             ("displayName", "string", "Optional display name"),
             ("userLanguage", "string", "User language, default ru-RU"),
-            ("language", "string", "Remote party language"),
+            ("language", "string", "Language of the call, e.g. pl-PL; default auto (chosen from the phone number)"),
+            ("recordingConsentConfirmed", "boolean", "Optional: the user confirmed the call may be transcribed"),
             ("autoPilot", "boolean", "Whether AI may answer automatically"))),
         Tool("send_call_message", "Send an operator message into a live call.", Schema(
             ("id", "string", "Call id"),
             ("text", "string", "Message in user's language"),
             ("spokenText", "string", "Optional message already translated to call language"))),
         Tool("end_call", "End a live call.", Schema(("id", "string", "Call id"))),
-        Tool("get_balance", "Get balance for a client id.", Schema(("clientId", "string", "Client id"))),
-        Tool("redeem_promo_code", "Redeem a promo code for a client id.", Schema(
-            ("clientId", "string", "Client id"),
+        Tool("set_autopilot", "Turn the AI autopilot of a live call on or off.", Schema(
+            ("id", "string", "Call id"),
+            ("enabled", "boolean", "true = the AI answers by itself"))),
+        Tool("get_balance", "Get the credit balance of the signed-in account.", Schema(
+            ("clientId", "string", "Optional client id; defaults to the signed-in account"))),
+        Tool("redeem_promo_code", "Redeem a promo code for the signed-in account.", Schema(
+            ("clientId", "string", "Optional client id; defaults to the signed-in account"),
             ("code", "string", "Promo code"))),
         Tool("list_promo_codes", "Admin: list promo codes.", new JsonObject()),
         Tool("create_promo_code", "Admin: create or update a promo code.", Schema(
@@ -117,8 +134,9 @@ async Task<JsonObject> CallToolAsync(JsonObject? parameters)
             prompt = Required(arguments, "prompt"),
             displayName = Optional(arguments, "displayName"),
             userLanguage = Optional(arguments, "userLanguage") ?? "ru-RU",
-            language = Optional(arguments, "language") ?? "pl-PL",
-            autoPilot = OptionalBool(arguments, "autoPilot") ?? true
+            language = Optional(arguments, "language") ?? "auto",
+            autoPilot = OptionalBool(arguments, "autoPilot") ?? true,
+            recordingConsentConfirmed = OptionalBool(arguments, "recordingConsentConfirmed") ?? false
         }),
         "send_call_message" => await PostJsonAsync($"/api/calls/{Required(arguments, "id")}/messages", new
         {
@@ -126,10 +144,14 @@ async Task<JsonObject> CallToolAsync(JsonObject? parameters)
             spokenText = Optional(arguments, "spokenText")
         }),
         "end_call" => await PostJsonAsync($"/api/calls/{Required(arguments, "id")}/end", new { }),
-        "get_balance" => await GetJsonAsync($"/api/balance/{Required(arguments, "clientId")}"),
+        "set_autopilot" => await PostJsonAsync($"/api/calls/{Required(arguments, "id")}/autopilot", new
+        {
+            enabled = OptionalBool(arguments, "enabled") ?? throw new InvalidOperationException("Argument 'enabled' is required.")
+        }),
+        "get_balance" => await GetJsonAsync($"/api/balance/{await ClientIdAsync(arguments)}"),
         "redeem_promo_code" => await PostJsonAsync("/api/promocodes/redeem", new
         {
-            clientId = Required(arguments, "clientId"),
+            clientId = await ClientIdAsync(arguments),
             code = Required(arguments, "code")
         }),
         "list_promo_codes" => await AdminGetJsonAsync("/api/admin/promocodes"),
@@ -145,43 +167,85 @@ async Task<JsonObject> CallToolAsync(JsonObject? parameters)
     return ToolTextResult(result.ToJsonString(jsonOptions));
 }
 
-async Task<JsonNode> GetJsonAsync(string path)
-{
-    using var response = await http.GetAsync(path);
-    return await ReadJsonResponseAsync(response);
-}
+async Task<JsonNode> GetJsonAsync(string path) =>
+    await SendAsync(() => http.GetAsync(path));
 
-async Task<JsonNode> PostJsonAsync(string path, object body)
+async Task<JsonNode> PostJsonAsync(string path, object body) =>
+    await SendAsync(() => http.PostAsJsonAsync(path, body, jsonOptions));
+
+// Signs in on first use, and once more if the session cookie expired in the meantime.
+async Task<JsonNode> SendAsync(Func<Task<HttpResponseMessage>> send)
 {
-    using var response = await http.PostAsJsonAsync(path, body, jsonOptions);
-    return await ReadJsonResponseAsync(response);
+    await EnsureSignedInAsync();
+    var response = await send();
+    if (response.StatusCode == HttpStatusCode.Unauthorized)
+    {
+        response.Dispose();
+        signedIn = false;
+        await EnsureSignedInAsync();
+        response = await send();
+    }
+
+    using (response)
+    {
+        return await ReadJsonResponseAsync(response);
+    }
 }
 
 async Task<JsonNode> AdminGetJsonAsync(string path)
 {
-    await EnsureAdminAsync();
+    EnsureAdminAccount();
     return await GetJsonAsync(path);
 }
 
 async Task<JsonNode> AdminPostJsonAsync(string path, object body)
 {
-    await EnsureAdminAsync();
+    EnsureAdminAccount();
     return await PostJsonAsync(path, body);
 }
 
-async Task EnsureAdminAsync()
+void EnsureAdminAccount()
 {
-    if (string.IsNullOrWhiteSpace(adminPassword))
+    if (!string.Equals(username, "admin", StringComparison.OrdinalIgnoreCase))
     {
-        throw new InvalidOperationException("Set CALLFORME_ADMIN_PASSWORD for admin MCP tools.");
+        throw new InvalidOperationException(
+            "Admin tools need the admin account: set CALLFORME_USERNAME=admin with its password, or only CALLFORME_ADMIN_PASSWORD.");
+    }
+}
+
+async Task EnsureSignedInAsync()
+{
+    if (signedIn)
+    {
+        return;
     }
 
-    using var response = await http.PostAsJsonAsync("/api/admin/login", new { password = adminPassword }, jsonOptions);
+    if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
+    {
+        throw new InvalidOperationException(
+            "Set CALLFORME_USERNAME and CALLFORME_PASSWORD (an account of the Call for me site) for the MCP server.");
+    }
+
+    using var response = await http.PostAsJsonAsync("/api/auth/login", new { username, password }, jsonOptions);
+    var text = await response.Content.ReadAsStringAsync();
     if (!response.IsSuccessStatusCode)
     {
-        var detail = await response.Content.ReadAsStringAsync();
-        throw new InvalidOperationException($"Admin login failed: {detail}");
+        throw new InvalidOperationException($"Sign-in as '{username}' failed (HTTP {(int)response.StatusCode}). Check CALLFORME_USERNAME / CALLFORME_PASSWORD.");
     }
+
+    balanceClientId = JsonNode.Parse(text)?["balanceClientId"]?.GetValue<string>();
+    signedIn = true;
+}
+
+async Task<string> ClientIdAsync(JsonObject arguments)
+{
+    if (Optional(arguments, "clientId") is { Length: > 0 } explicitId)
+    {
+        return explicitId;
+    }
+
+    await EnsureSignedInAsync();
+    return balanceClientId ?? throw new InvalidOperationException("The signed-in account has no balance id.");
 }
 
 async Task<JsonNode> ReadJsonResponseAsync(HttpResponseMessage response)

@@ -152,14 +152,17 @@ Relevant endpoints:
 Run the MCP stdio server with:
 
 ```powershell
-$env:CALLFORME_API_URL = "http://localhost:5226"
-$env:CALLFORME_ADMIN_PASSWORD = "your-admin-password"
+$env:CALLFORME_API_URL = "http://localhost:5226"   # or https://callforme.xyz
+$env:CALLFORME_USERNAME = "your-username"
+$env:CALLFORME_PASSWORD = "your-password"
 dotnet run --project src/CallForMe.Mcp
 ```
 
-The MCP server exposes tools for listing/creating calls, sending messages, ending calls, reading
-balance, redeeming promo codes, and admin promo-code management. It talks to the HTTP API instead of
-reading the database directly.
+The MCP server signs in to the HTTP API with that account (it does not read the database) and exposes
+tools for listing/creating calls, sending messages, switching autopilot, ending calls, reading the
+balance and redeeming promo codes. The promo-code admin tools need the admin account: set
+`CALLFORME_USERNAME=admin` with its password, or only `CALLFORME_ADMIN_PASSWORD`. Secret codes
+(PINs, phone-banking codes) are deliberately not available through MCP: they are entered only in the app.
 
 ## Production notes
 
