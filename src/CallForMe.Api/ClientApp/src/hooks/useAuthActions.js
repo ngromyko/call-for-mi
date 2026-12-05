@@ -2,7 +2,6 @@ import { useCallback } from "react";
 import { apiClient } from "../api/client.js";
 import { disablePush } from "../utils/device.js";
 import { defaultAuth } from "../data/defaults.js";
-import { pushRoute } from "../utils/routing.js";
 
 export function useAuthActions({
   authDialogMode,
@@ -63,7 +62,6 @@ export function useAuthActions({
       clearCallState();
       resetRealtime();
       setMobileView("call");
-      pushRoute("call", { replace: true });
       await loadConfig().catch(() => {});
       await loadBalance(defaultAuth).catch(() => {});
       showToast(t("auth.logoutDone"));

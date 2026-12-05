@@ -3,7 +3,7 @@ import { apiClient } from "../api/client.js";
 import { defaultAuth } from "../data/defaults.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { isLive } from "../utils/callState.js";
-import { pushRoute, isAdminPath } from "../utils/routing.js";
+import { isAdminPath, onHistoryView, showView, startHistory } from "../utils/routing.js";
 import { syncPush } from "../utils/device.js";
 import { useAdminActions } from "./useAdminActions.js";
 import { useAppData } from "./useAppData.js";
@@ -38,7 +38,16 @@ function saveMobileView(view) {
 export function useCallForMeApp() {
   const { t } = useI18n();
   const { toast, toastType, showToast } = useToast();
-  const [mobileView, setMobileView] = useState(() => isAdminPath() ? "admin" : storedMobileView());
+  const [mobileView, setMobileView] = useState(() => {
+    const view = isAdminPath() ? "admin" : storedMobileView();
+    startHistory(view);
+    return view;
+  });
+  // Every move to another screen goes through here, so back returns to the screen before.
+  const navigate = useCallback(view => {
+    setMobileView(view);
+    showView(view);
+  }, []);
   const [draft, setDraft] = useState("");
   const [authDialog, setAuthDialog] = useState({ open: false, mode: "login" });
   const [newCallOpen, setNewCallOpen] = useState(false);
@@ -85,8 +94,8 @@ export function useCallForMeApp() {
       await data.loadConfig();
       if (data.authRef.current?.authenticated && data.authRef.current.user?.username?.toLowerCase() === "admin") {
         await data.loadAdminData();
-        setMobileView("admin");
-        if (!fromRoute) pushRoute("admin");
+        if (fromRoute) setMobileView("admin");
+        else navigate("admin");
         return;
       }
 
@@ -100,12 +109,11 @@ export function useCallForMeApp() {
     } catch {
       showToast(t("setup.openFailed"), "error");
     }
-  }, [data, openAuth, showToast, t]);
+  }, [data, navigate, openAuth, showToast, t]);
 
   const closeAdminPanel = useCallback(() => {
-    setMobileView("call");
-    pushRoute("call", { replace: true });
-  }, []);
+    navigate("call");
+  }, [navigate]);
 
   const authActions = useAuthActions({
     authDialogMode: authDialog.mode,
@@ -118,7 +126,7 @@ export function useCallForMeApp() {
     resetRealtime: realtime.resetRealtime,
     setAuth: data.setAuth,
     setAuthSubmitting,
-    setMobileView,
+    setMobileView: navigate,
     showToast,
     t
   });
@@ -150,7 +158,7 @@ export function useCallForMeApp() {
     openAuth,
     setActiveCall: data.setActiveCall,
     setCalls: data.setCalls,
-    setMobileView,
+    setMobileView: navigate,
     setNewCallOpen,
     setNewCallSubmitting,
     showToast,
@@ -221,7 +229,7 @@ export function useCallForMeApp() {
         const query = new URLSearchParams(window.location.search);
         const callId = query.get("call");
         if (callId || query.has("action")) {
-          window.history.replaceState(null, "", window.location.pathname);
+          window.history.replaceState(window.history.state, "", window.location.pathname);
         }
         if (callId && nextAuth.authenticated) {
           await linkActionsRef.current.selectCall(callId);
@@ -237,16 +245,13 @@ export function useCallForMeApp() {
   }, [data, openSettings, showToast, t]);
 
   useEffect(() => {
-    function onPopState() {
-      if (isAdminPath()) {
+    return onHistoryView(view => {
+      if (view === "admin") {
         openSettings({ fromRoute: true });
       } else {
-        setMobileView(storedMobileView());
+        setMobileView(view);
       }
-    }
-
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
+    });
   }, [openSettings]);
 
   const changeMobileView = useCallback(async view => {
@@ -255,13 +260,13 @@ export function useCallForMeApp() {
       return;
     }
     const nextView = mobileViews.has(view) ? view : "history";
-    setMobileView(nextView);
+    navigate(nextView);
     if (nextView === "wallet" && data.authRef.current?.authenticated) {
       await data.loadTonDepositInfo().catch(() => {
         showToast(t("topup.notConfigured"));
       });
     }
-  }, [data, openSettings, showToast, t]);
+  }, [data, navigate, openSettings, showToast, t]);
 
   return {
     admin: {
