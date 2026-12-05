@@ -65,7 +65,7 @@ export function useAuthActions({
       await loadBalance(defaultAuth).catch(() => {});
       showToast(t("auth.logoutDone"));
     } catch {
-      showToast(t("auth.logoutFailed"));
+      showToast(t("auth.logoutFailed"), "error");
     }
   }, [clearCallState, loadBalance, loadConfig, resetRealtime, setAuth, setMobileView, showToast, t]);
 

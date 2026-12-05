@@ -265,6 +265,7 @@ public sealed class ConversationOrchestrator : ICallJournal
                 KeyPoint = summary.KeyPoint,
                 NextStep = summary.NextStep,
                 Tone = summary.Tone,
+                Result = summary.Result,
                 CreatedAt = DateTimeOffset.UtcNow
             };
             stored.UpdatedAt = DateTimeOffset.UtcNow;

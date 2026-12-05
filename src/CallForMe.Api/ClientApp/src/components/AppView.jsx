@@ -1,3 +1,5 @@
+import { Toast } from "./Toast.jsx";
+import { setRedial } from "../utils/redial.js";
 import { AdminPage } from "./AdminPage.jsx";
 import { AuthDialog } from "./AuthDialog.jsx";
 import { CallWorkspace } from "./CallWorkspace.jsx";
@@ -40,7 +42,7 @@ export function AppView({ app }) {
           onSubmit={app.submitAuth}
           onTelegramSubmit={app.submitTelegramAuth}
         />
-        <div className={`toast ${app.toast ? "visible" : ""}`} role="status">{app.toast}</div>
+        <Toast message={app.toast} type={app.toastType} />
       </>
     );
   }
@@ -88,6 +90,10 @@ export function AppView({ app }) {
           onToggleAutoPilot={app.callActions.toggleAutoPilot}
           onEndCall={app.callActions.endCall}
           onEnsureSummary={app.callActions.ensureSummary}
+          onRedial={call => {
+            setRedial(call);
+            app.callActions.openNewCall();
+          }}
         />
       </div>
 
@@ -117,7 +123,7 @@ export function AppView({ app }) {
         onTelegramSubmit={app.submitTelegramAuth}
       />
       <HelpDialog open={app.helpOpen} onClose={() => app.setHelpOpen(false)} />
-      <div className={`toast ${app.toast ? "visible" : ""}`} role="status">{app.toast}</div>
+      <Toast message={app.toast} type={app.toastType} />
     </>
   );
 }

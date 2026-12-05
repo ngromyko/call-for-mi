@@ -24,7 +24,7 @@ export function usePaymentActions({
       afterSuccess?.();
       showToast(t("promo.applied"));
     } catch (error) {
-      showToast(error.message || t("promo.failed"));
+      showToast(error.message || t("promo.failed"), "error");
     }
   }, [authRef, setBalance, showToast, t]);
 
@@ -35,20 +35,20 @@ export function usePaymentActions({
       setTonPayments(result.deposits || []);
       showToast(t("topup.checked"));
     } catch (error) {
-      showToast(error.message || t("topup.checkFailed"));
+      showToast(error.message || t("topup.checkFailed"), "error");
     }
   }, [balance, setBalance, setTonPayments, showToast, t]);
 
   const copyPaymentAddress = useCallback(async address => {
     if (!address) return;
     await navigator.clipboard?.writeText(address);
-    showToast(t("topup.copied"));
+    showToast(t("topup.copied"), "success");
   }, [showToast, t]);
 
   const copyPaymentComment = useCallback(async comment => {
     if (!comment) return;
     await navigator.clipboard?.writeText(comment);
-    showToast(t("topup.commentCopied"));
+    showToast(t("topup.commentCopied"), "success");
   }, [showToast, t]);
 
   return { copyPaymentAddress, copyPaymentComment, redeemPromo, refreshTonDeposits };

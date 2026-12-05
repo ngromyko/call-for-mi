@@ -15,7 +15,7 @@ export function useAdminActions({
 }) {
   const saveOpenAi = useCallback(async (payload, afterSuccess) => {
     if (!payload.apiKey?.trim()) {
-      showToast(t("admin.openAiKeyRequired"));
+      showToast(t("admin.openAiKeyRequired"), "error");
       return;
     }
 
@@ -23,7 +23,7 @@ export function useAdminActions({
       await apiClient.saveOpenAi({ provider: payload.provider, apiKey: payload.apiKey.trim(), model: payload.model?.trim() });
       afterSuccess?.();
       await loadConfig();
-      showToast(t("admin.openAiSaved"));
+      showToast(t("admin.openAiSaved"), "success");
     } catch (error) {
       showToast(error.status === 401
         ? (authRef.current?.authenticated ? t("setup.adminOnlySettings") : t("setup.loginAsAdmin"))
@@ -47,7 +47,7 @@ export function useAdminActions({
       });
       afterSuccess?.();
       await loadConfig();
-      showToast(t("admin.twilioSaved"));
+      showToast(t("admin.twilioSaved"), "success");
     } catch (error) {
       showToast(error.status === 401
         ? (authRef.current?.authenticated ? t("setup.adminOnlySettings") : t("setup.loginAsAdmin"))
@@ -60,7 +60,7 @@ export function useAdminActions({
       await apiClient.checkTwilio();
       await wait(700);
       await loadConfig();
-      showToast(t("admin.twilioValid"));
+      showToast(t("admin.twilioValid"), "success");
     } catch (error) {
       await wait(700);
       await loadConfig().catch(() => {});
@@ -75,9 +75,9 @@ export function useAdminActions({
       await apiClient.saveTon(payload);
       await loadConfig();
       await loadAdminData();
-      showToast(t("admin.tonSaved"));
+      showToast(t("admin.tonSaved"), "success");
     } catch (error) {
-      showToast(error.message || t("admin.tonSaveFailed"));
+      showToast(error.message || t("admin.tonSaveFailed"), "error");
     }
   }, [loadAdminData, loadConfig, showToast, t]);
 
@@ -85,9 +85,9 @@ export function useAdminActions({
     try {
       await apiClient.saveUsdt(payload);
       await loadConfig();
-      showToast(t("admin.usdtSaved"));
+      showToast(t("admin.usdtSaved"), "success");
     } catch (error) {
-      showToast(error.message || t("admin.usdtSaveFailed"));
+      showToast(error.message || t("admin.usdtSaveFailed"), "error");
     }
   }, [loadConfig, showToast, t]);
 
@@ -96,9 +96,9 @@ export function useAdminActions({
       await apiClient.createPromoCode(payload);
       afterSuccess?.();
       setPromoCodes(await apiClient.promoCodes());
-      showToast(t("admin.promoSaved"));
+      showToast(t("admin.promoSaved"), "success");
     } catch (error) {
-      showToast(error.message || t("admin.promoSaveFailed"));
+      showToast(error.message || t("admin.promoSaveFailed"), "error");
     }
   }, [setPromoCodes, showToast, t]);
 
@@ -108,7 +108,7 @@ export function useAdminActions({
       setPromoCodes(await apiClient.promoCodes());
       showToast(t("admin.promoUpdated"));
     } catch (error) {
-      showToast(error.message || t("admin.promoUpdateFailed"));
+      showToast(error.message || t("admin.promoUpdateFailed"), "error");
     }
   }, [setPromoCodes, showToast, t]);
 
@@ -117,7 +117,7 @@ export function useAdminActions({
       setAdminUsers(await apiClient.adminUsers());
       showToast(t("admin.usersLoaded"));
     } catch (error) {
-      showToast(error.message || t("admin.usersFailed"));
+      showToast(error.message || t("admin.usersFailed"), "error");
     }
   }, [setAdminUsers, showToast, t]);
 
@@ -126,7 +126,7 @@ export function useAdminActions({
       await loadConfig();
       showToast(t("admin.configRefreshed"));
     } catch {
-      showToast(t("admin.configRefreshFailed"));
+      showToast(t("admin.configRefreshFailed"), "error");
     }
   }, [loadConfig, showToast, t]);
 

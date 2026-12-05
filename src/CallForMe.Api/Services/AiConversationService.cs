@@ -14,7 +14,8 @@ public sealed record AiCallSummary(
     string Outcome,
     string KeyPoint,
     string NextStep,
-    string Tone);
+    string Tone,
+    string Result = "");
 
 public sealed class AiConversationService : ICallBrain
 {
@@ -480,7 +481,10 @@ public sealed class AiConversationService : ICallBrain
             {{transcript}}
 
             Return only compact JSON:
-            {"outcome":"one short sentence in the user's language","keyPoint":"most important thing learned or said","nextStep":"clear next action for the user","tone":"one or two words"}
+            {"result":"achieved | partial | failed","outcome":"one short sentence in the user's language","keyPoint":"most important thing learned or said","nextStep":"clear next action for the user","tone":"one or two words"}
+
+            result: "achieved" only if the user's goal was fully reached on this call; "partial" if some of it was done or
+            useful information was obtained; "failed" if nothing was achieved (nobody answered properly, refused, cut off).
 
             Be factual. Do not invent results, dates, names, promises, or prices. If the transcript is too thin, say that briefly.
             """; 
@@ -502,9 +506,10 @@ public sealed class AiConversationService : ICallBrain
     {
         type = "object",
         additionalProperties = false,
-        required = new[] { "outcome", "keyPoint", "nextStep", "tone" },
+        required = new[] { "result", "outcome", "keyPoint", "nextStep", "tone" },
         properties = new
         {
+            result = new { type = "string", @enum = new[] { "achieved", "partial", "failed" } },
             outcome = new { type = "string" },
             keyPoint = new { type = "string" },
             nextStep = new { type = "string" },
@@ -548,7 +553,10 @@ public sealed class AiConversationService : ICallBrain
             root.TryGetProperty("outcome", out var outcome) ? outcome.GetString() ?? "" : "",
             root.TryGetProperty("keyPoint", out var keyPoint) ? keyPoint.GetString() ?? "" : "",
             root.TryGetProperty("nextStep", out var nextStep) ? nextStep.GetString() ?? "" : "",
-            root.TryGetProperty("tone", out var tone) ? tone.GetString() ?? "" : "");
+            root.TryGetProperty("tone", out var tone) ? tone.GetString() ?? "" : "",
+            root.TryGetProperty("result", out var result) && result.GetString() is "achieved" or "partial" or "failed"
+                ? result.GetString()!
+                : "");
     }
 
     private static string? StripJsonFence(string? text)

@@ -37,22 +37,7 @@ export function ReplyArea({ call, onSendMessage, onToggleAutoPilot, onEndCall, d
 
   return (
     <div className="reply-area">
-      {question ? (
-        <div className="agent-question" role="alert">
-          <Icon>contact_support</Icon>
-          <div>
-            <strong>{t("conversation.questionTitle")}</strong>
-            <span>{question}</span>
-          </div>
-        </div>
-      ) : null}
-
       {pendingSecret(call) ? <SecretCodeForm call={call} label={pendingSecret(call)} /> : null}
-
-      <div className={`translation-status phase-${phase.toLowerCase()}`}>
-        <Icon>{phase === "OnHold" ? "hourglass_top" : phase === "Menu" ? "dialpad" : "graphic_eq"}</Icon>
-        <span>{liveHint(call, latest, t)}</span>
-      </div>
 
       <div className="suggestions" hidden={!live}>
         {suggestions.map((item, index) => {
@@ -88,6 +73,13 @@ export function ReplyArea({ call, onSendMessage, onToggleAutoPilot, onEndCall, d
             value={draft}
             disabled={!call || !live || sending}
             onChange={event => onDraftChange(event.target.value)}
+            onKeyDown={event => {
+              // Enter sends; Shift+Enter makes a new line. Ignore Enter while an input method is composing.
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                submit(draft);
+              }
+            }}
           />
           <button type="submit" className="send-button" aria-label={t("conversation.send")} disabled={!draft.trim() || sending}>
             <Icon>send</Icon>

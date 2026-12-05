@@ -126,14 +126,15 @@ var app = builder.Build();
 app.UseCors();
 app.UseAuthentication();
 // A connection key ("Authorization: Bearer cfm_…") signs the request in as its account,
-// so AI assistants use the same API as the site. Keys never belong to the admin account.
+// so AI assistants use the same API as the site. A key never opens the admin tools,
+// even the admin's own key: those need a browser session (see IsAdmin).
 app.Use(async (context, next) =>
 {
     if (context.User.Identity?.IsAuthenticated != true && McpEndpoint.BearerKey(context.Request) is { } key)
     {
         var keyUser = await context.RequestServices.GetRequiredService<IUserRepository>()
             .FindByApiKeyAsync(key, context.RequestAborted);
-        if (keyUser is not null && !string.Equals(keyUser.Username, AdminUsername, StringComparison.OrdinalIgnoreCase))
+        if (keyUser is not null)
         {
             context.User = new ClaimsPrincipal(new ClaimsIdentity(
             [
@@ -333,14 +334,6 @@ app.MapPost("/api/account/mcp-key", async (HttpContext context, IUserRepository 
     if (SiteSessionUserId(context) is not { } userId)
     {
         return UserRequired();
-    }
-
-    if (string.Equals(context.User.FindFirstValue(ClaimTypes.Name), AdminUsername, StringComparison.OrdinalIgnoreCase))
-    {
-        return Results.Problem(
-            title: "Not available for admin",
-            detail: "Для администратора ключ подключения не выдаётся. Войдите под обычным аккаунтом.",
-            statusCode: StatusCodes.Status400BadRequest);
     }
 
     var key = await users.CreateApiKeyAsync(userId, cancellationToken);
@@ -1832,7 +1825,7 @@ static bool IsAdmin(HttpRequest request, AdminOptions admin)
         return false;
     }
 
-    return string.Equals(
+    return request.HttpContext.User.Identity?.AuthenticationType == UserCookieScheme && string.Equals(
         request.HttpContext.User.FindFirstValue(ClaimTypes.Name),
         AdminUsername,
         StringComparison.Ordinal);

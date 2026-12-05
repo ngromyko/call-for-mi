@@ -3,6 +3,7 @@ import { CallHeader } from "./CallHeader.jsx";
 import { CallStatusBanner } from "./CallStatusBanner.jsx";
 import { Conversation } from "./Conversation.jsx";
 import { HistoryPanel } from "./HistoryPanel.jsx";
+import { LiveStatusBar } from "./LiveStatusBar.jsx";
 import { ReplyArea } from "./ReplyArea.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
@@ -21,7 +22,8 @@ export function CallWorkspace({
   onSendMessage,
   onToggleAutoPilot,
   onEndCall,
-  onEnsureSummary
+  onEnsureSummary,
+  onRedial
 }) {
   const { t } = useI18n();
   return (
@@ -39,13 +41,9 @@ export function CallWorkspace({
         />
       </section>
       <section className="conversation-card">
-        <div className="call-energy" aria-hidden="true">
-          <span /><span /><span /><span /><span />
-          <span /><span /><span /><span /><span />
-          <span /><span /><span /><span /><span />
-        </div>
+        <LiveStatusBar call={call} elapsedSeconds={elapsedSeconds} />
         <CallStatusBanner call={call} />
-        <Conversation call={call} config={config} isAdmin={isAdmin} onEnsureSummary={onEnsureSummary} />
+        <Conversation call={call} config={config} isAdmin={isAdmin} onEnsureSummary={onEnsureSummary} onRedial={onRedial} />
         <ReplyArea
           call={call}
           draft={draft}

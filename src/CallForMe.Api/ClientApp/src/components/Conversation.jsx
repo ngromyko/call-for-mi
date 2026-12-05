@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CallSummary } from "./CallSummary.jsx";
-import { callStatusMeta, isLive, shouldShowTranslation, speakerName, statusName, systemMessage } from "../utils/callState.js";
+import { callStatusMeta, isDemoCall, isLive, shouldShowTranslation, speakerName, statusName, systemMessage } from "../utils/callState.js";
 import { formatTime } from "../utils/format.js";
 import { useLivePartial } from "../utils/livePartial.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
@@ -27,13 +27,19 @@ function groupRemoteLines(transcript) {
   return groups;
 }
 
-export function Conversation({ call, config, isAdmin, onEnsureSummary }) {
+export function Conversation({ call, config, isAdmin, onEnsureSummary, onRedial }) {
   const { t } = useI18n();
   const ref = useRef(null);
   const rawTranscript = call?.transcript || [];
   const transcript = useMemo(() => groupRemoteLines(rawTranscript), [rawTranscript]);
   const livePartial = useLivePartial(isLive(call) ? call?.id : null);
   const terminalStatus = call && !isLive(call) ? callStatusMeta(call, t) : null;
+  // A finished call leads with its result; the conversation itself opens on demand.
+  // The example call stays open: it is there to show what a conversation looks like.
+  const finished = !!call && !isLive(call);
+  const collapsible = finished && rawTranscript.length > 0 && !isDemoCall(call);
+  const [openFor, setOpenFor] = useState(null);
+  const transcriptOpen = !collapsible || openFor === call?.id;
 
   useEffect(() => {
     if (ref.current) {
@@ -59,9 +65,19 @@ export function Conversation({ call, config, isAdmin, onEnsureSummary }) {
   return (
     <>
       <div className="pinned-summary" hidden={!call || isLive(call)}>
-        <CallSummary call={call} />
+        <CallSummary
+          call={call}
+          transcriptOpen={transcriptOpen}
+          onToggleTranscript={collapsible ? () => setOpenFor(transcriptOpen ? null : call.id) : null}
+          onRedial={onRedial}
+        />
       </div>
-      <div className={`conversation ${transcript.length ? "has-messages" : ""}`} ref={ref} aria-live="polite">
+      <div
+        className={`conversation ${transcript.length ? "has-messages" : ""}`}
+        ref={ref}
+        aria-live="polite"
+        hidden={!transcriptOpen}
+      >
         {transcript.length ? transcript.map(entry => (
           <Message key={entry.id || `${entry.timestamp}-${entry.text}`} entry={entry} call={call} />
         )) : livePartial ? null : (
@@ -104,7 +120,7 @@ function Message({ entry, call }) {
 
   const assistant = speaker === "Assistant";
   return (
-    <div className={`message-row ${assistant ? "assistant" : "remote"}`}>
+    <div className={`message-row ${assistant ? "assistant" : "remote"} ${entry.source === "operator" ? "operator" : ""}`}>
       {!assistant ? <span className="speaker-avatar material-symbols-rounded">person</span> : null}
       <div className="message-wrap">
         <div className="message-meta">
