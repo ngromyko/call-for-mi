@@ -49,11 +49,6 @@ export function ReplyArea({ call, onSendMessage, onToggleAutoPilot, onEndCall, d
 
       {pendingSecret(call) ? <SecretCodeForm call={call} label={pendingSecret(call)} /> : null}
 
-      <div className={`translation-status phase-${phase.toLowerCase()}`}>
-        <Icon>{phase === "OnHold" ? "hourglass_top" : phase === "Menu" ? "dialpad" : "graphic_eq"}</Icon>
-        <span>{liveHint(call, latest, t)}</span>
-      </div>
-
       <div className="suggestions" hidden={!live}>
         {suggestions.map((item, index) => {
           const suggestion = typeof item === "string" ? { text: item, spokenText: item } : item;

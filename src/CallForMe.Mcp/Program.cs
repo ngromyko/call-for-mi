@@ -17,7 +17,7 @@ if (string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(adminPassw
     password = adminPassword;
 }
 
-// Simplest setup: CALLFORME_API_KEY, the connection key from the site (Wallet → Connect an AI assistant).
+// Simplest setup: CALLFORME_API_KEY, the connection key from the site (Account → Connect an AI assistant).
 var apiKey = Environment.GetEnvironmentVariable("CALLFORME_API_KEY");
 
 var signedIn = false;

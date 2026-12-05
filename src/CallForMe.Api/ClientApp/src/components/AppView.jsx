@@ -1,3 +1,4 @@
+import { setRedial } from "../utils/redial.js";
 import { AdminPage } from "./AdminPage.jsx";
 import { AuthDialog } from "./AuthDialog.jsx";
 import { CallWorkspace } from "./CallWorkspace.jsx";
@@ -88,6 +89,10 @@ export function AppView({ app }) {
           onToggleAutoPilot={app.callActions.toggleAutoPilot}
           onEndCall={app.callActions.endCall}
           onEnsureSummary={app.callActions.ensureSummary}
+          onRedial={call => {
+            setRedial(call);
+            app.callActions.openNewCall();
+          }}
         />
       </div>
 

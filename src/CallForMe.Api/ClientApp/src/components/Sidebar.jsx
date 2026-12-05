@@ -4,6 +4,7 @@ import { Brand } from "./Brand.jsx";
 import { Icon } from "./Dialog.jsx";
 import { HistoryPanel } from "./HistoryPanel.jsx";
 import { LanguageSwitcher } from "./LanguageSwitcher.jsx";
+import { McpConnectPanel } from "./McpConnectPanel.jsx";
 import { WalletPanel } from "./WalletPanel.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
@@ -151,6 +152,8 @@ export function Sidebar({
               onOpenTopup={onOpenTopup}
             />
           ) : null}
+
+          {authenticated ? <McpConnectPanel onCopy={onCopyAddress} /> : null}
         </>
       ) : null}
 

@@ -247,6 +247,25 @@ export const messages = {
       telegramFailed: "Не удалось войти через Telegram.",
       failed: "Не удалось войти."
     },
+    liveBar: {
+      needAnswer: "Ассистент ждёт вашего ответа",
+      needAnswerHint: "Ответьте ниже — он передаст это собеседнику.",
+      needCode: "Нужен ваш код",
+      needCodeHint: "Введите его ниже: он уйдёт в линию тонами и нигде не сохранится.",
+      talkingWith: "Разговор: {{name}}",
+      stepDial: "Набор",
+      stepLine: "На линии",
+      stepTalk: "Разговор"
+    },
+    summary: {
+      achieved: "Получилось",
+      partial: "Получилось частично",
+      failed: "Не получилось",
+      nextStep: "Что дальше",
+      redial: "Перезвонить",
+      showTranscript: "Показать разговор",
+      hideTranscript: "Скрыть разговор"
+    },
     mcp: {
       title: "Подключить ИИ-ассистента",
       about: "Claude, ChatGPT и другие ассистенты смогут звонить за вас, следить за разговором и подсказывать, как пополнить баланс. Нужна одна ссылка.",
@@ -266,6 +285,9 @@ export const messages = {
       payment: "Оплата",
       approxUsd: "≈ ${{amount}}",
       promoPrompt: "Есть промокод?",
+      packs: "Сколько кредитов купить",
+      packMinutes: "≈ {{minutes}} мин",
+      youGet: "Вы получите {{credits}} кредитов — примерно {{minutes}} мин разговора.",
       lastTransaction: "Последняя транзакция",
       credits: "кредитов",
       creditedStatus: "зачислено",
@@ -658,6 +680,25 @@ export const messages = {
       telegramFailed: "Could not log in with Telegram.",
       failed: "Could not log in."
     },
+    liveBar: {
+      needAnswer: "The assistant is waiting for your answer",
+      needAnswerHint: "Reply below and it will pass that on.",
+      needCode: "Your code is needed",
+      needCodeHint: "Enter it below: it goes to the line as keypad tones and is not stored.",
+      talkingWith: "Talking: {{name}}",
+      stepDial: "Dialing",
+      stepLine: "On the line",
+      stepTalk: "Talking"
+    },
+    summary: {
+      achieved: "Done",
+      partial: "Partly done",
+      failed: "Did not work out",
+      nextStep: "What next",
+      redial: "Call again",
+      showTranscript: "Show the conversation",
+      hideTranscript: "Hide the conversation"
+    },
     mcp: {
       title: "Connect an AI assistant",
       about: "Claude, ChatGPT and other assistants can place calls for you, follow the conversation and help you top up. One link is all it takes.",
@@ -677,6 +718,9 @@ export const messages = {
       payment: "Payment",
       approxUsd: "≈ ${{amount}}",
       promoPrompt: "Have a promo code?",
+      packs: "How many credits to buy",
+      packMinutes: "≈ {{minutes}} min",
+      youGet: "You get {{credits}} credits — about {{minutes}} min of calls.",
       lastTransaction: "Last transaction",
       credits: "credits",
       creditedStatus: "credited",

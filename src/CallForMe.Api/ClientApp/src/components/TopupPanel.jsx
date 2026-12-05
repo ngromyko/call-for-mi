@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./Dialog.jsx";
 import { formatBalance, formatTon, formatUsdt, isTonUsdtNetwork, tonTransferLink, usdtTransferLink } from "../utils/format.js";
+import { callPrice } from "../utils/callMetrics.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
 // The wallet connector is heavy, so it is only loaded once payment details are opened.
@@ -10,6 +11,7 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
   const { t } = useI18n();
   const [currency, setCurrency] = useState("TON");
   const [amount, setAmount] = useState("0.1");
+  const [pack, setPack] = useState(null);
   const [showDetails, setShowDetails] = useState(false);
   const [notice, setNotice] = useState("");
   const detailsRef = useRef(null);
@@ -30,6 +32,17 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
     const credits = normalizedAmount * Number(currency === "USDT" ? current.creditsPerUsdt || 0 : current.creditsPerTon || 0);
     return { current, min, amount: normalizedAmount, credits };
   }, [amount, config, currency]);
+
+  const rate = Number(currency === "USDT" ? payment.current.creditsPerUsdt || 0 : payment.current.creditsPerTon || 0);
+  const pricePerMinute = callPrice(config);
+  const minutes = pricePerMinute > 0 ? Math.floor(payment.credits / pricePerMinute) : 0;
+
+  // A chosen pack is an amount in credits; the coin amount follows the currency and its rate.
+  useEffect(() => {
+    if (pack && rate > 0) {
+      setAmount(String(Math.max(payment.min, Math.ceil(pack / rate * 100) / 100)));
+    }
+  }, [pack, rate, payment.min]);
 
   const loadFailed = !!payment.current.loadFailed;
   const enabled = !!payment.current.enabled && !loadFailed;
@@ -62,6 +75,22 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
         event.preventDefault();
         setShowDetails(true);
       }}>
+        <div className="pack-row" role="group" aria-label={t("topup.packs")}>
+          {[5, 10, 20, 50].map(credits => (
+            <button
+              type="button"
+              key={credits}
+              className={`pack-chip ${pack === credits ? "selected" : ""}`}
+              aria-pressed={pack === credits}
+              disabled={!(rate > 0)}
+              onClick={() => setPack(credits)}
+            >
+              <strong>{credits}</strong>
+              <span>{t("topup.credits")}</span>
+              {pricePerMinute > 0 ? <small>{t("topup.packMinutes", { minutes: Math.floor(credits / pricePerMinute) })}</small> : null}
+            </button>
+          ))}
+        </div>
         <label>
           <span>{t("topup.amountCurrency", { currency: currencyLabel })}</span>
           <div className="amount-input-shell">
@@ -71,7 +100,10 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
               step="0.01"
               value={amountValue}
               inputMode="decimal"
-              onChange={event => setAmount(event.target.value)}
+              onChange={event => {
+                setPack(null);
+                setAmount(event.target.value);
+              }}
             />
             <span>{currencyLabel} {t("topup.approxUsd", { amount: formatBalance(payment.credits) })}</span>
           </div>
@@ -83,6 +115,11 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
             <option value="USDT">USDT</option>
           </select>
         </label>
+        {minutes > 0 ? (
+          <p className="pack-summary">
+            {t("topup.youGet", { credits: formatBalance(payment.credits), minutes })}
+          </p>
+        ) : null}
         <button type="submit" className="primary-button">
           <Icon>payments</Icon>
           {t("topup.pay")}

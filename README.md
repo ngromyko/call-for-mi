@@ -153,7 +153,7 @@ Relevant endpoints:
 ### Remote (one link)
 
 The site itself is an MCP server at `/mcp` (JSON-RPC over HTTP POST). A user creates a connection key in
-the app (Wallet → Connect an AI assistant) and gets a personal link `https://callforme.xyz/mcp/cfm_…` to
+the app (Account → Connect an AI assistant) and gets a personal link `https://callforme.xyz/mcp/cfm_…` to
 paste as a custom connector; clients that send headers can use `https://callforme.xyz/mcp` with
 `Authorization: Bearer cfm_…`. The key is stored only as a hash, is shown once, and can be replaced or
 revoked in the app. Tools: `create_call`, `get_call`, `list_calls`, `send_call_message`, `set_autopilot`,

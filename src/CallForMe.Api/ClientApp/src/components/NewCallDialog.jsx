@@ -3,6 +3,7 @@ import { Dialog, Icon } from "./Dialog.jsx";
 import { callLanguages, remoteLanguages } from "../data/languages.js";
 import { callPrice } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
+import { takeRedial } from "../utils/redial.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
 const initialForm = {
@@ -23,6 +24,10 @@ export function NewCallDialog({ open, config, onClose, onSubmit, submitting }) {
 
   useEffect(() => {
     if (open) {
+      const redial = takeRedial();
+      if (redial) {
+        setForm({ ...initialForm, ...redial });
+      }
       setErrors({});
       setSummary("");
     }

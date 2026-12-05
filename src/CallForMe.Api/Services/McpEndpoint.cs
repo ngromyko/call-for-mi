@@ -53,7 +53,7 @@ public static class McpEndpoint
         {
             context.Response.Headers.WWWAuthenticate = "Bearer";
             return Results.Json(
-                RpcError(null, -32001, "Connection key is missing or no longer valid. Create one on the Call for me site: Wallet → Connect an AI assistant."),
+                RpcError(null, -32001, "Connection key is missing or no longer valid. Create one on the Call for me site: Account → Connect an AI assistant."),
                 statusCode: StatusCodes.Status401Unauthorized);
         }
 

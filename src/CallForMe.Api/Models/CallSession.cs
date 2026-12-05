@@ -115,6 +115,8 @@ public sealed class CallSummary
     public string KeyPoint { get; set; } = "";
     public string NextStep { get; set; } = "";
     public string Tone { get; set; } = "";
+    /// <summary>"achieved", "partial" or "failed"; empty for summaries made before this was recorded.</summary>
+    public string Result { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 
