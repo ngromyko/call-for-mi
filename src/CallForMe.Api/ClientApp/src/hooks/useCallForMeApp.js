@@ -35,7 +35,7 @@ function saveMobileView(view) {
 
 export function useCallForMeApp() {
   const { t } = useI18n();
-  const { toast, showToast } = useToast();
+  const { toast, toastType, showToast } = useToast();
   const [mobileView, setMobileView] = useState(() => isAdminPath() ? "admin" : storedMobileView());
   const [draft, setDraft] = useState("");
   const [authDialog, setAuthDialog] = useState({ open: false, mode: "login" });
@@ -96,7 +96,7 @@ export function useCallForMeApp() {
 
       showToast(t("setup.adminOnlySettings"));
     } catch {
-      showToast(t("setup.openFailed"));
+      showToast(t("setup.openFailed"), "error");
     }
   }, [data, openAuth, showToast, t]);
 
@@ -178,7 +178,7 @@ export function useCallForMeApp() {
           await openSettings({ fromRoute: true });
         }
       } catch {
-        showToast(t("boot.configFailed"));
+        showToast(t("boot.configFailed"), "error");
       }
     }
 
@@ -245,6 +245,7 @@ export function useCallForMeApp() {
     setNewCallOpen,
     setMobileView: changeMobileView,
     toast,
+    toastType,
     tonPayments: data.tonPayments,
     visibleCalls: data.visibleCalls,
     onLoadDepositInfo: async () => {

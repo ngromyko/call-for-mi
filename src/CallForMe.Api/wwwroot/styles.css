@@ -3286,3 +3286,48 @@ body.call-status-ringing.is-live-call .contact-avatar { border-color: rgba(200,1
 .message-row.assistant .message-meta span { color: #6542ad; font-weight: 700; }
 .message-row.operator .message-bubble { border-color: var(--violet); background: var(--violet); color: #fff; }
 .message-row.operator .message-translation { border-color: rgba(255,255,255,.28); color: rgba(255,255,255,.82); }
+
+/* Notifications: a dark pill that drops in at the top centre */
+.toast {
+  top: 20px;
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: min(440px, calc(100vw - 24px));
+  padding: 11px 16px 11px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #1c1828;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  box-shadow: 0 10px 30px rgba(28,24,40,.28);
+  opacity: 0;
+  transform: translate(-50%, -14px) scale(.98);
+  transition: opacity .2s ease, transform .28s cubic-bezier(.2,.9,.3,1.15);
+}
+.toast.visible { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.toast .material-symbols-rounded { flex: none; font-size: 20px; color: #b9a6ee; }
+.toast-success .material-symbols-rounded { color: #5fd39a; }
+.toast-error .material-symbols-rounded { color: #ff8a8f; }
+@media (max-width: 760px) {
+  .toast {
+    top: calc(10px + env(safe-area-inset-top));
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    max-width: calc(100vw - 24px);
+    text-align: left;
+    border-radius: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast { transition: opacity .2s ease; transform: translate(-50%, 0); }
+}

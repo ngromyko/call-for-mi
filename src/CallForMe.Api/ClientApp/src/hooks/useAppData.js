@@ -81,7 +81,7 @@ export function useAppData({ showToast, t }) {
         clearCallState();
         return [];
       }
-      showToast(t("call.updateFailed"));
+      showToast(t("call.updateFailed"), "error");
       return [];
     }
   }, [clearCallState, showToast, t]);

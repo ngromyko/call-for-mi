@@ -73,7 +73,7 @@ export function useCallActions({
       setMobileView("call");
       await subscribeActiveCall(call.id);
     } catch {
-      showToast(t("call.openFailed"));
+      showToast(t("call.openFailed"), "error");
     }
   }, [mergeCall, setActiveCall, setMobileView, showToast, subscribeActiveCall, t]);
 
@@ -84,7 +84,7 @@ export function useCallActions({
       setActiveCall(current => current?.id === id ? demoCall : current);
       showToast(t("call.hidden"));
     } catch (error) {
-      showToast(error.message || t("call.hideFailed"));
+      showToast(error.message || t("call.hideFailed"), "error");
     }
   }, [setActiveCall, setCalls, showToast, t]);
 
@@ -100,7 +100,7 @@ export function useCallActions({
       mergeCall(call);
       setActiveCall(call);
     } catch (error) {
-      showToast(error.message || t("conversation.sendFailed"));
+      showToast(error.message || t("conversation.sendFailed"), "error");
     }
   }, [activeCallRef, mergeCall, setActiveCall, showToast, t]);
 
@@ -117,7 +117,7 @@ export function useCallActions({
       setActiveCall(call);
       showToast(enabled ? t("conversation.autopilotOn") : t("conversation.autopilotOff"));
     } catch {
-      showToast(t("conversation.autopilotFailed"));
+      showToast(t("conversation.autopilotFailed"), "error");
     }
   }, [activeCallRef, mergeCall, setActiveCall, showToast, t]);
 
@@ -144,7 +144,7 @@ export function useCallActions({
         }
       } catch {
       }
-      showToast(error.message || t("call.endFailed"));
+      showToast(error.message || t("call.endFailed"), "error");
     }
   }, [activeCallRef, mergeCall, setActiveCall, showToast, t]);
 
@@ -159,7 +159,7 @@ export function useCallActions({
       mergeCall(nextCall);
       setActiveCall(nextCall);
     } catch (error) {
-      showToast(error.message || t("conversation.summarizeFailed"));
+      showToast(error.message || t("conversation.summarizeFailed"), "error");
     } finally {
       summaryRequestsRef.current.delete(call.id);
     }
