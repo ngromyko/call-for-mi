@@ -1,8 +1,8 @@
-const CACHE_NAME = "callforme-light-shell-v32";
+const CACHE_NAME = "callforme-light-shell-v33";
 const APP_SHELL = [
   "/",
   "/index.html",
-  "/styles.css?v=light-31",
+  "/styles.css?v=light-32",
   "/vendor/signalr.min.js?v=8.0.7",
   "/manifest.webmanifest?v=2",
   "/icon.svg?v=2",

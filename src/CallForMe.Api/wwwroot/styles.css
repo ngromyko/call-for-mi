@@ -3250,3 +3250,16 @@ body.remote-speaking .conversation-card {
 .live-bar { margin: 12px 14px 0; padding: 9px 12px; border-radius: 12px; }
 .live-bar.tone-ask { box-shadow: inset 0 0 0 1px rgba(194,65,12,.45); }
 .live-bar-icon { width: 32px; height: 32px; }
+
+/* The one motion left on a live call: a slow, faint ring around the status icon */
+.live-bar-icon::after,
+.live-bar.tone-ask .live-bar-icon::after {
+  display: block;
+  inset: -3px;
+  border-width: 1.5px;
+  animation: liveBarPulse 2.8s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-bar-icon::after,
+  .live-bar.tone-ask .live-bar-icon::after { animation: none; display: none; }
+}
