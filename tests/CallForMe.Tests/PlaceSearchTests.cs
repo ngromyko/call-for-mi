@@ -33,3 +33,21 @@ public class PlaceSearchTests
         Assert.Null(AiConversationService.ParsePlaceSearch("Sorry, nothing found."));
     }
 }
+
+public class PhoneNumberTests
+{
+    [Theory]
+    [InlineData("+48 732 786 917", null, "+48732786917")]
+    [InlineData("+48 (732) 786-917", null, "+48732786917")]
+    [InlineData("0048732786917", null, "+48732786917")]
+    [InlineData("48732786917", null, "+48732786917")]
+    [InlineData("800 702 025", null, "+48800702025")]
+    [InlineData("732786917", "+48", "+48732786917")]
+    [InlineData("030 1234567", "+49", "+49301234567")]
+    [InlineData("380501234567", null, "+380501234567")]
+    [InlineData("+1 212 555 0100", "+48", "+12125550100")]
+    [InlineData("call me", null, null)]
+    [InlineData("12", null, null)]
+    public void A_number_typed_any_way_becomes_international(string typed, string? home, string? expected) =>
+        Assert.Equal(expected, CallForMe.Api.Services.PhoneNumbers.Normalize(typed, home));
+}

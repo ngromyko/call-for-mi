@@ -10,7 +10,7 @@ import { takeRedial } from "../utils/redial.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
 const initialForm = {
-  phoneNumber: "+",
+  phoneNumber: "",
   prompt: "",
   userLanguage: "ru-RU",
   language: "auto",
@@ -46,13 +46,14 @@ export function NewCallDialog({ open, config, onClose, onSubmit, onSubmitBatch, 
     event.preventDefault();
     const payload = {
       ...form,
-      // People paste numbers the way they are printed: spaces, dashes, brackets.
-      phoneNumber: form.phoneNumber.replace(/[\s\-().]/g, ""),
+      // Sent as typed: the server accepts spaces, brackets, a missing "+" or country code.
+      phoneNumber: form.phoneNumber.trim(),
       prompt: form.prompt.trim()
     };
 
     const localErrors = {};
-    if (!/^\+[1-9]\d{7,14}$/.test(payload.phoneNumber)) {
+    const phoneDigits = payload.phoneNumber.replace(/\D/g, "").length;
+    if (phoneDigits < 7 || phoneDigits > 17) {
       localErrors.phoneNumber = [t("newCall.invalidPhone")];
     }
     if (payload.prompt.length < 10) {
@@ -105,7 +106,7 @@ export function NewCallDialog({ open, config, onClose, onSubmit, onSubmitBatch, 
         <form noValidate onSubmit={submit}>
         <div className="form-error-summary" hidden={!summary}>{summary}</div>
 
-        <Field label={t("newCall.phone")} error={errors.phoneNumber} hint={t("newCall.phoneHint")}>
+        <Field label={t("newCall.phone")} error={errors.phoneNumber}>
           <input
             name="phoneNumber"
             type="tel"

@@ -54,6 +54,17 @@ public static class CallEndpoints
                 return UserRequired();
             }
 
+            // People type numbers as they see them: with spaces, without "+", without the country code.
+            // A number with no country code is taken to be in the country this user called last.
+            var lastCall = (await repository.ListAsync(cancellationToken))
+                .Where(item => item.UserId == userId)
+                .OrderByDescending(item => item.CreatedAt)
+                .FirstOrDefault();
+            if (PhoneNumbers.Normalize(request.PhoneNumber, CallLanguages.CountryCode(lastCall?.PhoneNumber)) is { } phoneNumber)
+            {
+                request = request with { PhoneNumber = phoneNumber };
+            }
+
             var errors = RequestValidation.Validate(request);
             if (errors.Count > 0)
             {

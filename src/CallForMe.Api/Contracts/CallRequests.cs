@@ -25,7 +25,7 @@ public static partial class RequestValidation
         var errors = new Dictionary<string, string[]>();
         if (string.IsNullOrWhiteSpace(request.PhoneNumber) || !E164Regex().IsMatch(request.PhoneNumber.Trim()))
         {
-            errors["phoneNumber"] = ["Use E.164 format, for example +48123456789."];
+            errors["phoneNumber"] = ["This does not look like a phone number."];
         }
 
         if (string.IsNullOrWhiteSpace(request.Prompt) || request.Prompt.Trim().Length < 10)

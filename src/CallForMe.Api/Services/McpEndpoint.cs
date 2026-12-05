@@ -151,7 +151,7 @@ public static class McpEndpoint
     [
         Tool("create_call", "Start a phone call. The AI assistant phones the number and pursues the goal. Returns the call with its id.",
             Schema(["phoneNumber", "prompt"],
-                ("phoneNumber", "string", "Number to call, E.164, e.g. +48123456789"),
+                ("phoneNumber", "string", "Number to call, best with the country code, e.g. +48123456789"),
                 ("prompt", "string", "What to achieve on the call, with every detail the assistant needs (names, dates, order numbers)"),
                 ("language", "string", "Language to speak on the call, e.g. pl-PL. Default: chosen from the phone number"),
                 ("userLanguage", "string", "Language of the user, for translations and the summary. Default ru-RU"),

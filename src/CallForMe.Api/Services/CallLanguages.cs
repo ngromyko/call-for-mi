@@ -39,6 +39,13 @@ public static class CallLanguages
         return null;
     }
 
+    /// <summary>The country calling code the number starts with ("+48"), or null when it is not in the table.</summary>
+    public static string? CountryCode(string? phoneNumber)
+    {
+        var phone = phoneNumber?.Trim() ?? "";
+        return ByCountry.Select(item => item.Prefix).FirstOrDefault(prefix => phone.StartsWith(prefix, StringComparison.Ordinal));
+    }
+
     /// <summary>Turns "pl", "pl-PL" or "PL_pl" into the supported code, or null when the language is not supported.</summary>
     public static string? Normalize(string? code)
     {
