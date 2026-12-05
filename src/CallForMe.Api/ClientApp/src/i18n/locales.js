@@ -301,6 +301,16 @@ export const messages = {
     },
     account: {
       minutesLeft: "хватит примерно на {{minutes}} мин разговора",
+      push: "Уведомления",
+      pushHint: "Когда ассистент ждёт ответа и когда звонок завершён",
+      pushBlocked: "Запрещены в настройках браузера для этого сайта",
+      pushIos: "На iPhone работают после установки приложения",
+      pushOn: "Включить",
+      pushOff: "Выключить",
+      install: "Приложение",
+      installHint: "Открывается с экрана телефона, как обычное",
+      installIos: "В Safari: «Поделиться» → «На экран „Домой“»",
+      installAction: "Установить",
       topup: "Пополнить"
     },
     mcp: {
@@ -772,6 +782,16 @@ export const messages = {
     },
     account: {
       minutesLeft: "enough for about {{minutes}} min of calls",
+      push: "Notifications",
+      pushHint: "When the assistant needs an answer and when a call is over",
+      pushBlocked: "Blocked in the browser settings for this site",
+      pushIos: "On iPhone they work once the app is installed",
+      pushOn: "Turn on",
+      pushOff: "Turn off",
+      install: "App",
+      installHint: "Opens from your home screen like any other app",
+      installIos: "In Safari: Share → Add to Home Screen",
+      installAction: "Install",
       topup: "Top up"
     },
     mcp: {

@@ -53,6 +53,10 @@ export const apiClient = {
   summarizeCall: id => api(`/api/calls/${id}/summary`, { method: "POST" }),
   hideCall: id => api(`/api/calls/${id}/hide`, { method: "POST" }),
 
+  pushKey: () => api("/api/push/key"),
+  pushSubscribe: payload => api("/api/push/subscribe", { method: "POST", body: JSON.stringify(payload) }),
+  pushUnsubscribe: payload => api("/api/push/unsubscribe", { method: "POST", body: JSON.stringify(payload) }),
+
   mcpKey: () => api("/api/account/mcp-key"),
   createMcpKey: () => api("/api/account/mcp-key", { method: "POST" }),
   revokeMcpKey: () => api("/api/account/mcp-key", { method: "DELETE" }),

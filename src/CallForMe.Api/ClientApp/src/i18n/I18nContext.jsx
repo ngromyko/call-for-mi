@@ -50,6 +50,9 @@ export function I18nProvider({ children }) {
   }, [locale]);
 
   document.documentElement.lang = locale;
+  // The installed app takes its name and description from the manifest of the chosen language.
+  document.querySelector('link[rel="manifest"]')
+    ?.setAttribute("href", locale === "ru" ? "/manifest.webmanifest?v=2" : "/manifest.en.webmanifest?v=1");
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 

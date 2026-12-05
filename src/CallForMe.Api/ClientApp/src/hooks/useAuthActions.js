@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { apiClient } from "../api/client.js";
+import { disablePush } from "../utils/device.js";
 import { defaultAuth } from "../data/defaults.js";
 import { pushRoute } from "../utils/routing.js";
 
@@ -54,6 +55,8 @@ export function useAuthActions({
 
   const logout = useCallback(async () => {
     try {
+      // This device stops getting the notifications of the account that leaves.
+      await disablePush().catch(() => {});
       await apiClient.logout();
       setAuth(defaultAuth);
       authRef.current = defaultAuth;

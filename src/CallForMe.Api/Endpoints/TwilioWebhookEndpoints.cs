@@ -52,6 +52,7 @@ public static class TwilioWebhookEndpoints
             ConversationOrchestrator orchestrator,
             CallBillingService billing,
             TwilioCostRefreshService costRefresh,
+            PushService push,
             Microsoft.AspNetCore.SignalR.IHubContext<CallHub> hub,
             CancellationToken cancellationToken) =>
         {
@@ -69,10 +70,12 @@ public static class TwilioWebhookEndpoints
             var status = form["CallStatus"].ToString();
             var sid = form["CallSid"].ToString();
             long? duration = long.TryParse(form["CallDuration"], out var parsedDuration) ? parsedDuration : null;
+            var justEnded = false;
             var call = await repository.MutateAsync(callId, stored =>
             {
                 var now = DateTimeOffset.UtcNow;
                 var mapped = TwilioStatusMapper.Map(status);
+                var wasLive = IsLiveStatus(stored.Status);
                 // Webhooks can arrive late or out of order: never reopen a finished call or step backwards.
                 if (IsLiveStatus(stored.Status) && (!IsLiveStatus(mapped) || StatusRank(mapped) >= StatusRank(stored.Status)))
                 {
@@ -117,12 +120,18 @@ public static class TwilioWebhookEndpoints
                     stored.Billing = billing.Calculate(stored);
                 }
 
+                justEnded = wasLive && !IsLiveStatus(stored.Status);
                 stored.UpdatedAt = now;
             }, cancellationToken);
 
             if (call is null)
             {
                 return Results.NotFound();
+            }
+
+            if (justEnded)
+            {
+                push.NotConnected(call);
             }
 
             await hub.Clients.Group(CallHub.GroupName(call.Id)).SendAsync("CallUpdated", call, cancellationToken);

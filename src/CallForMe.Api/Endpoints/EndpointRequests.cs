@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
 
 public sealed record SendSecretDigitsRequest(string? Digits);
+public sealed record PushSubscribeRequest(string? Endpoint, string? P256dh, string? Auth);
+public sealed record PushUnsubscribeRequest(string? Endpoint);
 public sealed record SaveOpenAiSettingsRequest(string ApiKey, string? Model, string? Provider = null);
 
 public sealed record AdminLoginRequest(string Password);

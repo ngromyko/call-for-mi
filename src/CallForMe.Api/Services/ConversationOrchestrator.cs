@@ -11,19 +11,22 @@ public sealed class ConversationOrchestrator : ICallJournal
     private readonly ActiveRelayRegistry _relay;
     private readonly IHubContext<CallHub> _hub;
     private readonly CallBillingService _billing;
+    private readonly PushService _push;
 
     public ConversationOrchestrator(
         ICallRepository repository,
         AiConversationService ai,
         ActiveRelayRegistry relay,
         IHubContext<CallHub> hub,
-        CallBillingService billing)
+        CallBillingService billing,
+        PushService push)
     {
         _repository = repository;
         _ai = ai;
         _relay = relay;
         _hub = hub;
         _billing = billing;
+        _push = push;
     }
 
     public Task<CallSession?> GetCallAsync(Guid callId, CancellationToken cancellationToken) =>
@@ -136,6 +139,7 @@ public sealed class ConversationOrchestrator : ICallJournal
         bool updateQuestion,
         CancellationToken cancellationToken)
     {
+        string? asked = null;
         var call = await _repository.MutateAsync(callId, stored =>
         {
             if (stored.Agent.Phase != phase)
@@ -151,7 +155,9 @@ public sealed class ConversationOrchestrator : ICallJournal
 
             if (updateQuestion)
             {
-                stored.Agent.PendingQuestion = string.IsNullOrWhiteSpace(pendingQuestion) ? null : pendingQuestion.Trim();
+                var question = string.IsNullOrWhiteSpace(pendingQuestion) ? null : pendingQuestion.Trim();
+                asked = question is not null && question != stored.Agent.PendingQuestion ? question : null;
+                stored.Agent.PendingQuestion = question;
             }
 
             stored.UpdatedAt = DateTimeOffset.UtcNow;
@@ -159,6 +165,10 @@ public sealed class ConversationOrchestrator : ICallJournal
         if (call is not null)
         {
             await PublishCallAsync(call, cancellationToken);
+            if (asked is not null)
+            {
+                _push.Question(call, asked);
+            }
         }
     }
 
@@ -229,6 +239,10 @@ public sealed class ConversationOrchestrator : ICallJournal
         if (call is not null)
         {
             await PublishCallAsync(call, cancellationToken);
+            if (call.Agent.PendingSecret is { } needed)
+            {
+                _push.SecretNeeded(call, needed);
+            }
         }
     }
 
@@ -317,8 +331,12 @@ public sealed class ConversationOrchestrator : ICallJournal
         if (updated is not null)
         {
             await PublishCallAsync(updated, cancellationToken);
+            _push.Ended(updated, FirstText(summary.Outcome, summary.KeyPoint));
         }
     }
+
+    private static string? FirstText(params string?[] values) =>
+        values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
 
     public async Task<CallSession?> MarkConnectedAsync(Guid callId, CancellationToken cancellationToken)
     {

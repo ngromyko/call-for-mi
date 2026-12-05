@@ -135,6 +135,15 @@
 }
 .acct-row + .acct-row { border-top: 1px solid var(--line-soft); }
 .acct-row > span { flex: 1; min-width: 0; }
+.acct-row > span > small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.acct-row:has(small) { padding: 10px 0; }
 .acct-row > .material-symbols-rounded { flex: none; color: var(--muted); font-size: 20px; }
 .acct-row .segmented { flex: none; }
 .acct-row-link { cursor: pointer; }

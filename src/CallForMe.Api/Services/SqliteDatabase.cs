@@ -137,6 +137,19 @@ public sealed class SqliteDatabase
                 confirmed_at TEXT NULL,
                 confirmed_by TEXT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS push_subscriptions (
+                endpoint TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                p256dh TEXT NOT NULL,
+                auth TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS app_settings (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            );
             """;
         command.ExecuteNonQuery();
         AddColumnIfMissing(connection, "calls", "user_id", "TEXT NULL");

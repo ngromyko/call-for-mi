@@ -1,4 +1,4 @@
-const CACHE_NAME = "callforme-light-shell-v42";
+const CACHE_NAME = "callforme-light-shell-v43";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -62,6 +62,49 @@ self.addEventListener("fetch", event => {
         caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
         return response;
       });
+    })
+  );
+});
+
+// A notification from the server: the assistant waits for an answer, a code is needed, the call is over.
+self.addEventListener("push", event => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+  }
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(windows => {
+      // Someone looking at the site already sees it live.
+      if (windows.some(client => client.focused)) {
+        return undefined;
+      }
+
+      return self.registration.showNotification(data.title || "Call for me", {
+        body: data.body || "",
+        icon: "/icon-192.png?v=2",
+        badge: "/icon-192.png?v=2",
+        tag: data.callId || "callforme",
+        renotify: true,
+        data: { url: data.url || "/", callId: data.callId || null }
+      });
+    })
+  );
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const { url, callId } = event.notification.data || {};
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(windows => {
+      const open = windows.find(client => new URL(client.url).origin === self.location.origin);
+      if (open) {
+        open.postMessage({ type: "open-call", callId });
+        return open.focus();
+      }
+
+      return self.clients.openWindow(url || "/");
     })
   );
 });

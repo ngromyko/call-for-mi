@@ -4,6 +4,7 @@ import { Segmented } from "./Segmented.jsx";
 import { callPrice } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
+import { useDevice } from "../hooks/useDevice.js";
 
 // The account tab: who is signed in, the balance, a few settings, and the assistant connection.
 export function AccountPanel({ auth, balance, config, isAdmin, onOpenAuth, onLogout, onOpenSettings, onOpenTopup, onCopy }) {
@@ -13,6 +14,9 @@ export function AccountPanel({ auth, balance, config, isAdmin, onOpenAuth, onLog
   const price = callPrice(config);
   const credits = Number(balance?.balance || 0);
   const minutes = price > 0 ? Math.floor(credits / price) : 0;
+  const device = useDevice(authenticated);
+  const showPush = authenticated && (device.push !== "unsupported" || device.iosHint);
+  const showInstall = device.installable || device.iosHint;
 
   return (
     <div className="acct">
@@ -62,6 +66,38 @@ export function AccountPanel({ auth, balance, config, isAdmin, onOpenAuth, onLog
             onChange={setLocale}
           />
         </div>
+        {showPush ? (
+          <div className="acct-row">
+            <Icon>notifications</Icon>
+            <span>
+              {t("account.push")}
+              <small>
+                {device.push === "unsupported" ? t("account.pushIos")
+                  : device.push === "blocked" ? t("account.pushBlocked")
+                  : t("account.pushHint")}
+              </small>
+            </span>
+            {device.push === "on" || device.push === "off" ? (
+              <button type="button" className={device.push === "on" ? "acct-quiet" : "acct-primary"} disabled={device.busy} onClick={device.togglePush}>
+                {t(device.push === "on" ? "account.pushOff" : "account.pushOn")}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        {showInstall ? (
+          <div className="acct-row">
+            <Icon>install_mobile</Icon>
+            <span>
+              {t("account.install")}
+              <small>{device.installable ? t("account.installHint") : t("account.installIos")}</small>
+            </span>
+            {device.installable ? (
+              <button type="button" className="acct-primary" onClick={device.install}>
+                {t("account.installAction")}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         {isAdmin ? (
           <button type="button" className="acct-row acct-row-link" onClick={onOpenSettings}>
             <Icon>tune</Icon>

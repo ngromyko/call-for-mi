@@ -94,6 +94,7 @@ builder.Services.AddSingleton<ICallRepository, SqliteCallRepository>();
 builder.Services.AddSingleton<IBillingRepository, SqliteBillingRepository>();
 builder.Services.AddSingleton<IUserRepository, SqliteUserRepository>();
 builder.Services.AddSingleton<ActiveRelayRegistry>();
+builder.Services.AddSingleton<PushService>();
 builder.Services.AddSingleton<ConversationOrchestrator>();
 builder.Services.AddSingleton<ICallJournal>(provider => provider.GetRequiredService<ConversationOrchestrator>());
 builder.Services.AddSingleton<ICallLine>(provider => provider.GetRequiredService<ActiveRelayRegistry>());

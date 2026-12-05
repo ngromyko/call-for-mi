@@ -166,5 +166,43 @@ public static class AuthEndpoints
             await users.RevokeApiKeyAsync(userId, cancellationToken);
             return Results.NoContent();
         });
+
+        // Notifications on this device while the site is closed.
+        app.MapGet("/api/push/key", (PushService push) => Results.Ok(new { publicKey = push.PublicKey }));
+
+        app.MapPost("/api/push/subscribe", async (HttpContext context, PushSubscribeRequest request, PushService push, CancellationToken cancellationToken) =>
+        {
+            if (SiteSessionUserId(context) is not { } userId)
+            {
+                return UserRequired();
+            }
+
+            // Only real push services: the server posts to this address.
+            if (!Uri.TryCreate(request.Endpoint, UriKind.Absolute, out var endpoint) || endpoint.Scheme != Uri.UriSchemeHttps ||
+                request.Endpoint!.Length > 1000 ||
+                string.IsNullOrWhiteSpace(request.P256dh) || request.P256dh.Length > 200 ||
+                string.IsNullOrWhiteSpace(request.Auth) || request.Auth.Length > 100)
+            {
+                return Results.BadRequest();
+            }
+
+            await push.SubscribeAsync(userId, request.Endpoint, request.P256dh, request.Auth, cancellationToken);
+            return Results.NoContent();
+        });
+
+        app.MapPost("/api/push/unsubscribe", async (HttpContext context, PushUnsubscribeRequest request, PushService push, CancellationToken cancellationToken) =>
+        {
+            if (SiteSessionUserId(context) is null)
+            {
+                return UserRequired();
+            }
+
+            if (!string.IsNullOrWhiteSpace(request.Endpoint))
+            {
+                await push.UnsubscribeAsync(request.Endpoint, cancellationToken);
+            }
+
+            return Results.NoContent();
+        });
     }
 }

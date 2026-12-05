@@ -4,6 +4,7 @@ import { defaultAuth } from "../data/defaults.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { isLive } from "../utils/callState.js";
 import { pushRoute, isAdminPath } from "../utils/routing.js";
+import { syncPush } from "../utils/device.js";
 import { useAdminActions } from "./useAdminActions.js";
 import { useAppData } from "./useAppData.js";
 import { useAuthActions } from "./useAuthActions.js";
@@ -158,6 +159,27 @@ export function useCallForMeApp() {
     t
   });
 
+  const linkActionsRef = useRef(callActions);
+  linkActionsRef.current = callActions;
+
+  // A notification tapped while the site is already open.
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return undefined;
+    function onMessage(event) {
+      if (event.data?.type === "open-call" && event.data.callId) {
+        linkActionsRef.current.selectCall(event.data.callId);
+      }
+    }
+
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, []);
+
+  const signedIn = !!data.auth?.authenticated;
+  useEffect(() => {
+    if (signedIn) syncPush();
+  }, [signedIn]);
+
   const paymentActions = usePaymentActions({
     authRef: data.authRef,
     balance: data.balance,
@@ -193,6 +215,18 @@ export function useCallForMeApp() {
         await data.loadCalls();
         if (isAdminPath()) {
           await openSettings({ fromRoute: true });
+        }
+
+        // Opened from a notification ("?call=…") or from the app icon's "New call" shortcut.
+        const query = new URLSearchParams(window.location.search);
+        const callId = query.get("call");
+        if (callId || query.has("action")) {
+          window.history.replaceState(null, "", window.location.pathname);
+        }
+        if (callId && nextAuth.authenticated) {
+          await linkActionsRef.current.selectCall(callId);
+        } else if (query.get("action") === "new-call") {
+          linkActionsRef.current.openNewCall();
         }
       } catch {
         showToast(t("boot.configFailed"), "error");
