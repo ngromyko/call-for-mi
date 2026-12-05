@@ -41,7 +41,8 @@ export function LiveStatusBar({ call, elapsedSeconds }) {
     tone = "ask";
     icon = secret ? "password" : "contact_support";
     title = secret ? t("liveBar.needCode") : t("liveBar.needAnswer");
-    hint = secret ? t("liveBar.needCodeHint") : t("liveBar.needAnswerHint");
+    // The question itself is the line to read; no second card repeats it below.
+    hint = secret ? t("liveBar.needCodeHint") : question;
   } else if (status !== "InProgress") {
     tone = "dial";
     icon = status === "Ringing" ? "ring_volume" : "call";
@@ -59,9 +60,6 @@ export function LiveStatusBar({ call, elapsedSeconds }) {
     title = t("liveBar.talkingWith", { name: call.agent.remoteName });
   }
 
-  const step = status !== "InProgress" ? 0 : (phase === "Talking" ? 2 : 1);
-  const steps = [t("liveBar.stepDial"), t("liveBar.stepLine"), t("liveBar.stepTalk")];
-
   return (
     <div className={`live-bar tone-${tone}`} role="status">
       <span className="live-bar-icon"><Icon>{icon}</Icon></span>
@@ -69,14 +67,6 @@ export function LiveStatusBar({ call, elapsedSeconds }) {
         <strong>{title}</strong>
         <span>{hint}</span>
       </div>
-      <ol className="live-bar-steps" aria-hidden="true">
-        {steps.map((label, index) => (
-          <li key={label} className={index < step ? "done" : index === step ? "current" : ""}>
-            <i />
-            <span>{label}</span>
-          </li>
-        ))}
-      </ol>
     </div>
   );
 }

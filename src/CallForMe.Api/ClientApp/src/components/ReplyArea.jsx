@@ -37,16 +37,6 @@ export function ReplyArea({ call, onSendMessage, onToggleAutoPilot, onEndCall, d
 
   return (
     <div className="reply-area">
-      {question ? (
-        <div className="agent-question" role="alert">
-          <Icon>contact_support</Icon>
-          <div>
-            <strong>{t("conversation.questionTitle")}</strong>
-            <span>{question}</span>
-          </div>
-        </div>
-      ) : null}
-
       {pendingSecret(call) ? <SecretCodeForm call={call} label={pendingSecret(call)} /> : null}
 
       <div className="suggestions" hidden={!live}>

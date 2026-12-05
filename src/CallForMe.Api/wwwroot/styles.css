@@ -3218,3 +3218,14 @@ input:checked + .toggle-visual span { transform: translateX(16px); background: w
 
 .result-actions:empty { display: none; }
 .live-bar { position: relative; z-index: 2; }
+
+/* Calmer live call: no decorative motion around the header, a slim status line */
+.avatar-orbit { display: none; }
+.live-bar { grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 10px 14px; box-shadow: none; }
+.live-bar.tone-ask { box-shadow: inset 0 0 0 1.5px #c2410c; }
+.live-bar-icon { width: 36px; height: 36px; }
+.live-bar-icon .material-symbols-rounded { font-size: 20px; }
+.live-bar-icon::after { display: none; }
+.live-bar.tone-ask .live-bar-icon::after { display: block; }
+.live-bar-text strong { font-size: 15px; }
+.live-bar.tone-ask .live-bar-text span { color: var(--text); font-size: 14px; font-weight: 600; }

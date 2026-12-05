@@ -41,11 +41,6 @@ export function CallWorkspace({
         />
       </section>
       <section className="conversation-card">
-        <div className="call-energy" aria-hidden="true">
-          <span /><span /><span /><span /><span />
-          <span /><span /><span /><span /><span />
-          <span /><span /><span /><span /><span />
-        </div>
         <LiveStatusBar call={call} elapsedSeconds={elapsedSeconds} />
         <CallStatusBanner call={call} />
         <Conversation call={call} config={config} isAdmin={isAdmin} onEnsureSummary={onEnsureSummary} onRedial={onRedial} />
