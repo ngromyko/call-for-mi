@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Icon } from "./Dialog.jsx";
-import { agentPhase, isLive, liveHint, pendingQuestion } from "../utils/callState.js";
+import { agentPhase, isLive, liveHint, pendingQuestion, pendingSecret } from "../utils/callState.js";
+import { apiClient } from "../api/client.js";
 import { callLanguageName } from "../data/languages.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
@@ -45,6 +46,8 @@ export function ReplyArea({ call, onSendMessage, onToggleAutoPilot, onEndCall, d
           </div>
         </div>
       ) : null}
+
+      {pendingSecret(call) ? <SecretCodeForm call={call} label={pendingSecret(call)} /> : null}
 
       <div className={`translation-status phase-${phase.toLowerCase()}`}>
         <Icon>{phase === "OnHold" ? "hourglass_top" : phase === "Menu" ? "dialpad" : "graphic_eq"}</Icon>
@@ -109,5 +112,56 @@ export function ReplyArea({ call, onSendMessage, onToggleAutoPilot, onEndCall, d
         </button>
       </form>
     </div>
+  );
+}
+
+// The code is typed here, sent once as keypad tones and forgotten: it never reaches the transcript or the AI.
+function SecretCodeForm({ call, label }) {
+  const { t } = useI18n();
+  const [digits, setDigits] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const send = async event => {
+    event.preventDefault();
+    if (!digits.trim() || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await apiClient.sendSecretDigits(call.id, digits.trim());
+      setDigits("");
+    } catch (failure) {
+      setError(failure.message || t("conversation.secretFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="agent-question secret-code" role="alert" onSubmit={send}>
+      <Icon>password</Icon>
+      <div>
+        <strong>{t("conversation.secretTitle", { label })}</strong>
+        <span>{t("conversation.secretHelp")}</span>
+        <div className="secret-code-row">
+          <input
+            type="password"
+            inputMode="numeric"
+            autoComplete="off"
+            pattern="[0-9*#]*"
+            maxLength={32}
+            placeholder="••••••"
+            aria-label={label}
+            value={digits}
+            onChange={event => setDigits(event.target.value.replace(/[^0-9*#]/g, ""))}
+          />
+          <button type="submit" className="primary-button" disabled={!digits || busy}>
+            <Icon>dialpad</Icon>
+            {t("conversation.secretSend")}
+          </button>
+        </div>
+        {error ? <small className="secret-code-error">{error}</small> : null}
+      </div>
+    </form>
   );
 }

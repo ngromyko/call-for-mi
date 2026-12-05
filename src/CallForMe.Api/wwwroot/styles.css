@@ -2941,3 +2941,12 @@ input:checked + .toggle-visual span { transform: translateX(16px); background: w
 .ton-payment-box .primary-button span, .ton-payment-box .secondary-button span { color: inherit; }
 .ton-payment-box .primary-button > span:not(.material-symbols-rounded), .ton-payment-box .secondary-button > span:not(.material-symbols-rounded) { font-size: 13px; }
 .topup-unavailable .link-button { margin-left: 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+.live-partial .message-bubble { border-style: dashed; opacity: .85; }
+.live-caret { display: inline-block; width: 6px; height: 1em; margin-left: 3px; vertical-align: -2px; border-radius: 2px; background: var(--violet); animation: liveCaret 1s steps(2, start) infinite; }
+@keyframes liveCaret { to { visibility: hidden; } }
+
+.secret-code-row { display: flex; gap: 8px; margin-top: 8px; }
+.secret-code-row input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font-size: 16px; letter-spacing: .2em; }
+.secret-code-row .primary-button { white-space: nowrap; }
+.secret-code-error { display: block; margin-top: 6px; color: #b3261e; }

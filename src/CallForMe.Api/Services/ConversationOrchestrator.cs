@@ -144,11 +144,29 @@ public sealed class ConversationOrchestrator : ICallJournal
                 stored.Agent.PhaseSince = DateTimeOffset.UtcNow;
             }
 
+            if (phase == CallPhase.Ended)
+            {
+                stored.Agent.PendingSecret = null;
+            }
+
             if (updateQuestion)
             {
                 stored.Agent.PendingQuestion = string.IsNullOrWhiteSpace(pendingQuestion) ? null : pendingQuestion.Trim();
             }
 
+            stored.UpdatedAt = DateTimeOffset.UtcNow;
+        }, cancellationToken);
+        if (call is not null)
+        {
+            await PublishCallAsync(call, cancellationToken);
+        }
+    }
+
+    public async Task SetPendingSecretAsync(Guid callId, string? label, CancellationToken cancellationToken)
+    {
+        var call = await _repository.MutateAsync(callId, stored =>
+        {
+            stored.Agent.PendingSecret = string.IsNullOrWhiteSpace(label) ? null : label.Trim();
             stored.UpdatedAt = DateTimeOffset.UtcNow;
         }, cancellationToken);
         if (call is not null)

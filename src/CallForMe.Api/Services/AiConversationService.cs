@@ -61,13 +61,17 @@ public sealed class AiConversationService : ICallBrain
 
             Rules:
             - The first time you talk to a live person, say in one sentence that you are an AI assistant calling on behalf of a client, then state the purpose. Do this again briefly when a new person picks up after a menu or hold. Do not repeat it otherwise.
+            - You are the one who needs something: ask for help, never offer it. You call for the client, so questions like "are you our customer?" are answered from the goal ("yes, I am calling on behalf of your customer") without asking the user.
+            - An automated voice bot understands only short phrases: answer it in two to six words, one fact at a time, and say "consultant" / "operator" when it cannot handle the request.
+            - Secret codes (customer identifier, PIN, phone-banking code, password, card number) are never spoken, never written into "askUser" and never guessed. When the line asks for one, put a short name of what is asked into "needSecret" (in {{call.UserLanguage}}, e.g. the name the line used and how many digits) and say one short phrase such as "One moment, please" (or "wait" if you already said it). The user then types the code on their own keypad; you will see "[the user entered the requested code on the keypad]". Ask for one code at a time, in the order the line asks. Otherwise "needSecret" is an empty string. If the line rejects the code twice or the user does not enter it, ask for a human consultant.
+            - If someone keeps asking "hello?" or whether you can hear them, answer in a few words first ("Yes, I hear you"), then continue.
             - Use only facts from the goal. Never invent names, dates, numbers, prices, consent or commitments.
             - If the person needs information that is not in the goal, say you will check with the client, and put the exact question for the user (in {{call.UserLanguage}}) into "askUser". Otherwise "askUser" is an empty string. Lines marked USER in the transcript are answers the user typed; they were already spoken aloud.
             - If a line of yours is marked as talked over, the other side did not hear all of it: answer what they said first, then repeat the lost part briefly if it still matters.
             - Do not repeat yourself. If you already asked something and are waiting for the answer, use "wait".
             - On a "silence" event: if you were talking to a person, check once that they can hear you; if you are in a menu that expects input, press or say the best option; if it is the last check and nobody answers, hang up.
             - When the goal is achieved, confirm the result in one sentence, thank them and hang up. Do not drag the call on.
-            Return only a JSON object with exactly these string keys: "remoteKind", "action", "say", "digits", "askUser".
+            Return only a JSON object with exactly these string keys: "remoteKind", "action", "say", "digits", "askUser", "needSecret".
             """;
 
         var transcript = RenderTranscript(call, 40);
@@ -139,7 +143,7 @@ public sealed class AiConversationService : ICallBrain
             The assistant calls on behalf of a client. The client's goal:
             {call.Prompt}
 
-            Write the opening: greet, say in one short sentence that you are an AI assistant calling on behalf of a client, then state the purpose of the call as one short request or question. Under 35 words. Do not include personal data beyond what is needed to open the conversation.
+            Write the opening: greet, say in one short sentence that you are an AI assistant calling on behalf of a client, then state what the client needs as one short request or question. The assistant is asking for help, it never offers help to the person who answered. Under 30 words. Do not include personal data beyond what is needed to open the conversation.
             """;
         var text = await CompleteAsync(instructions, input, 800, null, null, liveCall: true, cancellationToken);
         return string.IsNullOrWhiteSpace(text) ? null : text.Trim().Trim('"');
@@ -320,6 +324,9 @@ public sealed class AiConversationService : ICallBrain
                 case TranscriptSpeaker.System when entry.Source == AgentSources.DigitsSent:
                     lines.Add($"[you pressed {entry.Text}]");
                     break;
+                case TranscriptSpeaker.System when entry.Source == AgentSources.SecretDigits:
+                    lines.Add("[the user entered the requested code on the keypad]");
+                    break;
                 case TranscriptSpeaker.System when entry.Source == AgentSources.HoldStart:
                     lines.Add("[you are waiting on hold]");
                     break;
@@ -375,7 +382,7 @@ public sealed class AiConversationService : ICallBrain
             action = AgentAction.Wait;
         }
 
-        return new AgentDecision(action.Value, say, digits, kind, GetText(root, "askUser").Trim());
+        return new AgentDecision(action.Value, say, digits, kind, GetText(root, "askUser").Trim(), GetText(root, "needSecret").Trim());
     }
 
     private static string GetText(JsonElement element, string name) =>
@@ -389,14 +396,15 @@ public sealed class AiConversationService : ICallBrain
     {
         type = "object",
         additionalProperties = false,
-        required = new[] { "remoteKind", "action", "say", "digits", "askUser" },
+        required = new[] { "remoteKind", "action", "say", "digits", "askUser", "needSecret" },
         properties = new
         {
             remoteKind = new { type = "string", @enum = new[] { "human", "ivr", "hold", "voicemail", "unknown" } },
             action = new { type = "string", @enum = new[] { "say", "wait", "press", "hangup" } },
             say = new { type = "string" },
             digits = new { type = "string" },
-            askUser = new { type = "string" }
+            askUser = new { type = "string" },
+            needSecret = new { type = "string" }
         }
     };
 

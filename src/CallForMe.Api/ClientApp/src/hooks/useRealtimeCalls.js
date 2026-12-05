@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiClient } from "../api/client.js";
 import { hasCallChanged } from "../utils/callMetrics.js";
-import { isDemoCall, isLive } from "../utils/callState.js";
+import { isDemoCall, isLive, speakerName } from "../utils/callState.js";
+import { clearLivePartial, setLivePartial } from "../utils/livePartial.js";
 
 export function useRealtimeCalls({
   activeCall,
@@ -47,12 +48,19 @@ export function useRealtimeCalls({
       if (!authRef.current?.authenticated) return;
       mergeCall(call);
       if (!isLive(call)) {
+        clearLivePartial();
         loadBalance().catch(() => {});
       }
     });
 
+    hub.on("RemotePartial", partial => {
+      if (!authRef.current?.authenticated || partial?.callId !== activeCallRef.current?.id) return;
+      setLivePartial(partial.callId, partial.text);
+    });
+
     hub.on("TranscriptAdded", entry => {
       if (!authRef.current?.authenticated) return;
+      if (speakerName(entry) === "Remote") clearLivePartial();
       const current = activeCallRef.current;
       if (!current?.id || current.transcript?.some(item => item.id === entry.id)) return;
 

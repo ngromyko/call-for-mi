@@ -353,6 +353,7 @@ public static class TwimlFactory
             new XAttribute("partialPrompts", "true"),
             new XAttribute("ignoreBackchannel", "true"),
             new XAttribute("preemptible", "true"));
+        AddIfSet(relay, "interruptSensitivity", options.InterruptSensitivity);
         AddIfSet(relay, "ttsProvider", options.TtsProvider);
         AddIfSet(relay, "voice", options.Voice);
         AddIfSet(relay, "transcriptionProvider", options.TranscriptionProvider);

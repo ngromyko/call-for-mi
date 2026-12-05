@@ -46,6 +46,7 @@ export const apiClient = {
   call: id => api(`/api/calls/${id}`),
   createCall: payload => api("/api/calls", { method: "POST", body: JSON.stringify(payload) }),
   sendMessage: (id, payload) => api(`/api/calls/${id}/messages`, { method: "POST", body: JSON.stringify(payload) }),
+  sendSecretDigits: (id, digits) => api(`/api/calls/${id}/secret-digits`, { method: "POST", body: JSON.stringify({ digits }) }),
   setAutoPilot: (id, enabled) => api(`/api/calls/${id}/autopilot`, { method: "POST", body: JSON.stringify({ enabled }) }),
   endCall: id => api(`/api/calls/${id}/end`, { method: "POST" }),
   summarizeCall: id => api(`/api/calls/${id}/summary`, { method: "POST" }),

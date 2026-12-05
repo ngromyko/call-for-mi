@@ -262,6 +262,60 @@ public sealed class CallAgentTests
     }
 
     [Fact]
+    public async Task Speaks_through_once_after_being_cut_off()
+    {
+        var replies = new Queue<string>(["Good evening, I am calling about a blocked card.", "Yes, I can hear you. It is about a blocked card.", "Thank you."]);
+        var world = new World(_ => Say(replies.Dequeue()));
+        world.Start();
+
+        world.Hear("Good evening, how can I help?");
+        await world.Settle();
+        world.Post(AgentSignal.Interrupted("Good"));
+        world.Hear("Hello? Can you hear me?");
+        await world.Settle();
+        world.Hear("Yes, go on.");
+        await world.Settle();
+
+        Assert.Equal(3, world.Line.Spoken.Length);
+        Assert.Equal(["Yes, I can hear you. It is about a blocked card."], world.Line.Protected);
+    }
+
+    [Fact]
+    public async Task Does_not_say_the_same_sentence_twice_in_a_row()
+    {
+        var world = new World(_ => Say("Please connect me to a consultant."));
+        world.Start();
+
+        world.Hear("Please give me your identifier.");
+        await world.Settle();
+        world.Hear("You can type it on the keypad or just say it.");
+        await world.Settle();
+
+        Assert.Single(world.Line.Spoken);
+    }
+
+    [Fact]
+    public async Task Secret_code_goes_to_the_line_as_tones_and_is_never_written_down()
+    {
+        var world = new World(_ => new AgentDecision(AgentAction.Say, "One moment, please.", "", RemoteKind.Ivr, "", "8-значный идентификатор"));
+        world.Start();
+
+        world.Hear("Please enter your eight digit identifier.");
+        await world.Settle();
+        Assert.Equal("8-значный идентификатор", world.Call.Agent.PendingSecret);
+
+        world.Post(AgentSignal.SecretDigits("12345678"));
+        await world.Settle(300);
+
+        Assert.Contains("12345678", world.Line.Digits);
+        Assert.Null(world.Call.Agent.PendingSecret);
+        Assert.DoesNotContain(world.Call.Transcript, entry => entry.Text.Contains("12345678"));
+        Assert.Contains(world.Call.Transcript, entry => entry.Source == AgentSources.SecretDigits);
+        Assert.Contains("entered the requested code", AiConversationService.RenderTranscript(world.Call, 10));
+        Assert.DoesNotContain("12345678", AiConversationService.RenderTranscript(world.Call, 10));
+    }
+
+    [Fact]
     public async Task Stores_the_question_for_the_user()
     {
         var world = new World(_ => new AgentDecision(AgentAction.Say, "One moment, I will check.", "", RemoteKind.Human, "Какая у вас дата рождения?"));
@@ -364,9 +418,21 @@ public sealed class CallAgentTests
         public string[] Digits => _digits.ToArray();
         public bool Ended { get; private set; }
 
+        private readonly ConcurrentQueue<string> _protectedSpeech = new();
+        private bool _protectNext;
+        public string[] Protected => _protectedSpeech.ToArray();
+
+        public void ProtectNextSpeech(Guid callId) => _protectNext = true;
+
         public Task<bool> SendTextAsync(Guid callId, string text, CancellationToken cancellationToken)
         {
             _spoken.Enqueue(text);
+            if (_protectNext)
+            {
+                _protectNext = false;
+                _protectedSpeech.Enqueue(text);
+            }
+
             return Task.FromResult(true);
         }
 
@@ -454,6 +520,16 @@ public sealed class CallAgentTests
         public Task AddSystemAsync(Guid callId, string text, string source, CancellationToken cancellationToken)
         {
             Add(TranscriptSpeaker.System, text, source);
+            return Task.CompletedTask;
+        }
+
+        public Task SetPendingSecretAsync(Guid callId, string? label, CancellationToken cancellationToken)
+        {
+            lock (_gate)
+            {
+                call.Agent.PendingSecret = label;
+            }
+
             return Task.CompletedTask;
         }
 
