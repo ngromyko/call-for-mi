@@ -90,6 +90,7 @@ export function AppView({ app }) {
           onToggleAutoPilot={app.callActions.toggleAutoPilot}
           onEndCall={app.callActions.endCall}
           onEnsureSummary={app.callActions.ensureSummary}
+          onBack={() => app.setMobileView("history")}
           onRedial={call => {
             setRedial(call);
             app.callActions.openNewCall();

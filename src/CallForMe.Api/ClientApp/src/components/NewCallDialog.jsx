@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Dialog, Icon } from "./Dialog.jsx";
 import { callLanguages, remoteLanguages } from "../data/languages.js";
+import { callErrorText } from "../utils/callState.js";
 import { callPrice } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
 import { takeRedial } from "../utils/redial.js";
@@ -8,7 +9,6 @@ import { useI18n } from "../i18n/I18nContext.jsx";
 
 const initialForm = {
   phoneNumber: "+",
-  displayName: "",
   prompt: "",
   userLanguage: "ru-RU",
   language: "auto",
@@ -41,8 +41,8 @@ export function NewCallDialog({ open, config, onClose, onSubmit, submitting }) {
     event.preventDefault();
     const payload = {
       ...form,
-      phoneNumber: form.phoneNumber.replace(/\s/g, ""),
-      displayName: form.displayName.trim(),
+      // People paste numbers the way they are printed: spaces, dashes, brackets.
+      phoneNumber: form.phoneNumber.replace(/[\s\-().]/g, ""),
       prompt: form.prompt.trim()
     };
 
@@ -66,16 +66,15 @@ export function NewCallDialog({ open, config, onClose, onSubmit, submitting }) {
     } catch (error) {
       const nextErrors = normalizeErrors(error.errors || {});
       setErrors(nextErrors);
-      setSummary(firstError(nextErrors) || error.message || t("newCall.checkFields"));
+      setSummary(firstError(nextErrors) || callErrorText(error.message, t) || t("newCall.checkFields"));
     }
   }
 
   return (
     <Dialog open={open} onCancel={onClose}>
-      <form className="modal-card" noValidate onSubmit={submit}>
+      <form className="modal-card new-call-form" noValidate onSubmit={submit}>
         <div className="modal-header">
           <div>
-            <span className="eyebrow">{t("newCall.eyebrow")}</span>
             <h2>{t("newCall.title")}</h2>
             <p>{t("newCall.help")}</p>
           </div>
@@ -86,10 +85,11 @@ export function NewCallDialog({ open, config, onClose, onSubmit, submitting }) {
 
         <div className="form-error-summary" hidden={!summary}>{summary}</div>
 
-        <Field label={t("newCall.phone")} error={errors.phoneNumber}>
+        <Field label={t("newCall.phone")} error={errors.phoneNumber} hint={t("newCall.phoneHint")}>
           <input
             name="phoneNumber"
             type="tel"
+            inputMode="tel"
             required
             autoComplete="tel"
             placeholder={t("newCall.phonePlaceholder")}
@@ -97,19 +97,6 @@ export function NewCallDialog({ open, config, onClose, onSubmit, submitting }) {
             onChange={event => update("phoneNumber", event.target.value)}
             className={errors.phoneNumber ? "field-invalid" : ""}
             aria-invalid={!!errors.phoneNumber}
-          />
-        </Field>
-
-        <Field label={t("newCall.displayName")} error={errors.displayName}>
-          <input
-            name="displayName"
-            type="text"
-            autoComplete="off"
-            placeholder={t("newCall.displayNamePlaceholder")}
-            value={form.displayName}
-            onChange={event => update("displayName", event.target.value)}
-            className={errors.displayName ? "field-invalid" : ""}
-            aria-invalid={!!errors.displayName}
           />
         </Field>
 
@@ -173,12 +160,14 @@ export function NewCallDialog({ open, config, onClose, onSubmit, submitting }) {
   );
 }
 
-function Field({ label, error, children }) {
+function Field({ label, error, hint, children }) {
+  const message = Array.isArray(error) ? error.join(" ") : error || "";
   return (
     <label>
       <span>{label}</span>
       {children}
-      <small className="field-error">{Array.isArray(error) ? error.join(" ") : error || ""}</small>
+      {hint && !message ? <small className="field-hint">{hint}</small> : null}
+      <small className="field-error">{message}</small>
     </label>
   );
 }

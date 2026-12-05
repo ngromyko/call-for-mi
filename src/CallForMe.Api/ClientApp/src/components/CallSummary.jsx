@@ -1,5 +1,5 @@
 import { Icon } from "./Dialog.jsx";
-import { callDurationSeconds, callStatusMeta, isDemoCall, isLive, statusName } from "../utils/callState.js";
+import { callDurationSeconds, callErrorText, callStatusMeta, isDemoCall, isLive, statusName } from "../utils/callState.js";
 import { formatDuration } from "../utils/format.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
@@ -32,7 +32,7 @@ export function CallSummary({ call, onRedial }) {
           <span>{status.text}</span>
         </div>
         <p className="result-point">
-          {normalizedStatus === "NoAnswer" ? t("conversation.emptyNoAnswer") : call.error || t("conversation.emptyNoConversation")}
+          {normalizedStatus === "NoAnswer" ? t("conversation.emptyNoAnswer") : callErrorText(call.error, t) || t("conversation.emptyNoConversation")}
         </p>
         {redial ? <div className="result-actions">{redial}</div> : null}
       </section>

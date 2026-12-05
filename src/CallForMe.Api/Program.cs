@@ -963,6 +963,8 @@ app.MapPost("/api/calls", async (
     IBillingRepository billing,
     TwilioCallService twilio,
     CallAgentManager agents,
+    ConversationOrchestrator orchestrator,
+    ILoggerFactory loggerFactory,
     IOptionsMonitor<AiOptions> ai,
     CancellationToken cancellationToken) =>
 {
@@ -1009,6 +1011,7 @@ app.MapPost("/api/calls", async (
         Id = Guid.NewGuid(),
         UserId = userId,
         DisplayName = CreateDisplayName(request.DisplayName, request.Prompt),
+        NamedByUser = !string.IsNullOrWhiteSpace(request.DisplayName),
         PhoneNumber = request.PhoneNumber.Trim(),
         Prompt = request.Prompt.Trim(),
         Language = NormalizeCallLanguage(request.Language, request.PhoneNumber),
@@ -1073,6 +1076,24 @@ app.MapPost("/api/calls", async (
             stored.UpdatedAt = DateTimeOffset.UtcNow;
         }, cancellationToken);
         throw;
+    }
+
+    if (string.IsNullOrWhiteSpace(request.DisplayName))
+    {
+        // Nobody named the call: the AI names it from the goal, the way chat apps title a conversation.
+        var unnamed = call;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+                await orchestrator.NameCallAsync(unnamed, timeout.Token);
+            }
+            catch (Exception exception)
+            {
+                loggerFactory.CreateLogger("CallNaming").LogWarning(exception, "Could not name call {CallId}.", unnamed.Id);
+            }
+        });
     }
 
     return Results.Created($"/api/calls/{call.Id}", call);

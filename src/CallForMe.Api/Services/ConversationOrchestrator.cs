@@ -244,6 +244,31 @@ public sealed class ConversationOrchestrator : ICallJournal
         return call;
     }
 
+    /// <summary>Replaces the placeholder name of a new call with one the AI writes from the goal.</summary>
+    public async Task NameCallAsync(CallSession call, CancellationToken cancellationToken)
+    {
+        var placeholder = call.DisplayName;
+        var title = await _ai.TitleAsync(call, cancellationToken);
+        if (title is null)
+        {
+            return;
+        }
+
+        var changed = false;
+        var updated = await _repository.MutateAsync(call.Id, stored =>
+        {
+            if (!stored.NamedByUser && stored.DisplayName == placeholder)
+            {
+                stored.DisplayName = title;
+                changed = true;
+            }
+        }, cancellationToken);
+        if (changed && updated is not null)
+        {
+            await PublishCallAsync(updated, cancellationToken);
+        }
+    }
+
     private async Task GenerateAndPublishSummaryAsync(CallSession call, CancellationToken cancellationToken)
     {
         if (call.Summary is not null || call.Transcript.Count == 0)
@@ -268,6 +293,12 @@ public sealed class ConversationOrchestrator : ICallJournal
                 Result = summary.Result,
                 CreatedAt = DateTimeOffset.UtcNow
             };
+            if (!stored.NamedByUser && !string.IsNullOrWhiteSpace(summary.Title))
+            {
+                // The call may have reached someone else or turned out to be about something else.
+                stored.DisplayName = summary.Title;
+            }
+
             stored.UpdatedAt = DateTimeOffset.UtcNow;
         }, cancellationToken);
         if (updated is not null)

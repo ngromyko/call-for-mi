@@ -37,6 +37,8 @@ export const messages = {
       openSettings: "Открыть настройки",
       history: "История звонков",
       historyToday: "Сегодня",
+      historyYesterday: "Вчера",
+      historyMore: "Показать ещё",
       historyDemo: "Пример",
       refreshHistory: "Обновить историю",
       settings: "Настройки",
@@ -85,6 +87,11 @@ export const messages = {
       oneMinuteCostProfile: "Одна минута стоит {{price}} USD (кредиты). Зайдите в профиль и пополните кредиты.",
       pricePerMinute: "{{price}} кредитов/мин",
       costCredits: "{{amount}} кредитов"
+    },
+    callErrors: {
+      country: "Звонки в эту страну пока недоступны.",
+      number: "Такого номера не существует. Проверьте номер и код страны.",
+      service: "Сервис звонков временно недоступен. Попробуйте позже."
     },
     status: {
       completed: "Завершён",
@@ -191,23 +198,21 @@ export const messages = {
       cancel: "Отмена"
     },
     newCall: {
-      eyebrow: "Личный помощник",
       title: "Куда позвоним?",
       help: "Опишите цель на удобном вам языке. ИИ представится и проведёт разговор на языке собеседника.",
       phone: "Телефон организации",
       phonePlaceholder: "+1 202 555 0147",
-      displayName: "Название звонка",
-      displayNamePlaceholder: "Например: клиника, банк, доставка",
+      phoneHint: "С кодом страны: +48 для Польши, +49 для Германии.",
       prompt: "Что нужно узнать или сделать?",
       promptPlaceholder: "Например: записаться к семейному врачу на следующей неделе утром",
       userLanguage: "Я понимаю",
       remoteLanguage: "Организация говорит",
       autoPilot: "Разрешить ИИ отвечать самостоятельно",
       autoPilotHelp: "Вы сможете вмешаться в любой момент",
-      pricePerMinute: "Стоимость звонка: {{price}} кредитов за минуту.",
+      pricePerMinute: "{{price}} кредитов за минуту разговора",
       submit: "Позвонить за меня",
       submitting: "Дозваниваемся...",
-      invalidPhone: "Введите номер в формате +48123456789.",
+      invalidPhone: "Введите номер с кодом страны, например +48 123 456 789.",
       invalidPrompt: "Опишите цель хотя бы в 10 символов.",
       invalidFields: "Проверьте поля",
       checkFields: "Проверьте номер, цель и настройки"
@@ -473,6 +478,8 @@ export const messages = {
       openSettings: "Open settings",
       history: "Call history",
       historyToday: "Today",
+      historyYesterday: "Yesterday",
+      historyMore: "Show more",
       historyDemo: "Sample",
       refreshHistory: "Refresh history",
       settings: "Settings",
@@ -521,6 +528,11 @@ export const messages = {
       oneMinuteCostProfile: "One minute costs {{price}} USD credits. Open your profile and top up credits.",
       pricePerMinute: "{{price}} credits/min",
       costCredits: "{{amount}} credits"
+    },
+    callErrors: {
+      country: "Calls to this country are not available yet.",
+      number: "This number does not exist. Check the number and the country code.",
+      service: "The calling service is temporarily unavailable. Try again later."
     },
     status: {
       completed: "Completed",
@@ -627,23 +639,21 @@ export const messages = {
       cancel: "Cancel"
     },
     newCall: {
-      eyebrow: "Personal assistant",
       title: "Who should we call?",
       help: "Describe the goal in your preferred language. AI will introduce itself and speak in the other person's language.",
       phone: "Organization phone",
       phonePlaceholder: "+1 202 555 0147",
-      displayName: "Call name",
-      displayNamePlaceholder: "For example: clinic, bank, delivery",
+      phoneHint: "With the country code: +48 for Poland, +49 for Germany.",
       prompt: "What should we find out or do?",
       promptPlaceholder: "For example: book a family doctor appointment next week in the morning",
       userLanguage: "I understand",
       remoteLanguage: "Organization speaks",
       autoPilot: "Allow AI to answer independently",
       autoPilotHelp: "You can interrupt at any time",
-      pricePerMinute: "Call price: {{price}} credits per minute.",
+      pricePerMinute: "{{price}} credits per minute of the call",
       submit: "Call for me",
       submitting: "Dialing...",
-      invalidPhone: "Enter a number like +48123456789.",
+      invalidPhone: "Enter the number with its country code, like +48 123 456 789.",
       invalidPrompt: "Describe the goal in at least 10 characters.",
       invalidFields: "Check the fields",
       checkFields: "Check the number, goal, and settings"

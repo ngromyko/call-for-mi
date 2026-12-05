@@ -110,14 +110,14 @@ public sealed class SqliteCallRepository : ICallRepository
 
         command.CommandText = """
             INSERT INTO calls (
-                id, user_id, display_name, phone_number, prompt, language, user_language, auto_pilot,
+                id, user_id, display_name, named_by_user, phone_number, prompt, language, user_language, auto_pilot,
                 recording_consent_confirmed, hidden, twilio_call_sid, status, created_at, updated_at,
                 ringing_at, answered_at, completed_at, duration_seconds, billed_seconds,
                 estimated_customer_cost, estimated_provider_cost, estimated_margin,
                 twilio_voice_actual_cost, final_provider_cost, final_margin, pricing_tier,
                 billing_json, usage_json, error, summary_json, transcript_json, suggestions_json, agent_json
             ) VALUES (
-                $id, $user_id, $display_name, $phone_number, $prompt, $language, $user_language, $auto_pilot,
+                $id, $user_id, $display_name, $named_by_user, $phone_number, $prompt, $language, $user_language, $auto_pilot,
                 $recording_consent_confirmed, $hidden, $twilio_call_sid, $status, $created_at, $updated_at,
                 $ringing_at, $answered_at, $completed_at, $duration_seconds, $billed_seconds,
                 $estimated_customer_cost, $estimated_provider_cost, $estimated_margin,
@@ -127,6 +127,7 @@ public sealed class SqliteCallRepository : ICallRepository
             ON CONFLICT(id) DO UPDATE SET
                 user_id = excluded.user_id,
                 display_name = excluded.display_name,
+                named_by_user = excluded.named_by_user,
                 phone_number = excluded.phone_number,
                 prompt = excluded.prompt,
                 language = excluded.language,
@@ -161,6 +162,7 @@ public sealed class SqliteCallRepository : ICallRepository
         command.Parameters.AddWithValue("$id", call.Id.ToString());
         command.Parameters.AddWithValue("$user_id", call.UserId is null ? DBNull.Value : call.UserId.Value.ToString());
         command.Parameters.AddWithValue("$display_name", DbValue(call.DisplayName));
+        command.Parameters.AddWithValue("$named_by_user", call.NamedByUser ? 1 : 0);
         command.Parameters.AddWithValue("$phone_number", call.PhoneNumber);
         command.Parameters.AddWithValue("$prompt", call.Prompt);
         command.Parameters.AddWithValue("$language", call.Language);
@@ -199,6 +201,7 @@ public sealed class SqliteCallRepository : ICallRepository
         Id = Guid.Parse(reader.GetString(reader.GetOrdinal("id"))),
         UserId = ReadNullableGuid(reader, "user_id"),
         DisplayName = ReadNullableString(reader, "display_name"),
+        NamedByUser = reader.GetInt32(reader.GetOrdinal("named_by_user")) == 1,
         PhoneNumber = reader.GetString(reader.GetOrdinal("phone_number")),
         Prompt = reader.GetString(reader.GetOrdinal("prompt")),
         Language = reader.GetString(reader.GetOrdinal("language")),

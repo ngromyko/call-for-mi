@@ -48,6 +48,16 @@ export function callStatusMeta(call, t) {
   return { className: "warning", icon: "info", text: status };
 }
 
+// The phone provider answers in its own English. People get a plain reason and what to do about it;
+// anything unrecognised is shown as it came.
+export function callErrorText(error, t) {
+  if (!error) return "";
+  if (/not authorized to call|geo-permissions|international permissions/i.test(error)) return t("callErrors.country");
+  if (/is not valid|not a valid phone|invalid phone/i.test(error)) return t("callErrors.number");
+  if (/authenticate|account sid|auth token/i.test(error)) return t("callErrors.service");
+  return error;
+}
+
 export function contactName(call, t) {
   if (!call) return t("call.noActive");
   if (call.displayName) return call.displayName;

@@ -15,7 +15,8 @@ public sealed record AiCallSummary(
     string KeyPoint,
     string NextStep,
     string Tone,
-    string Result = "");
+    string Result = "",
+    string Title = "");
 
 public sealed class AiConversationService : ICallBrain
 {
@@ -150,6 +151,37 @@ public sealed class AiConversationService : ICallBrain
             """;
         var text = await CompleteAsync(instructions, input, 800, null, null, liveCall: true, cancellationToken);
         return string.IsNullOrWhiteSpace(text) ? null : text.Trim().Trim('"');
+    }
+
+    /// <summary>A short name for the call in the history list, written from the user's goal.</summary>
+    public async Task<string?> TitleAsync(CallSession call, CancellationToken cancellationToken)
+    {
+        if (!_options.CurrentValue.IsConfigured)
+        {
+            return null;
+        }
+
+        var instructions = $"You name phone calls in a call history list. Write in {call.UserLanguage}. Return only the name, no quotes, no period.";
+        var input = $"""
+            A client asked an assistant to make a phone call with this goal:
+            {call.Prompt}
+
+            Name the call in 2 to 5 words: who is being called (use the company or place name if the goal gives one) and what it is about. Do not include phone numbers or personal data.
+            """;
+        var text = await CompleteAsync(instructions, input, 200, null, null, liveCall: false, cancellationToken);
+        return CleanTitle(text);
+    }
+
+    private static string? CleanTitle(string? text)
+    {
+        var title = (text ?? "").Split((char)10, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault()
+            ?.Trim('"', '«', '»', '“', '”', '.', ' ');
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            return null;
+        }
+
+        return title.Length > 60 ? title[..60].TrimEnd() : title;
     }
 
     private async Task<string> CompleteAsync(
@@ -474,6 +506,8 @@ public sealed class AiConversationService : ICallBrain
             User goal:
             {{call.Prompt}}
 
+            Current name of the call in the history list: {{call.DisplayName}}
+
             Call status: {{call.Status}}
             Duration seconds: {{call.DurationSeconds?.ToString() ?? "unknown"}}
 
@@ -481,10 +515,14 @@ public sealed class AiConversationService : ICallBrain
             {{transcript}}
 
             Return only compact JSON:
-            {"result":"achieved | partial | failed","outcome":"one short sentence in the user's language","keyPoint":"most important thing learned or said","nextStep":"clear next action for the user","tone":"one or two words"}
+            {"result":"achieved | partial | failed","outcome":"one short sentence in the user's language","keyPoint":"most important thing learned or said","nextStep":"clear next action for the user","tone":"one or two words","title":"name of the call"}
 
             result: "achieved" only if the user's goal was fully reached on this call; "partial" if some of it was done or
             useful information was obtained; "failed" if nothing was achieved (nobody answered properly, refused, cut off).
+
+            title: the name of this call in the history list, 2 to 5 words, in the user's language: who was actually
+            reached (the company or place name heard on the call, if any) and what the call was about. Return the
+            current name unchanged if it already says that.
 
             Be factual. Do not invent results, dates, names, promises, or prices. If the transcript is too thin, say that briefly.
             """; 
@@ -506,14 +544,15 @@ public sealed class AiConversationService : ICallBrain
     {
         type = "object",
         additionalProperties = false,
-        required = new[] { "result", "outcome", "keyPoint", "nextStep", "tone" },
+        required = new[] { "result", "outcome", "keyPoint", "nextStep", "tone", "title" },
         properties = new
         {
             result = new { type = "string", @enum = new[] { "achieved", "partial", "failed" } },
             outcome = new { type = "string" },
             keyPoint = new { type = "string" },
             nextStep = new { type = "string" },
-            tone = new { type = "string" }
+            tone = new { type = "string" },
+            title = new { type = "string" }
         }
     };
 
@@ -556,7 +595,8 @@ public sealed class AiConversationService : ICallBrain
             root.TryGetProperty("tone", out var tone) ? tone.GetString() ?? "" : "",
             root.TryGetProperty("result", out var result) && result.GetString() is "achieved" or "partial" or "failed"
                 ? result.GetString()!
-                : "");
+                : "",
+            root.TryGetProperty("title", out var title) ? CleanTitle(title.GetString()) ?? "" : "");
     }
 
     private static string? StripJsonFence(string? text)

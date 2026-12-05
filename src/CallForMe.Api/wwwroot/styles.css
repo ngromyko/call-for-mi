@@ -3524,3 +3524,265 @@ select {
   .acct-balance strong { font-size: 28px; }
   .mcp-copy-row button { padding: 0 10px; font-size: 0; gap: 0; }
 }
+
+/* ---- Phone: a finished call reads as one page ----------------------------- */
+/* The result card used to stay pinned and left the conversation a short window of its own to scroll in.
+   On a phone the card and the conversation scroll together instead. A live call keeps its own scroller,
+   because it follows the newest line. */
+@media (max-width: 780px) {
+  body:not(.is-live-call) .conversation-card {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  body:not(.is-live-call) .pinned-summary {
+    flex: none;
+    background: none;
+  }
+  body:not(.is-live-call) .conversation.has-messages {
+    flex: none;
+    overflow: visible;
+    /* Room for the last line to clear the floating "new call" button. */
+    padding-bottom: 84px;
+  }
+}
+
+/* ---- History rows say what came of the call ------------------------------- */
+.call-back { display: none; }
+.history-icon.tone-achieved { background: #e6f5ed; color: var(--green); }
+.history-icon.tone-partial { background: var(--amber-soft); color: var(--amber); }
+.history-icon.tone-failed { background: #fdecec; color: var(--red-dark); }
+.history-icon.tone-live, .history-icon.tone-ringing { background: var(--amber-soft); color: var(--amber); }
+.history-status.tone-achieved { color: var(--green) !important; }
+.history-status.tone-partial { color: var(--amber) !important; }
+.history-status.tone-failed { color: var(--red-dark) !important; }
+
+/* ---- Phone: call screen and history --------------------------------------- */
+@media (max-width: 780px) {
+  /* The call opens over the history list: a back arrow replaces the brand row and the avatar,
+     and the header is a plain top bar instead of one more card. */
+  body.mobile-view-call .screen-brand { display: none; }
+  body.mobile-view-call .mobile-nav-action { display: none; }
+  body.mobile-view-call .main {
+    padding-bottom: calc(86px + env(safe-area-inset-bottom));
+  }
+  .call-back {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--surface);
+    color: var(--text);
+  }
+  .call-back:active { background: var(--surface-3); }
+  .call-header .contact-avatar { display: none; }
+  .call-header,
+  body.is-live-call .call-header {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 2px 0 4px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .call-header .call-goal { display: none; }
+  .contact-main h1 { margin: 0 0 2px; font-size: 17px; letter-spacing: -.01em; }
+  .contact-main > span:last-child { font-size: 12px; }
+  .live-label { font-size: 11px; }
+  .call-state strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+
+  /* Finished call: the result is the one card on the page, the conversation sits on the page itself. */
+  body:not(.is-live-call).has-active-call .conversation-card {
+    margin-top: 10px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  body:not(.is-live-call) .pinned-summary { padding: 0; }
+  body:not(.is-live-call) .result-card {
+    margin-bottom: 6px;
+    padding: 16px;
+    border-radius: 18px;
+    box-shadow: inset 0 0 0 1px var(--line), inset 4px 0 0 var(--tone), var(--shadow);
+  }
+  .result-verdict { font-size: 14px; letter-spacing: 0; text-transform: none; }
+  .result-card h2 { font-size: 19px; }
+  .result-actions .result-action.primary { flex: 1; justify-content: center; min-height: 46px; }
+  body:not(.is-live-call) .conversation.has-messages { padding: 14px 2px 20px; }
+  body:not(.is-live-call) .message-row.remote .message-bubble { background: var(--surface); }
+  .message-original, .message-translation { font-size: 15px; line-height: 1.5; }
+
+  /* History: one card per call — who, what came of it, when. */
+  .history-heading { font-size: 14px; font-weight: 700; color: var(--text); }
+  .call-history { gap: 8px; }
+  .history-item,
+  .mobile-home-history .history-item {
+    border-color: var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+  }
+  .history-main {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: start;
+    padding: 14px 40px 14px 14px;
+  }
+  .history-icon { width: 40px; height: 40px; font-size: 21px; }
+  .history-details strong { font-size: 15px; font-weight: 700; }
+  .history-details span { margin-top: 3px; font-size: 13px; line-height: 1.4; }
+  .history-details .history-phone { display: none; }
+  .history-details .history-outcome {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    white-space: normal;
+  }
+  .history-details .history-status { margin-top: 7px; font-size: 12px; font-weight: 700; }
+  /* The round icon on the left already carries the verdict. */
+  .history-details .history-status .material-symbols-rounded { display: none; }
+  .history-meta {
+    grid-column: auto;
+    display: grid;
+    justify-items: end;
+    gap: 4px;
+    margin: 2px 0 0;
+  }
+  .history-time { font-size: 12px; }
+  .history-duration { font-size: 12px; font-variant-numeric: tabular-nums; }
+  .history-duration::before { content: none; }
+  .history-menu-button { top: auto; bottom: 8px; right: 8px; width: 32px; height: 32px; opacity: 1; }
+  .history-menu { top: auto; bottom: 42px; }
+}
+
+/* ---- New call form -------------------------------------------------------- */
+/* Readable sizes, the goal as the largest field, and one clear action. */
+.new-call-form .modal-header { margin-bottom: 20px; }
+.new-call-form .modal-header h2 { margin: 0 0 8px; font-size: 26px; letter-spacing: -.015em; }
+.new-call-form .modal-header p { font-size: 14px; line-height: 1.5; }
+.new-call-form label > span:first-child { margin-bottom: 8px; color: var(--text); font-size: 13px; font-weight: 700; }
+.new-call-form input,
+.new-call-form textarea,
+.new-call-form select {
+  padding: 13px 14px;
+  border-radius: 13px;
+  font-size: 15px;
+}
+.new-call-form input:focus,
+.new-call-form textarea:focus,
+.new-call-form select:focus { box-shadow: 0 0 0 3px rgba(118,80,196,.14); }
+.new-call-form textarea { min-height: 124px; line-height: 1.5; resize: vertical; }
+.new-call-form input[type="tel"] { font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.new-call-form .field-hint,
+.new-call-form .field-error {
+  display: block;
+  margin: -9px 0 14px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.new-call-form .field-hint { color: var(--subtle); }
+.new-call-form .field-error:empty { display: none; }
+.new-call-form .form-error-summary { font-size: 13px; }
+.new-call-form .modal-toggle { margin-bottom: 18px; padding: 14px; border-radius: 13px; }
+.new-call-form .modal-toggle strong { font-size: 14px; }
+.new-call-form .modal-toggle small { margin-top: 2px; font-size: 12px; }
+/* The price is a fact about the button below, not a warning. */
+.new-call-form .call-price-note {
+  justify-content: flex-end;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.new-call-form .modal-actions .primary-button { min-height: 50px; padding-inline: 22px; font-size: 15px; }
+
+@media (max-width: 780px) {
+  .new-call-form .modal-header h2 { font-size: 24px; }
+  .new-call-form input,
+  .new-call-form textarea,
+  .new-call-form select { font-size: 16px; }
+  /* Both languages stay on one line: "I understand → they speak". */
+  .new-call-form .language-row {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 8px;
+  }
+  .new-call-form .language-row > .material-symbols-rounded { display: block; font-size: 18px; }
+  .new-call-form .language-row select { padding-inline: 10px; }
+  .new-call-form .call-price-note { justify-content: center; }
+  /* The close button in the header already cancels. */
+  .new-call-form .modal-actions .secondary-button { display: none; }
+  .new-call-form .modal-actions { padding-bottom: 2px; }
+  .new-call-form .modal-actions .primary-button { min-height: 54px; font-size: 16px; }
+}
+
+/* ---- Phone: live call ------------------------------------------------------ */
+/* Everything a person may need to tap or read mid-call is at a size they can hit and read at a glance. */
+@media (max-width: 780px) {
+  body.is-live-call .conversation-card { margin-top: 10px; border-radius: 18px; }
+  .live-bar { margin: 10px 10px 0; padding: 11px 12px; border-radius: 14px; }
+  .live-bar-text strong { font-size: 15px; }
+  .live-bar-text span { font-size: 13px; line-height: 1.4; }
+  .translation-status { font-size: 12px; }
+  .call-action-state { margin: 0 0 10px; padding: 13px 14px; border-radius: 14px; }
+  .call-action-state strong { font-size: 15px; }
+  .call-action-state span:last-child { font-size: 13px; line-height: 1.45; }
+  .reply-area { padding: 4px 10px 10px; }
+  .suggestions { gap: 8px; margin: 0 0 8px; scroll-snap-type: x proximity; }
+  .suggestion-button {
+    flex: 0 0 78%;
+    min-height: 46px;
+    padding: 9px 12px;
+    border-radius: 13px;
+    font-size: 14px;
+    line-height: 1.35;
+    text-align: left;
+    scroll-snap-align: start;
+  }
+  .suggestion-button .material-symbols-rounded { font-size: 19px; }
+  .composer { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .composer textarea { height: 52px; padding: 13px 52px 11px 13px; border-radius: 14px; }
+  .send-button { right: 8px; bottom: 8px; width: 36px; height: 36px; }
+  .autopilot-control { min-height: 46px; padding: 8px 12px; border-radius: 14px; }
+  .autopilot-control strong { font-size: 13px; }
+  .toggle-visual { width: 38px; height: 22px; }
+  .toggle-visual span { width: 16px; height: 16px; }
+  input:checked + .toggle-visual span { transform: translateX(16px); }
+  .end-call-button { min-height: 46px; padding: 0 16px; border-radius: 14px; font-size: 14px; font-weight: 700; }
+  .end-call-button .material-symbols-rounded { font-size: 20px; }
+  .agent-question strong { font-size: 15px; }
+  .agent-question span { font-size: 13px; }
+  .system-message { font-size: 13px; }
+  .message-meta { font-size: 12px; }
+  .message-note { font-size: 12px; }
+}
+@media (max-width: 780px) {
+  /* Autopilot and "end call" share one row; the conversation keeps the height. */
+  .composer .autopilot-control { grid-column: 1; }
+  .composer .end-call-button { grid-column: 2; width: auto; }
+}
+
+/* ---- History: day headings and "show more" -------------------------------- */
+.history-group-label { margin: 14px 8px 6px; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.history-group-label:first-child { margin-top: 2px; }
+.history-more {
+  width: 100%;
+  margin-top: 8px;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: transparent;
+  color: var(--violet);
+  font-size: 13px;
+  font-weight: 700;
+}
+.history-more:hover { background: var(--surface-2); }
+@media (max-width: 780px) {
+  .history-group-label { display: block; margin: 10px 2px 0; font-size: 13px; color: var(--muted); }
+  .history-more { min-height: 48px; margin-top: 2px; font-size: 14px; background: var(--surface); }
+}
