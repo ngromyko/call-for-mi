@@ -23,6 +23,12 @@ public sealed class TwilioOptions
     public bool EchoPromptFiltering { get; set; } = true;
     /// <summary>Twilio's turn detection model: waits for the end of a thought, not just a pause. Off unless set.</summary>
     public bool TurnDetection { get; set; }
+    /// <summary>
+    /// Use Deepgram Flux for speech recognition when the call language is one Flux supports
+    /// (it hears short words like "не" better and knows when the person finished). Other
+    /// languages keep Twilio's default model. Ignored when TranscriptionProvider/SpeechModel are set.
+    /// </summary>
+    public bool FluxForSupportedLanguages { get; set; } = true;
 
     public bool IsConfigured =>
         Enabled &&

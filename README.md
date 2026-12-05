@@ -36,7 +36,8 @@ missing (`agent.pendingQuestion`), and never drops the call when an AI request f
 Timings live in the optional `CallAgent` config section (`ReplyDebounceMs`, `OpeningDelayMs`,
 `SilenceNudgeSeconds`, `MaxHoldMinutes`, `MaxCallMinutes`). Optional voice settings:
 `Twilio:TtsProvider`, `Twilio:Voice`, `Twilio:TranscriptionProvider`, `Twilio:SpeechModel`,
-`Twilio:EchoPromptFiltering` (on by default), `Twilio:TurnDetection` (Twilio's end-of-turn model, off by default),
+`Twilio:EchoPromptFiltering` (on by default), `Twilio:FluxForSupportedLanguages` (Deepgram Flux speech recognition for
+English, Russian, German, Spanish, French, Italian and the other Flux languages; on by default), `Twilio:TurnDetection` (Twilio's end-of-turn model, off by default),
 and `AI:ReasoningEffort` for faster live answers.
 
 Tests: `dotnet test` (simulated calls, no Twilio or OpenAI needed). To check the prompts against

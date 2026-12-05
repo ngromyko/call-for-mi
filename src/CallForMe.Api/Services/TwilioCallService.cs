@@ -366,8 +366,19 @@ public static class TwimlFactory
 
         AddIfSet(relay, "ttsProvider", options.TtsProvider);
         AddIfSet(relay, "voice", options.Voice);
-        AddIfSet(relay, "transcriptionProvider", options.TranscriptionProvider);
-        AddIfSet(relay, "speechModel", options.SpeechModel);
+        if (string.IsNullOrWhiteSpace(options.TranscriptionProvider) &&
+            string.IsNullOrWhiteSpace(options.SpeechModel) &&
+            options.FluxForSupportedLanguages &&
+            IsFluxLanguage(TwilioRelayLanguage(call.Language)))
+        {
+            relay.Add(new XAttribute("transcriptionProvider", "Deepgram"));
+            relay.Add(new XAttribute("speechModel", "flux"));
+        }
+        else
+        {
+            AddIfSet(relay, "transcriptionProvider", options.TranscriptionProvider);
+            AddIfSet(relay, "speechModel", options.SpeechModel);
+        }
         relay.Add(new XElement("Parameter",
             new XAttribute("name", "callId"),
             new XAttribute("value", call.Id)));
@@ -397,6 +408,13 @@ public static class TwimlFactory
         "cs" => "Dobrý den. Jsem asistent AI a volám jménem uživatele. Hovor může být přepsán.",
         _ => "Hello. I am an AI assistant calling on behalf of a user. This conversation may be transcribed."
     };
+
+    // Languages of Deepgram Flux Multilingual (April 2026). Polish, Ukrainian and Czech are not among them.
+    private static readonly HashSet<string> FluxLanguages =
+        new(StringComparer.OrdinalIgnoreCase) { "en", "es", "fr", "de", "hi", "ru", "pt", "ja", "it", "nl" };
+
+    public static bool IsFluxLanguage(string language) =>
+        FluxLanguages.Contains(language.Split('-')[0]);
 
     private static string TwilioRelayLanguage(string language) =>
         string.IsNullOrWhiteSpace(language) ||

@@ -10,7 +10,7 @@ const verdicts = {
 };
 
 // The result of a finished call: did it work, what was learned, what to do next.
-export function CallSummary({ call, transcriptOpen, onToggleTranscript, onRedial }) {
+export function CallSummary({ call, onRedial }) {
   const { t } = useI18n();
   if (!call || isLive(call)) return null;
 
@@ -74,15 +74,7 @@ export function CallSummary({ call, transcriptOpen, onToggleTranscript, onRedial
           </div>
         </div>
       ) : null}
-      <div className="result-actions">
-        {redial}
-        {onToggleTranscript ? (
-          <button type="button" className="result-action" onClick={onToggleTranscript} aria-expanded={transcriptOpen}>
-            <Icon>{transcriptOpen ? "expand_less" : "forum"}</Icon>
-            {transcriptOpen ? t("summary.hideTranscript") : t("summary.showTranscript")}
-          </button>
-        ) : null}
-      </div>
+      {redial ? <div className="result-actions">{redial}</div> : null}
     </section>
   );
 }
