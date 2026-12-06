@@ -15,6 +15,8 @@ public interface IUserRepository
     Task<UserAccountView> GetOrCreateTelegramAsync(TelegramUserProfile profile, CancellationToken cancellationToken);
     /// <summary>Creates (or replaces) the account's connection key. The key itself is returned once and never stored.</summary>
     Task<string> CreateApiKeyAsync(Guid userId, CancellationToken cancellationToken);
+    Task<string?> GetVoiceAsync(Guid userId, CancellationToken cancellationToken);
+    Task SetVoiceAsync(Guid userId, string? voice, CancellationToken cancellationToken);
     Task<ApiKeyInfo?> GetApiKeyInfoAsync(Guid userId, CancellationToken cancellationToken);
     Task RevokeApiKeyAsync(Guid userId, CancellationToken cancellationToken);
     Task<UserAccountView?> FindByApiKeyAsync(string key, CancellationToken cancellationToken);
@@ -44,6 +46,25 @@ public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonito
         command.Parameters.AddWithValue("$created", DateTimeOffset.UtcNow.ToString("O"));
         await command.ExecuteNonQueryAsync(cancellationToken);
         return key;
+    }
+
+    public async Task<string?> GetVoiceAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var connection = database.OpenConnection();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT voice FROM users WHERE id = $id";
+        command.Parameters.AddWithValue("$id", userId.ToString());
+        return await command.ExecuteScalarAsync(cancellationToken) as string;
+    }
+
+    public async Task SetVoiceAsync(Guid userId, string? voice, CancellationToken cancellationToken)
+    {
+        await using var connection = database.OpenConnection();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE users SET voice = $voice WHERE id = $id";
+        command.Parameters.AddWithValue("$voice", string.IsNullOrWhiteSpace(voice) ? DBNull.Value : voice);
+        command.Parameters.AddWithValue("$id", userId.ToString());
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     public async Task<ApiKeyInfo?> GetApiKeyInfoAsync(Guid userId, CancellationToken cancellationToken)

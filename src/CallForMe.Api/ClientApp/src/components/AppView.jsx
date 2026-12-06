@@ -30,6 +30,7 @@ export function AppView({ app }) {
           onSaveTon={app.admin.actions.saveTon}
           onSaveUsdt={app.admin.actions.saveUsdt}
           onSaveStripe={app.admin.actions.saveStripe}
+          onSaveVoice={app.admin.actions.saveVoice}
           onCreatePromo={app.admin.actions.createPromo}
           onTogglePromo={app.admin.actions.togglePromo}
         />

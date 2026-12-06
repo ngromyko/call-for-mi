@@ -57,6 +57,8 @@ export const apiClient = {
   pushSubscribe: payload => api("/api/push/subscribe", { method: "POST", body: JSON.stringify(payload) }),
   pushUnsubscribe: payload => api("/api/push/unsubscribe", { method: "POST", body: JSON.stringify(payload) }),
 
+  accountVoice: () => api("/api/account/voice"),
+  saveAccountVoice: voice => api("/api/account/voice", { method: "POST", body: JSON.stringify({ voice }) }),
   mcpKey: () => api("/api/account/mcp-key"),
   createMcpKey: () => api("/api/account/mcp-key", { method: "POST" }),
   revokeMcpKey: () => api("/api/account/mcp-key", { method: "DELETE" }),
@@ -76,6 +78,7 @@ export const apiClient = {
 
   saveOpenAi: payload => api("/api/config/openai", { method: "POST", body: JSON.stringify(payload) }),
   saveTwilio: payload => api("/api/config/twilio", { method: "POST", body: JSON.stringify(payload) }),
+  saveVoice: payload => api("/api/config/voice", { method: "POST", body: JSON.stringify(payload) }),
   checkTwilio: () => api("/api/config/twilio/check", { method: "POST" }),
   saveTon: payload => api("/api/config/ton", { method: "POST", body: JSON.stringify(payload) }),
   saveUsdt: payload => api("/api/config/usdt", { method: "POST", body: JSON.stringify(payload) }),

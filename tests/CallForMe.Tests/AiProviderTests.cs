@@ -184,4 +184,30 @@ public class TwimlTests
         options.ProfanityFilter = true;
         Assert.Contains("profanityFilter=\"true\"", CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options));
     }
+
+    [Fact]
+    public void A_users_voice_is_used_only_when_it_is_on_the_admins_list()
+    {
+        var call = new CallForMe.Api.Models.CallSession { PhoneNumber = "+48123456789", Prompt = "x", Language = "pl-PL" };
+        var options = new CallForMe.Api.Options.TwilioOptions
+        {
+            PublicBaseUrl = "https://example.test",
+            TtsProvider = "ElevenLabs",
+            Voice = "defaultVoice",
+            Voices = [new CallForMe.Api.Options.VoiceChoice { Name = "Anna", Id = "annaVoice" }]
+        };
+
+        var languages = System.Xml.Linq.XDocument.Parse(
+                CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options, "annaVoice"))
+            .Descendants("Language").ToList();
+        Assert.NotEmpty(languages);
+        Assert.All(languages, item => Assert.Equal("annaVoice", item.Attribute("voice")?.Value));
+
+        Assert.Contains("voice=\"defaultVoice\"", CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options, "removedVoice"));
+        Assert.DoesNotContain("annaVoice", CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options, null));
+
+        // Google and Amazon voices belong to one language, so users cannot pick them.
+        options.TtsProvider = "Google";
+        Assert.DoesNotContain("annaVoice", CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options, "annaVoice"));
+    }
 }

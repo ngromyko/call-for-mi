@@ -1,3 +1,4 @@
+using CallForMe.Api.Options;
 using System.Text.Json.Serialization;
 
 public sealed record SendSecretDigitsRequest(string? Digits);
@@ -24,6 +25,13 @@ public sealed record SaveTwilioSettingsRequest(
     string AuthToken,
     string FromNumber,
     string PublicBaseUrl);
+
+public sealed record SaveVoiceSettingsRequest(
+    string? TtsProvider,
+    string? Voice,
+    List<VoiceChoice>? Voices);
+
+public sealed record SaveUserVoiceRequest(string? Voice);
 
 public sealed record SaveTonPaymentsSettingsRequest(
     string WalletAddress,

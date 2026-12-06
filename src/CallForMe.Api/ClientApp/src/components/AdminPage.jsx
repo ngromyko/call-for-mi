@@ -6,6 +6,7 @@ import { SettingsStatus } from "./admin/SettingsStatus.jsx";
 import { StripeSettings } from "./admin/StripeSettings.jsx";
 import { TonSettings } from "./admin/TonSettings.jsx";
 import { TwilioSettings } from "./admin/TwilioSettings.jsx";
+import { VoiceSettings } from "./admin/VoiceSettings.jsx";
 import { UsdtSettings } from "./admin/UsdtSettings.jsx";
 import { Brand } from "./Brand.jsx";
 import { Icon } from "./Dialog.jsx";
@@ -38,6 +39,7 @@ export function AdminPage({
   onSaveTon,
   onSaveUsdt,
   onSaveStripe,
+  onSaveVoice,
   onCreatePromo,
   onTogglePromo
 }) {
@@ -107,6 +109,7 @@ export function AdminPage({
             >
               <OpenAiSettings config={config} onSave={onSaveOpenAi} />
               <TwilioSettings config={config} onSave={onSaveTwilio} onCheck={onCheckTwilio} />
+              <VoiceSettings config={config} onSave={onSaveVoice} />
             </div>
 
             <div

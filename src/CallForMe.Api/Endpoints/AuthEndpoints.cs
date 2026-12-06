@@ -167,6 +167,39 @@ public static class AuthEndpoints
             return Results.NoContent();
         });
 
+        // The voice the assistant speaks with on this user's calls, from the list the admin offers.
+        app.MapGet("/api/account/voice", async (HttpContext context, IUserRepository users, CancellationToken cancellationToken) =>
+        {
+            if (SiteSessionUserId(context) is not { } userId)
+            {
+                return UserRequired();
+            }
+
+            return Results.Ok(new { voice = await users.GetVoiceAsync(userId, cancellationToken) ?? "" });
+        });
+
+        app.MapPost("/api/account/voice", async (
+            HttpContext context,
+            SaveUserVoiceRequest request,
+            IUserRepository users,
+            IOptionsMonitor<TwilioOptions> twilio,
+            CancellationToken cancellationToken) =>
+        {
+            if (SiteSessionUserId(context) is not { } userId)
+            {
+                return UserRequired();
+            }
+
+            var voice = (request.Voice ?? "").Trim();
+            if (voice.Length > 0 && twilio.CurrentValue.UserVoices.All(item => item.Id != voice))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["voice"] = ["Этого голоса нет в списке."] });
+            }
+
+            await users.SetVoiceAsync(userId, voice, cancellationToken);
+            return Results.Ok(new { voice });
+        });
+
         // Notifications on this device while the site is closed.
         app.MapGet("/api/push/key", (PushService push) => Results.Ok(new { publicKey = push.PublicKey }));
 

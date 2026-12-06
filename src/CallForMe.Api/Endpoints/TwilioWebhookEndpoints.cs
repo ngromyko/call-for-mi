@@ -22,6 +22,7 @@ public static class TwilioWebhookEndpoints
             ICallRepository repository,
             TwilioRequestValidator validator,
             IOptionsMonitor<TwilioOptions> options,
+            IUserRepository users,
             CancellationToken cancellationToken) =>
         {
             var form = await request.ReadFormAsync(cancellationToken);
@@ -41,7 +42,8 @@ public static class TwilioWebhookEndpoints
                 return Results.NotFound();
             }
 
-            var xml = TwimlFactory.CreateConversationRelay(call, options.CurrentValue);
+            var userVoice = call.UserId is { } userId ? await users.GetVoiceAsync(userId, cancellationToken) : null;
+            var xml = TwimlFactory.CreateConversationRelay(call, options.CurrentValue, userVoice);
             return Results.Text(xml, "application/xml", Encoding.UTF8);
         });
 

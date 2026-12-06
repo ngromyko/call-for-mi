@@ -337,8 +337,9 @@ public sealed class TwilioRequestValidator(IOptionsMonitor<TwilioOptions> option
 
 public static class TwimlFactory
 {
-    public static string CreateConversationRelay(CallSession call, TwilioOptions options)
+    public static string CreateConversationRelay(CallSession call, TwilioOptions options, string? userVoice = null)
     {
+        var voice = options.VoiceFor(userVoice);
         var relayUrl = options.PublicBaseUrl.TrimEnd('/')
             .Replace("https://", "wss://", StringComparison.OrdinalIgnoreCase)
             .Replace("http://", "ws://", StringComparison.OrdinalIgnoreCase);
@@ -367,7 +368,7 @@ public static class TwimlFactory
         }
 
         AddIfSet(relay, "ttsProvider", options.TtsProvider);
-        AddIfSet(relay, "voice", options.Voice);
+        AddIfSet(relay, "voice", voice);
         if (string.IsNullOrWhiteSpace(options.TranscriptionProvider) &&
             string.IsNullOrWhiteSpace(options.SpeechModel) &&
             options.FluxForSupportedLanguages &&
@@ -389,7 +390,7 @@ public static class TwimlFactory
             {
                 var language = new XElement("Language", new XAttribute("code", code));
                 AddIfSet(language, "ttsProvider", options.TtsProvider);
-                AddIfSet(language, "voice", options.Voice);
+                AddIfSet(language, "voice", voice);
                 if (string.IsNullOrWhiteSpace(options.TranscriptionProvider) &&
                     string.IsNullOrWhiteSpace(options.SpeechModel))
                 {

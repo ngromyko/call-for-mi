@@ -146,6 +146,20 @@
 .acct-row:has(small) { padding: 10px 0; }
 .acct-row > .material-symbols-rounded { flex: none; color: var(--muted); font-size: 20px; }
 .acct-row .segmented { flex: none; }
+.acct-select {
+  flex: none;
+  max-width: 46%;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  outline: none;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.acct-select:focus { border-color: var(--violet); }
 .acct-row-link { cursor: pointer; }
 .mcp-card { display: grid; gap: 12px; }
 .mcp-head { display: flex; align-items: flex-start; gap: 12px; }

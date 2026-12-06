@@ -91,6 +91,17 @@ export function useAdminActions({
     }
   }, [loadConfig, showToast, t]);
 
+  const saveVoice = useCallback(async payload => {
+    try {
+      await apiClient.saveVoice(payload);
+      await loadConfig();
+      showToast(t("admin.voiceSaved"), "success");
+    } catch (error) {
+      const fieldError = Object.values(error.errors || {})[0]?.[0];
+      showToast(fieldError || error.message || t("admin.voiceSaveFailed"), "error");
+    }
+  }, [loadConfig, showToast, t]);
+
   const saveStripe = useCallback(async (payload, afterSuccess) => {
     try {
       await apiClient.saveStripe(payload);
@@ -153,6 +164,7 @@ export function useAdminActions({
     saveTon,
     saveTwilio,
     saveUsdt,
+    saveVoice,
     togglePromo
   };
 }

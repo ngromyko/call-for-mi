@@ -15,6 +15,8 @@ public sealed class TwilioOptions
     // Optional ConversationRelay voice settings. Empty means "use Twilio's default".
     public string TtsProvider { get; set; } = "";
     public string Voice { get; set; } = "";
+    /// <summary>ElevenLabs voices a user may pick for their own calls in the account tab.</summary>
+    public List<VoiceChoice> Voices { get; set; } = [];
     public string TranscriptionProvider { get; set; } = "";
     public string SpeechModel { get; set; } = "";
     /// <summary>Optional ConversationRelay interruptSensitivity ("low", "medium", "high"): how easily the other side's sound cuts the assistant off. Empty = Twilio default.</summary>
@@ -43,6 +45,18 @@ public sealed class TwilioOptions
     /// </summary>
     public string ReportInputDuringAgentSpeech { get; set; } = "any";
 
+    /// <summary>Voices users can choose from; only ElevenLabs voices speak every call language.</summary>
+    public IReadOnlyList<VoiceChoice> UserVoices =>
+        string.Equals(TtsProvider, "ElevenLabs", StringComparison.Ordinal)
+            ? Voices.Where(item => !string.IsNullOrWhiteSpace(item.Id)).ToList()
+            : [];
+
+    /// <summary>The user's voice when it is still on the list, otherwise the one set for everyone.</summary>
+    public string VoiceFor(string? userVoice) =>
+        !string.IsNullOrWhiteSpace(userVoice) && UserVoices.Any(item => item.Id == userVoice)
+            ? userVoice
+            : Voice;
+
     public bool IsConfigured =>
         Enabled &&
         !string.IsNullOrWhiteSpace(AccountSid) &&
@@ -69,6 +83,12 @@ public sealed class TwilioOptions
         !uri.Host.Contains("replace-with", StringComparison.OrdinalIgnoreCase) &&
         !uri.Host.EndsWith(".example", StringComparison.OrdinalIgnoreCase) &&
         !uri.IsLoopback;
+}
+
+public sealed class VoiceChoice
+{
+    public string Name { get; set; } = "";
+    public string Id { get; set; } = "";
 }
 
 public sealed class AiOptions

@@ -1,6 +1,7 @@
 import { Icon } from "./Dialog.jsx";
 import { McpConnectPanel } from "./McpConnectPanel.jsx";
 import { Segmented } from "./Segmented.jsx";
+import { VoicePicker } from "./VoicePicker.jsx";
 import { callPrice } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
@@ -66,6 +67,7 @@ export function AccountPanel({ auth, balance, config, isAdmin, onOpenAuth, onLog
             onChange={setLocale}
           />
         </div>
+        {authenticated && config.voices?.length ? <VoicePicker voices={config.voices} /> : null}
         {showPush ? (
           <div className="acct-row">
             <Icon>notifications</Icon>

@@ -15,6 +15,7 @@ public sealed class LocalSettingsWriter
     private readonly IOptionsMonitor<TonPaymentsOptions> _tonOptions;
     private readonly IOptionsMonitor<UsdtPaymentsOptions> _usdtOptions;
     private readonly IOptionsMonitor<StripePaymentsOptions> _stripeOptions;
+    private readonly IConfiguration _configuration;
 
     public LocalSettingsWriter(
         IHostEnvironment environment,
@@ -22,7 +23,8 @@ public sealed class LocalSettingsWriter
         IOptionsMonitor<TwilioOptions> twilioOptions,
         IOptionsMonitor<TonPaymentsOptions> tonOptions,
         IOptionsMonitor<UsdtPaymentsOptions> usdtOptions,
-        IOptionsMonitor<StripePaymentsOptions> stripeOptions)
+        IOptionsMonitor<StripePaymentsOptions> stripeOptions,
+        IConfiguration configuration)
     {
         _path = Path.Combine(environment.ContentRootPath, "appsettings.Local.json");
         _aiOptions = aiOptions;
@@ -30,6 +32,7 @@ public sealed class LocalSettingsWriter
         _tonOptions = tonOptions;
         _usdtOptions = usdtOptions;
         _stripeOptions = stripeOptions;
+        _configuration = configuration;
     }
 
     public async Task SaveAiAsync(string provider, string apiKey, string? model, CancellationToken cancellationToken)
@@ -74,6 +77,18 @@ public sealed class LocalSettingsWriter
             twilio["CredentialsError"] = null;
             twilio["CredentialsCheckedAt"] = null;
         }
+        await SaveAsync(root, cancellationToken);
+    }
+
+    public async Task SaveVoiceAsync(string ttsProvider, string voice, IReadOnlyList<VoiceChoice> voices, CancellationToken cancellationToken)
+    {
+        var root = await LoadAsync(cancellationToken);
+        var twilio = GetSection(root, TwilioOptions.SectionName);
+        twilio["TtsProvider"] = ttsProvider;
+        twilio["Voice"] = voice;
+        twilio["Voices"] = new JsonArray(voices
+            .Select(item => (JsonNode)new JsonObject { ["Name"] = item.Name, ["Id"] = item.Id })
+            .ToArray());
         await SaveAsync(root, cancellationToken);
     }
 
@@ -162,6 +177,8 @@ public sealed class LocalSettingsWriter
     {
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         await File.WriteAllTextAsync(_path, root.ToJsonString(JsonOptions), cancellationToken);
+        // The file watcher picks the change up only a moment later; the page reads the settings right away.
+        (_configuration as IConfigurationRoot)?.Reload();
     }
 
     private static JsonObject GetSection(JsonObject root, string name)

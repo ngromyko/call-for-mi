@@ -11,6 +11,9 @@ namespace CallForMe.Api.Endpoints;
 
 public static class ConfigEndpoints
 {
+    // Text-to-speech providers Twilio ConversationRelay plays itself; it bills them on the Twilio account.
+    private static readonly HashSet<string> VoiceProviders = new(StringComparer.Ordinal) { "ElevenLabs", "Google", "Amazon" };
+
     public static void MapConfigEndpoints(this WebApplication app)
     {
         app.MapGet("/api/config", (HttpRequest request, IOptionsMonitor<TwilioOptions> twilio, IOptionsMonitor<AiOptions> ai, IOptionsMonitor<AdminOptions> admin, IOptionsMonitor<TelegramAuthOptions> telegram, IOptionsMonitor<TonPaymentsOptions> ton, IOptionsMonitor<UsdtPaymentsOptions> usdt, IOptionsMonitor<StripePaymentsOptions> stripe) =>
@@ -38,6 +41,9 @@ public static class ConfigEndpoints
                 fromNumber = string.IsNullOrWhiteSpace(twilioOptions.FromNumber) ? "" : twilioOptions.FromNumber,
                 accountSid = MaskSecret(twilioOptions.AccountSid),
                 hasAuthToken = !string.IsNullOrWhiteSpace(twilioOptions.AuthToken),
+                ttsProvider = twilioOptions.TtsProvider,
+                voice = twilioOptions.Voice,
+                voices = twilioOptions.TtsProvider == "ElevenLabs" ? twilioOptions.Voices : [],
                 aiModel = aiOptions.Model,
                 aiProvider = aiOptions.Provider,
                 hasAiKey = !string.IsNullOrWhiteSpace(aiOptions.ApiKey),
@@ -164,6 +170,59 @@ public static class ConfigEndpoints
                 publicBaseUrl.Trim(),
                 cancellationToken);
             return Results.Ok(new { twilioEnabled = true, accountSid = MaskSecret(accountSid) });
+        });
+
+        app.MapPost("/api/config/voice", async (
+            HttpRequest httpRequest,
+            SaveVoiceSettingsRequest request,
+            IOptionsMonitor<AdminOptions> admin,
+            LocalSettingsWriter writer,
+            CancellationToken cancellationToken) =>
+        {
+            if (!IsAdmin(httpRequest, admin.CurrentValue))
+            {
+                return AdminRequired();
+            }
+
+            // Empty provider means Twilio's default voice; then a voice name means nothing.
+            var provider = (request.TtsProvider ?? "").Trim();
+            var voice = provider.Length == 0 ? "" : (request.Voice ?? "").Trim();
+            if (provider.Length > 0 && !VoiceProviders.Contains(provider))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["ttsProvider"] = ["Неизвестный провайдер голоса."]
+                });
+            }
+
+            if (voice.Length > 120 || voice.Any(char.IsWhiteSpace))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["voice"] = ["Голос — это один идентификатор без пробелов."]
+                });
+            }
+
+            var voices = (request.Voices ?? [])
+                .Select(item => new VoiceChoice { Name = (item.Name ?? "").Trim(), Id = (item.Id ?? "").Trim() })
+                .Where(item => item.Id.Length > 0)
+                .DistinctBy(item => item.Id)
+                .ToList();
+            if (voices.Count > 20 || voices.Any(item => item.Id.Length > 120 || item.Id.Any(char.IsWhiteSpace) || item.Name.Length > 40))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["voices"] = ["До 20 голосов: «Имя = ID», ID без пробелов."]
+                });
+            }
+
+            foreach (var item in voices.Where(item => item.Name.Length == 0))
+            {
+                item.Name = item.Id;
+            }
+
+            await writer.SaveVoiceAsync(provider, voice, voices, cancellationToken);
+            return Results.Ok(new { ttsProvider = provider, voice, voices });
         });
 
         app.MapPost("/api/config/twilio/check", async (
