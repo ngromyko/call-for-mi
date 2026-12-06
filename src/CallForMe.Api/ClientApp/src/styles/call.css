@@ -203,16 +203,31 @@ body.call-status-ringing.is-live-call .contact-avatar {
     text-overflow: ellipsis;
     font-size: 12px;
   }
-  .call-state {
-    min-width: 66px;
-    margin-left: 0;
-    justify-self: end;
-    text-align: right;
+  /* Two rows: title and timer on top; the status pill under the phone number and the cost under the timer. */
+  .call-state { display: contents; }
+  .call-back { grid-area: back; }
+  .contact-main { grid-area: main; }
+  .call-header .live-label {
+    grid-area: status;
+    justify-self: start;
+    margin-top: 10px;
+    padding: 4px 10px 4px 9px;
+    font-size: 12px;
   }
-  .call-state { gap: 4px; }
-  .live-label { font-size: 11px; padding: 3px 8px 3px 7px; }
-  .call-state strong { font-size: 18px; }
-  .call-timer .material-symbols-rounded { font-size: 16px; }
+  .call-header .call-timer {
+    grid-area: timer;
+    justify-self: end;
+    align-self: center;
+    gap: 5px;
+    font-size: 22px;
+  }
+  .call-timer .material-symbols-rounded { font-size: 17px; }
+  .call-header .call-cost {
+    grid-area: cost;
+    justify-self: end;
+    margin-top: 10px;
+    padding: 4px 10px 4px 8px;
+  }
   .call-goal {
     grid-column: 1 / -1;
     width: 100%;
@@ -245,7 +260,11 @@ body.call-status-ringing.is-live-call .contact-avatar {
   .call-header,
   body.is-live-call .call-header {
     grid-template-columns: 40px minmax(0, 1fr) auto;
-    gap: 12px;
+    grid-template-areas:
+      "back main timer"
+      ". status cost";
+    column-gap: 12px;
+    row-gap: 0;
     padding: 2px 0 4px;
     border: 0;
     border-radius: 0;
@@ -255,13 +274,6 @@ body.call-status-ringing.is-live-call .contact-avatar {
 }
 
 @media (max-width: 420px) {
-  .call-state {
-    grid-column: auto;
-    justify-self: end;
-    text-align: right;
-    padding-top: 0;
-    border-top: 0;
-  }
   .call-goal { display: none; }
 }
 
