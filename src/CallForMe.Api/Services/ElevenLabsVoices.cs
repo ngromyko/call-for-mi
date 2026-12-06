@@ -24,15 +24,36 @@ public static class ElevenLabsVoices
         ["it-IT"] = "uScy1bXtKz8vPzfdFsFw"
     };
 
-    /// <summary>Voices a user may pick when the admin has not set a list: conversational voices that stay supported.</summary>
+    /// <summary>Voices a user may pick when the admin has not set a list: native, conversational speakers of each site language
+    /// from the ElevenLabs library. A voice speaks its own language on the call; other languages get the native voice.</summary>
     public static readonly IReadOnlyList<VoiceChoice> DefaultChoices =
     [
-        new() { Name = "Talia", Id = "OZ0L6eISlOejga3XjDFt" },
-        new() { Name = "Jade", Id = "g7LVvkPWALzPxOQbF6OE" },
-        new() { Name = "Alexandra", Id = "kdmDKE6EkgrWrrykO9Qt" },
-        new() { Name = "Eddie", Id = "l7kNoIfnJKPg7779LI2t" },
-        new() { Name = "Caleb", Id = "AaOhDHYJ1XLZk74lXhdE" },
-        new() { Name = "Mark", Id = "1SM7GgM6IMuvQlz2BwM3" }
+        new() { Name = "Talia", Id = "OZ0L6eISlOejga3XjDFt", Language = "en-US" },
+        new() { Name = "Jade", Id = "g7LVvkPWALzPxOQbF6OE", Language = "en-US" },
+        new() { Name = "Alexandra", Id = "kdmDKE6EkgrWrrykO9Qt", Language = "en-US" },
+        new() { Name = "Eddie", Id = "l7kNoIfnJKPg7779LI2t", Language = "en-US" },
+        new() { Name = "Caleb", Id = "AaOhDHYJ1XLZk74lXhdE", Language = "en-US" },
+        new() { Name = "Mark", Id = "1SM7GgM6IMuvQlz2BwM3", Language = "en-US" },
+        new() { Name = "Наталья", Id = "dHAwRJVaEPhU907QLTPW", Language = "ru-RU" },
+        new() { Name = "Лиза", Id = "CamFZN2KIaqnyvcaFe3E", Language = "ru-RU" },
+        new() { Name = "Максим", Id = "6YjFofyVXU1ASguf2hTJ", Language = "ru-RU" },
+        new() { Name = "Егор", Id = "qJBO8ZmKp4te7NTtYgzz", Language = "ru-RU" },
+        new() { Name = "Марлена", Id = "W4ZBKBsXCMS1XKvLLTlU", Language = "uk-UA" },
+        new() { Name = "Ярина", Id = "JOQst3wrnXwBfeTEW2ts", Language = "uk-UA" },
+        new() { Name = "Володимир", Id = "B31Kx7rXmNnYqp1QWHR2", Language = "uk-UA" },
+        new() { Name = "Михайло", Id = "Y2hoWSWMNUPHrfANpX56", Language = "uk-UA" },
+        new() { Name = "Alicja", Id = "ldzFbnOs5w23MLcNBXQx", Language = "pl-PL" },
+        new() { Name = "Aleksandra", Id = "NOWYzprzTwfZQqU76pBX", Language = "pl-PL" },
+        new() { Name = "Maciej", Id = "Qs4qmNrqlneCgYPLSNQ7", Language = "pl-PL" },
+        new() { Name = "Patryk", Id = "TfkrMC39TgmIwxRUP4Bd", Language = "pl-PL" },
+        new() { Name = "Nadine", Id = "XFigb6fqZPxl2Q2dFOXN", Language = "de-DE" },
+        new() { Name = "Nina", Id = "zLd785CYtzW2Wndqs0Wx", Language = "de-DE" },
+        new() { Name = "Konrad", Id = "nRizl2WHqTxtSuBesijh", Language = "de-DE" },
+        new() { Name = "Christian", Id = "Zk6PNhET4ocTIpiuaraU", Language = "de-DE" },
+        new() { Name = "Valeria", Id = "SzSUM9aqTucCylaROOmf", Language = "es-ES" },
+        new() { Name = "Maya", Id = "nbcvT3C2tyOd2OsRAtUf", Language = "es-ES" },
+        new() { Name = "Pepe", Id = "Bjo910sM1tlOHJqsdAWP", Language = "es-ES" },
+        new() { Name = "Tony", Id = "851ejYcv2BoNPjrkw93G", Language = "es-ES" }
     ];
 
     /// <summary>The native voice ID for a call language such as "pl-PL", if there is one.</summary>
@@ -42,11 +63,16 @@ public static class ElevenLabsVoices
         string.IsNullOrWhiteSpace(options.TtsProvider) ||
         string.Equals(options.TtsProvider, "ElevenLabs", StringComparison.Ordinal);
 
-    /// <summary>The voice for one language of the call: the chosen voice for the call's language, a native one elsewhere.</summary>
-    public static string For(string language, string callLanguage, string? chosen, string model)
+    /// <summary>
+    /// The voice for one language of the call. A chosen voice with a language of its own speaks only that language;
+    /// one without speaks the call's language. Every other language gets its native voice.
+    /// </summary>
+    public static string For(string language, string callLanguage, string? chosen, string model, string? chosenLanguage = null)
     {
-        var isCallLanguage = string.Equals(language, callLanguage, StringComparison.OrdinalIgnoreCase);
-        if (!string.IsNullOrWhiteSpace(chosen) && (isCallLanguage || !Native.ContainsKey(language)))
+        var speaksIt = string.IsNullOrWhiteSpace(chosenLanguage)
+            ? string.Equals(language, callLanguage, StringComparison.OrdinalIgnoreCase)
+            : CallLanguages.SameLanguage(language, chosenLanguage);
+        if (!string.IsNullOrWhiteSpace(chosen) && (speaksIt || !Native.ContainsKey(language)))
         {
             return WithModel(chosen, model);
         }

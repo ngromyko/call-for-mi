@@ -51,6 +51,24 @@ public class ElevenLabsVoicesTests
         Assert.Equal("AB9XsbSA4eLG12t2myjN-v4-1.0_0.45_0.8", CallForMe.Api.Services.ElevenLabsVoices.For("ru-RU", "pl-PL", chosen, "v4"));
         Assert.Equal("W0sqKm1Sfw1EzlCH14FQ-v4-1.0_0.45_0.8", CallForMe.Api.Services.ElevenLabsVoices.For("pl-PL", "pl-PL", null, "v4"));
     }
+
+    [Fact]
+    public void AVoiceWithALanguageSpeaksOnlyThatLanguage()
+    {
+        const string russian = "abcdefghij0123456789";
+        // A Russian voice chosen for a call to Poland: Polish stays native, Russian (after a switch) uses the choice.
+        Assert.Equal("W0sqKm1Sfw1EzlCH14FQ-v4-1.0_0.45_0.8", CallForMe.Api.Services.ElevenLabsVoices.For("pl-PL", "pl-PL", russian, "v4", "ru-RU"));
+        Assert.StartsWith(russian, CallForMe.Api.Services.ElevenLabsVoices.For("ru-RU", "pl-PL", russian, "v4", "ru-RU"));
+    }
+
+    [Fact]
+    public void EverySiteLanguageHasItsOwnVoices()
+    {
+        foreach (var language in new[] { "ru-RU", "uk-UA", "en-US", "pl-PL", "de-DE", "es-ES" })
+        {
+            Assert.True(CallForMe.Api.Services.ElevenLabsVoices.DefaultChoices.Count(item => item.Language == language) >= 4, language);
+        }
+    }
 }
 
 public class CallPricingTests

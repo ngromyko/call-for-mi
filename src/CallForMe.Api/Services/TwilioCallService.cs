@@ -340,6 +340,7 @@ public static class TwimlFactory
     public static string CreateConversationRelay(CallSession call, TwilioOptions options, string? userVoice = null)
     {
         var voice = options.VoiceFor(userVoice);
+        var voiceLanguage = options.UserVoices.FirstOrDefault(item => item.Id == voice)?.Language;
         var relayUrl = options.PublicBaseUrl.TrimEnd('/')
             .Replace("https://", "wss://", StringComparison.OrdinalIgnoreCase)
             .Replace("http://", "ws://", StringComparison.OrdinalIgnoreCase);
@@ -372,7 +373,7 @@ public static class TwimlFactory
         if (elevenLabs)
         {
             relay.Add(new XAttribute("ttsProvider", "ElevenLabs"));
-            relay.Add(new XAttribute("voice", ElevenLabsVoices.For(callLanguage, callLanguage, voice, options.ElevenLabsModel)));
+            relay.Add(new XAttribute("voice", ElevenLabsVoices.For(callLanguage, callLanguage, voice, options.ElevenLabsModel, voiceLanguage)));
             // Numbers, dates and prices are read the way people say them.
             relay.Add(new XAttribute("elevenlabsTextNormalization", "on"));
         }
@@ -404,7 +405,7 @@ public static class TwimlFactory
                 if (elevenLabs)
                 {
                     language.Add(new XAttribute("ttsProvider", "ElevenLabs"));
-                    language.Add(new XAttribute("voice", ElevenLabsVoices.For(code, callLanguage, voice, options.ElevenLabsModel)));
+                    language.Add(new XAttribute("voice", ElevenLabsVoices.For(code, callLanguage, voice, options.ElevenLabsModel, voiceLanguage)));
                 }
                 else
                 {

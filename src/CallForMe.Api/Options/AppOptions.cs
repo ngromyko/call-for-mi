@@ -92,6 +92,8 @@ public sealed class VoiceChoice
 {
     public string Name { get; set; } = "";
     public string Id { get; set; } = "";
+    /// <summary>The language the voice is a native speaker of, such as "ru-RU"; empty for a voice used in any language.</summary>
+    public string Language { get; set; } = "";
 }
 
 public sealed class AiOptions
