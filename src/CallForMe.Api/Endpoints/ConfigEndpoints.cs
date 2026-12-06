@@ -43,7 +43,7 @@ public static class ConfigEndpoints
                 hasAuthToken = !string.IsNullOrWhiteSpace(twilioOptions.AuthToken),
                 ttsProvider = twilioOptions.TtsProvider,
                 voice = twilioOptions.Voice,
-                voices = twilioOptions.TtsProvider == "ElevenLabs" ? twilioOptions.Voices : [],
+                voices = twilioOptions.UserVoices,
                 aiModel = aiOptions.Model,
                 aiProvider = aiOptions.Provider,
                 hasAiKey = !string.IsNullOrWhiteSpace(aiOptions.ApiKey),

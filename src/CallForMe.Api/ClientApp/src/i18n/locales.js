@@ -1,6 +1,15 @@
+import { uk } from "./uk.js";
+import { pl } from "./pl.js";
+import { es } from "./es.js";
+import { de } from "./de.js";
+
 export const availableLocales = [
   { code: "ru", name: "Русский" },
-  { code: "en", name: "English" }
+  { code: "uk", name: "Українська" },
+  { code: "en", name: "English" },
+  { code: "pl", name: "Polski" },
+  { code: "es", name: "Español" },
+  { code: "de", name: "Deutsch" }
 ];
 
 export const messages = {
@@ -21,7 +30,8 @@ export const messages = {
     languages: {
       uiLanguage: "Язык сайта",
       auto: "Автоопределение",
-      autoShort: "Авто"
+      autoShort: "Авто",
+      autoRemote: "Авто — определит сам"
     },
     sidebar: {
       newCall: "Новый звонок",
@@ -514,7 +524,7 @@ export const messages = {
       voiceSaved: "Голос сохранён, он прозвучит со следующего звонка",
       voiceSaveFailed: "Не удалось сохранить голос",
       voiceHelpDefault: "Twilio сам подбирает голос под язык звонка.",
-      voiceHelpElevenLabs: "Twilio играет голоса ElevenLabs сам и берёт плату со счёта Twilio — отдельный ключ ElevenLabs не нужен. Вставьте Voice ID из библиотеки ElevenLabs. Один голос говорит на всех языках. Можно добавить модель и скорость: ID-flash_v2_5-1.0_0.8_0.6. Пусто — голос ElevenLabs по умолчанию.",
+      voiceHelpElevenLabs: "Twilio играет голоса ElevenLabs сам и берёт плату со счёта Twilio — отдельный ключ ElevenLabs не нужен. Вставьте Voice ID из библиотеки ElevenLabs. Один голос говорит на всех языках. Можно добавить модель и настройки голоса: ID-v4-1.0_0.45_0.8 (на v4 скорость всегда 1.0). Пусто — для каждого языка звонка свой родной голос.",
       voiceHelpOther: "Голоса Google и Amazon привязаны к языку: польский голос будет плохо говорить по-английски. Для звонков на разных языках лучше ElevenLabs.",
       stripeSaved: "Настройки Stripe сохранены",
       stripeSaveFailed: "Не удалось сохранить настройки Stripe",
@@ -560,7 +570,8 @@ export const messages = {
     languages: {
       uiLanguage: "Site language",
       auto: "Auto detect",
-      autoShort: "Auto"
+      autoShort: "Auto",
+      autoRemote: "Auto — detects it"
     },
     sidebar: {
       newCall: "New call",
@@ -1053,7 +1064,7 @@ export const messages = {
       voiceSaved: "Voice saved; it is used from the next call",
       voiceSaveFailed: "Could not save the voice",
       voiceHelpDefault: "Twilio picks a voice for the call's language.",
-      voiceHelpElevenLabs: "Twilio plays ElevenLabs voices itself and bills your Twilio account, so no ElevenLabs key is needed. Paste a Voice ID from the ElevenLabs library. One voice speaks every language. You can add a model and speed: ID-flash_v2_5-1.0_0.8_0.6. Empty means ElevenLabs' default voice.",
+      voiceHelpElevenLabs: "Twilio plays ElevenLabs voices itself and bills your Twilio account, so no ElevenLabs key is needed. Paste a Voice ID from the ElevenLabs library. One voice speaks every language. You can add a model and voice settings: ID-v4-1.0_0.45_0.8 (on v4 the speed must stay 1.0). Empty means a native voice for each call language.",
       voiceHelpOther: "Google and Amazon voices belong to one language: a Polish voice will speak English badly. For calls in several languages ElevenLabs is better.",
       stripeSaved: "Stripe settings saved",
       stripeSaveFailed: "Could not save the Stripe settings",
@@ -1081,5 +1092,9 @@ export const messages = {
     boot: {
       configFailed: "Could not load configuration"
     }
-  }
+  },
+  uk,
+  pl,
+  es,
+  de
 };

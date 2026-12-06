@@ -170,7 +170,7 @@ export function BatchCallFlow({ config, onStart, onClose }) {
         <select value={remoteLanguage} onChange={event => setRemoteLanguage(event.target.value)}>
           {remoteLanguages.map(language => (
             <option key={language.code} value={language.code}>
-              {typeof language.name === "string" ? language.name : language.name[locale] || language.name.ru}
+              {language.labelKey ? t(language.labelKey) : language.name}
             </option>
           ))}
         </select>

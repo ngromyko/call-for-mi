@@ -99,6 +99,78 @@ const demoTexts = {
       nextStep: "Wait for an SMS with the clinic's address.",
       nextSteps: ["Wait for the SMS with the address", "Bring an ID if the visit needs one"]
     }
+  },
+  uk: {
+    displayName: "Приклад дзвінка",
+    prompt: "Дізнатися вільний час для запису й попросити підтвердження SMS.",
+    userLanguage: "uk-UA",
+    translations: {
+      "demo-0": "Вітаємо в клініці. Щоб записатися на прийом, натисніть один.",
+      "demo-1": "Добрий день. Я ШІ-асистент і телефоную від імені клієнта, щоб дізнатися про вільний час для запису.",
+      "demo-2": "Є вільне місце завтра о 10:30 або в п'ятницю після обіду.",
+      "demo-3": "Підтвердьте, будь ласка, п'ятницю після обіду й надішліть SMS з адресою."
+    },
+    summary: {
+      title: "Запис узгоджено",
+      outcome: "Запис на п'ятницю після обіду підтверджено.",
+      keyPoint: "Клініка запропонувала завтра о 10:30 або п'ятницю після обіду — обрано п'ятницю.",
+      nextStep: "Дочекайтеся SMS з адресою клініки.",
+      nextSteps: ["Дочекатися SMS з адресою", "Взяти документ, якщо він потрібен для візиту"]
+    }
+  },
+  pl: {
+    displayName: "Przykładowa rozmowa",
+    prompt: "Zapytać o wolny termin wizyty i poprosić o potwierdzenie SMS-em.",
+    userLanguage: "pl-PL",
+    translations: {
+      "demo-0": "Witamy w przychodni. Aby umówić wizytę, wybierz jeden.",
+      "demo-1": "Dzień dobry. Jestem asystentem AI i dzwonię w imieniu klienta, aby zapytać o wolny termin.",
+      "demo-2": "Mamy wolne miejsce jutro o 10:30 albo w piątek po południu.",
+      "demo-3": "Proszę potwierdzić piątek po południu i wysłać SMS z adresem."
+    },
+    summary: {
+      title: "Wizyta umówiona",
+      outcome: "Wizyta w piątek po południu potwierdzona.",
+      keyPoint: "Przychodnia zaproponowała jutro o 10:30 albo piątek po południu — wybrano piątek.",
+      nextStep: "Poczekaj na SMS z adresem przychodni.",
+      nextSteps: ["Poczekać na SMS z adresem", "Zabrać dokument, jeśli jest potrzebny na wizytę"]
+    }
+  },
+  es: {
+    displayName: "Llamada de ejemplo",
+    prompt: "Buscar una hora libre para una cita y pedir confirmación por SMS.",
+    userLanguage: "es-ES",
+    translations: {
+      "demo-0": "Bienvenido a la clínica. Para pedir cita, pulse uno.",
+      "demo-1": "Buenos días. Soy un asistente de IA y llamo en nombre de un cliente para preguntar por una cita libre.",
+      "demo-2": "Tenemos un hueco mañana a las 10:30 o el viernes por la tarde.",
+      "demo-3": "Por favor, confirme el viernes por la tarde y envíe un SMS con la dirección."
+    },
+    summary: {
+      title: "Cita acordada",
+      outcome: "Cita confirmada para el viernes por la tarde.",
+      keyPoint: "La clínica ofreció mañana a las 10:30 o el viernes por la tarde; se eligió el viernes.",
+      nextStep: "Espera el SMS con la dirección de la clínica.",
+      nextSteps: ["Esperar el SMS con la dirección", "Llevar un documento de identidad si la cita lo requiere"]
+    }
+  },
+  de: {
+    displayName: "Beispielanruf",
+    prompt: "Einen freien Termin finden und um eine Bestätigung per SMS bitten.",
+    userLanguage: "de-DE",
+    translations: {
+      "demo-0": "Willkommen in der Praxis. Für eine Terminvereinbarung drücken Sie die Eins.",
+      "demo-1": "Guten Tag. Ich bin ein KI-Assistent und rufe im Auftrag eines Kunden an, um nach einem freien Termin zu fragen.",
+      "demo-2": "Wir haben morgen um 10:30 Uhr oder am Freitagnachmittag einen freien Termin.",
+      "demo-3": "Bitte bestätigen Sie Freitagnachmittag und schicken Sie eine SMS mit der Adresse."
+    },
+    summary: {
+      title: "Termin vereinbart",
+      outcome: "Termin am Freitagnachmittag bestätigt.",
+      keyPoint: "Die Praxis bot morgen um 10:30 Uhr oder Freitagnachmittag an; gewählt wurde Freitag.",
+      nextStep: "Warte auf die SMS mit der Adresse der Praxis.",
+      nextSteps: ["Auf die SMS mit der Adresse warten", "Ausweis mitnehmen, falls für den Termin nötig"]
+    }
   }
 };
 

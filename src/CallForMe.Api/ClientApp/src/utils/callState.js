@@ -63,11 +63,12 @@ export function contactName(call, t) {
   if (call.displayName) return call.displayName;
 
   const prompt = (call.prompt || "").toLowerCase();
-  if (prompt.includes("врач") || prompt.includes("клиник")) return t("contacts.clinic");
-  if (prompt.includes("банк")) return t("contacts.bank");
-  if (prompt.includes("достав")) return t("contacts.delivery");
-  if (prompt.includes("документ") || prompt.includes("карта")) return t("contacts.office");
-  if (prompt.includes("статус") || prompt.includes("обращен")) return t("contacts.support");
+  // The goal can be written in any site language: match a few stems in each.
+  if (/врач|лікар|клиник|клінік|doctor|clinic|lekarz|przychodni|médico|clínica|arzt|praxis|klinik/.test(prompt)) return t("contacts.clinic");
+  if (/банк|bank|banco/.test(prompt)) return t("contacts.bank");
+  if (/достав|deliver|courier|kurier|dostaw|paquete|envío|liefer|paket/.test(prompt)) return t("contacts.delivery");
+  if (/документ|карта|document|urząd|urzad|documento|trámite|bürgeramt|behörde|dokument/.test(prompt)) return t("contacts.office");
+  if (/статус|обращен|звернен|status|support|wsparci|soporte|estado/.test(prompt)) return t("contacts.support");
   return t("contacts.call");
 }
 

@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useI18n } from "../i18n/I18nContext.jsx";
 
 const title = "Call for me — ИИ позвонит за вас на польском и других языках";
 const description =
@@ -6,6 +7,21 @@ const description =
 const socialDescription =
   "ИИ звонит в клиники, банки, учреждения и службы доставки на языке собеседника: живой перевод разговора, подсказки ответов, автопилот и итог звонка.";
 const productionSiteUrl = "https://callforme.xyz";
+
+// The tab title in the site language. The meta tags below describe the root URL (the Russian page;
+// /uk/ and /en/ are its static alternates), so they stay Russian, and crawlers get the Russian title too.
+const localizedTitles = {
+  ru: title,
+  uk: "Call for me — ШІ зателефонує за вас польською та іншими мовами",
+  en: "Call for me — AI makes phone calls for you in Polish and other languages",
+  pl: "Call for me — AI zadzwoni za Ciebie w każdym języku",
+  es: "Call for me — la IA llama por ti en polaco y otros idiomas",
+  de: "Call for me — KI telefoniert für dich auf Polnisch und in anderen Sprachen"
+};
+
+function isCrawler() {
+  return /bot|crawl|spider|slurp|facebookexternalhit|lighthouse/i.test(navigator.userAgent || "");
+}
 
 function upsertMeta(attribute, name, content) {
   let element = document.head.querySelector(`meta[${attribute}="${name}"]`);
@@ -45,12 +61,17 @@ function getSiteOrigin() {
 }
 
 export function useSeoMetadata() {
+  const { locale } = useI18n();
+
+  useEffect(() => {
+    document.title = isCrawler() ? title : localizedTitles[locale] || localizedTitles.en;
+  }, [locale]);
+
   useEffect(() => {
     const siteOrigin = getSiteOrigin();
     const siteUrl = new URL("/", siteOrigin).toString();
     const imageUrl = new URL("/icon-512.png", siteOrigin).toString();
 
-    document.title = title;
     upsertCanonical(siteUrl);
     upsertMeta("name", "description", description);
     upsertMeta("name", "robots", "index, follow");

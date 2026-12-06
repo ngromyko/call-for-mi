@@ -11,7 +11,7 @@ export const callLanguages = [
 ];
 
 export const remoteLanguages = [
-  { code: "auto", name: { ru: "Авто — определит сам", en: "Auto — detects it" } },
+  { code: "auto", labelKey: "languages.autoRemote" },
   ...callLanguages
 ];
 

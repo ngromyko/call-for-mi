@@ -367,8 +367,20 @@ public static class TwimlFactory
             relay.Add(new XAttribute("turnDetection", "true"));
         }
 
-        AddIfSet(relay, "ttsProvider", options.TtsProvider);
-        AddIfSet(relay, "voice", voice);
+        var elevenLabs = ElevenLabsVoices.IsUsed(options);
+        var callLanguage = TwilioRelayLanguage(call.Language);
+        if (elevenLabs)
+        {
+            relay.Add(new XAttribute("ttsProvider", "ElevenLabs"));
+            relay.Add(new XAttribute("voice", ElevenLabsVoices.For(callLanguage, callLanguage, voice, options.ElevenLabsModel)));
+            // Numbers, dates and prices are read the way people say them.
+            relay.Add(new XAttribute("elevenlabsTextNormalization", "on"));
+        }
+        else
+        {
+            AddIfSet(relay, "ttsProvider", options.TtsProvider);
+            AddIfSet(relay, "voice", voice);
+        }
         if (string.IsNullOrWhiteSpace(options.TranscriptionProvider) &&
             string.IsNullOrWhiteSpace(options.SpeechModel) &&
             options.FluxForSupportedLanguages &&
@@ -389,8 +401,16 @@ public static class TwimlFactory
             foreach (var code in CallLanguages.Supported)
             {
                 var language = new XElement("Language", new XAttribute("code", code));
-                AddIfSet(language, "ttsProvider", options.TtsProvider);
-                AddIfSet(language, "voice", voice);
+                if (elevenLabs)
+                {
+                    language.Add(new XAttribute("ttsProvider", "ElevenLabs"));
+                    language.Add(new XAttribute("voice", ElevenLabsVoices.For(code, callLanguage, voice, options.ElevenLabsModel)));
+                }
+                else
+                {
+                    AddIfSet(language, "ttsProvider", options.TtsProvider);
+                    AddIfSet(language, "voice", voice);
+                }
                 if (string.IsNullOrWhiteSpace(options.TranscriptionProvider) &&
                     string.IsNullOrWhiteSpace(options.SpeechModel))
                 {

@@ -1,7 +1,7 @@
 import { Fragment, useState } from "react";
 import { Icon } from "./Dialog.jsx";
 import { callDurationSeconds, callStatusMeta, contactName, isDemoCall, isLive } from "../utils/callState.js";
-import { formatCallTime, formatDuration, formatPhone } from "../utils/format.js";
+import { formatCallTime, formatDuration, formatPhone, getDisplayLocale } from "../utils/format.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
 const verdictIcons = { achieved: "check_circle", partial: "adjust", failed: "cancel" };
@@ -29,7 +29,7 @@ function dayLabel(value, t) {
   const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
   if (date.toDateString() === today.toDateString()) return t("sidebar.historyToday");
   if (date.toDateString() === yesterday.toDateString()) return t("sidebar.historyYesterday");
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(getDisplayLocale(), {
     day: "numeric",
     month: "long",
     ...(date.getFullYear() === today.getFullYear() ? {} : { year: "numeric" })

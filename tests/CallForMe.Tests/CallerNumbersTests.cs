@@ -33,3 +33,22 @@ public class CallerNumbersTests
     public void ParsesCommaSeparatedNumbers() =>
         Assert.Equal(["+15551234567", "+420910928480"], CallerNumbers.Parse(" +15551234567 ;+420910928480,+15551234567"));
 }
+
+public class ElevenLabsVoicesTests
+{
+    [Theory]
+    [InlineData("abcdefghij0123456789", "abcdefghij0123456789-v4-1.0_0.45_0.8")]
+    [InlineData("abcdefghij0123456789-flash_v2_5-1.1_0.8_0.6", "abcdefghij0123456789-v4-1.0_0.8_0.6")]
+    [InlineData("abcdefghij0123456789-v4-0.35_0.8", "abcdefghij0123456789-v4-0.35_0.8")]
+    public void MovesVoicesToTheModel(string voice, string expected) =>
+        Assert.Equal(expected, CallForMe.Api.Services.ElevenLabsVoices.WithModel(voice, "v4"));
+
+    [Fact]
+    public void ChosenVoiceSpeaksTheCallLanguageAndNativeVoicesTheRest()
+    {
+        const string chosen = "abcdefghij0123456789";
+        Assert.StartsWith(chosen, CallForMe.Api.Services.ElevenLabsVoices.For("pl-PL", "pl-PL", chosen, "v4"));
+        Assert.Equal("AB9XsbSA4eLG12t2myjN-v4-1.0_0.45_0.8", CallForMe.Api.Services.ElevenLabsVoices.For("ru-RU", "pl-PL", chosen, "v4"));
+        Assert.Equal("W0sqKm1Sfw1EzlCH14FQ-v4-1.0_0.45_0.8", CallForMe.Api.Services.ElevenLabsVoices.For("pl-PL", "pl-PL", null, "v4"));
+    }
+}

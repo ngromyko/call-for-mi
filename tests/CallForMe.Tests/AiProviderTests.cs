@@ -201,9 +201,12 @@ public class TwimlTests
                 CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options, "annaVoice"))
             .Descendants("Language").ToList();
         Assert.NotEmpty(languages);
-        Assert.All(languages, item => Assert.Equal("annaVoice", item.Attribute("voice")?.Value));
+        // The chosen voice speaks the call's language; the other languages get native speakers on the same model.
+        Assert.Equal("annaVoice-v4-1.0_0.45_0.8", languages.Single(item => item.Attribute("code")?.Value == "pl-PL").Attribute("voice")?.Value);
+        Assert.All(languages.Where(item => item.Attribute("code")?.Value != "pl-PL"),
+            item => Assert.DoesNotContain("annaVoice", item.Attribute("voice")?.Value));
 
-        Assert.Contains("voice=\"defaultVoice\"", CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options, "removedVoice"));
+        Assert.Contains("voice=\"defaultVoice-v4-1.0_0.45_0.8\"", CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options, "removedVoice"));
         Assert.DoesNotContain("annaVoice", CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options, null));
 
         // Google and Amazon voices belong to one language, so users cannot pick them.

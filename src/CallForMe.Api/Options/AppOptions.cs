@@ -15,6 +15,8 @@ public sealed class TwilioOptions
     // Optional ConversationRelay voice settings. Empty means "use Twilio's default".
     public string TtsProvider { get; set; } = "";
     public string Voice { get; set; } = "";
+    /// <summary>ElevenLabs model added to every voice: "v4" (Twilio's recommendation), "v4_turbo", "v3_conversational"...</summary>
+    public string ElevenLabsModel { get; set; } = "v4";
     /// <summary>ElevenLabs voices a user may pick for their own calls in the account tab.</summary>
     public List<VoiceChoice> Voices { get; set; } = [];
     public string TranscriptionProvider { get; set; } = "";
@@ -47,9 +49,10 @@ public sealed class TwilioOptions
 
     /// <summary>Voices users can choose from; only ElevenLabs voices speak every call language.</summary>
     public IReadOnlyList<VoiceChoice> UserVoices =>
-        string.Equals(TtsProvider, "ElevenLabs", StringComparison.Ordinal)
+        !Services.ElevenLabsVoices.IsUsed(this) ? []
+        : Voices.Any(item => !string.IsNullOrWhiteSpace(item.Id))
             ? Voices.Where(item => !string.IsNullOrWhiteSpace(item.Id)).ToList()
-            : [];
+            : Services.ElevenLabsVoices.DefaultChoices;
 
     /// <summary>The user's voice when it is still on the list, otherwise the one set for everyone.</summary>
     public string VoiceFor(string? userVoice) =>

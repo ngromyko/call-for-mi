@@ -1,6 +1,5 @@
 import { Icon } from "./Dialog.jsx";
 import { McpConnectPanel } from "./McpConnectPanel.jsx";
-import { Segmented } from "./Segmented.jsx";
 import { VoicePicker } from "./VoicePicker.jsx";
 import { callPrice } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
@@ -57,16 +56,15 @@ export function AccountPanel({ auth, balance, config, isAdmin, onOpenAuth, onLog
       ) : null}
 
       <section className="acct-card acct-list">
-        <div className="acct-row">
+        <label className="acct-row">
           <Icon>language</Icon>
           <span>{t("languages.uiLanguage")}</span>
-          <Segmented
-            label={t("languages.uiLanguage")}
-            value={locale}
-            options={locales.map(item => ({ value: item.code, label: item.name }))}
-            onChange={setLocale}
-          />
-        </div>
+          <select className="acct-select" value={locale} onChange={event => setLocale(event.target.value)}>
+            {locales.map(item => (
+              <option key={item.code} value={item.code} lang={item.code}>{item.name}</option>
+            ))}
+          </select>
+        </label>
         {authenticated && config.voices?.length ? <VoicePicker voices={config.voices} /> : null}
         {showPush ? (
           <div className="acct-row">

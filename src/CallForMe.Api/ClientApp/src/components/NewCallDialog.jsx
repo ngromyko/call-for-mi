@@ -129,7 +129,7 @@ export function NewCallDialog({ open, mode = "single", config, onClose, onSubmit
           <select value={form.language} onChange={event => update("language", event.target.value)}>
             {remoteLanguages.map(language => (
               <option key={language.code} value={language.code}>
-                {typeof language.name === "string" ? language.name : language.name[locale] || language.name.ru}
+                {language.labelKey ? t(language.labelKey) : language.name}
               </option>
             ))}
           </select>
