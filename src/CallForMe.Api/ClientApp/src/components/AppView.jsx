@@ -6,9 +6,36 @@ import { CallWorkspace } from "./CallWorkspace.jsx";
 import { HelpDialog } from "./HelpDialog.jsx";
 import { MobileNavigation } from "./MobileNavigation.jsx";
 import { NewCallDialog } from "./NewCallDialog.jsx";
+import { ProfileView } from "./ProfileView.jsx";
 import { Sidebar } from "./Sidebar.jsx";
+import { useIsDesktop } from "../hooks/useIsDesktop.js";
+import { useProcessingPayments } from "../hooks/useProcessingPayments.js";
 
 export function AppView({ app }) {
+  const desktop = useIsDesktop();
+  const payments = useProcessingPayments(!!app.auth?.authenticated, app.tonPayments, app.paymentActions.refreshTonDeposits);
+  const profileView = app.mobileView === "account" || app.mobileView === "wallet";
+  const profile = (
+    <ProfileView
+      view={app.mobileView}
+      auth={app.auth}
+      balance={app.balance}
+      config={app.config}
+      isAdmin={app.isAdmin}
+      tonPayments={app.tonPayments}
+      processingPayments={payments.processing}
+      checkingPayments={payments.checking}
+      onOpenAuth={app.openAuth}
+      onLogout={app.logout}
+      onOpenSettings={app.openSettings}
+      onOpenTopup={() => app.setMobileView("wallet")}
+      onRedeemPromo={app.paymentActions.redeemPromo}
+      onRefreshPayments={payments.refresh}
+      onCopyAddress={app.paymentActions.copyPaymentAddress}
+      onCopyComment={app.paymentActions.copyPaymentComment}
+    />
+  );
+
   if (app.mobileView === "admin") {
     return (
       <>
@@ -55,30 +82,23 @@ export function AppView({ app }) {
     <>
       <div className="app-shell">
         <Sidebar
-          auth={app.auth}
-          balance={app.balance}
           calls={app.visibleCalls}
           realCallsCount={app.calls.length}
           activeCall={app.activeCall}
           config={app.config}
-          tonPayments={app.tonPayments}
           isAdmin={app.isAdmin}
           view={app.mobileView}
+          desktop={desktop}
+          profile={profile}
           onNewCall={app.callActions.openNewCall}
           onFindCall={app.callActions.openFindCall}
-          onOpenAuth={app.openAuth}
-          onLogout={app.logout}
           onRefreshCalls={app.onRefreshCalls}
           onSelectCall={app.callActions.selectCall}
           onHideCall={app.callActions.hideCall}
           onOpenSettings={app.openSettings}
           onOpenHelp={() => app.setHelpOpen(true)}
-          onOpenTopup={() => app.setMobileView("wallet")}
-          onRedeemPromo={app.paymentActions.redeemPromo}
-          onRefreshTon={app.paymentActions.refreshTonDeposits}
-          onCopyAddress={app.paymentActions.copyPaymentAddress}
-          onCopyComment={app.paymentActions.copyPaymentComment}
         />
+        {desktop && profileView ? <main className="main profile-main">{profile}</main> : null}
         <CallWorkspace
           call={app.activeCall}
           calls={app.visibleCalls}

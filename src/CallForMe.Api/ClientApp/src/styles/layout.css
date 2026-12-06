@@ -89,62 +89,19 @@
 .sidebar-bottom p .material-symbols-rounded { font-size: 18px; }
 .main { height: 100vh; display: flex; flex-direction: column; min-width: 0; padding: 22px 32px 104px; }
 body.mobile-view-admin .main { display: none; }
-body.mobile-view-account .app-shell,
-body.mobile-view-wallet .app-shell {
-  grid-template-columns: minmax(320px, 460px);
-  justify-content: center;
-}
-body.mobile-view-account .main,
-body.mobile-view-wallet .main {
-  display: none;
-}
-body.mobile-view-account .sidebar,
-body.mobile-view-wallet .sidebar {
-  height: auto;
-  max-height: calc(100vh - 116px);
-  margin: 16px 0 0;
-  border: 1px solid var(--line);
-  border-radius: 22px;
-}
-body.mobile-view-wallet .sidebar {
-  padding: 38px 40px;
-}
-
+/* Desktop: Account and Wallet open in the main column; the sidebar and the navigation stay as they are. */
 @media (min-width: 781px) {
-  body.mobile-view-account .app-shell,
-  body.mobile-view-wallet .app-shell {
-    min-height: 100vh;
-    display: grid;
-    grid-template-columns: minmax(0, 920px);
-    justify-content: center;
-    align-content: start;
-    padding: 28px 24px 116px;
+  body.mobile-view-account .main:not(.profile-main),
+  body.mobile-view-wallet .main:not(.profile-main) { display: none; }
+  .profile-main {
+    display: block;
+    overflow-y: auto;
+    padding: 32px 32px 48px;
   }
-  body.mobile-view-account .sidebar,
-  body.mobile-view-wallet .sidebar {
-    width: min(920px, calc(100vw - 48px));
-    height: auto;
-    max-height: calc(100vh - 144px);
-    margin: 0;
-    padding: 30px;
-    border: 1px solid var(--line);
-    border-radius: 24px;
-    background: var(--sidebar);
-  }
-  body.mobile-view-account .app-shell {
-    grid-template-columns: minmax(0, 620px);
-  }
-  body.mobile-view-account .sidebar {
-    width: min(620px, calc(100vw - 48px));
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-  body.mobile-view-wallet .app-shell {
-    grid-template-columns: minmax(0, 760px);
-  }
-  body.mobile-view-wallet .sidebar {
-    width: min(760px, calc(100vw - 48px));
+  .profile-main > * {
+    width: 100%;
+    max-width: 640px;
+    margin-inline: auto;
   }
 }
 

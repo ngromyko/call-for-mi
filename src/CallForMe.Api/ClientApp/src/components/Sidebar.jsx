@@ -1,63 +1,30 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { AccountPanel } from "./AccountPanel.jsx";
 import { Brand } from "./Brand.jsx";
 import { Icon } from "./Dialog.jsx";
 import { HistoryPanel } from "./HistoryPanel.jsx";
-import { WalletPanel } from "./WalletPanel.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
 export function Sidebar({
-  auth,
-  balance,
   calls,
   realCallsCount,
   activeCall,
   config,
-  tonPayments,
   isAdmin,
   view,
+  desktop,
+  profile,
   onNewCall,
   onFindCall,
-  onOpenAuth,
-  onLogout,
   onRefreshCalls,
   onSelectCall,
   onHideCall,
   onOpenSettings,
-  onOpenHelp,
-  onOpenTopup,
-  onRedeemPromo,
-  onRefreshTon,
-  onCopyAddress,
-  onCopyComment
+  onOpenHelp
 }) {
   const { t } = useI18n();
-  const [checkingPayments, setCheckingPayments] = useState(false);
-  const authenticated = !!auth?.authenticated;
-  const accountVisible = view === "account";
-  const walletVisible = view === "wallet";
-  const profileVisible = accountVisible || walletVisible;
+  // On desktop Account and Wallet open in the main column, and the sidebar keeps showing the calls.
+  const profileVisible = !desktop && (view === "account" || view === "wallet");
   const ready = !!config.readyForRealCalls;
   const setupReason = config.setupReason || t("setup.checkBeforeCall");
-  const processingPayments = useMemo(
-    () => (tonPayments || []).filter(item => String(item.status || "").toLowerCase() === "processing"),
-    [tonPayments]);
-  const refreshPayments = useCallback(async () => {
-    setCheckingPayments(true);
-    try {
-      await onRefreshTon?.();
-    } finally {
-      setCheckingPayments(false);
-    }
-  }, [onRefreshTon]);
-
-  useEffect(() => {
-    if (!authenticated || !processingPayments.length) return undefined;
-    const timer = window.setInterval(() => {
-      refreshPayments();
-    }, 20000);
-    return () => window.clearInterval(timer);
-  }, [authenticated, processingPayments.length, refreshPayments]);
 
   return (
     <aside className="sidebar">
@@ -108,35 +75,7 @@ export function Sidebar({
         </div>
       ) : null}
 
-      {accountVisible ? (
-        <AccountPanel
-          auth={auth}
-          balance={balance}
-          config={config}
-          isAdmin={isAdmin}
-          onOpenAuth={onOpenAuth}
-          onLogout={onLogout}
-          onOpenSettings={onOpenSettings}
-          onOpenTopup={onOpenTopup}
-          onCopy={onCopyAddress}
-        />
-      ) : null}
-
-      {walletVisible ? (
-        <WalletPanel
-          authenticated={authenticated}
-          balance={balance}
-          config={config}
-          payments={tonPayments}
-          processingPayments={processingPayments}
-          checkingPayments={checkingPayments}
-          onRedeem={onRedeemPromo}
-          onOpenAuth={onOpenAuth}
-          onRefreshTon={refreshPayments}
-          onCopyAddress={onCopyAddress}
-          onCopyComment={onCopyComment}
-        />
-      ) : null}
+      {profileVisible ? profile : null}
 
       {isAdmin && !ready ? (
         <div className="setup-warning">

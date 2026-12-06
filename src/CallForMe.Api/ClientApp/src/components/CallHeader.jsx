@@ -62,8 +62,8 @@ export function CallHeader({ call, config, elapsedSeconds, onBack }) {
       <div className="call-state">
         {/* During a live call the status line below the header says what is happening. */}
         {live ? null : <span className="live-label"><i /><span>{call ? statusText : t("call.waiting")}</span></span>}
-        <strong>{timer}</strong>
-        {cost ? <small className="call-cost">{t("call.costCredits", { amount: formatBalance(cost) })}</small> : null}
+        <strong className="call-timer"><Icon>schedule</Icon>{timer}</strong>
+        {cost ? <small className="call-cost"><Icon>toll</Icon>{t("call.costCredits", { amount: formatBalance(cost) })}</small> : null}
       </div>
     </header>
   );

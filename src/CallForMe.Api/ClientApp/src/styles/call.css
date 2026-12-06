@@ -91,8 +91,24 @@ body.remote-speaking .contact-avatar {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.call-state { margin-left: auto; min-width: 120px; }
-.live-label { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
+/* Status pill, timer and cost stacked on the right of the call header. */
+.call-state { margin-left: auto; min-width: 120px; display: grid; justify-items: end; gap: 6px; text-align: right; }
+.live-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+body.call-status-complete .live-label { background: rgba(28,149,88,.1); color: #17734a; }
+body.call-status-failed .live-label { background: rgba(214,69,74,.1); color: var(--red-dark); }
+body.call-status-dialing .live-label,
+body.call-status-ringing .live-label { background: rgba(200,133,24,.12); color: #85550a; }
 .live-label i { width: 8px; height: 8px; background: var(--green); border-radius: 50%; box-shadow: 0 0 0 4px rgba(28,149,88,.08); }
 body.is-live-call .live-label i { animation: liveDot 1.2s ease-in-out infinite; }
 body.call-status-idle .live-label i { background: var(--subtle); box-shadow: none; }
@@ -101,14 +117,29 @@ body.call-status-ringing .live-label i { background: #85550a; box-shadow: 0 0 0 
 body.call-status-live .live-label i { background: var(--green); box-shadow: 0 0 0 4px rgba(28,149,88,.12); }
 body.call-status-complete .live-label i { background: var(--green); box-shadow: 0 0 0 4px rgba(28,149,88,.08); }
 body.call-status-failed .live-label i { background: var(--red); box-shadow: 0 0 0 4px rgba(214,69,74,.12); }
-.call-state strong { display: block; margin-top: 5px; font-size: 24px; letter-spacing: .03em; }
-.call-cost {
-  display: block;
-  margin-top: 4px;
-  color: #6542ad;
-  font-size: 11px;
-  font-weight: 700;
+.call-state strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
 }
+.call-timer .material-symbols-rounded { color: var(--subtle); font-size: 20px; }
+.call-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 999px;
+  background: rgba(118,80,196,.1);
+  color: #5b3aa3;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.call-cost .material-symbols-rounded { font-size: 15px; }
 body:not(.has-active-call) .call-state strong { display: none; }
 body:not(.has-active-call) .live-label i { background: var(--subtle); box-shadow: none; }
 .live-label.hold i { background: var(--amber); }
@@ -178,15 +209,10 @@ body.call-status-ringing.is-live-call .contact-avatar {
     justify-self: end;
     text-align: right;
   }
-  .live-label {
-    justify-content: flex-end;
-    font-size: 11px;
-  }
-  .call-state strong {
-    margin-top: 3px;
-    font-size: 18px;
-    font-variant-numeric: tabular-nums;
-  }
+  .call-state { gap: 4px; }
+  .live-label { font-size: 11px; padding: 3px 8px 3px 7px; }
+  .call-state strong { font-size: 18px; }
+  .call-timer .material-symbols-rounded { font-size: 16px; }
   .call-goal {
     grid-column: 1 / -1;
     width: 100%;
@@ -232,14 +258,9 @@ body.call-status-ringing.is-live-call .contact-avatar {
   .call-state {
     grid-column: auto;
     justify-self: end;
-    display: block;
     text-align: right;
     padding-top: 0;
     border-top: 0;
-  }
-  .live-label { justify-content: flex-end; }
-  .call-state strong {
-    margin-top: 3px;
   }
   .call-goal { display: none; }
 }

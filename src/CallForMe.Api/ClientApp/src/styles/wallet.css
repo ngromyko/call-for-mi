@@ -64,7 +64,7 @@
   gap: 12px;
   margin-bottom: 10px;
 }
-.balance-card span {
+.balance-card span:not(.material-symbols-rounded) {
   color: var(--muted);
   font-size: 11px;
   font-weight: 600;
@@ -461,9 +461,11 @@
 .ton-payment-item .inline-copy-button:hover {
   color: #1f5aa8;
 }
-body.mobile-view-wallet .brand {
-  margin: 0 0 20px;
-  padding: 0;
+@media (max-width: 780px) {
+  body.mobile-view-wallet .brand {
+    margin: 0 0 20px;
+    padding: 0;
+  }
 }
 body.mobile-view-wallet .wallet-card {
   margin: 0;
@@ -506,16 +508,18 @@ body.mobile-view-wallet .last-transaction-card {
 body.mobile-view-wallet .last-transaction-card .ton-payment-item {
   padding: 14px;
 }
-body.mobile-view-wallet .sidebar-bottom {
-  margin: 16px 0 0;
-  padding: 0;
-  border: 0;
-}
-body.mobile-view-wallet .help-button {
-  min-height: 58px;
-  padding: 0 18px;
-  border-radius: 16px;
-  font-size: 16px;
+@media (max-width: 780px) {
+  body.mobile-view-wallet .sidebar-bottom {
+    margin: 16px 0 0;
+    padding: 0;
+    border: 0;
+  }
+  body.mobile-view-wallet .help-button {
+    min-height: 58px;
+    padding: 0 18px;
+    border-radius: 16px;
+    font-size: 16px;
+  }
 }
 .wallet-connect-pay { display: grid; gap: 6px; margin-top: 12px; }
 .wallet-connect-pay .primary-button { width: 100%; justify-content: center; }
