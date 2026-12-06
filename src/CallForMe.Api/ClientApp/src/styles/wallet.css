@@ -814,3 +814,9 @@ body.mobile-view-wallet .last-transaction-card .ton-payment-item {
 }
 .manual-transfer[open] summary > .manual-chevron { transform: rotate(180deg); }
 .manual-transfer .payment-details-values { padding: 0; }
+
+/* Desktop: the wallet sits in the middle of the main column, as wide as the account page. */
+body.mobile-view-wallet .profile-main > .wallet-card {
+  max-width: 560px;
+  margin-inline: auto;
+}
