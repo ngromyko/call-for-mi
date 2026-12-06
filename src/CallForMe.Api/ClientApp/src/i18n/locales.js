@@ -13,6 +13,7 @@ export const messages = {
       home: "Главная",
       call: "Звонок",
       history: "История",
+      find: "Найти",
       wallet: "Кошелек",
       account: "Аккаунт",
       admin: "Админ"
@@ -24,6 +25,7 @@ export const messages = {
     },
     sidebar: {
       newCall: "Новый звонок",
+      findCall: "Найти и обзвонить",
       account: "Аккаунт",
       guest: "Гость",
       login: "Войти",
@@ -199,9 +201,7 @@ export const messages = {
       cancel: "Отмена"
     },
     batch: {
-      modeLabel: "Сколько звонков",
-      modeSingle: "Один номер",
-      modeBatch: "Найти и обзвонить",
+      title: "Кого найти и обзвонить?",
       help: "Напишите или скажите, кого найти и что узнать. ИИ найдёт места с телефонами, вы проверите список, и он обзвонит всех.",
       query: "Кого найти и что узнать?",
       queryPlaceholder: "Например: найди, где в Кракове сдают в аренду PS5 Pro, и узнай цену на выходные",
@@ -525,6 +525,7 @@ export const messages = {
       home: "Home",
       call: "Call",
       history: "History",
+      find: "Find",
       wallet: "Wallet",
       account: "Account",
       admin: "Admin"
@@ -536,6 +537,7 @@ export const messages = {
     },
     sidebar: {
       newCall: "New call",
+      findCall: "Find places and call",
       account: "Account",
       guest: "Guest",
       login: "Log in",
@@ -711,9 +713,7 @@ export const messages = {
       cancel: "Cancel"
     },
     batch: {
-      modeLabel: "How many calls",
-      modeSingle: "One number",
-      modeBatch: "Find and call",
+      title: "Who should we find and call?",
       help: "Type or say who to find and what to ask. AI finds places with phone numbers, you check the list, and it calls them all.",
       query: "Who to find and what to ask?",
       queryPlaceholder: "For example: find places in Kraków that rent out a PS5 Pro and ask the weekend price",

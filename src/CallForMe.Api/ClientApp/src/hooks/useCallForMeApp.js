@@ -51,6 +51,7 @@ export function useCallForMeApp() {
   const [draft, setDraft] = useState("");
   const [authDialog, setAuthDialog] = useState({ open: false, mode: "login" });
   const [newCallOpen, setNewCallOpen] = useState(false);
+  const [newCallMode, setNewCallMode] = useState("single");
   const [helpOpen, setHelpOpen] = useState(false);
   const [newCallSubmitting, setNewCallSubmitting] = useState(false);
   const [authSubmitting, setAuthSubmitting] = useState(false);
@@ -159,6 +160,7 @@ export function useCallForMeApp() {
     setActiveCall: data.setActiveCall,
     setCalls: data.setCalls,
     setMobileView: navigate,
+    setNewCallMode,
     setNewCallOpen,
     setNewCallSubmitting,
     showToast,
@@ -245,6 +247,8 @@ export function useCallForMeApp() {
           await linkActionsRef.current.selectCall(callId);
         } else if (query.get("action") === "new-call") {
           linkActionsRef.current.openNewCall();
+        } else if (query.get("action") === "find") {
+          linkActionsRef.current.openFindCall();
         }
       } catch {
         showToast(t("boot.configFailed"), "error");
@@ -299,6 +303,7 @@ export function useCallForMeApp() {
     helpOpen,
     isAdmin: data.isAdmin,
     mobileView,
+    newCallMode,
     newCallOpen,
     newCallSubmitting,
     openAuth,

@@ -17,6 +17,7 @@ export function Sidebar({
   isAdmin,
   view,
   onNewCall,
+  onFindCall,
   onOpenAuth,
   onLogout,
   onRefreshCalls,
@@ -75,20 +76,36 @@ export function Sidebar({
             <Icon>add_call</Icon>
             <span>{t("sidebar.newCall")}</span>
           </button>
+          <button type="button" className="secondary-button find-call-button" onClick={onFindCall}>
+            <Icon>travel_explore</Icon>
+            <span>{t("sidebar.findCall")}</span>
+          </button>
         </div>
       ) : null}
 
       {!profileVisible ? (
-        <button
-          className="new-call-button"
-          type="button"
-          onClick={onNewCall}
-          disabled={!ready}
-          title={ready ? "" : setupReason}
-        >
-          <Icon>call</Icon>
-          {t("sidebar.newCall")}
-        </button>
+        <div className="call-actions">
+          <button
+            className="new-call-button"
+            type="button"
+            onClick={onNewCall}
+            disabled={!ready}
+            title={ready ? "" : setupReason}
+          >
+            <Icon>call</Icon>
+            {t("sidebar.newCall")}
+          </button>
+          <button
+            className="secondary-button find-call-button"
+            type="button"
+            onClick={onFindCall}
+            disabled={!ready}
+            title={ready ? "" : setupReason}
+          >
+            <Icon>travel_explore</Icon>
+            {t("sidebar.findCall")}
+          </button>
+        </div>
       ) : null}
 
       {accountVisible ? (

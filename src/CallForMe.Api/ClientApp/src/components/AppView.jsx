@@ -62,6 +62,7 @@ export function AppView({ app }) {
           isAdmin={app.isAdmin}
           view={app.mobileView}
           onNewCall={app.callActions.openNewCall}
+          onFindCall={app.callActions.openFindCall}
           onOpenAuth={app.openAuth}
           onLogout={app.logout}
           onRefreshCalls={app.onRefreshCalls}
@@ -105,10 +106,12 @@ export function AppView({ app }) {
         ready={app.ready}
         onChangeView={app.setMobileView}
         onNewCall={app.callActions.openNewCall}
+        onFindCall={app.callActions.openFindCall}
       />
 
       <NewCallDialog
         open={app.newCallOpen}
+        mode={app.newCallMode}
         config={app.config}
         submitting={app.newCallSubmitting}
         onClose={() => app.setNewCallOpen(false)}

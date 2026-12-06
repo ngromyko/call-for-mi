@@ -1,10 +1,12 @@
 import { Icon } from "./Dialog.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
-export function MobileNavigation({ view, isAdmin, ready, onChangeView, onNewCall }) {
+export function MobileNavigation({ view, isAdmin, ready, onChangeView, onNewCall, onFindCall }) {
   const { t } = useI18n();
   const items = [
     ["history", "history", t("navigation.history")],
+    // Not a screen: opens the "find places and call them" window.
+    ["find", "travel_explore", t("navigation.find")],
     ["wallet", "account_balance_wallet", t("navigation.wallet")],
     ["account", "account_circle", t("navigation.account")]
   ];
@@ -17,7 +19,7 @@ export function MobileNavigation({ view, isAdmin, ready, onChangeView, onNewCall
             key={id}
             type="button"
             className={`mobile-nav-button ${view === id ? "active" : ""}`}
-            onClick={() => onChangeView(id)}
+            onClick={() => (id === "find" ? onFindCall() : onChangeView(id))}
           >
             <Icon>{icon}</Icon>
             <span>{label}</span>
