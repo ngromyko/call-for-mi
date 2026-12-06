@@ -340,6 +340,14 @@ export const messages = {
       installAction: "Установить",
       topup: "Пополнить"
     },
+    invite: {
+      title: "Пригласите друга",
+      about: "Когда друг впервые пополнит баланс, он получит +{{friend}} кредита сверху, а вы — {{you}} кредита.",
+      link: "Ваша ссылка",
+      share: "Поделиться",
+      shareText: "Звоню через ИИ-ассистента: он сам говорит по-польски и на других языках. По моей ссылке — бонусные кредиты.",
+      stats: "Пришли: {{invited}} · пополнили: {{paid}}"
+    },
     mcp: {
       title: "Подключить ИИ-ассистента",
       about: "Claude, ChatGPT и другие смогут звонить за вас.",
@@ -887,6 +895,14 @@ export const messages = {
       installIos: "In Safari: Share → Add to Home Screen",
       installAction: "Install",
       topup: "Top up"
+    },
+    invite: {
+      title: "Invite a friend",
+      about: "When your friend tops up for the first time, they get +{{friend}} credits on top and you get {{you}} credits.",
+      link: "Your link",
+      share: "Share",
+      shareText: "I make phone calls through an AI assistant that speaks Polish and other languages for me. Bonus credits with my link.",
+      stats: "Joined: {{invited}} · topped up: {{paid}}"
     },
     mcp: {
       title: "Connect an AI assistant",

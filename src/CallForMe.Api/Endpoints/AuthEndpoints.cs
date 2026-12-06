@@ -39,6 +39,7 @@ public static class AuthEndpoints
             AuthRequest request,
             HttpContext context,
             IUserRepository users,
+            ReferralService referrals,
             CancellationToken cancellationToken) =>
         {
             var (user, error) = await users.RegisterAsync(request.Username, request.Password, cancellationToken);
@@ -46,6 +47,8 @@ public static class AuthEndpoints
             {
                 return Results.Problem(title: "Регистрация не удалась", detail: error, statusCode: StatusCodes.Status400BadRequest);
             }
+
+            await referrals.AttachFromCookieAsync(context, user.Id, cancellationToken);
 
             await SignInUserAsync(context, user);
             return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id) });
@@ -74,6 +77,7 @@ public static class AuthEndpoints
             IOptionsMonitor<TelegramAuthOptions> telegram,
             IBillingRepository billing,
             IOptionsMonitor<WelcomeBonusOptions> welcome,
+            ReferralService referrals,
             ILogger<Program> logger,
             CancellationToken cancellationToken) =>
         {
@@ -115,6 +119,10 @@ public static class AuthEndpoints
             try
             {
                 var (user, created) = await users.GetOrCreateTelegramAsync(profile, cancellationToken);
+                if (created)
+                {
+                    await referrals.AttachFromCookieAsync(context, user.Id, cancellationToken);
+                }
                 var welcomeCredits = created ? await GiveWelcomeBonusAsync(billing, welcome.CurrentValue, user, logger, cancellationToken) : 0m;
                 await SignInUserAsync(context, user);
                 return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id), welcomeCredits });
@@ -136,6 +144,7 @@ public static class AuthEndpoints
             IOptionsMonitor<GoogleAuthOptions> google,
             IBillingRepository billing,
             IOptionsMonitor<WelcomeBonusOptions> welcome,
+            ReferralService referrals,
             ILogger<Program> logger,
             CancellationToken cancellationToken) =>
         {
@@ -169,6 +178,10 @@ public static class AuthEndpoints
             }
 
             var (user, created) = await users.GetOrCreateGoogleAsync(profile, cancellationToken);
+            if (created)
+            {
+                await referrals.AttachFromCookieAsync(context, user.Id, cancellationToken);
+            }
             var welcomeCredits = created ? await GiveWelcomeBonusAsync(billing, welcome.CurrentValue, user, logger, cancellationToken) : 0m;
             await SignInUserAsync(context, user);
             return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id), welcomeCredits });
@@ -247,6 +260,12 @@ public static class AuthEndpoints
             await users.SetVoiceAsync(userId, voice, cancellationToken);
             return Results.Ok(new { voice });
         });
+
+        // Invite a friend: the account's link code and how many friends came and paid.
+        app.MapGet("/api/account/referral", async (HttpContext context, ReferralService referrals, CancellationToken cancellationToken) =>
+            SiteSessionUserId(context) is { } userId
+                ? Results.Ok(await referrals.GetStatsAsync(userId, cancellationToken))
+                : UserRequired());
 
         // Notifications on this device while the site is closed.
         app.MapGet("/api/push/key", (PushService push) => Results.Ok(new { publicKey = push.PublicKey }));

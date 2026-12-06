@@ -100,6 +100,7 @@ public static class StripeEndpoints
             StripeCheckoutClient client,
             IStripePaymentStore payments,
             IBillingRepository billing,
+            ReferralService referrals,
             ILoggerFactory loggerFactory,
             CancellationToken cancellationToken) =>
         {
@@ -126,6 +127,10 @@ public static class StripeEndpoints
                     {
                         var result = await payments.ConfirmAsync(session.Id, session.Currency, session.AmountTotal, cancellationToken);
                         LogMismatch(logger, result, session);
+                        if (result.Outcome == StripeConfirmOutcome.Credited && result.Payment is not null)
+                        {
+                            await referrals.RewardAfterPaymentAsync(result.Payment.ClientId, cancellationToken);
+                        }
                         payment = await payments.FindByReferenceAsync(reference, cancellationToken) ?? payment;
                     }
                 }
@@ -147,6 +152,7 @@ public static class StripeEndpoints
             HttpRequest request,
             IOptionsMonitor<StripePaymentsOptions> stripe,
             IStripePaymentStore payments,
+            ReferralService referrals,
             ILoggerFactory loggerFactory,
             CancellationToken cancellationToken) =>
         {
@@ -198,6 +204,10 @@ public static class StripeEndpoints
             {
                 var result = await payments.ConfirmAsync(session.Id, session.Currency, session.AmountTotal, cancellationToken);
                 LogMismatch(loggerFactory.CreateLogger("CallForMe.Stripe"), result, session);
+                if (result.Outcome == StripeConfirmOutcome.Credited && result.Payment is not null)
+                {
+                    await referrals.RewardAfterPaymentAsync(result.Payment.ClientId, cancellationToken);
+                }
             }
 
             return Results.Ok(new { received = true });

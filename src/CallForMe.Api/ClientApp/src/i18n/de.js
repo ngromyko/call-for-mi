@@ -325,6 +325,14 @@ export const de = {
     installAction: "Installieren",
     topup: "Aufladen"
   },
+  invite: {
+    title: "Freunde einladen",
+    about: "Sobald dein Freund zum ersten Mal auflädt, bekommt er +{{friend}} Credits extra und du {{you}} Credits.",
+    link: "Dein Link",
+    share: "Teilen",
+    shareText: "Ich telefoniere über einen KI-Assistenten, der für mich Polnisch und andere Sprachen spricht. Mit meinem Link gibt es Bonus-Credits.",
+    stats: "Beigetreten: {{invited}} · aufgeladen: {{paid}}"
+  },
   mcp: {
     title: "KI-Assistenten verbinden",
     about: "Claude, ChatGPT und andere können für dich anrufen.",

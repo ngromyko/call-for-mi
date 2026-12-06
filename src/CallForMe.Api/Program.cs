@@ -16,6 +16,7 @@ builder.Services.Configure<AiOptions>(builder.Configuration.GetSection(AiOptions
 builder.Services.Configure<CallAgentOptions>(builder.Configuration.GetSection(CallAgentOptions.SectionName));
 builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection(StorageOptions.SectionName));
 builder.Services.Configure<AdminOptions>(builder.Configuration.GetSection(AdminOptions.SectionName));
+builder.Services.Configure<ReferralOptions>(builder.Configuration.GetSection(ReferralOptions.SectionName));
 builder.Services.Configure<WelcomeBonusOptions>(builder.Configuration.GetSection(WelcomeBonusOptions.SectionName));
 builder.Services.Configure<TelegramAuthOptions>(builder.Configuration.GetSection(TelegramAuthOptions.SectionName));
 builder.Services.Configure<GoogleAuthOptions>(builder.Configuration.GetSection(GoogleAuthOptions.SectionName));
@@ -111,6 +112,7 @@ builder.Services.AddSingleton<SqliteDatabase>();
 builder.Services.AddSingleton<ICallRepository, SqliteCallRepository>();
 builder.Services.AddSingleton<IBillingRepository, SqliteBillingRepository>();
 builder.Services.AddSingleton<IUserRepository, SqliteUserRepository>();
+builder.Services.AddSingleton<ReferralService>();
 builder.Services.AddSingleton<IStripePaymentStore, SqliteStripePaymentStore>();
 builder.Services.AddSingleton<ActiveRelayRegistry>();
 builder.Services.AddSingleton<PushService>();

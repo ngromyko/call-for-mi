@@ -188,6 +188,18 @@ public sealed class StorageOptions
 
 // Free credits for a new account, so the first call can be tried before paying. Given only to accounts made
 // through Google or Telegram sign-in: those are tied to a real account and are harder to farm than a username.
+public sealed class ReferralOptions
+{
+    public const string SectionName = "Referral";
+
+    /// <summary>Credits for the one who invited, once the friend's first payment is confirmed.</summary>
+    public decimal ReferrerCredits { get; set; } = 2m;
+    /// <summary>Credits on top for the invited friend, with that first payment.</summary>
+    public decimal InviteeCredits { get; set; } = 2m;
+    /// <summary>The smallest confirmed payment (in credits) that earns the reward.</summary>
+    public decimal MinPaymentCredits { get; set; } = 5m;
+}
+
 public sealed class WelcomeBonusOptions
 {
     public const string SectionName = "WelcomeBonus";

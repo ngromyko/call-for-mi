@@ -96,7 +96,7 @@ export function McpConnectPanel({ onCopy }) {
   );
 }
 
-function CopyField({ label, value, onCopy, copyLabel }) {
+export function CopyField({ label, value, onCopy, copyLabel }) {
   return (
     <label className="mcp-field">
       {label ? <span>{label}</span> : null}

@@ -325,6 +325,14 @@ export const pl = {
     installAction: "Zainstaluj",
     topup: "Doładuj"
   },
+  invite: {
+    title: "Zaproś znajomego",
+    about: "Gdy znajomy pierwszy raz doładuje konto, dostanie +{{friend}} kredyty ekstra, a Ty — {{you}} kredyty.",
+    link: "Twój link",
+    share: "Udostępnij",
+    shareText: "Dzwonię przez asystenta AI, który rozmawia za mnie po polsku i w innych językach. Z moim linkiem dostaniesz bonusowe kredyty.",
+    stats: "Dołączyło: {{invited}} · doładowało: {{paid}}"
+  },
   mcp: {
     title: "Podłącz asystenta AI",
     about: "Claude, ChatGPT i inne mogą dzwonić za Ciebie.",

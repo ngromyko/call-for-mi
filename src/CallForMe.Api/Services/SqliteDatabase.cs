@@ -194,6 +194,16 @@ public sealed class SqliteDatabase
         AddColumnIfMissing(connection, "users", "display_name", "TEXT NULL");
         AddColumnIfMissing(connection, "users", "voice", "TEXT NULL");
         AddColumnIfMissing(connection, "users", "google_id", "TEXT NULL");
+        AddColumnIfMissing(connection, "users", "referral_code", "TEXT NULL");
+        AddColumnIfMissing(connection, "users", "referred_by", "TEXT NULL");
+        AddColumnIfMissing(connection, "users", "referral_rewarded_at", "TEXT NULL");
+
+        using var referralIndex = connection.CreateCommand();
+        referralIndex.CommandText = """
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_users_referral_code ON users(referral_code) WHERE referral_code IS NOT NULL;
+            CREATE INDEX IF NOT EXISTS ix_users_referred_by ON users(referred_by) WHERE referred_by IS NOT NULL;
+            """;
+        referralIndex.ExecuteNonQuery();
 
         using var tonIndex = connection.CreateCommand();
         tonIndex.CommandText = "CREATE UNIQUE INDEX IF NOT EXISTS ux_ton_payments_external_id ON ton_payments(external_id)";

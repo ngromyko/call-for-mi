@@ -225,6 +225,10 @@
 .mcp-more summary { color: #4f3396; font-size: 13px; font-weight: 700; cursor: pointer; }
 .mcp-more .mcp-field { margin-top: 8px; }
 .mcp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Invite a friend: the same card as the assistant connection, in a warm accent. */
+.invite-icon { background: #fff3dc; color: #a26200; }
+.invite-actions { align-items: center; }
+.invite-stats { color: var(--muted); font-size: 13px; font-weight: 600; }
 
 
 @media (max-width: 780px) {

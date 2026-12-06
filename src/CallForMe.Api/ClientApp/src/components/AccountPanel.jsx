@@ -1,4 +1,5 @@
 import { Icon } from "./Dialog.jsx";
+import { InvitePanel } from "./InvitePanel.jsx";
 import { McpConnectPanel } from "./McpConnectPanel.jsx";
 import { VoicePicker } from "./VoicePicker.jsx";
 import { callPrice } from "../utils/callMetrics.js";
@@ -107,6 +108,7 @@ export function AccountPanel({ auth, balance, config, isAdmin, onOpenAuth, onLog
         ) : null}
       </section>
 
+      {authenticated ? <InvitePanel onCopy={onCopy} /> : null}
       {authenticated ? <McpConnectPanel onCopy={onCopy} /> : null}
     </div>
   );

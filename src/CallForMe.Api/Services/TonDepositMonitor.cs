@@ -14,6 +14,7 @@ public sealed class TonDepositMonitor(
     IBillingRepository billing,
     IOptionsMonitor<TonPaymentsOptions> tonOptions,
     IOptionsMonitor<UsdtPaymentsOptions> usdtOptions,
+    ReferralService referrals,
     ILogger<TonDepositMonitor> logger) : BackgroundService
 {
     private readonly SemaphoreSlim _checkGate = new(1, 1);
@@ -69,6 +70,11 @@ public sealed class TonDepositMonitor(
                     credits,
                     deposit.ReceivedAt,
                     cancellationToken);
+                if (result.Payment.Status.Equals("Confirmed", StringComparison.OrdinalIgnoreCase))
+                {
+                    await referrals.RewardAfterPaymentAsync(clientId, cancellationToken);
+                }
+
                 if (result.Created)
                 {
                     logger.LogInformation("Credited {Currency} deposit {ExternalId} for {ClientId}: {Amount} {AssetCurrency} -> {CreditsAmount}",

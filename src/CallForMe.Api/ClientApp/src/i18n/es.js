@@ -325,6 +325,14 @@ export const es = {
     installAction: "Instalar",
     topup: "Recargar"
   },
+  invite: {
+    title: "Invita a un amigo",
+    about: "Cuando tu amigo recargue por primera vez, recibirá +{{friend}} créditos extra y tú {{you}} créditos.",
+    link: "Tu enlace",
+    share: "Compartir",
+    shareText: "Hago llamadas con un asistente de IA que habla polaco y otros idiomas por mí. Con mi enlace tienes créditos de regalo.",
+    stats: "Se unieron: {{invited}} · recargaron: {{paid}}"
+  },
   mcp: {
     title: "Conecta un asistente de IA",
     about: "Claude, ChatGPT y otros pueden hacer llamadas por ti.",
