@@ -1,48 +1,175 @@
-import { useEffect, useState } from "react";
-import { Icon } from "./Dialog.jsx";
+import { useEffect, useRef, useState } from "react";
+import { Dialog, Icon } from "./Dialog.jsx";
 import { apiClient } from "../api/client.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
 // A row in the account tab: the voice the assistant speaks with on this user's calls.
-export function VoicePicker({ voices }) {
+// It opens a sheet where each voice can be heard before it is saved.
+export function VoicePicker({ voices, preview }) {
   const { t } = useI18n();
   const [voice, setVoice] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     apiClient.accountVoice().then(result => setVoice(result.voice || "")).catch(() => {});
   }, []);
 
-  const choose = async next => {
-    const previous = voice;
-    setVoice(next);
+  // A voice the admin has since taken off the list plays as the default one.
+  const value = voices.some(item => item.id === voice) ? voice : "";
+  const current = voices.find(item => item.id === value);
+
+  return (
+    <>
+      <button type="button" className="acct-row acct-row-link" onClick={() => setOpen(true)}>
+        <Icon>record_voice_over</Icon>
+        <span>
+          {t("account.voice")}
+          <small>{saved ? t("account.voiceSaved") : t("account.voiceHint")}</small>
+        </span>
+        <span className="voice-current">{current ? current.name : t("account.voiceDefault")}</span>
+        <Icon className="voice-chevron">chevron_right</Icon>
+      </button>
+      {open ? (
+        <VoiceSheet
+          voices={voices}
+          preview={preview}
+          initial={value}
+          onClose={() => setOpen(false)}
+          onSaved={next => {
+            setVoice(next);
+            setSaved(true);
+            setOpen(false);
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function VoiceSheet({ voices, preview, initial, onClose, onSaved }) {
+  const { t, locale } = useI18n();
+  const [selected, setSelected] = useState(initial);
+  const [playing, setPlaying] = useState(null);
+  const [loading, setLoading] = useState(null);
+  const [failed, setFailed] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const audioRef = useRef(null);
+
+  useEffect(() => () => audioRef.current?.pause(), []);
+
+  const options = [{ id: "", name: t("account.voiceDefault"), hint: t("account.voiceStandardHint") }, ...voices];
+
+  const stop = () => {
+    audioRef.current?.pause();
+    audioRef.current = null;
+    setPlaying(null);
+    setLoading(null);
+  };
+
+  const play = id => {
+    if (playing === id || loading === id) {
+      stop();
+      return;
+    }
+
+    stop();
+    setFailed(null);
+    setLoading(id);
+    const audio = new Audio(`/api/voices/preview?voice=${encodeURIComponent(id)}&lang=${encodeURIComponent(locale)}`);
+    audioRef.current = audio;
+    audio.addEventListener("playing", () => {
+      if (audioRef.current !== audio) return;
+      setLoading(null);
+      setPlaying(id);
+    });
+    audio.addEventListener("ended", () => {
+      if (audioRef.current === audio) stop();
+    });
+    audio.addEventListener("error", () => {
+      if (audioRef.current !== audio) return;
+      stop();
+      setFailed(id);
+    });
+    audio.play().catch(() => {
+      if (audioRef.current !== audio) return;
+      stop();
+      setFailed(id);
+    });
+  };
+
+  const save = async () => {
     setBusy(true);
-    setSaved(false);
     try {
-      await apiClient.saveAccountVoice(next);
-      setSaved(true);
+      await apiClient.saveAccountVoice(selected);
+      stop();
+      onSaved(selected);
     } catch {
-      setVoice(previous);
-    } finally {
       setBusy(false);
     }
   };
 
-  // A voice the admin has since taken off the list plays as the default one.
-  const value = voices.some(item => item.id === voice) ? voice : "";
+  const close = () => {
+    stop();
+    onClose();
+  };
 
   return (
-    <label className="acct-row">
-      <Icon>record_voice_over</Icon>
-      <span>
-        {t("account.voice")}
-        <small>{saved ? t("account.voiceSaved") : t("account.voiceHint")}</small>
-      </span>
-      <select className="acct-select" value={value} disabled={busy} onChange={event => choose(event.target.value)}>
-        <option value="">{t("account.voiceDefault")}</option>
-        {voices.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select>
-    </label>
+    <Dialog open className="modal small-modal" onCancel={close}>
+      <form method="dialog" className="modal-card voice-sheet" onSubmit={event => {
+        event.preventDefault();
+        save();
+      }}>
+        <div className="modal-header">
+          <div>
+            <h2>{t("account.voice")}</h2>
+            {preview ? <p>{t("account.voiceIntro")}</p> : null}
+          </div>
+          <button type="button" className="icon-button" onClick={close} aria-label={t("dialogs.close")}>
+            <Icon>close</Icon>
+          </button>
+        </div>
+
+        <div className="voice-list" role="radiogroup" aria-label={t("account.voice")}>
+          {options.map(item => {
+            const active = selected === item.id;
+            const isPlaying = playing === item.id;
+            const isLoading = loading === item.id;
+            return (
+              <div key={item.id || "standard"} className={`voice-option${active ? " active" : ""}${isPlaying ? " playing" : ""}`}>
+                <label>
+                  <input type="radio" name="voice" checked={active} onChange={() => setSelected(item.id)} />
+                  <span className="voice-avatar" aria-hidden="true">
+                    {isPlaying ? <span className="voice-bars"><i /><i /><i /><i /></span> : (item.name || "?").slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="voice-name">
+                    {item.name}
+                    {failed === item.id ? <small className="voice-error">{t("account.voicePreviewError")}</small>
+                      : item.hint ? <small>{item.hint}</small> : null}
+                  </span>
+                  {active ? <Icon className="voice-check">check_circle</Icon> : null}
+                </label>
+                {preview ? (
+                  <button
+                    type="button"
+                    className="voice-play"
+                    onClick={() => play(item.id)}
+                    aria-label={isPlaying || isLoading ? t("account.voiceStop") : `${t("account.voicePlay")}: ${item.name}`}
+                    title={isPlaying || isLoading ? t("account.voiceStop") : t("account.voicePlay")}
+                  >
+                    {isLoading ? <span className="voice-spinner" /> : <Icon>{isPlaying ? "stop" : "play_arrow"}</Icon>}
+                  </button>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="modal-actions">
+          <button type="button" className="secondary-button" onClick={close}>{t("account.voiceCancel")}</button>
+          <button type="submit" className="primary-button" disabled={busy || selected === initial}>{t("account.voiceSave")}</button>
+        </div>
+      </form>
+    </Dialog>
   );
 }

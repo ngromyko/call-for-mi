@@ -16,7 +16,7 @@ public static class ConfigEndpoints
 
     public static void MapConfigEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/config", (HttpRequest request, IOptionsMonitor<TwilioOptions> twilio, IOptionsMonitor<AiOptions> ai, IOptionsMonitor<AdminOptions> admin, IOptionsMonitor<TelegramAuthOptions> telegram, IOptionsMonitor<GoogleAuthOptions> google, IOptionsMonitor<TonPaymentsOptions> ton, IOptionsMonitor<UsdtPaymentsOptions> usdt, IOptionsMonitor<StripePaymentsOptions> stripe, TonPriceClient tonPrice) =>
+        app.MapGet("/api/config", (HttpRequest request, IOptionsMonitor<TwilioOptions> twilio, IOptionsMonitor<AiOptions> ai, IOptionsMonitor<AdminOptions> admin, IOptionsMonitor<TelegramAuthOptions> telegram, IOptionsMonitor<GoogleAuthOptions> google, IOptionsMonitor<TonPaymentsOptions> ton, IOptionsMonitor<UsdtPaymentsOptions> usdt, IOptionsMonitor<StripePaymentsOptions> stripe, TonPriceClient tonPrice, VoicePreviewService voicePreviews) =>
         {
             var twilioOptions = twilio.CurrentValue;
             var aiOptions = ai.CurrentValue;
@@ -46,6 +46,7 @@ public static class ConfigEndpoints
                 ttsProvider = twilioOptions.TtsProvider,
                 voice = twilioOptions.Voice,
                 voices = twilioOptions.UserVoices,
+                voicePreview = voicePreviews.Enabled,
                 aiModel = aiOptions.Model,
                 aiProvider = aiOptions.Provider,
                 hasAiKey = !string.IsNullOrWhiteSpace(aiOptions.ApiKey),

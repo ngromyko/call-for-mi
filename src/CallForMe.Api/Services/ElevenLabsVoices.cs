@@ -35,6 +35,9 @@ public static class ElevenLabsVoices
         new() { Name = "Mark", Id = "1SM7GgM6IMuvQlz2BwM3" }
     ];
 
+    /// <summary>The native voice ID for a call language such as "pl-PL", if there is one.</summary>
+    public static string? NativeFor(string language) => Native.TryGetValue(language, out var voice) ? voice : null;
+
     public static bool IsUsed(TwilioOptions options) =>
         string.IsNullOrWhiteSpace(options.TtsProvider) ||
         string.Equals(options.TtsProvider, "ElevenLabs", StringComparison.Ordinal);

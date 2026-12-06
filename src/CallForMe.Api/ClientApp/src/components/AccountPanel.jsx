@@ -65,7 +65,7 @@ export function AccountPanel({ auth, balance, config, isAdmin, onOpenAuth, onLog
             ))}
           </select>
         </label>
-        {authenticated && config.voices?.length ? <VoicePicker voices={config.voices} /> : null}
+        {authenticated && config.voices?.length ? <VoicePicker voices={config.voices} preview={Boolean(config.voicePreview)} /> : null}
         {showPush ? (
           <div className="acct-row">
             <Icon>notifications</Icon>
