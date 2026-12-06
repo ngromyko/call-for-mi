@@ -5,8 +5,16 @@ import { useI18n } from "../i18n/I18nContext.jsx";
 
 // A row in the account tab: the voice the assistant speaks with on this user's calls.
 // It opens a sheet where each voice can be heard before it is saved.
-export function VoicePicker({ voices, preview }) {
-  const { t } = useI18n();
+// The voices for the site language: native speakers of it, plus any voice the admin set for every language.
+// A voice of another language speaks only that language on calls, so it is not offered here.
+function voicesFor(voices, locale) {
+  const own = voices.filter(item => !item.language || item.language.split("-")[0] === locale);
+  return own.some(item => item.language) ? own : voices.filter(item => !item.language || item.language.startsWith("en"));
+}
+
+export function VoicePicker({ voices: all, preview }) {
+  const { t, locale } = useI18n();
+  const voices = voicesFor(all, locale);
   const [voice, setVoice] = useState("");
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -16,7 +24,7 @@ export function VoicePicker({ voices, preview }) {
     apiClient.accountVoice().then(result => setVoice(result.voice || "")).catch(() => {});
   }, []);
 
-  // A voice the admin has since taken off the list plays as the default one.
+  // A voice the admin has since taken off the list, or one of another language, shows as the default one.
   const value = voices.some(item => item.id === voice) ? voice : "";
   const current = voices.find(item => item.id === value);
 
@@ -60,10 +68,7 @@ function VoiceSheet({ open, voices, preview, initial, onClose, onSaved }) {
 
   useEffect(() => () => audioRef.current?.pause(), []);
 
-  // Native speakers of the site language; the saved voice stays on the list even after the site language changes.
-  const own = voices.filter(item => !item.language || item.language.split("-")[0] === locale || item.id === initial);
-  const shown = own.some(item => item.language) ? own : voices.filter(item => !item.language || item.language.startsWith("en") || item.id === initial);
-  const options = [{ id: "", name: t("account.voiceDefault"), hint: t("account.voiceStandardHint") }, ...shown];
+  const options = [{ id: "", name: t("account.voiceDefault"), hint: t("account.voiceStandardHint") }, ...voices];
 
   const stop = () => {
     audioRef.current?.pause();
