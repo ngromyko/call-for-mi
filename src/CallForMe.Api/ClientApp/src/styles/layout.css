@@ -133,11 +133,14 @@ body.mobile-view-wallet .sidebar {
     border-radius: 24px;
     background: var(--sidebar);
   }
+  body.mobile-view-account .app-shell {
+    grid-template-columns: minmax(0, 620px);
+  }
   body.mobile-view-account .sidebar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(320px, .82fr);
-    gap: 18px;
-    align-content: start;
+    width: min(620px, calc(100vw - 48px));
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
   }
   body.mobile-view-wallet .app-shell {
     grid-template-columns: minmax(0, 760px);
@@ -211,7 +214,7 @@ body.mobile-view-wallet .sidebar {
   body.mobile-view-account .sidebar {
     max-width: 520px;
     margin: 0 auto;
-    padding: calc(18px + env(safe-area-inset-top)) 16px calc(132px + env(safe-area-inset-bottom));
+    padding: calc(18px + env(safe-area-inset-top)) 16px calc(176px + env(safe-area-inset-bottom));
     gap: 14px;
   }
   body.mobile-view-wallet .sidebar {

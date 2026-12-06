@@ -51,10 +51,12 @@ export function McpConnectPanel({ onCopy }) {
       <div className="mcp-head">
         <span className="mcp-icon"><Icon>smart_toy</Icon></span>
         <div>
-          <strong>{t("mcp.title")}</strong>
+          <div className="mcp-title">
+            <strong>{t("mcp.title")}</strong>
+            {connected && !key ? <em className="mcp-badge">{t("mcp.connected")}</em> : null}
+          </div>
           <span>{t("mcp.about")}</span>
         </div>
-        {connected && !key ? <em className="mcp-badge">{t("mcp.connected")}</em> : null}
       </div>
 
       {key ? (

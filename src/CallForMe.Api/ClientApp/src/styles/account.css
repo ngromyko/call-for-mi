@@ -160,11 +160,12 @@
   color: #5a3aa8;
 }
 .mcp-head > div { flex: 1; min-width: 0; }
+.mcp-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .mcp-head strong { display: block; color: var(--text); font-size: 15px; font-weight: 800; }
-.mcp-head div span { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.mcp-head > div > span { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; line-height: 1.4; }
 .mcp-badge {
   flex: none;
-  padding: 4px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
   background: #e6f5ed;
   color: #17734a;
@@ -212,38 +213,9 @@
 .mcp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 @media (min-width: 781px) {
-  body.mobile-view-account .brand,
-  body.mobile-view-account .sidebar-bottom {
-    grid-column: 1 / -1;
-  }
-  body.mobile-view-account .language-switcher,
-  body.mobile-view-account .balance-card {
-    margin: 0;
-  }
-  body.mobile-view-account .balance-card {
-    grid-column: 2;
-    grid-row: 2 / 4;
-    align-self: stretch;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-height: 196px;
-  }
-  body.mobile-view-account .balance-card > div {
-    margin-bottom: 26px;
-  }
-  body.mobile-view-account .balance-card span {
-    font-size: 15px;
-  }
-  body.mobile-view-account .balance-card strong {
-    font-size: 32px;
-  }
-  body.mobile-view-account .ton-toggle-button {
-    min-height: 48px;
-  }
-  body.mobile-view-account .sidebar-bottom {
-    margin-top: 4px;
-  }
+  body.mobile-view-account .acct { max-width: none; }
+  body.mobile-view-account .brand { padding: 0; }
+  body.mobile-view-account .sidebar-bottom { margin-top: 0; padding: 0; border-top: 0; }
 }
 
 @media (max-width: 780px) {
