@@ -7,7 +7,8 @@ export function setRedial(call) {
       phoneNumber: call.phoneNumber || "+",
       prompt: call.prompt || "",
       userLanguage: call.userLanguage || "ru-RU",
-      language: call.language || "auto",
+      // A language the call detected by itself is redialed as "auto", so it can switch again.
+      language: call.languageByUser ? call.language || "auto" : "auto",
       autoPilot: call.autoPilot !== false
     }
     : null;
