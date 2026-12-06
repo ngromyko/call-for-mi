@@ -39,7 +39,7 @@ public sealed class TwilioCallService
         request.Content = new FormUrlEncodedContent(
         [
             new KeyValuePair<string, string>("To", call.PhoneNumber),
-            new KeyValuePair<string, string>("From", options.FromNumber),
+            new KeyValuePair<string, string>("From", CallerNumbers.PickFor(options.FromNumber, call.PhoneNumber)),
             new KeyValuePair<string, string>("Url", $"{PublicBaseUrl(options)}/twilio/voice?callId={call.Id}"),
             new KeyValuePair<string, string>("Method", "POST"),
             new KeyValuePair<string, string>("StatusCallback", $"{PublicBaseUrl(options)}/twilio/status?callId={call.Id}"),

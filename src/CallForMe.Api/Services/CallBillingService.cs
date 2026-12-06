@@ -15,7 +15,9 @@ public sealed class CallBillingService
 
     public CallBilling Calculate(CallSession call)
     {
-        var destination = DestinationPricing.FromPhoneNumber(call.PhoneNumber, IsFromEea(_twilio.CurrentValue.FromNumber));
+        var destination = DestinationPricing.FromPhoneNumber(
+            call.PhoneNumber,
+            CallerNumbers.IsEuropean(CallerNumbers.PickFor(_twilio.CurrentValue.FromNumber, call.PhoneNumber)));
         var durationSeconds = call.DurationSeconds ?? EstimateDurationSeconds(call);
         var billedSeconds = durationSeconds <= 0 ? 0 : Math.Max(60, durationSeconds);
         var billedMinutes = Math.Round(billedSeconds / 60m, 2, MidpointRounding.AwayFromZero);
@@ -80,28 +82,6 @@ public sealed class CallBillingService
         var start = call.AnsweredAt ?? call.CreatedAt;
         var end = call.CompletedAt ?? DateTimeOffset.UtcNow;
         return Math.Max(0, (long)Math.Ceiling((end - start).TotalSeconds));
-    }
-
-    private static bool IsFromEea(string? phoneNumber)
-    {
-        if (string.IsNullOrWhiteSpace(phoneNumber))
-        {
-            return false;
-        }
-
-        var normalized = phoneNumber.Replace(" ", "", StringComparison.Ordinal);
-        return normalized.StartsWith("+48", StringComparison.Ordinal) ||
-            normalized.StartsWith("+49", StringComparison.Ordinal) ||
-            normalized.StartsWith("+33", StringComparison.Ordinal) ||
-            normalized.StartsWith("+34", StringComparison.Ordinal) ||
-            normalized.StartsWith("+39", StringComparison.Ordinal) ||
-            normalized.StartsWith("+31", StringComparison.Ordinal) ||
-            normalized.StartsWith("+32", StringComparison.Ordinal) ||
-            normalized.StartsWith("+420", StringComparison.Ordinal) ||
-            normalized.StartsWith("+421", StringComparison.Ordinal) ||
-            normalized.StartsWith("+370", StringComparison.Ordinal) ||
-            normalized.StartsWith("+371", StringComparison.Ordinal) ||
-            normalized.StartsWith("+372", StringComparison.Ordinal);
     }
 
     private static decimal Money(decimal value) => Math.Round(value, 4, MidpointRounding.AwayFromZero);

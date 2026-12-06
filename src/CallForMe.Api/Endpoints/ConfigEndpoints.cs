@@ -153,9 +153,12 @@ public static class ConfigEndpoints
                 errors["authToken"] = ["Вставьте Twilio Auth Token."];
             }
 
-            if (string.IsNullOrWhiteSpace(fromNumber) || !fromNumber.Trim().StartsWith('+'))
+            // Several numbers may be given, comma-separated: each call goes out from the best one for its destination.
+            var fromNumbers = CallerNumbers.Parse(fromNumber);
+            var fromTokens = (fromNumber ?? "").Split([',', ';', '\n', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (fromNumbers.Count == 0 || fromTokens.Any(token => !token.StartsWith('+')))
             {
-                errors["fromNumber"] = ["Twilio номер должен быть в формате +1234567890."];
+                errors["fromNumber"] = ["Twilio номер должен быть в формате +1234567890 (несколько — через запятую)."];
             }
 
             if (!TwilioOptions.IsUsablePublicBaseUrl(publicBaseUrl))
@@ -171,7 +174,7 @@ public static class ConfigEndpoints
             await writer.SaveTwilioAsync(
                 accountSid,
                 authToken,
-                fromNumber.Trim(),
+                string.Join(", ", fromNumbers),
                 publicBaseUrl.Trim(),
                 cancellationToken);
             return Results.Ok(new { twilioEnabled = true, accountSid = MaskSecret(accountSid) });
