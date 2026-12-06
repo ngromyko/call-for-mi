@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { BatchCallFlow } from "./BatchCallFlow.jsx";
 import { Dialog, Icon } from "./Dialog.jsx";
-import { Segmented } from "./Segmented.jsx";
 import { callLanguageName, callLanguages, defaultUserLanguage, rememberUserLanguage, remoteLanguages } from "../data/languages.js";
 import { callErrorText } from "../utils/callState.js";
 import { callPrice } from "../utils/callMetrics.js";
@@ -17,12 +16,11 @@ const initialForm = {
   autoPilot: true
 };
 
-export function NewCallDialog({ open, config, onClose, onSubmit, onSubmitBatch, submitting }) {
+export function NewCallDialog({ open, mode = "single", config, onClose, onSubmit, onSubmitBatch, submitting }) {
   const { locale, t } = useI18n();
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState({});
   const [summary, setSummary] = useState("");
-  const [mode, setMode] = useState("single");
   const pricePerMinute = callPrice(config);
 
   useEffect(() => {
@@ -32,7 +30,6 @@ export function NewCallDialog({ open, config, onClose, onSubmit, onSubmitBatch, 
         ...(redial ? { ...initialForm, ...redial } : current),
         ...(redial?.userLanguage ? {} : { userLanguage: defaultUserLanguage(locale) })
       }));
-      setMode("single");
       setErrors({});
       setSummary("");
     }
@@ -82,23 +79,13 @@ export function NewCallDialog({ open, config, onClose, onSubmit, onSubmitBatch, 
       <div className="modal-card new-call-form">
         <div className="modal-header">
           <div>
-            <h2>{t("newCall.title")}</h2>
+            <h2>{mode === "batch" ? t("batch.title") : t("newCall.title")}</h2>
             <p>{mode === "batch" ? t("batch.help") : t("newCall.help")}</p>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label={t("dialogs.close")}>
             <Icon>close</Icon>
           </button>
         </div>
-
-        <Segmented
-          label={t("batch.modeLabel")}
-          value={mode}
-          onChange={setMode}
-          options={[
-            { value: "single", label: t("batch.modeSingle") },
-            { value: "batch", label: t("batch.modeBatch") }
-          ]}
-        />
 
         {mode === "batch" ? (
           <BatchCallFlow config={config} onStart={onSubmitBatch} onClose={onClose} />

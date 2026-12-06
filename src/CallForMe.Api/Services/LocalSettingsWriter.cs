@@ -14,19 +14,22 @@ public sealed class LocalSettingsWriter
     private readonly IOptionsMonitor<TwilioOptions> _twilioOptions;
     private readonly IOptionsMonitor<TonPaymentsOptions> _tonOptions;
     private readonly IOptionsMonitor<UsdtPaymentsOptions> _usdtOptions;
+    private readonly IOptionsMonitor<StripePaymentsOptions> _stripeOptions;
 
     public LocalSettingsWriter(
         IHostEnvironment environment,
         IOptionsMonitor<AiOptions> aiOptions,
         IOptionsMonitor<TwilioOptions> twilioOptions,
         IOptionsMonitor<TonPaymentsOptions> tonOptions,
-        IOptionsMonitor<UsdtPaymentsOptions> usdtOptions)
+        IOptionsMonitor<UsdtPaymentsOptions> usdtOptions,
+        IOptionsMonitor<StripePaymentsOptions> stripeOptions)
     {
         _path = Path.Combine(environment.ContentRootPath, "appsettings.Local.json");
         _aiOptions = aiOptions;
         _twilioOptions = twilioOptions;
         _tonOptions = tonOptions;
         _usdtOptions = usdtOptions;
+        _stripeOptions = stripeOptions;
     }
 
     public async Task SaveAiAsync(string provider, string apiKey, string? model, CancellationToken cancellationToken)
@@ -118,6 +121,28 @@ public sealed class LocalSettingsWriter
         usdt["Network"] = string.IsNullOrWhiteSpace(network) ? current.Network : network.Trim();
         usdt["CreditsPerUsdt"] = creditsPerUsdt > 0 ? creditsPerUsdt : current.CreditsPerUsdt;
         usdt["MinUsdtAmount"] = minUsdtAmount > 0 ? minUsdtAmount : current.MinUsdtAmount;
+        await SaveAsync(root, cancellationToken);
+    }
+
+    public async Task SaveStripePaymentsAsync(
+        string secretKey,
+        string webhookSecret,
+        string currency,
+        decimal pricePerCredit,
+        decimal minCredits,
+        decimal maxCredits,
+        CancellationToken cancellationToken)
+    {
+        var root = await LoadAsync(cancellationToken);
+        var current = _stripeOptions.CurrentValue;
+        var stripe = GetSection(root, StripePaymentsOptions.SectionName);
+        stripe["Enabled"] = true;
+        stripe["SecretKey"] = secretKey;
+        stripe["WebhookSecret"] = webhookSecret;
+        stripe["Currency"] = string.IsNullOrWhiteSpace(currency) ? current.Currency : currency;
+        stripe["PricePerCredit"] = pricePerCredit > 0 ? pricePerCredit : current.PricePerCredit;
+        stripe["MinCredits"] = minCredits > 0 ? minCredits : current.MinCredits;
+        stripe["MaxCredits"] = maxCredits > 0 ? maxCredits : current.MaxCredits;
         await SaveAsync(root, cancellationToken);
     }
 

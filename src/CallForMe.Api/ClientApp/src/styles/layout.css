@@ -205,7 +205,7 @@ body.mobile-view-wallet .sidebar {
   }
   .brand strong { font-size: 18px; transition: font-size .24s ease; }
   .brand span:last-child { font-size: 10px; transition: opacity .2s ease, max-height .24s ease, margin .24s ease; }
-  .new-call-button {
+  .call-actions {
     display: none;
   }
   body.mobile-view-account .sidebar {
@@ -256,7 +256,7 @@ body.mobile-view-wallet .sidebar {
   bottom: 18px;
   z-index: 70;
   display: grid;
-  grid-template-columns: repeat(3, 92px);
+  grid-template-columns: repeat(4, 78px);
   gap: 8px;
   align-items: center;
   padding: 8px;
@@ -315,7 +315,7 @@ body.mobile-view-wallet .sidebar {
     left: 20px;
     bottom: 20px;
     width: 278px;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     transform: none;
     box-shadow: none;
     background: var(--surface);
@@ -325,7 +325,7 @@ body.mobile-view-wallet .sidebar {
 
 @media (min-width: 781px) and (max-width: 1100px) {
   body:not(.mobile-view-account):not(.mobile-view-wallet) .mobile-nav { width: 210px; gap: 2px; padding: 6px; }
-  body:not(.mobile-view-account):not(.mobile-view-wallet) .mobile-nav-button { padding-inline: 2px; }
+  body:not(.mobile-view-account):not(.mobile-view-wallet) .mobile-nav-button { padding-inline: 0; font-size: 9px; }
 }
 
 @media (max-width: 780px) {
@@ -336,10 +336,10 @@ body.mobile-view-wallet .sidebar {
     bottom: calc(10px + env(safe-area-inset-bottom));
     z-index: 70;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 7px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
     align-items: center;
-    width: min(252px, calc(100vw - 104px));
+    width: min(320px, calc(100vw - 28px));
     margin: 0;
     padding: 7px;
     border: 1px solid rgba(224,219,236,.9);
@@ -401,4 +401,16 @@ body.mobile-view-wallet .sidebar {
   /* The card carries the main action on the home screen, so the floating button would only repeat it. */
   body.mobile-view-history .mobile-nav-action { display: none; }
   body.mobile-view-call .mobile-nav-action { display: none; }
+}
+
+/* ---- "New call" and "find places and call them" side by side in the sidebar ---- */
+.call-actions { display: grid; gap: 10px; margin: 28px 8px 34px; }
+.call-actions .new-call-button { margin: 0; }
+.find-call-button { min-height: 48px; justify-content: center; border-radius: 15px; color: var(--violet); font-weight: 600; }
+.find-call-button:disabled { opacity: .55; cursor: not-allowed; }
+.start-card .find-call-button { width: 100%; margin-top: 10px; background: rgba(255,255,255,.7); }
+.find-call-button { font-size: 15px; white-space: nowrap; gap: 10px; }
+@media (max-width: 780px) {
+  /* On phones the start card and the navigation bar carry both actions. */
+  .call-actions { display: none; }
 }

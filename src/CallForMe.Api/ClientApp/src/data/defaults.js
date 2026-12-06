@@ -7,7 +7,8 @@ export const defaultConfig = {
   callPricePerMinute: 0.5,
   telegramAuth: { enabled: false, clientId: 0, botUsername: "" },
   tonPayments: {},
-  usdtPayments: {}
+  usdtPayments: {},
+  stripePayments: {}
 };
 
 export const defaultAuth = { authenticated: false, user: null, balanceClientId: null };

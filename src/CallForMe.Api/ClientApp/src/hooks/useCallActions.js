@@ -17,6 +17,7 @@ export function useCallActions({
   setActiveCall,
   setCalls,
   setMobileView,
+  setNewCallMode,
   setNewCallOpen,
   setNewCallSubmitting,
   showToast,
@@ -24,7 +25,7 @@ export function useCallActions({
   subscribeActiveCall,
   t
 }) {
-  const openNewCall = useCallback(() => {
+  const openCallDialog = useCallback(mode => {
     if (!auth.authenticated) {
       openAuth("login");
       return;
@@ -41,8 +42,13 @@ export function useCallActions({
       return;
     }
 
+    setNewCallMode(mode);
     setNewCallOpen(true);
-  }, [auth.authenticated, balance?.balance, config, isAdmin, openAuth, setNewCallOpen, showToast, t]);
+  }, [auth.authenticated, balance?.balance, config, isAdmin, openAuth, setNewCallMode, setNewCallOpen, showToast, t]);
+
+  // Two ways in: one number the user types, or "find the places and call them all".
+  const openNewCall = useCallback(() => openCallDialog("single"), [openCallDialog]);
+  const openFindCall = useCallback(() => openCallDialog("batch"), [openCallDialog]);
 
   const submitNewCall = useCallback(async payload => {
     setNewCallSubmitting(true);
@@ -194,6 +200,7 @@ export function useCallActions({
     endCall,
     ensureSummary,
     hideCall,
+    openFindCall,
     openNewCall,
     selectCall,
     sendMessage,

@@ -19,6 +19,7 @@ builder.Services.Configure<AdminOptions>(builder.Configuration.GetSection(AdminO
 builder.Services.Configure<TelegramAuthOptions>(builder.Configuration.GetSection(TelegramAuthOptions.SectionName));
 builder.Services.Configure<TonPaymentsOptions>(builder.Configuration.GetSection(TonPaymentsOptions.SectionName));
 builder.Services.Configure<UsdtPaymentsOptions>(builder.Configuration.GetSection(UsdtPaymentsOptions.SectionName));
+builder.Services.Configure<StripePaymentsOptions>(builder.Configuration.GetSection(StripePaymentsOptions.SectionName));
 builder.Services.PostConfigure<TwilioOptions>(options =>
 {
     options.AccountSid = FirstPresent(options.AccountSid, "TWILIO_ACCOUNT_SID", "TWILIO__ACCOUNT_SID");
@@ -58,6 +59,15 @@ builder.Services.PostConfigure<TelegramAuthOptions>(options =>
         options.Enabled = true;
     }
 });
+builder.Services.PostConfigure<StripePaymentsOptions>(options =>
+{
+    options.SecretKey = FirstPresent(options.SecretKey, "STRIPE_SECRET_KEY", "CALLFORME_STRIPE_SECRET_KEY");
+    options.WebhookSecret = FirstPresent(options.WebhookSecret, "STRIPE_WEBHOOK_SECRET", "CALLFORME_STRIPE_WEBHOOK_SECRET");
+    if (!options.Enabled && StripePaymentsOptions.IsLikelySecretKey(options.SecretKey))
+    {
+        options.Enabled = true;
+    }
+});
 
 builder.Services.AddCors(options =>
 {
@@ -88,11 +98,13 @@ builder.Services.AddHttpClient<TwilioCallService>();
 builder.Services.AddHttpClient<AiConversationService>();
 builder.Services.AddHttpClient<TonApiClient>();
 builder.Services.AddHttpClient<TonPriceClient>();
+builder.Services.AddHttpClient<StripeCheckoutClient>();
 builder.Services.AddSingleton<TwilioRequestValidator>();
 builder.Services.AddSingleton<SqliteDatabase>();
 builder.Services.AddSingleton<ICallRepository, SqliteCallRepository>();
 builder.Services.AddSingleton<IBillingRepository, SqliteBillingRepository>();
 builder.Services.AddSingleton<IUserRepository, SqliteUserRepository>();
+builder.Services.AddSingleton<IStripePaymentStore, SqliteStripePaymentStore>();
 builder.Services.AddSingleton<ActiveRelayRegistry>();
 builder.Services.AddSingleton<PushService>();
 builder.Services.AddSingleton<ConversationOrchestrator>();
@@ -150,6 +162,7 @@ app.MapAuthEndpoints();
 app.MapMcp();
 app.MapAdminEndpoints();
 app.MapPaymentEndpoints();
+app.MapStripeEndpoints();
 app.MapConfigEndpoints();
 app.MapCallEndpoints();
 app.MapTwilioWebhookEndpoints();

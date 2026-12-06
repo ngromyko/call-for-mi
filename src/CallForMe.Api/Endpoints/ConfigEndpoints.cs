@@ -13,7 +13,7 @@ public static class ConfigEndpoints
 {
     public static void MapConfigEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/config", (HttpRequest request, IOptionsMonitor<TwilioOptions> twilio, IOptionsMonitor<AiOptions> ai, IOptionsMonitor<AdminOptions> admin, IOptionsMonitor<TelegramAuthOptions> telegram, IOptionsMonitor<TonPaymentsOptions> ton, IOptionsMonitor<UsdtPaymentsOptions> usdt) =>
+        app.MapGet("/api/config", (HttpRequest request, IOptionsMonitor<TwilioOptions> twilio, IOptionsMonitor<AiOptions> ai, IOptionsMonitor<AdminOptions> admin, IOptionsMonitor<TelegramAuthOptions> telegram, IOptionsMonitor<TonPaymentsOptions> ton, IOptionsMonitor<UsdtPaymentsOptions> usdt, IOptionsMonitor<StripePaymentsOptions> stripe) =>
         {
             var twilioOptions = twilio.CurrentValue;
             var aiOptions = ai.CurrentValue;
@@ -23,6 +23,7 @@ public static class ConfigEndpoints
             var telegramOptions = telegram.CurrentValue;
             var tonOptions = ton.CurrentValue;
             var usdtOptions = usdt.CurrentValue;
+            var stripeOptions = stripe.CurrentValue;
             return Results.Ok(new
             {
                 twilioEnabled = twilioOptions.IsConfigured,
@@ -65,6 +66,18 @@ public static class ConfigEndpoints
                     creditsPerUsdt = usdtOptions.CreditsPerUsdt,
                     minUsdtAmount = usdtOptions.MinUsdtAmount,
                     jettonMasterAddress = NormalizeUsdtJettonMaster(usdtOptions.JettonMasterAddress)
+                },
+                // The keys themselves never leave the server: the page only learns whether they are set.
+                stripePayments = new
+                {
+                    enabled = stripeOptions.IsConfigured,
+                    currency = stripeOptions.NormalizedCurrency,
+                    pricePerCredit = stripeOptions.PricePerCredit,
+                    minCredits = stripeOptions.MinCredits,
+                    maxCredits = stripeOptions.MaxCredits,
+                    hasSecretKey = StripePaymentsOptions.IsLikelySecretKey(stripeOptions.SecretKey),
+                    hasWebhookSecret = StripePaymentsOptions.IsLikelyWebhookSecret(stripeOptions.WebhookSecret),
+                    liveMode = stripeOptions.IsLiveMode
                 }
             });
         });
@@ -265,6 +278,71 @@ public static class ConfigEndpoints
 
             await writer.SaveUsdtPaymentsAsync(wallet, network, request.CreditsPerUsdt, request.MinUsdtAmount, cancellationToken);
             return Results.Ok(new { usdtPaymentsEnabled = true });
+        });
+
+        app.MapPost("/api/config/stripe", async (
+            HttpRequest httpRequest,
+            SaveStripePaymentsSettingsRequest request,
+            IOptionsMonitor<StripePaymentsOptions> stripe,
+            IOptionsMonitor<AdminOptions> admin,
+            LocalSettingsWriter writer,
+            CancellationToken cancellationToken) =>
+        {
+            if (!IsAdmin(httpRequest, admin.CurrentValue))
+            {
+                return AdminRequired();
+            }
+
+            // An empty field means "keep the key that is already saved".
+            var current = stripe.CurrentValue;
+            var secretKey = KeepCurrentIfBlankOrMasked(request.SecretKey, current.SecretKey).Trim();
+            var webhookSecret = KeepCurrentIfBlankOrMasked(request.WebhookSecret, current.WebhookSecret).Trim();
+            var currency = StripePaymentsOptions.NormalizeCurrency(request.Currency);
+            var errors = new Dictionary<string, string[]>();
+            if (!StripePaymentsOptions.IsLikelySecretKey(secretKey))
+            {
+                errors["secretKey"] = ["Вставьте секретный ключ Stripe: он начинается с sk_ или rk_."];
+            }
+
+            if (webhookSecret.Length > 0 && !StripePaymentsOptions.IsLikelyWebhookSecret(webhookSecret))
+            {
+                errors["webhookSecret"] = ["Секрет вебхука Stripe начинается с whsec_."];
+            }
+
+            if (!StripePaymentsOptions.IsSupportedCurrency(currency))
+            {
+                errors["currency"] = [$"Валюта должна быть одной из: {string.Join(", ", StripePaymentsOptions.SupportedCurrencies)}."];
+            }
+
+            if (request.PricePerCredit <= 0)
+            {
+                errors["pricePerCredit"] = ["Цена кредита должна быть больше нуля."];
+            }
+
+            if (request.MinCredits <= 0)
+            {
+                errors["minCredits"] = ["Минимальная покупка должна быть больше нуля."];
+            }
+
+            if (request.MaxCredits < request.MinCredits)
+            {
+                errors["maxCredits"] = ["Максимальная покупка не может быть меньше минимальной."];
+            }
+
+            if (errors.Count > 0)
+            {
+                return Results.ValidationProblem(errors);
+            }
+
+            await writer.SaveStripePaymentsAsync(
+                secretKey,
+                webhookSecret,
+                currency,
+                request.PricePerCredit,
+                request.MinCredits,
+                request.MaxCredits,
+                cancellationToken);
+            return Results.Ok(new { stripePaymentsEnabled = true });
         });
     }
 }

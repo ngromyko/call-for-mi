@@ -91,6 +91,19 @@ export function useAdminActions({
     }
   }, [loadConfig, showToast, t]);
 
+  const saveStripe = useCallback(async (payload, afterSuccess) => {
+    try {
+      await apiClient.saveStripe(payload);
+      afterSuccess?.();
+      await loadConfig();
+      showToast(t("admin.stripeSaved"), "success");
+    } catch (error) {
+      // The server says which field is wrong; show that instead of a generic "validation error".
+      const fieldError = Object.values(error.errors || {})[0]?.[0];
+      showToast(fieldError || error.message || t("admin.stripeSaveFailed"), "error");
+    }
+  }, [loadConfig, showToast, t]);
+
   const createPromo = useCallback(async (payload, afterSuccess) => {
     try {
       await apiClient.createPromoCode(payload);
@@ -136,6 +149,7 @@ export function useAdminActions({
     refreshAdminUsers,
     refreshConfig,
     saveOpenAi,
+    saveStripe,
     saveTon,
     saveTwilio,
     saveUsdt,
