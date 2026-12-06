@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { TonIcon, UsdtIcon } from "./CoinIcons.jsx";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { CardIcon, TonIcon, UsdtIcon } from "./CoinIcons.jsx";
 import { CardTopup } from "./CardTopup.jsx";
 import { Icon } from "./Dialog.jsx";
 import { Segmented } from "./Segmented.jsx";
@@ -7,7 +7,7 @@ import { formatBalance, formatTon, formatUsdt, isTonUsdtNetwork, tonTransferLink
 import { callPrice } from "../utils/callMetrics.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
-// The wallet connector is heavy, so it is only loaded once payment details are opened.
+// The wallet connector is heavy, so it is loaded in its own chunk.
 const TonConnectPay = lazy(() => import("./TonConnectPay.jsx"));
 
 export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment }) {
@@ -19,16 +19,9 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
   const [amount, setAmount] = useState("0.1");
   // Starts on the same pack as the card form, so a choice is always visible.
   const [pack, setPack] = useState(10);
-  const [showDetails, setShowDetails] = useState(false);
+  // The payment details are always shown under the form: one pay button there, not a "Pay" that only reveals another one.
+  const showDetails = true;
   const [notice, setNotice] = useState("");
-  const detailsRef = useRef(null);
-
-  // The details open below the form, often under the fold: bring them into view so Pay visibly does something.
-  useEffect(() => {
-    if (showDetails) {
-      detailsRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
-  }, [showDetails, currency]);
 
   const payment = useMemo(() => {
     const ton = config.tonPayments || {};
@@ -83,7 +76,7 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
         label={t(cardEnabled ? "topup.method" : "topup.currency")}
         value={currency}
         options={[
-          ...(cardEnabled ? [{ value: "CARD", label: t(config.stripePayments?.currency === "pln" ? "topup.cardBlik" : "topup.card") }] : []),
+          ...(cardEnabled ? [{ value: "CARD", label: <><CardIcon />{t(config.stripePayments?.currency === "pln" ? "topup.cardBlik" : "topup.card")}</> }] : []),
           { value: "TON", label: <><TonIcon />GRAM</> },
           { value: "USDT", label: <><UsdtIcon />USDT</> }
         ]}
@@ -102,10 +95,7 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
 
   return (
     <section className="ton-topup-panel payment-card" aria-label={t("topup.payment")}>
-      <form onSubmit={event => {
-        event.preventDefault();
-        setShowDetails(true);
-      }}>
+      <form onSubmit={event => event.preventDefault()}>
         <div className="pack-row" role="group" aria-label={t("topup.packs")}>
           {[5, 10, 20, 50].map(credits => (
             <button
@@ -145,10 +135,6 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
             {t("topup.youGet", { credits: formatBalance(payment.credits), minutes })}
           </p>
         ) : null}
-        <button type="submit" className="primary-button">
-          <Icon>payments</Icon>
-          {t("topup.pay")}
-        </button>
       </form>
 
       {showDetails && !enabled ? (
@@ -158,7 +144,7 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
         </p>
       ) : null}
 
-      <div className="ton-payment-box" ref={detailsRef} hidden={!showDetails || !enabled}>
+      <div className="ton-payment-box" hidden={!showDetails || !enabled}>
         <strong>{isUsdt ? t("topup.usdtDetails") : t("topup.tonDetails")}</strong>
         <span>{text}</span>
 

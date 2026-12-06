@@ -23,3 +23,14 @@ export function UsdtIcon() {
     </svg>
   );
 }
+
+export function CardIcon() {
+  return (
+    <svg className="coin-icon" viewBox="0 0 56 56" aria-hidden="true">
+      <circle cx="28" cy="28" r="28" fill="#635BFF" />
+      <rect x="14" y="18" width="28" height="20" rx="3.5" fill="none" stroke="#fff" strokeWidth="3" />
+      <path d="M14 25h28" stroke="#fff" strokeWidth="4" />
+      <path d="M19 32.5h7" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
+}

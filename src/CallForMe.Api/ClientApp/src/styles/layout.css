@@ -309,8 +309,9 @@ body.mobile-view-wallet .sidebar {
 .mobile-nav-button[hidden] { display: none; }
 
 @media (min-width: 781px) {
-  /* On desktop the navigation lives in the sidebar, not over the conversation. */
-  body:not(.mobile-view-account):not(.mobile-view-wallet) .mobile-nav {
+  /* On desktop the navigation stays docked at the bottom left in every view, so switching to Wallet or Account
+     does not make it jump; the floating new-call button is mobile-only. */
+  .mobile-nav {
     left: 20px;
     bottom: 20px;
     width: 278px;
@@ -319,12 +320,12 @@ body.mobile-view-wallet .sidebar {
     box-shadow: none;
     background: var(--surface);
   }
-  body:not(.mobile-view-account):not(.mobile-view-wallet) .mobile-nav-action { display: none; }
+  .mobile-nav-action { display: none; }
 }
 
 @media (min-width: 781px) and (max-width: 1100px) {
-  body:not(.mobile-view-account):not(.mobile-view-wallet) .mobile-nav { width: 210px; gap: 2px; padding: 6px; }
-  body:not(.mobile-view-account):not(.mobile-view-wallet) .mobile-nav-button { padding-inline: 0; font-size: 9px; }
+  .mobile-nav { width: 210px; gap: 2px; padding: 6px; }
+  .mobile-nav-button { padding-inline: 0; font-size: 9px; }
 }
 
 @media (max-width: 780px) {
