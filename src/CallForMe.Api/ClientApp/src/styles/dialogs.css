@@ -229,6 +229,8 @@
   }
 }
 
+.docked-brand { display: none; }
+
 /* Find on a phone: a full-screen window in the page, under the bottom navigation, which stays in reach. */
 @media (max-width: 780px) {
   .modal.docked {
@@ -241,6 +243,7 @@
   .modal.docked .modal-card {
     padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
+  .modal.docked .docked-brand { display: flex; margin: 0 0 14px; padding: 0; gap: 12px; }
   /* The floating new-call button would sit over the form. */
   body:has(.modal.docked[open]) .mobile-nav-action { display: none; }
   /* The main button rests just above the navigation. */

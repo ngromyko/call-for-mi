@@ -123,7 +123,7 @@ body.mobile-view-admin .main { display: none; }
     min-height: 100dvh;
     max-height: none;
     margin: 0;
-    padding: calc(14px + env(safe-area-inset-top)) 12px calc(92px + env(safe-area-inset-bottom));
+    padding: calc(18px + env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom));
     border: 0;
     border-radius: 0;
     background: transparent;
@@ -148,18 +148,20 @@ body.mobile-view-admin .main { display: none; }
   body.mobile-view-admin .main { display: none; }
   .brand {
     display: flex;
-    gap: 10px;
-    padding: 0 2px;
+    gap: 12px;
+    padding: 0;
     margin-bottom: 14px;
     transition: gap var(--dur-base) var(--ease-out), margin var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
   }
   .screen-brand { display: flex; }
+  /* One logo row on every phone tab (Calls, Find, Wallet, Account), so it doesn't jump between them. */
+  .brand { min-height: 56px; }
   .brand-mark {
-    width: 42px;
-    height: 42px;
+    width: 52px;
+    height: 52px;
     transition: width var(--dur-base) var(--ease-out), height var(--dur-base) var(--ease-out);
   }
-  .brand strong { font-size: 18px; transition: font-size var(--dur-base) var(--ease-out); }
+  .brand strong { font-size: 22px; line-height: 1.2; transition: font-size var(--dur-base) var(--ease-out); }
   .brand span:last-child { font-size: 10px; transition: opacity var(--dur-fast) ease, max-height var(--dur-base) var(--ease-out), margin var(--dur-base) var(--ease-out); }
   .call-actions {
     display: none;
@@ -198,7 +200,6 @@ body.mobile-view-admin .main { display: none; }
 }
 
 @media (max-width: 420px) {
-  .sidebar { padding-inline: 10px; }
   .main { padding-inline: 10px; padding-bottom: 90px; }
   .brand span:last-child { display: none; }
   .new-call-button { min-height: 46px; }

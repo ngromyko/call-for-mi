@@ -89,6 +89,16 @@ export function NewCallDialog({ open, mode = "single", config, onClose, onSubmit
     // On a phone Find opens under the bottom navigation, which stays usable: Find is one of its tabs.
     <Dialog open={open} modal={!(mode === "batch" && phone)} onCancel={onClose}>
       <div className="modal-card new-call-form">
+        {/* Docked Find on a phone: the same logo row as the other tabs. Not <Brand>, which would take over the toasts. */}
+        <div className="brand docked-brand" aria-hidden="true">
+          <img className="brand-mark" src="/icon-192.png?v=3" alt="" width="54" height="54" />
+          <div className="brand-text">
+            <div className="brand-label">
+              <strong>Call for me</strong>
+              <span>{t("app.assistant")}</span>
+            </div>
+          </div>
+        </div>
         <div className="modal-header">
           <div>
             <h2>{mode === "batch" ? t("batch.title") : t("newCall.title")}</h2>
