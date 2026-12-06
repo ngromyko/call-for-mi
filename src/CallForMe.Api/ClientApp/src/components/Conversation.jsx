@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CallSummary } from "./CallSummary.jsx";
-import { callErrorText, callStatusMeta, isLive, shouldShowTranslation, speakerName, statusName, systemMessage } from "../utils/callState.js";
+import { callErrorText, callStatusMeta, isLive, shouldShowTranslation, speakerName, statusName, systemMessage, TRANSLATION_WAIT_MS, translationPending } from "../utils/callState.js";
 import { formatTime } from "../utils/format.js";
 import { useLivePartial } from "../utils/livePartial.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
@@ -86,7 +86,17 @@ export function Conversation({ call, config, isAdmin, onEnsureSummary, onRedial 
             <div className="message-wrap">
               <div className="message-meta"><span>{call?.agent?.remoteName || t("conversation.speakerRemote")}</span></div>
               <div className="message-bubble">
-                <div className="message-original">{livePartial}<span className="live-caret" aria-hidden="true" /></div>
+                {call?.userLanguage && call.language !== call.userLanguage ? (
+                  // Same layout the finished line will have, so the words do not jump when it lands.
+                  <>
+                    <div className="message-original message-translating" aria-label={t("conversation.translating")}>
+                      <span className="translating-dots" aria-hidden="true"><i /><i /><i /></span>
+                    </div>
+                    <div className="message-translation">{livePartial}<span className="live-caret" aria-hidden="true" /></div>
+                  </>
+                ) : (
+                  <div className="message-original">{livePartial}<span className="live-caret" aria-hidden="true" /></div>
+                )}
               </div>
             </div>
           </div>
@@ -111,6 +121,13 @@ function Message({ entry, call }) {
 
   const assistant = speaker === "Assistant";
   return (
+    <SpokenMessage entry={entry} call={call} assistant={assistant} t={t} />
+  );
+}
+
+function SpokenMessage({ entry, call, assistant, t }) {
+  const pending = useTranslationPending(entry, call);
+  return (
     <div className={`message-row ${assistant ? "assistant" : "remote"} ${entry.source === "operator" ? "operator" : ""}`}>
       {!assistant ? <span className="speaker-avatar material-symbols-rounded">person</span> : null}
       <div className="message-wrap">
@@ -121,7 +138,14 @@ function Message({ entry, call }) {
           <time>{formatTime(entry.timestamp)}</time>
         </div>
         <div className="message-bubble">
-          {shouldShowTranslation(entry, call) ? (
+          {pending ? (
+            <>
+              <div className="message-original message-translating" aria-label={t("conversation.translating")}>
+                <span className="translating-dots" aria-hidden="true"><i /><i /><i /></span>
+              </div>
+              <div className="message-translation">{entry.text}</div>
+            </>
+          ) : shouldShowTranslation(entry, call) ? (
             <>
               <div className="message-original">{entry.translation}</div>
               <div className="message-translation">{entry.text}</div>
@@ -141,4 +165,17 @@ function Message({ entry, call }) {
       </div>
     </div>
   );
+}
+
+// True while a fresh line waits for its translation; turns false by itself when the wait runs out.
+function useTranslationPending(entry, call) {
+  const [now, setNow] = useState(() => Date.now());
+  const pending = translationPending(entry, call, now);
+  useEffect(() => {
+    if (!pending) return undefined;
+    const left = Date.parse(entry.timestamp) + TRANSLATION_WAIT_MS - Date.now();
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.max(0, left) + 50);
+    return () => window.clearTimeout(timer);
+  }, [pending, entry.timestamp]);
+  return pending;
 }

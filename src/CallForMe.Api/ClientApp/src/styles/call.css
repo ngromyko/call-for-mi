@@ -945,3 +945,66 @@ body:not(.has-active-call) .reply-area { display: none; }
   0% { transform: scale(.85); opacity: .55; }
   100% { transform: scale(1.25); opacity: 0; }
 }
+
+/* ---- Message tails: each bubble grows a soft curved tail toward its speaker, like a messenger ---- */
+.message-row { --bubble-bg: var(--surface-2); --bubble-line: var(--line); }
+.message-row.remote { --bubble-bg: #f3f3f6; --bubble-line: #dcdce4; align-items: flex-end; }
+.message-row.assistant { --bubble-bg: var(--violet-soft); --bubble-line: #cdbcf0; }
+.message-row.operator { --bubble-bg: var(--violet); --bubble-line: var(--violet); }
+.message-bubble { position: relative; overflow: visible; }
+.message-row.remote .message-bubble { border-bottom-left-radius: 4px; }
+.message-row.assistant .message-bubble { border-bottom-right-radius: 4px; }
+.message-bubble::before,
+.message-bubble::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 18'%3E%3Cpath d='M14 0C13 9 7 15.5 0 18H14Z'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 18'%3E%3Cpath d='M14 0C13 9 7 15.5 0 18H14Z'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%;
+}
+/* The outer shape draws the outline, the inner one the fill; the fill also hides the bubble's own border where they meet. */
+.message-bubble::before { bottom: -1px; width: 14px; height: 18px; background: var(--bubble-line); }
+.message-bubble::after { bottom: 0; width: 12.6px; height: 16.8px; background: var(--bubble-bg); }
+.message-row.remote .message-bubble::before { left: -13px; }
+.message-row.remote .message-bubble::after { left: -11.5px; }
+.message-row.assistant .message-bubble::before { right: -13px; transform: scaleX(-1); }
+.message-row.assistant .message-bubble::after { right: -11.5px; transform: scaleX(-1); }
+.message-row.remote .speaker-avatar { margin-bottom: 0; }
+.live-partial .message-bubble::before,
+.live-partial .message-bubble::after { display: none; }
+
+/* New lines ease in instead of popping up. */
+.message-row { animation: messageIn .28s cubic-bezier(.2, .8, .2, 1) both; }
+.message-row.remote { transform-origin: bottom left; }
+.message-row.assistant { transform-origin: bottom right; }
+@keyframes messageIn {
+  from { opacity: 0; transform: translateY(6px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .message-row { animation: none; }
+}
+@media (max-width: 780px) {
+  body:not(.is-live-call) .message-row.remote { --bubble-bg: var(--surface); }
+}
+
+/* The translation's place while it is on its way: three soft dots instead of an empty line. */
+.message-translating { display: flex; align-items: center; min-height: calc(1.58em + 24px); }
+.translating-dots { display: inline-flex; gap: 5px; }
+.translating-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .25;
+  animation: translatingDot 1.2s ease-in-out infinite;
+}
+.translating-dots i:nth-child(2) { animation-delay: .15s; }
+.translating-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes translatingDot {
+  0%, 60%, 100% { opacity: .25; transform: translateY(0); }
+  30% { opacity: .7; transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .translating-dots i { animation: none; opacity: .45; }
+}

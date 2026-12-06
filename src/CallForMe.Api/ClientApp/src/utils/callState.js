@@ -90,6 +90,19 @@ export function shouldShowTranslation(entry, call) {
   return true;
 }
 
+// How long a fresh line keeps its place for a translation that has not arrived yet.
+export const TRANSLATION_WAIT_MS = 10000;
+
+// A line of a live call whose translation is still on its way: it is shown with the translation slot
+// already in place, so the bubble does not flip from the original to the translation a moment later.
+export function translationPending(entry, call, now = Date.now()) {
+  if (!entry || entry.translation || !isLive(call)) return false;
+  if (!call.userLanguage || call.language === call.userLanguage) return false;
+  if (entry.source === "operator") return false;
+  const at = Date.parse(entry.timestamp);
+  return Number.isFinite(at) && now - at < TRANSLATION_WAIT_MS;
+}
+
 export function translationStatus(call, latestEntry, t) {
   if (!call) return t("conversation.translationIdle");
   const remoteSpeaking = isLive(call) && speakerName(latestEntry) === "Remote";
