@@ -78,3 +78,39 @@ export const demoCall = {
   },
   isDemo: true
 };
+
+// The sample is written in Russian; these are the same texts in the other site languages.
+// Missing languages fall back to English.
+const demoTexts = {
+  en: {
+    displayName: "Sample call",
+    prompt: "Find a free appointment slot and ask for an SMS confirmation.",
+    userLanguage: "en-US",
+    translations: {
+      "demo-0": "Welcome to the clinic. To book an appointment, press one.",
+      "demo-1": "Hello. I am an AI assistant calling on behalf of a client to ask about a free appointment slot.",
+      "demo-2": "We have a free slot tomorrow at 10:30 or on Friday afternoon.",
+      "demo-3": "Please confirm Friday afternoon and send an SMS with the address."
+    },
+    summary: {
+      title: "Appointment agreed",
+      outcome: "Friday afternoon appointment confirmed.",
+      keyPoint: "The clinic offered tomorrow at 10:30 or Friday afternoon; Friday was chosen.",
+      nextStep: "Wait for an SMS with the clinic's address.",
+      nextSteps: ["Wait for the SMS with the address", "Bring an ID if the visit needs one"]
+    }
+  }
+};
+
+export function localizeDemoCall(call, locale) {
+  if (!call?.isDemo || locale === "ru") return call;
+  const texts = demoTexts[locale] || demoTexts.en;
+  return {
+    ...call,
+    displayName: texts.displayName,
+    prompt: texts.prompt,
+    userLanguage: texts.userLanguage,
+    transcript: call.transcript.map(item => texts.translations[item.id] ? { ...item, translation: texts.translations[item.id] } : item),
+    summary: { ...call.summary, ...texts.summary }
+  };
+}

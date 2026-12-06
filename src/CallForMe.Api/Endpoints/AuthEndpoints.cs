@@ -72,6 +72,8 @@ public static class AuthEndpoints
             HttpContext context,
             IUserRepository users,
             IOptionsMonitor<TelegramAuthOptions> telegram,
+            IBillingRepository billing,
+            IOptionsMonitor<WelcomeBonusOptions> welcome,
             ILogger<Program> logger,
             CancellationToken cancellationToken) =>
         {
@@ -112,9 +114,10 @@ public static class AuthEndpoints
 
             try
             {
-                var user = await users.GetOrCreateTelegramAsync(profile, cancellationToken);
+                var (user, created) = await users.GetOrCreateTelegramAsync(profile, cancellationToken);
+                var welcomeCredits = created ? await GiveWelcomeBonusAsync(billing, welcome.CurrentValue, user, logger, cancellationToken) : 0m;
                 await SignInUserAsync(context, user);
-                return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id) });
+                return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id), welcomeCredits });
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
@@ -131,6 +134,8 @@ public static class AuthEndpoints
             HttpContext context,
             IUserRepository users,
             IOptionsMonitor<GoogleAuthOptions> google,
+            IBillingRepository billing,
+            IOptionsMonitor<WelcomeBonusOptions> welcome,
             ILogger<Program> logger,
             CancellationToken cancellationToken) =>
         {
@@ -163,9 +168,10 @@ public static class AuthEndpoints
                 return Results.Problem(title: "Google login failed", detail: error, statusCode: StatusCodes.Status401Unauthorized);
             }
 
-            var user = await users.GetOrCreateGoogleAsync(profile, cancellationToken);
+            var (user, created) = await users.GetOrCreateGoogleAsync(profile, cancellationToken);
+            var welcomeCredits = created ? await GiveWelcomeBonusAsync(billing, welcome.CurrentValue, user, logger, cancellationToken) : 0m;
             await SignInUserAsync(context, user);
-            return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id) });
+            return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id), welcomeCredits });
         });
 
         app.MapPost("/api/auth/logout", async (HttpContext context) =>
@@ -279,5 +285,30 @@ public static class AuthEndpoints
 
             return Results.NoContent();
         });
+    }
+
+    // A failed bonus must not block the sign-in: the account is created either way.
+    private static async Task<decimal> GiveWelcomeBonusAsync(
+        IBillingRepository billing,
+        WelcomeBonusOptions options,
+        UserAccountView user,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        if (options.Credits <= 0)
+        {
+            return 0m;
+        }
+
+        try
+        {
+            await billing.CreditBalanceAsync(BalanceClientId(user.Id), options.Credits, cancellationToken);
+            return options.Credits;
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogError(exception, "Could not give the welcome bonus to new user {UserId}.", user.Id);
+            return 0m;
+        }
     }
 }

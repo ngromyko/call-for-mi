@@ -12,8 +12,9 @@ public interface IUserRepository
     Task<IReadOnlyList<AdminUserStatsView>> ListWithStatsAsync(CancellationToken cancellationToken);
     Task<(UserAccountView? User, string? Error)> RegisterAsync(string username, string password, CancellationToken cancellationToken);
     Task<UserAccountView?> ValidateLoginAsync(string username, string password, CancellationToken cancellationToken);
-    Task<UserAccountView> GetOrCreateTelegramAsync(TelegramUserProfile profile, CancellationToken cancellationToken);
-    Task<UserAccountView> GetOrCreateGoogleAsync(GoogleUserProfile profile, CancellationToken cancellationToken);
+    // Created is true only the first time this Telegram or Google account signs in.
+    Task<(UserAccountView User, bool Created)> GetOrCreateTelegramAsync(TelegramUserProfile profile, CancellationToken cancellationToken);
+    Task<(UserAccountView User, bool Created)> GetOrCreateGoogleAsync(GoogleUserProfile profile, CancellationToken cancellationToken);
     /// <summary>Creates (or replaces) the account's connection key. The key itself is returned once and never stored.</summary>
     Task<string> CreateApiKeyAsync(Guid userId, CancellationToken cancellationToken);
     Task<string?> GetVoiceAsync(Guid userId, CancellationToken cancellationToken);
@@ -239,7 +240,7 @@ public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonito
             : null;
     }
 
-    public async Task<UserAccountView> GetOrCreateTelegramAsync(
+    public async Task<(UserAccountView User, bool Created)> GetOrCreateTelegramAsync(
         TelegramUserProfile profile,
         CancellationToken cancellationToken)
     {
@@ -262,7 +263,7 @@ public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonito
             await using var reader = await findByTelegram.ExecuteReaderAsync(cancellationToken);
             if (await reader.ReadAsync(cancellationToken))
             {
-                return ToView(reader);
+                return (ToView(reader), false);
             }
         }
 
@@ -295,7 +296,7 @@ public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonito
             try
             {
                 await insert.ExecuteNonQueryAsync(cancellationToken);
-                return new UserAccountView(id, candidate, displayName);
+                return (new UserAccountView(id, candidate, displayName), true);
             }
             catch (SqliteException exception) when (exception.SqliteErrorCode == 19)
             {
@@ -306,7 +307,7 @@ public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonito
     }
 
     // A Google account is matched by its stable "sub" id, never by e-mail: an address can change hands.
-    public async Task<UserAccountView> GetOrCreateGoogleAsync(
+    public async Task<(UserAccountView User, bool Created)> GetOrCreateGoogleAsync(
         GoogleUserProfile profile,
         CancellationToken cancellationToken)
     {
@@ -329,7 +330,7 @@ public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonito
             await using var reader = await find.ExecuteReaderAsync(cancellationToken);
             if (await reader.ReadAsync(cancellationToken))
             {
-                return ToView(reader);
+                return (ToView(reader), false);
             }
         }
 
@@ -354,7 +355,7 @@ public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonito
             try
             {
                 await insert.ExecuteNonQueryAsync(cancellationToken);
-                return new UserAccountView(id, candidate, displayName);
+                return (new UserAccountView(id, candidate, displayName), true);
             }
             catch (SqliteException exception) when (exception.SqliteErrorCode == 19)
             {

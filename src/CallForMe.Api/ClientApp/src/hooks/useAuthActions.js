@@ -47,11 +47,14 @@ export function useAuthActions({
       await loadConfig().catch(() => {});
       await loadTonDepositInfo().catch(() => {});
       await loadCalls();
-      showToast(doneMessage);
+      // A new Google or Telegram account gets free credits for a first call.
+      showToast(nextAuth?.welcomeCredits > 0
+        ? t("auth.welcomeBonus", { credits: nextAuth.welcomeCredits })
+        : doneMessage);
     } finally {
       setAuthSubmitting(false);
     }
-  }, [authRef, loadBalance, loadCalls, loadConfig, loadTonDepositInfo, setAuth, setAuthSubmitting, showToast]);
+  }, [authRef, loadBalance, loadCalls, loadConfig, loadTonDepositInfo, setAuth, setAuthSubmitting, showToast, t]);
 
   const submitTelegramAuth = useCallback(
     payload => signInWith(() => apiClient.telegramLogin(payload), t("auth.telegramDone")),

@@ -10,9 +10,15 @@ import { ProfileView } from "./ProfileView.jsx";
 import { Sidebar } from "./Sidebar.jsx";
 import { useIsDesktop } from "../hooks/useIsDesktop.js";
 import { useProcessingPayments } from "../hooks/useProcessingPayments.js";
+import { localizeDemoCall } from "../data/demoCall.js";
+import { useI18n } from "../i18n/I18nContext.jsx";
 
 export function AppView({ app }) {
   const desktop = useIsDesktop();
+  const { locale } = useI18n();
+  // The sample call speaks the site language, like the rest of the interface.
+  const activeCall = localizeDemoCall(app.activeCall, locale);
+  const visibleCalls = app.visibleCalls.map(call => localizeDemoCall(call, locale));
   const payments = useProcessingPayments(!!app.auth?.authenticated, app.tonPayments, app.paymentActions.refreshTonDeposits);
   const profileView = app.mobileView === "account" || app.mobileView === "wallet";
   const profile = (
@@ -82,9 +88,9 @@ export function AppView({ app }) {
     <>
       <div className="app-shell">
         <Sidebar
-          calls={app.visibleCalls}
+          calls={visibleCalls}
           realCallsCount={app.calls.length}
-          activeCall={app.activeCall}
+          activeCall={activeCall}
           config={app.config}
           isAdmin={app.isAdmin}
           view={app.mobileView}
@@ -100,8 +106,8 @@ export function AppView({ app }) {
         />
         {desktop && profileView ? <main className="main profile-main">{profile}</main> : null}
         <CallWorkspace
-          call={app.activeCall}
-          calls={app.visibleCalls}
+          call={activeCall}
+          calls={visibleCalls}
           realCallsCount={app.calls.length}
           config={app.config}
           isAdmin={app.isAdmin}

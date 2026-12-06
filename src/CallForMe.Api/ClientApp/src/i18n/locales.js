@@ -282,6 +282,7 @@ export const messages = {
       telegramUnavailable: "Telegram-вход ещё загружается. Попробуйте снова.",
       telegramFailed: "Не удалось войти через Telegram.",
       googleDone: "Вы вошли через Google",
+      welcomeBonus: "Добро пожаловать! Дарим {{credits}} кредит на первый звонок — это пара минут разговора.",
       googleFailed: "Не удалось войти через Google.",
       failed: "Не удалось войти."
     },
@@ -820,6 +821,7 @@ export const messages = {
       telegramUnavailable: "Telegram login is still loading. Try again.",
       telegramFailed: "Could not log in with Telegram.",
       googleDone: "You are logged in with Google",
+      welcomeBonus: "Welcome! Here is {{credits}} free credit for your first call: a couple of minutes of talk.",
       googleFailed: "Could not log in with Google.",
       failed: "Could not log in."
     },

@@ -181,6 +181,15 @@ public sealed class StorageOptions
     public string LegacyCallsJsonPath { get; set; } = "data/calls.json";
 }
 
+// Free credits for a new account, so the first call can be tried before paying. Given only to accounts made
+// through Google or Telegram sign-in: those are tied to a real account and are harder to farm than a username.
+public sealed class WelcomeBonusOptions
+{
+    public const string SectionName = "WelcomeBonus";
+
+    public decimal Credits { get; set; } = 1m;
+}
+
 public sealed class AdminOptions
 {
     public const string SectionName = "Admin";
