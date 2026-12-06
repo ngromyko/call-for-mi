@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Dialog, Icon } from "./Dialog.jsx";
+import { Dialog, Icon, useLingering } from "./Dialog.jsx";
 import { apiClient } from "../api/client.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
@@ -10,6 +10,7 @@ export function VoicePicker({ voices, preview }) {
   const [voice, setVoice] = useState("");
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState(false);
+  const sheetPresent = useLingering(open);
 
   useEffect(() => {
     apiClient.accountVoice().then(result => setVoice(result.voice || "")).catch(() => {});
@@ -30,8 +31,9 @@ export function VoicePicker({ voices, preview }) {
         <span className="voice-current">{current ? current.name : t("account.voiceDefault")}</span>
         <Icon className="voice-chevron">chevron_right</Icon>
       </button>
-      {open ? (
+      {sheetPresent ? (
         <VoiceSheet
+          open={open}
           voices={voices}
           preview={preview}
           initial={value}
@@ -47,7 +49,7 @@ export function VoicePicker({ voices, preview }) {
   );
 }
 
-function VoiceSheet({ voices, preview, initial, onClose, onSaved }) {
+function VoiceSheet({ open, voices, preview, initial, onClose, onSaved }) {
   const { t, locale } = useI18n();
   const [selected, setSelected] = useState(initial);
   const [playing, setPlaying] = useState(null);
@@ -115,7 +117,7 @@ function VoiceSheet({ voices, preview, initial, onClose, onSaved }) {
   };
 
   return (
-    <Dialog open className="modal small-modal" onCancel={close}>
+    <Dialog open={open} className="modal small-modal" onCancel={close}>
       <form method="dialog" className="modal-card voice-sheet" onSubmit={event => {
         event.preventDefault();
         save();

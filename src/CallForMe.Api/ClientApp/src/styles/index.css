@@ -10,3 +10,4 @@
 @import "./account.css"; /* Account */
 @import "./admin.css"; /* Admin */
 @import "./toasts.css"; /* Toasts */
+@import "./motion.css"; /* Motion: presses, enters, dialogs, sliding selections */

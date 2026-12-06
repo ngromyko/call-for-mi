@@ -24,7 +24,7 @@
   background: conic-gradient(from 120deg, transparent 0 25%, rgba(118,80,196,.65), rgba(200,133,24,.75), transparent 74% 100%);
   filter: blur(8px);
   opacity: 0;
-  transition: opacity .25s ease;
+  transition: opacity var(--dur-base) ease;
   z-index: -2;
 }
 /* Call avatar: a flat tinted circle, no inner blob or mismatched ring */
@@ -820,7 +820,7 @@ body:not(.has-active-call) .reply-area { display: none; }
   display: grid;
   align-items: center;
   background: var(--tone-soft);
-  transition: background .25s ease, box-shadow .25s ease;
+  transition: background-color var(--dur-base) ease, box-shadow var(--dur-base) ease;
   position: relative;
   z-index: 2;
   grid-template-columns: auto minmax(0, 1fr);
@@ -1014,15 +1014,11 @@ body:not(.has-active-call) .reply-area { display: none; }
 .live-partial .message-bubble::after { display: none; }
 
 /* New lines ease in instead of popping up. */
-.message-row { animation: messageIn .28s cubic-bezier(.2, .8, .2, 1) both; }
+.message-row, .system-message { animation: messageIn var(--dur-enter) var(--ease-out) backwards; }
 .message-row.remote { transform-origin: bottom left; }
 .message-row.assistant { transform-origin: bottom right; }
 @keyframes messageIn {
-  from { opacity: 0; transform: translateY(6px) scale(.98); }
-  to { opacity: 1; transform: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .message-row { animation: none; }
+  from { opacity: 0; transform: translateY(calc(6px * var(--motion))) scale(calc(1 - .02 * var(--motion))); }
 }
 @media (max-width: 780px) {
   body:not(.is-live-call) .message-row.remote { --bubble-bg: var(--surface); }

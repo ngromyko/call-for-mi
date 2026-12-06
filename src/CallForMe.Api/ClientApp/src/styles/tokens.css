@@ -25,6 +25,19 @@
   --radius-sm: 12px;
   --radius: 18px;
   --radius-lg: 24px;
+  /* Motion: one set of durations and curves for the whole app (the rules live in motion.css).
+     --motion scales every travel distance; reduced motion sets it to 0, which leaves plain fades. */
+  --motion: 1;
+  --dur-press: 120ms;
+  --dur-fast: 160ms;
+  --dur-base: 220ms;
+  --dur-enter: 260ms;
+  --dur-sheet: 340ms;
+  --dur-exit: 170ms;
+  --ease-out: cubic-bezier(.22,.8,.24,1);
+  --ease-spring: cubic-bezier(.2,.9,.3,1.15);
+  --ease-in-out: cubic-bezier(.4,0,.2,1);
+  --ease-in: cubic-bezier(.4,0,1,1);
   font-family: "Manrope", "Segoe UI", sans-serif;
   font-synthesis: none;
 }
@@ -75,6 +88,12 @@ button { color: inherit; cursor: pointer; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0;
+    --dur-enter: 160ms;
+    --dur-sheet: 160ms;
+    --ease-spring: ease-out;
+  }
   .spinning-icon {
     animation: none !important;
   }

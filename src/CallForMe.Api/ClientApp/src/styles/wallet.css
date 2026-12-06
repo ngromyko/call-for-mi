@@ -628,7 +628,7 @@ body.mobile-view-wallet .last-transaction-card .ton-payment-item {
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
-  transition: border-color .15s ease, background .15s ease;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease, transform var(--dur-press) var(--ease-out);
 }
 .pack-chip strong { font-size: 20px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .pack-chip span { color: var(--muted); font-size: 11px; font-weight: 600; }
@@ -810,7 +810,7 @@ body.mobile-view-wallet .last-transaction-card .ton-payment-item {
   margin-left: auto;
   color: var(--subtle);
   font-size: 22px;
-  transition: transform .2s;
+  transition: transform var(--dur-base) var(--ease-out);
 }
 .manual-transfer[open] summary > .manual-chevron { transform: rotate(180deg); }
 .manual-transfer .payment-details-values { padding: 0; }

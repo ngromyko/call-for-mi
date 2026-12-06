@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { closeLayer, openLayer } from "../utils/routing.js";
 
 export function Dialog({ className = "modal", open, children, onCancel }) {
@@ -42,6 +42,21 @@ export function Dialog({ className = "modal", open, children, onCancel }) {
       {children}
     </dialog>
   );
+}
+
+// For a dialog that is only rendered while open: keeps it in the page a moment longer after closing,
+// so its closing animation can play before it is removed.
+export function useLingering(open, ms = 360) {
+  const [present, setPresent] = useState(open);
+  useEffect(() => {
+    if (open) {
+      setPresent(true);
+      return undefined;
+    }
+    const timer = setTimeout(() => setPresent(false), ms);
+    return () => clearTimeout(timer);
+  }, [open, ms]);
+  return open || present;
 }
 
 export function Icon({ children, className = "", ...props }) {

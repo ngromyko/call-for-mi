@@ -62,7 +62,7 @@ export function LiveStatusBar({ call, elapsedSeconds }) {
 
   return (
     <div className={`live-bar tone-${tone}`} role="status">
-      <span className="live-bar-icon"><Icon>{icon}</Icon></span>
+      <span className="live-bar-icon"><Icon key={icon}>{icon}</Icon></span>
       <div className="live-bar-text">
         <strong>{title}</strong>
         <span>{hint}</span>

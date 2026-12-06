@@ -1,0 +1,239 @@
+/* Motion: presses, enters, dialogs and sliding selections, all on the durations and curves from tokens.css.
+   Only transform and opacity move. Every distance is multiplied by --motion, which reduced motion sets to 0,
+   so the same rules then give plain short fades. Nothing here hides content when an animation does not run:
+   keyframes only describe the start, the resting state is the element's own style. */
+
+/* ---- Shared keyframes -------------------------------------------------------- */
+
+@keyframes m-fade-in { from { opacity: 0; } }
+@keyframes m-rise-in { from { opacity: 0; transform: translateY(calc(8px * var(--motion))); } }
+@keyframes m-drop-in { from { opacity: 0; transform: translateY(calc(-6px * var(--motion))); } }
+@keyframes m-push-in { from { opacity: 0; transform: translateX(calc(22px * var(--motion))); } }
+@keyframes m-pop-in { from { opacity: 0; transform: scale(calc(1 - .4 * var(--motion))); } }
+@keyframes m-sheen { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+/* ---- Presses and hovers ------------------------------------------------------ */
+
+.primary-button, .secondary-button, .new-call-button, .account-button, .acct-primary, .acct-quiet,
+.result-action, .history-more, .help-button, .suggestion-button, .end-call-button, .telegram-login-button,
+.mcp-copy-row button, .ton-toggle-button, .mobile-nav-action, .voice-play, .voice-button, .icon-button,
+.history-menu-button, .call-action-close, .promo-redeem-form button, .copy-value-button, .send-button {
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease,
+    opacity var(--dur-fast) ease;
+}
+.primary-button:active:not(:disabled), .secondary-button:active:not(:disabled), .new-call-button:active:not(:disabled),
+.account-button:active, .acct-primary:active:not(:disabled), .acct-quiet:active:not(:disabled), .result-action:active,
+.history-more:active, .help-button:active, .suggestion-button:active, .end-call-button:active:not(:disabled),
+.telegram-login-button:active:not(:disabled), .mcp-copy-row button:active, .ton-toggle-button:active,
+.copy-value-button:active, .pack-chip:active:not(:disabled) {
+  transform: scale(calc(1 - .03 * var(--motion)));
+}
+.mobile-nav-action:active:not(:disabled), .voice-play:active, .voice-button:active, .icon-button:active:not(:disabled),
+.history-menu-button:active, .call-action-close:active, .promo-redeem-form button:active {
+  transform: scale(calc(1 - .08 * var(--motion)));
+}
+/* The send button is centred with a transform of its own. */
+.send-button:active:not(:disabled) { transform: translateY(-50%) scale(calc(1 - .08 * var(--motion))); }
+
+/* Rows that are one big button: the whole card gives a little. */
+.history-item { transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-fast) ease, border-color var(--dur-fast) ease; }
+.history-item:has(.history-main:active) { transform: scale(calc(1 - .015 * var(--motion))); }
+.acct-row-link > .voice-chevron { transition: transform var(--dur-fast) var(--ease-out); }
+.acct-row-link:active > .voice-chevron { transform: translateX(calc(3px * var(--motion))); }
+
+/* Fields: the focus colour and ring ease in. */
+.modal-card input, .modal-card textarea, .modal-card select, .composer textarea, .acct-select,
+.promo-redeem-form input, .secret-code-row input, .amount-input-shell {
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+.batch-check { transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease; }
+.batch-place input:checked + .batch-check .material-symbols-rounded,
+.voice-check { animation: m-pop-in var(--dur-base) var(--ease-spring) backwards; }
+.batch-list li { transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease; }
+.voice-avatar { transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease; }
+
+/* ---- Segmented choices: the selected pill glides (position measured by useSlidingThumb) ---- */
+
+.segmented, .auth-switch { position: relative; }
+.segmented button, .auth-switch button { position: relative; z-index: 1; }
+.auth-switch button { transition: color var(--dur-fast) ease; }
+.segmented[data-thumb]::before,
+.auth-switch[data-thumb]::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: var(--thumb-w);
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(38,26,80,.14);
+  transform: translateX(var(--thumb-x));
+  pointer-events: none;
+}
+.segmented[data-thumb="ready"]::before,
+.auth-switch[data-thumb="ready"]::before {
+  transition: transform calc(var(--dur-enter) * var(--motion)) var(--ease-out), width calc(var(--dur-enter) * var(--motion)) var(--ease-out);
+}
+.segmented[data-thumb] button.active,
+.auth-switch[data-thumb] button.active { background: transparent; box-shadow: none; }
+
+/* ---- Navigation bar: one pill slides between the tabs ------------------------ */
+
+.mobile-nav { --nav-pad: 8px; --nav-gap: 8px; }
+.mobile-nav::before {
+  content: "";
+  position: absolute;
+  top: var(--nav-pad);
+  bottom: var(--nav-pad);
+  left: var(--nav-pad);
+  width: calc((100% - 2 * var(--nav-pad) - 3 * var(--nav-gap)) / 4);
+  border-radius: 14px;
+  background: var(--surface-2);
+  opacity: 0;
+  transform: translateX(calc(var(--nav-index, 0) * (100% + var(--nav-gap))));
+  transition: transform calc(var(--dur-sheet) * var(--motion)) var(--ease-spring), opacity var(--dur-fast) ease;
+  pointer-events: none;
+}
+.mobile-nav.has-active::before { opacity: 1; }
+.mobile-nav-button { position: relative; z-index: 1; transition: color var(--dur-fast) ease; }
+.mobile-nav-button.active { background: transparent; }
+.mobile-nav-button .material-symbols-rounded { transition: transform var(--dur-press) var(--ease-out); }
+.mobile-nav-button:active .material-symbols-rounded { transform: scale(calc(1 - .12 * var(--motion))); }
+/* The floating new-call button pops in on the screens that show it. */
+.mobile-nav-action { animation: m-pop-in var(--dur-enter) var(--ease-spring) backwards; }
+
+@media (min-width: 781px) and (max-width: 1100px) {
+  .mobile-nav { --nav-pad: 6px; --nav-gap: 2px; }
+}
+@media (max-width: 780px) {
+  .mobile-nav { --nav-pad: 7px; --nav-gap: 4px; }
+}
+
+/* ---- Screens ------------------------------------------------------------------ */
+
+/* Account and Wallet rise in when their tab opens; so does the home screen when it comes back. */
+.acct, .wallet-card, .sidebar > .start-card, .sidebar > .history-heading {
+  animation: m-rise-in var(--dur-enter) var(--ease-out) backwards;
+}
+/* Call list: rows follow each other in, the first few only, so a long list is never kept waiting. */
+.call-history > * { animation: m-rise-in var(--dur-enter) var(--ease-out) backwards; }
+.call-history > :nth-child(2) { animation-delay: 24ms; }
+.call-history > :nth-child(3) { animation-delay: 48ms; }
+.call-history > :nth-child(4) { animation-delay: 72ms; }
+.call-history > :nth-child(5) { animation-delay: 96ms; }
+.call-history > :nth-child(6) { animation-delay: 120ms; }
+.call-history > :nth-child(7) { animation-delay: 144ms; }
+.call-history > :nth-child(8) { animation-delay: 168ms; }
+.call-history > :nth-child(9) { animation-delay: 192ms; }
+
+@media (max-width: 780px) {
+  /* Phone: a call opens over the list from the right, like a pushed screen. */
+  body.mobile-view-call .main { animation: m-push-in var(--dur-enter) var(--ease-out); }
+}
+@media (min-width: 781px) {
+  /* Desktop: the call column fades back in after Account or Wallet. */
+  .main:not(.profile-main) { animation: m-fade-in var(--dur-base) ease; }
+}
+.empty-state > div { animation: m-fade-in var(--dur-enter) ease backwards; }
+.admin-tab-panel { animation: m-fade-in var(--dur-base) ease; }
+
+/* ---- Dialogs and sheets: in and out -------------------------------------------- */
+
+.modal {
+  --modal-from: translateY(calc(14px * var(--motion))) scale(calc(1 - .03 * var(--motion)));
+  opacity: 0;
+  transform: var(--modal-from);
+}
+.modal[open] { opacity: 1; transform: none; }
+.modal::backdrop { opacity: 0; }
+/* A closing dialog is already out of the way of clicks while it fades. */
+.modal:not([open]), .modal:not([open])::backdrop { pointer-events: none; }
+.modal[open]::backdrop { opacity: 1; }
+@media (max-width: 780px) {
+  /* Full-screen on phones: it comes up from below like a sheet. */
+  .modal { --modal-from: translateY(calc(36px * var(--motion))); }
+}
+/* Browsers that can animate a dialog out of the top layer get both directions; the rest open and close at once. */
+@supports (transition-behavior: allow-discrete) {
+  .modal {
+    transition:
+      opacity var(--dur-exit) var(--ease-in),
+      transform var(--dur-exit) var(--ease-in),
+      overlay var(--dur-exit) allow-discrete,
+      display var(--dur-exit) allow-discrete;
+  }
+  .modal[open] {
+    transition:
+      opacity var(--dur-base) var(--ease-out),
+      transform var(--dur-sheet) var(--ease-out),
+      overlay var(--dur-sheet) allow-discrete,
+      display var(--dur-sheet) allow-discrete;
+  }
+  .modal::backdrop { transition: opacity 170ms linear, overlay 170ms allow-discrete, display 170ms allow-discrete; }
+  .modal[open]::backdrop { transition: opacity 220ms linear, overlay 220ms allow-discrete, display 220ms allow-discrete; }
+  @starting-style {
+    .modal[open] { opacity: 0; transform: var(--modal-from); }
+    .modal[open]::backdrop { opacity: 0; }
+  }
+
+  /* The small menu of a call row opens from its button and folds back. */
+  .history-menu {
+    transform-origin: 100% 0;
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out),
+      display var(--dur-fast) allow-discrete;
+  }
+  .history-menu[hidden] { opacity: 0; transform: scale(calc(1 - .06 * var(--motion))); }
+  @starting-style {
+    .history-menu:not([hidden]) { opacity: 0; transform: scale(calc(1 - .06 * var(--motion))); }
+  }
+  @media (max-width: 780px) {
+    .history-menu { transform-origin: 100% 100%; }
+  }
+}
+
+/* Opened sections and notes that appear inside a form ease in instead of popping. */
+details[open] > :not(summary),
+.form-error-summary, .field-error, .pricier-note, .topup-notice, .topup-unavailable, .ton-payment-box,
+.account-processing-banner, .secret-code-error {
+  animation: m-rise-in var(--dur-base) var(--ease-out) backwards;
+}
+
+/* ---- Call screen ---------------------------------------------------------------- */
+
+/* The status line drops in when the call starts; its icon pops when the phase changes. */
+.live-bar { animation: m-drop-in var(--dur-enter) var(--ease-out) backwards; }
+.live-bar-icon { transition: background-color var(--dur-base) ease; }
+.live-bar-icon .material-symbols-rounded { animation: m-pop-in var(--dur-enter) var(--ease-spring) backwards; }
+.live-label { transition: background-color var(--dur-base) ease, color var(--dur-base) ease; }
+.contact-avatar { transition: background-color var(--dur-base) ease, border-color var(--dur-base) ease, color var(--dur-base) ease; }
+
+/* Notices, the question from the assistant and the suggested replies rise in. */
+.call-action-state, .agent-question, .suggestion-button { animation: m-rise-in var(--dur-enter) var(--ease-out) backwards; }
+.suggestion-button:nth-child(2) { animation-delay: 40ms; }
+.suggestion-button:nth-child(3) { animation-delay: 80ms; }
+
+/* The result of a call: the card rises in, the verdict icon lands with a small pop. */
+.result-card { animation: m-rise-in var(--dur-sheet) var(--ease-out) backwards; }
+.result-card:not(.loading) .result-verdict .material-symbols-rounded { animation: m-pop-in var(--dur-sheet) var(--ease-spring) 80ms backwards; }
+/* While the summary is being written a faint sheen crosses the card. */
+.result-card.loading { position: relative; overflow: hidden; }
+.result-card.loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(118,80,196,.09) 50%, transparent 70%);
+  animation: m-sheen 1.8s var(--ease-in-out) infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result-card.loading::after { animation: none; display: none; }
+}

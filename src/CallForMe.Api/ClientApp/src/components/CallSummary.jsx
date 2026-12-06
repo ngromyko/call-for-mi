@@ -44,7 +44,7 @@ export function CallSummary({ call, onRedial }) {
   const summary = call.summary;
   if (!summary) {
     return (
-      <section className="result-card loading">
+      <section key="loading" className="result-card loading">
         <div className="result-verdict">
           <Icon>auto_awesome</Icon>
           <span>{t("conversation.summaryLoadingTitle")}</span>
@@ -57,7 +57,7 @@ export function CallSummary({ call, onRedial }) {
   const verdict = verdicts[summary.result];
   const duration = callDurationSeconds(call);
   return (
-    <section className={`result-card verdict-${verdict ? summary.result : "neutral"}`}>
+    <section key="result" className={`result-card verdict-${verdict ? summary.result : "neutral"}`}>
       <div className="result-verdict">
         <Icon>{verdict ? verdict.icon : "summarize"}</Icon>
         <span>{verdict ? t(verdict.key) : t("conversation.summaryTitle")}</span>

@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Icon } from "./Dialog.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
@@ -11,9 +12,18 @@ export function MobileNavigation({ view, isAdmin, ready, onChangeView, onNewCall
     ["account", "account_circle", t("navigation.account")]
   ];
 
+  // The pill behind the open tab slides between tabs; on a screen without a tab it fades out where it was.
+  const index = items.findIndex(([id]) => id === view);
+  const lastIndex = useRef(Math.max(index, 0));
+  if (index >= 0) lastIndex.current = index;
+
   return (
     <>
-      <nav className="mobile-nav" aria-label={t("navigation.main")}>
+      <nav
+        className={`mobile-nav ${index >= 0 ? "has-active" : ""}`.trim()}
+        style={{ "--nav-index": lastIndex.current }}
+        aria-label={t("navigation.main")}
+      >
         {items.map(([id, icon, label]) => (
           <button
             key={id}

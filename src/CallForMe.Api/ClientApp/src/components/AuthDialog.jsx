@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Dialog, Icon } from "./Dialog.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
+import { useSlidingThumb } from "../hooks/useSlidingThumb.js";
 
 export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit, onTelegramSubmit, onGoogleSubmit, submitting }) {
   const { t, locale } = useI18n();
@@ -11,6 +12,8 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
   const telegramAuth = config?.telegramAuth || {};
   const telegramClientId = telegramAuth.enabled && telegramAuth.clientId ? Number(telegramAuth.clientId) : 0;
   const googleClientId = config?.googleAuth?.enabled ? config.googleAuth.clientId : "";
+  const switchRef = useRef(null);
+  useSlidingThumb(switchRef, mode);
   const googleButton = useRef(null);
   const googleHandler = useRef(null);
 
@@ -156,7 +159,7 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
             <Icon>close</Icon>
           </button>
         </div>
-        <div className="auth-switch" role="tablist">
+        <div className="auth-switch" role="tablist" ref={switchRef}>
           <button type="button" role="tab" aria-selected={!isRegister} className={!isRegister ? "active" : ""} onClick={() => onModeChange("login")}>{t("auth.login")}</button>
           <button type="button" role="tab" aria-selected={isRegister} className={isRegister ? "active" : ""} onClick={() => onModeChange("register")}>{t("auth.register")}</button>
         </div>

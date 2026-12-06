@@ -42,8 +42,8 @@ select {
 }
 .icon-button { border: 0; background: transparent; color: var(--muted); padding: 6px; border-radius: 9px; }
 .icon-button:hover { color: var(--text); background: var(--surface-3); }
-.toggle-visual { width: 38px; height: 22px; flex: 0 0 auto; padding: 3px; border-radius: 999px; background: #d3cde0; transition: .2s ease; }
-.toggle-visual span { display: block; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: .2s ease; }
+.toggle-visual { width: 38px; height: 22px; flex: 0 0 auto; padding: 3px; border-radius: 999px; background: #d3cde0; transition: background-color var(--dur-base) var(--ease-out); }
+.toggle-visual span { display: block; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform var(--dur-base) var(--ease-spring), background-color var(--dur-base) var(--ease-out); }
 input:checked + .toggle-visual { background: var(--violet); }
 input:checked + .toggle-visual span { transform: translateX(16px); background: white; }
 .primary-button, .secondary-button {
@@ -78,7 +78,7 @@ input:checked + .toggle-visual span { transform: translateX(16px); background: w
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  transition: background .15s ease, color .15s ease;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 .segmented button:has(.coin-icon) { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .coin-icon { width: 18px; height: 18px; flex: none; }
