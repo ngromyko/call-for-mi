@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { CardTopup } from "./CardTopup.jsx";
 import { Icon } from "./Dialog.jsx";
 import { Segmented } from "./Segmented.jsx";
 import { formatBalance, formatTon, formatUsdt, isTonUsdtNetwork, tonTransferLink, usdtTransferLink } from "../utils/format.js";
@@ -10,7 +11,10 @@ const TonConnectPay = lazy(() => import("./TonConnectPay.jsx"));
 
 export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment }) {
   const { t } = useI18n();
-  const [currency, setCurrency] = useState("TON");
+  // Card and BLIK come first when they are switched on; until the person picks something else, that is the choice.
+  const cardEnabled = !!config.stripePayments?.enabled;
+  const [chosenCurrency, setCurrency] = useState(null);
+  const currency = chosenCurrency ?? (cardEnabled ? "CARD" : "TON");
   const [amount, setAmount] = useState("0.1");
   const [pack, setPack] = useState(null);
   const [showDetails, setShowDetails] = useState(false);
@@ -70,6 +74,30 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
       credits: formatBalance(payment.credits)
     });
 
+  const methodPicker = (
+    <div className="field">
+      <span>{t(cardEnabled ? "topup.method" : "topup.currency")}</span>
+      <Segmented
+        label={t(cardEnabled ? "topup.method" : "topup.currency")}
+        value={currency}
+        options={[
+          ...(cardEnabled ? [{ value: "CARD", label: t(config.stripePayments?.currency === "pln" ? "topup.cardBlik" : "topup.card") }] : []),
+          { value: "TON", label: "GRAM" },
+          { value: "USDT", label: "USDT" }
+        ]}
+        onChange={setCurrency}
+      />
+    </div>
+  );
+
+  if (currency === "CARD") {
+    return (
+      <section className="ton-topup-panel payment-card" aria-label={t("topup.payment")}>
+        <CardTopup config={config} methodPicker={methodPicker} />
+      </section>
+    );
+  }
+
   return (
     <section className="ton-topup-panel payment-card" aria-label={t("topup.payment")}>
       <form onSubmit={event => {
@@ -109,15 +137,7 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
             <span>{currencyLabel} {t("topup.approxUsd", { amount: formatBalance(payment.credits) })}</span>
           </div>
         </label>
-        <div className="field">
-          <span>{t("topup.currency")}</span>
-          <Segmented
-            label={t("topup.currency")}
-            value={currency}
-            options={[{ value: "TON", label: "GRAM" }, { value: "USDT", label: "USDT" }]}
-            onChange={setCurrency}
-          />
-        </div>
+        {methodPicker}
         {minutes > 0 ? (
           <p className="pack-summary">
             {t("topup.youGet", { credits: formatBalance(payment.credits), minutes })}

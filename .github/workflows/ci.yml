@@ -1,0 +1,48 @@
+name: CI
+
+# Builds the site and runs the tests on every pull request. Nothing is deployed from here:
+# deployment still happens only on pushes to main (see deploy.yml).
+on:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      DOTNET_NOLOGO: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/CallForMe.Api/ClientApp/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: src/CallForMe.Api/ClientApp
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: src/CallForMe.Api/ClientApp
+        run: npm run build
+
+      - name: Build backend
+        run: dotnet build CallForMe.sln -c Release
+
+      - name: Run tests
+        run: dotnet test CallForMe.sln -c Release --no-build

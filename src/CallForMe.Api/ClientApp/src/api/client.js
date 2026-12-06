@@ -65,6 +65,8 @@ export const apiClient = {
   usdtDepositInfo: () => api("/api/usdt/deposit-info"),
   tonDeposits: () => api("/api/ton/deposits"),
   refreshTonDeposits: () => api("/api/ton/refresh", { method: "POST" }),
+  stripeCheckout: credits => api("/api/stripe/checkout", { method: "POST", body: JSON.stringify({ credits }) }),
+  stripeCheck: reference => api(`/api/stripe/checkout/${encodeURIComponent(reference)}/check`, { method: "POST" }),
 
   adminUsers: () => api("/api/admin/users"),
   adminTonPayments: () => api("/api/admin/ton-payments"),
@@ -76,5 +78,6 @@ export const apiClient = {
   saveTwilio: payload => api("/api/config/twilio", { method: "POST", body: JSON.stringify(payload) }),
   checkTwilio: () => api("/api/config/twilio/check", { method: "POST" }),
   saveTon: payload => api("/api/config/ton", { method: "POST", body: JSON.stringify(payload) }),
-  saveUsdt: payload => api("/api/config/usdt", { method: "POST", body: JSON.stringify(payload) })
+  saveUsdt: payload => api("/api/config/usdt", { method: "POST", body: JSON.stringify(payload) }),
+  saveStripe: payload => api("/api/config/stripe", { method: "POST", body: JSON.stringify(payload) })
 };

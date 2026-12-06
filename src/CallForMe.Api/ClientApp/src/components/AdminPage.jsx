@@ -3,6 +3,7 @@ import { MissingBox } from "./admin/MissingBox.jsx";
 import { OpenAiSettings } from "./admin/OpenAiSettings.jsx";
 import { PromoSettings } from "./admin/PromoSettings.jsx";
 import { SettingsStatus } from "./admin/SettingsStatus.jsx";
+import { StripeSettings } from "./admin/StripeSettings.jsx";
 import { TonSettings } from "./admin/TonSettings.jsx";
 import { TwilioSettings } from "./admin/TwilioSettings.jsx";
 import { UsdtSettings } from "./admin/UsdtSettings.jsx";
@@ -36,6 +37,7 @@ export function AdminPage({
   onCheckTwilio,
   onSaveTon,
   onSaveUsdt,
+  onSaveStripe,
   onCreatePromo,
   onTogglePromo
 }) {
@@ -114,6 +116,7 @@ export function AdminPage({
               aria-labelledby="admin-tab-payments"
               hidden={activeTab !== "payments"}
             >
+              <StripeSettings config={config} onSave={onSaveStripe} />
               <TonSettings config={config} payments={tonPayments} onSave={onSaveTon} />
               <UsdtSettings config={config} onSave={onSaveUsdt} />
             </div>

@@ -264,3 +264,61 @@ public sealed class UsdtPaymentsOptions
             address.All(character => char.IsLetterOrDigit(character) || character is '_' or '-' or ':');
     }
 }
+
+public sealed class StripePaymentsOptions
+{
+    public const string SectionName = "StripePayments";
+
+    /// <summary>Two-decimal currencies the card page can charge in. "pln" is the one that lets Stripe offer BLIK.</summary>
+    public static readonly string[] SupportedCurrencies = ["pln", "eur", "usd", "gbp", "czk"];
+
+    public bool Enabled { get; set; }
+    public string SecretKey { get; set; } = "";
+    public string WebhookSecret { get; set; } = "";
+    /// <summary>Currency the customer pays in. Credits themselves stay in USD.</summary>
+    public string Currency { get; set; } = "pln";
+    /// <summary>Price of one credit in <see cref="Currency"/>.</summary>
+    public decimal PricePerCredit { get; set; } = 4m;
+    public decimal MinCredits { get; set; } = 5m;
+    public decimal MaxCredits { get; set; } = 200m;
+
+    public bool IsConfigured =>
+        Enabled &&
+        IsLikelySecretKey(SecretKey) &&
+        IsSupportedCurrency(Currency) &&
+        PricePerCredit > 0 &&
+        MinCredits > 0 &&
+        MaxCredits >= MinCredits;
+
+    public bool IsLiveMode
+    {
+        get
+        {
+            var key = SecretKey?.Trim() ?? "";
+            return key.StartsWith("sk_live_", StringComparison.Ordinal) || key.StartsWith("rk_live_", StringComparison.Ordinal);
+        }
+    }
+
+    public string NormalizedCurrency => NormalizeCurrency(Currency);
+
+    public static string NormalizeCurrency(string? value) => (value ?? "").Trim().ToLowerInvariant();
+
+    public static bool IsSupportedCurrency(string? value) => SupportedCurrencies.Contains(NormalizeCurrency(value));
+
+    public static bool IsLikelySecretKey(string? value)
+    {
+        var key = value?.Trim() ?? "";
+        return key.Length >= 20 &&
+            (key.StartsWith("sk_", StringComparison.Ordinal) || key.StartsWith("rk_", StringComparison.Ordinal));
+    }
+
+    public static bool IsLikelyWebhookSecret(string? value)
+    {
+        var secret = value?.Trim() ?? "";
+        return secret.Length >= 20 && secret.StartsWith("whsec_", StringComparison.Ordinal);
+    }
+
+    /// <summary>What the customer pays for this many credits, in the smallest unit of the currency (grosze, cents).</summary>
+    public long AmountMinorFor(decimal credits) =>
+        decimal.ToInt64(decimal.Round(credits * PricePerCredit * 100m, 0, MidpointRounding.AwayFromZero));
+}

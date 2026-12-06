@@ -29,6 +29,7 @@ export function AppView({ app }) {
           onCheckTwilio={app.admin.actions.checkTwilio}
           onSaveTon={app.admin.actions.saveTon}
           onSaveUsdt={app.admin.actions.saveUsdt}
+          onSaveStripe={app.admin.actions.saveStripe}
           onCreatePromo={app.admin.actions.createPromo}
           onTogglePromo={app.admin.actions.togglePromo}
         />

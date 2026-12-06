@@ -228,8 +228,18 @@ export function useCallForMeApp() {
         // Opened from a notification ("?call=…") or from the app icon's "New call" shortcut.
         const query = new URLSearchParams(window.location.search);
         const callId = query.get("call");
-        if (callId || query.has("action")) {
+        const cardPayment = query.get("payment");
+        if (callId || query.has("action") || cardPayment) {
           window.history.replaceState(window.history.state, "", window.location.pathname);
+        }
+        // Back from the card payment page ("?payment=success&ref=…" or "?payment=cancelled").
+        if (cardPayment && nextAuth.authenticated) {
+          navigate("wallet");
+          if (cardPayment === "success") {
+            paymentActions.finishCardPayment(query.get("ref"));
+          } else {
+            showToast(t("topup.cardCancelled"));
+          }
         }
         if (callId && nextAuth.authenticated) {
           await linkActionsRef.current.selectCall(callId);
@@ -242,7 +252,7 @@ export function useCallForMeApp() {
     }
 
     boot();
-  }, [data, openSettings, showToast, t]);
+  }, [data, navigate, openSettings, paymentActions, showToast, t]);
 
   useEffect(() => {
     return onHistoryView(view => {

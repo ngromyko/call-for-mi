@@ -141,8 +141,31 @@ or private key into the app. For USDT on TON, use the same TON wallet address an
 `TON`; the generated QR code uses Tonkeeper transfer links and the official USDt-on-TON jetton master
 address.
 
+### Card and BLIK top-ups (Stripe)
+
+Customers can also buy credits by card, Apple Pay, Google Pay or BLIK on a Stripe Checkout page. Card details are
+entered on Stripe's page and never reach this server.
+
+1. Open the admin page, tab "Payments", section "Card and BLIK (Stripe)".
+2. Paste the secret key from the Stripe Dashboard (Developers -> API keys). Start with a test key (`sk_test_...`).
+3. Choose the currency customers pay in and the price of one credit in that currency. Credits themselves stay in USD.
+   BLIK is offered only when the currency is `pln` and BLIK is switched on in the Stripe Dashboard (Settings -> Payment methods).
+4. In Stripe (Developers -> Webhooks) add an endpoint `https://your-domain/api/stripe/webhook` subscribed to
+   `checkout.session.completed` and `checkout.session.async_payment_succeeded`, and paste its signing secret (`whsec_...`).
+
+The keys are saved to `appsettings.Local.json` like the other settings. The same values can come from the environment:
+`STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`; currency and price live in the `StripePayments` config section
+(`Currency`, `PricePerCredit`, `MinCredits`, `MaxCredits`).
+
+Credits are added only after Stripe confirms the payment: through the signed webhook, or when the customer returns from
+the payment page and the app asks Stripe about that page. Each payment is credited once, even if both happen.
+
 Relevant endpoints:
 
+- `POST /api/stripe/checkout`
+- `POST /api/stripe/checkout/{reference}/check`
+- `POST /api/stripe/webhook`
+- `GET /api/admin/stripe-payments`
 - `GET /api/balance/{clientId}`
 - `POST /api/promocodes/redeem`
 - `GET /api/admin/promocodes`

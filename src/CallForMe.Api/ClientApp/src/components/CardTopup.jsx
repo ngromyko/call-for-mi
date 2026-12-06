@@ -1,0 +1,95 @@
+import { useState } from "react";
+import { Icon } from "./Dialog.jsx";
+import { apiClient } from "../api/client.js";
+import { callPrice } from "../utils/callMetrics.js";
+import { formatBalance } from "../utils/format.js";
+import { useI18n } from "../i18n/I18nContext.jsx";
+
+const packs = [5, 10, 20, 50];
+
+function formatMoney(amount, currency, locale) {
+  try {
+    return new Intl.NumberFormat(locale, { style: "currency", currency: String(currency || "usd").toUpperCase() }).format(amount);
+  } catch {
+    return `${amount.toFixed(2)} ${String(currency || "").toUpperCase()}`;
+  }
+}
+
+// Buying credits by card, Apple Pay, Google Pay or BLIK. The person picks how many credits they want and
+// is sent to Stripe's own payment page; the card is never typed on this site.
+export function CardTopup({ config, methodPicker }) {
+  const { t, locale } = useI18n();
+  const stripe = config.stripePayments || {};
+  const min = Number(stripe.minCredits) > 0 ? Number(stripe.minCredits) : 5;
+  const max = Number(stripe.maxCredits) >= min ? Number(stripe.maxCredits) : 200;
+  const price = Number(stripe.pricePerCredit) || 0;
+  const [credits, setCredits] = useState(() => String(Math.min(max, Math.max(min, 10))));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const typed = Number(credits);
+  const value = Number.isFinite(typed) && typed > 0 ? Math.min(max, Math.max(min, typed)) : min;
+  const total = formatMoney(value * price, stripe.currency, locale);
+  const pricePerMinute = callPrice(config);
+  const minutes = pricePerMinute > 0 ? Math.floor(value / pricePerMinute) : 0;
+
+  async function pay(event) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await apiClient.stripeCheckout(value);
+      window.location.assign(result.url);
+    } catch (failure) {
+      setError(Object.values(failure.errors || {})[0]?.[0] || failure.message || t("topup.cardFailed"));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={pay}>
+      <div className="pack-row" role="group" aria-label={t("topup.packs")}>
+        {packs.filter(pack => pack >= min && pack <= max).map(pack => (
+          <button
+            type="button"
+            key={pack}
+            className={`pack-chip ${value === pack ? "selected" : ""}`}
+            aria-pressed={value === pack}
+            onClick={() => setCredits(String(pack))}
+          >
+            <strong>{pack}</strong>
+            <span>{t("topup.credits")}</span>
+            {pricePerMinute > 0 ? <small>{t("topup.packMinutes", { minutes: Math.floor(pack / pricePerMinute) })}</small> : null}
+          </button>
+        ))}
+      </div>
+      <label>
+        <span>{t("topup.cardCredits")}</span>
+        <div className="amount-input-shell">
+          <input
+            type="number"
+            min={min}
+            max={max}
+            step="1"
+            value={credits}
+            inputMode="decimal"
+            onChange={event => setCredits(event.target.value)}
+          />
+          <span>{t("topup.cardPrice", { amount: total })}</span>
+        </div>
+      </label>
+      {methodPicker}
+      <p className="pack-summary">
+        {minutes > 0
+          ? t("topup.cardSummary", { credits: formatBalance(value), minutes, amount: total })
+          : t("topup.cardSummaryNoMinutes", { credits: formatBalance(value), amount: total })}
+      </p>
+      <button type="submit" className="primary-button" disabled={busy || !(price > 0)}>
+        <Icon>credit_card</Icon>
+        {busy ? t("topup.cardOpening") : t("topup.cardPay", { amount: total })}
+      </button>
+      <p className="topup-notice">{error || t(stripe.currency === "pln" ? "topup.cardHintBlik" : "topup.cardHint")}</p>
+    </form>
+  );
+}

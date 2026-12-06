@@ -150,6 +150,19 @@ public sealed class SqliteDatabase
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS stripe_payments (
+                id TEXT PRIMARY KEY,
+                client_id TEXT NOT NULL,
+                reference TEXT NOT NULL UNIQUE,
+                session_id TEXT NOT NULL UNIQUE,
+                currency TEXT NOT NULL,
+                amount_minor INTEGER NOT NULL,
+                credits_amount TEXT NOT NULL,
+                status TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                confirmed_at TEXT NULL
+            );
             """;
         command.ExecuteNonQuery();
         AddColumnIfMissing(connection, "calls", "user_id", "TEXT NULL");

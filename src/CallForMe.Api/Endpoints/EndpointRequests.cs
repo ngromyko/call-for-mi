@@ -35,3 +35,13 @@ public sealed record SaveUsdtPaymentsSettingsRequest(
     string Network,
     decimal CreditsPerUsdt,
     decimal MinUsdtAmount);
+
+public sealed record SaveStripePaymentsSettingsRequest(
+    string? SecretKey,
+    string? WebhookSecret,
+    string? Currency,
+    decimal PricePerCredit,
+    decimal MinCredits,
+    decimal MaxCredits);
+
+public sealed record CreateStripeCheckoutRequest(decimal Credits);

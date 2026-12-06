@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { apiClient } from "../api/client.js";
-import { getClientId } from "../utils/format.js";
+import { wait } from "../utils/callMetrics.js";
+import { formatBalance, getClientId } from "../utils/format.js";
 
 export function usePaymentActions({
   authRef,
@@ -39,6 +40,26 @@ export function usePaymentActions({
     }
   }, [balance, setBalance, setTonPayments, showToast, t]);
 
+  // Back from the card payment page. The server asks Stripe whether the page was really paid;
+  // the address we returned to is not proof. A few tries cover a payment that is still settling.
+  const finishCardPayment = useCallback(async reference => {
+    if (!reference) return;
+    try {
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        const result = await apiClient.stripeCheck(reference);
+        if (result.balance) setBalance(result.balance);
+        if (String(result.status || "").toLowerCase() === "confirmed") {
+          showToast(t("topup.cardPaid", { credits: formatBalance(result.credits) }), "success");
+          return;
+        }
+        await wait(2500);
+      }
+      showToast(t("topup.cardPending"));
+    } catch (error) {
+      showToast(error.message || t("topup.checkFailed"), "error");
+    }
+  }, [setBalance, showToast, t]);
+
   const copyPaymentAddress = useCallback(async address => {
     if (!address) return;
     await navigator.clipboard?.writeText(address);
@@ -51,5 +72,5 @@ export function usePaymentActions({
     showToast(t("topup.commentCopied"), "success");
   }, [showToast, t]);
 
-  return { copyPaymentAddress, copyPaymentComment, redeemPromo, refreshTonDeposits };
+  return { copyPaymentAddress, copyPaymentComment, finishCardPayment, redeemPromo, refreshTonDeposits };
 }
