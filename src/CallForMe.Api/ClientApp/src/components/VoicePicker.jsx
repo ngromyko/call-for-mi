@@ -60,7 +60,10 @@ function VoiceSheet({ open, voices, preview, initial, onClose, onSaved }) {
 
   useEffect(() => () => audioRef.current?.pause(), []);
 
-  const options = [{ id: "", name: t("account.voiceDefault"), hint: t("account.voiceStandardHint") }, ...voices];
+  // Native speakers of the site language; the saved voice stays on the list even after the site language changes.
+  const own = voices.filter(item => !item.language || item.language.split("-")[0] === locale || item.id === initial);
+  const shown = own.some(item => item.language) ? own : voices.filter(item => !item.language || item.language.startsWith("en") || item.id === initial);
+  const options = [{ id: "", name: t("account.voiceDefault"), hint: t("account.voiceStandardHint") }, ...shown];
 
   const stop = () => {
     audioRef.current?.pause();
