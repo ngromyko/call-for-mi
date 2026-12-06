@@ -109,7 +109,7 @@ public static class CallEndpoints
                 Language = NormalizeCallLanguage(request.Language, request.PhoneNumber),
                 LanguageByUser = !string.IsNullOrWhiteSpace(request.Language) &&
                     !request.Language.Trim().Equals("auto", StringComparison.OrdinalIgnoreCase),
-                UserLanguage = string.IsNullOrWhiteSpace(request.UserLanguage) ? "ru-RU" : request.UserLanguage.Trim(),
+                UserLanguage = CleanUserLanguage(request.UserLanguage),
                 AutoPilot = request.AutoPilot,
                 RecordingConsentConfirmed = request.RecordingConsentConfirmed,
                 Status = CallStatus.Queued,
@@ -241,7 +241,7 @@ public static class CallEndpoints
 
             try
             {
-                var language = string.IsNullOrWhiteSpace(request.UserLanguage) ? "ru-RU" : request.UserLanguage.Trim();
+                var language = CleanUserLanguage(request.UserLanguage);
                 var found = await aiService.FindPlacesAsync(query, language, cancellationToken);
                 return Results.Ok(found ?? new AiPlaceSearch("", []));
             }

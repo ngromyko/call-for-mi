@@ -20,6 +20,13 @@ internal static class CallHelpers
         return CallLanguages.ForPhone(phoneNumber) ?? "auto";
     }
 
+    // The user's language is free text from the request and reaches AI prompts: keep it short, one line, no quotes.
+    internal static string CleanUserLanguage(string? language)
+    {
+        var text = new string((language ?? "").Where(character => char.IsLetterOrDigit(character) || character is '-' or '_' or ' ').ToArray()).Trim();
+        return text.Length == 0 ? "ru-RU" : text.Length > 32 ? text[..32] : text;
+    }
+
     internal static bool ShouldClearCallError(CallStatus status) => status is
         CallStatus.Queued or
         CallStatus.Calling or

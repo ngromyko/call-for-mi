@@ -31,8 +31,9 @@ public sealed partial class AiConversationService : ICallBrain
         var countryHint = CallLanguages.ForPhone(call.PhoneNumber) is { } country && !CallLanguages.SameLanguage(country, recognition)
             ? $"The number's country usually speaks {country}. "
             : "";
-        var userLanguageHint = !string.IsNullOrWhiteSpace(call.UserLanguage) && !CallLanguages.SameLanguage(call.UserLanguage, recognition)
-            ? $"The user who placed this call speaks {call.UserLanguage}, and the people they call often do too, so it is the first language to try. "
+        // Only a known language code reaches the instructions: the field comes from the request as free text.
+        var userLanguageHint = CallLanguages.Normalize(call.UserLanguage) is { } userLanguage && !CallLanguages.SameLanguage(userLanguage, recognition)
+            ? $"The user who placed this call speaks {userLanguage}, and the people they call often do too, so it is the first language to try. "
             : "";
         var languageRule = call.LanguageByUser
             ? $"\"spokenLanguage\" is always an empty string: the user chose {recognition} for this call."
