@@ -228,3 +228,5 @@ Optional repository secrets:
 
 - `DEPLOY_PORT` - SSH port, defaults to `22`.
 - `DEPLOY_PATH` - app directory, defaults to `/home/skynet/call-for-mi`.
+- `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` - turn on card and BLIK top-ups. The deploy hands them to the
+  started API as environment variables; keys saved on the admin page take precedence.

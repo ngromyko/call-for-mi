@@ -24,6 +24,9 @@ jobs:
       DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
       DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/home/skynet/call-for-mi' }}
       DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      # Optional: card and BLIK payments. Keys saved on the admin page take precedence.
+      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+      STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
 
     steps:
       - name: Checkout
@@ -85,8 +88,11 @@ jobs:
 
       - name: Restart server
         run: |
-          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" \
-            "APP='$DEPLOY_PATH' bash -s" <<'EOF'
+          # The Stripe keys travel inside the script on stdin, not on the command line, so they do not
+          # show up in the server's process list; the started app inherits them as environment variables.
+          {
+            printf 'export STRIPE_SECRET_KEY=%q STRIPE_WEBHOOK_SECRET=%q\n' "$STRIPE_SECRET_KEY" "$STRIPE_WEBHOOK_SECRET"
+            cat <<'EOF'
           set -euo pipefail
           PIDFILE="$APP/api/call-for-mi.pid"
 
@@ -128,6 +134,7 @@ jobs:
           "$APP/start-api.sh"
           rm -f "$APP/deploy-api.tar.gz"
           EOF
+          } | ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "APP='$DEPLOY_PATH' bash -s"
 
       - name: Health check
         run: |
