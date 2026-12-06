@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { BatchCallFlow } from "./BatchCallFlow.jsx";
+import { ContextFiles, contextText } from "./ContextFiles.jsx";
 import { Dialog, Icon } from "./Dialog.jsx";
 import { callLanguageName, callLanguages, defaultUserLanguage, rememberUserLanguage, remoteLanguages } from "../data/languages.js";
 import { callErrorText } from "../utils/callState.js";
@@ -22,6 +23,8 @@ export function NewCallDialog({ open, mode = "single", config, onClose, onSubmit
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState({});
   const [summary, setSummary] = useState("");
+  const [files, setFiles] = useState([]);
+  const reading = files.some(file => file.status === "loading");
   const pricePerMinute = callPrice(config, form.phoneNumber);
   const pricier = pricierDestination(config, form.phoneNumber);
 
@@ -34,6 +37,7 @@ export function NewCallDialog({ open, mode = "single", config, onClose, onSubmit
       }));
       setErrors({});
       setSummary("");
+      setFiles([]);
     }
   }, [open]);
 
@@ -47,7 +51,8 @@ export function NewCallDialog({ open, mode = "single", config, onClose, onSubmit
       ...form,
       // Sent as typed: the server accepts spaces, brackets, a missing "+" or country code.
       phoneNumber: form.phoneNumber.trim(),
-      prompt: form.prompt.trim()
+      prompt: form.prompt.trim(),
+      context: contextText(files) || null
     };
 
     const localErrors = {};
@@ -70,6 +75,7 @@ export function NewCallDialog({ open, mode = "single", config, onClose, onSubmit
       await onSubmit(payload);
       rememberUserLanguage(payload.userLanguage);
       setForm(initialForm);
+      setFiles([]);
       onClose();
     } catch (error) {
       const nextErrors = normalizeErrors(error.errors || {});
@@ -137,6 +143,8 @@ export function NewCallDialog({ open, mode = "single", config, onClose, onSubmit
           />
         </Field>
 
+        <ContextFiles files={files} onChange={setFiles} />
+
         <label>
           <span>{t("newCall.remoteLanguage")}</span>
           <select value={form.language} onChange={event => update("language", event.target.value)}>
@@ -180,7 +188,7 @@ export function NewCallDialog({ open, mode = "single", config, onClose, onSubmit
 
         <div className="modal-actions">
           <button type="button" className="secondary-button" onClick={onClose}>{t("dialogs.cancel")}</button>
-          <button type="submit" className="primary-button" disabled={submitting}>
+          <button type="submit" className="primary-button" disabled={submitting || reading}>
             <Icon>call</Icon>
             <span>{submitting ? t("newCall.submitting") : t("newCall.submit")}</span>
           </button>

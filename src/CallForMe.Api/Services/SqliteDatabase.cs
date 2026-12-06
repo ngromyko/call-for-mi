@@ -197,6 +197,7 @@ public sealed class SqliteDatabase
         AddColumnIfMissing(connection, "users", "referral_code", "TEXT NULL");
         AddColumnIfMissing(connection, "users", "referred_by", "TEXT NULL");
         AddColumnIfMissing(connection, "users", "referral_rewarded_at", "TEXT NULL");
+        AddColumnIfMissing(connection, "calls", "context", "TEXT NULL");
 
         using var referralIndex = connection.CreateCommand();
         referralIndex.CommandText = """

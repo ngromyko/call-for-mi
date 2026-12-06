@@ -9,7 +9,8 @@ public sealed record CreateCallRequest(
     string? Language = "en-US",
     string? UserLanguage = "ru-RU",
     bool AutoPilot = true,
-    bool RecordingConsentConfirmed = false);
+    bool RecordingConsentConfirmed = false,
+    string? Context = null);
 
 public sealed record PlaceSearchRequest(string Query, string? UserLanguage = "ru-RU");
 public sealed record SendMessageRequest(string Text, string? SpokenText = null);

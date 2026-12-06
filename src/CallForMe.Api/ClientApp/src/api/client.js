@@ -45,6 +45,12 @@ export const apiClient = {
 
   calls: () => api("/api/calls"),
   call: id => api(`/api/calls/${id}`),
+  // A document for the call's context: the file goes as it is, the answer is its text.
+  readContextFile: file => api("/api/calls/context-file", {
+    method: "POST",
+    headers: { "Content-Type": "application/octet-stream", "X-File-Name": encodeURIComponent(file.name) },
+    body: file
+  }),
   placeSearch: payload => api("/api/place-search", { method: "POST", body: JSON.stringify(payload) }),
   createCall: payload => api("/api/calls", { method: "POST", body: JSON.stringify(payload) }),
   sendMessage: (id, payload) => api(`/api/calls/${id}/messages`, { method: "POST", body: JSON.stringify(payload) }),

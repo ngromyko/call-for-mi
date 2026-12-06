@@ -106,6 +106,7 @@ public static class CallEndpoints
                 NamedByUser = !string.IsNullOrWhiteSpace(request.DisplayName),
                 PhoneNumber = request.PhoneNumber.Trim(),
                 Prompt = request.Prompt.Trim(),
+                Context = CallContext.Clean(request.Context),
                 Language = NormalizeCallLanguage(request.Language, request.PhoneNumber),
                 LanguageByUser = !string.IsNullOrWhiteSpace(request.Language) &&
                     !request.Language.Trim().Equals("auto", StringComparison.OrdinalIgnoreCase),
@@ -191,6 +192,57 @@ public static class CallEndpoints
             }
 
             return Results.Created($"/api/calls/{call.Id}", call);
+        });
+
+        // A document for the call's context: the browser sends the file's bytes, gets back its text and keeps it with
+        // the form. Nothing is stored here; the text reaches the call only when the user places it.
+        app.MapPost("/api/calls/context-file", async (HttpContext context, ILoggerFactory loggerFactory, CancellationToken cancellationToken) =>
+        {
+            if (CurrentUserId(context) is null)
+            {
+                return UserRequired();
+            }
+
+            var name = Uri.UnescapeDataString(context.Request.Headers["X-File-Name"].ToString()).Trim();
+            name = Path.GetFileName(name);
+            if (name.Length is 0 or > 200 || !CallContext.IsSupported(name))
+            {
+                return Results.Problem(title: "Unsupported file", detail: "unsupported", statusCode: StatusCodes.Status415UnsupportedMediaType);
+            }
+
+            if (context.Request.ContentLength is > CallContext.MaxFileBytes)
+            {
+                return Results.Problem(title: "File too large", detail: "too_large", statusCode: StatusCodes.Status413PayloadTooLarge);
+            }
+
+            using var buffer = new MemoryStream();
+            var chunk = new byte[81920];
+            int read;
+            while ((read = await context.Request.Body.ReadAsync(chunk, cancellationToken)) > 0)
+            {
+                buffer.Write(chunk, 0, read);
+                if (buffer.Length > CallContext.MaxFileBytes)
+                {
+                    return Results.Problem(title: "File too large", detail: "too_large", statusCode: StatusCodes.Status413PayloadTooLarge);
+                }
+            }
+
+            try
+            {
+                var (text, truncated) = CallContext.Extract(buffer.ToArray(), name);
+                if (text.Length == 0)
+                {
+                    // A scanned PDF holds pictures of pages, not text.
+                    return Results.Problem(title: "No text", detail: "no_text", statusCode: StatusCodes.Status422UnprocessableEntity);
+                }
+
+                return Results.Ok(new { name, text, truncated });
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                loggerFactory.CreateLogger("CallContext").LogWarning(exception, "Could not read an attached file.");
+                return Results.Problem(title: "Unreadable file", detail: "unreadable", statusCode: StatusCodes.Status422UnprocessableEntity);
+            }
         });
 
         // "Find places and call them all": the AI searches the web and returns places with phone numbers.

@@ -11,6 +11,9 @@ public sealed class CallSession
     public bool LanguageByUser { get; set; }
     public required string PhoneNumber { get; set; }
     public required string Prompt { get; set; }
+    /// <summary>Text of the documents the user attached for the assistant to consult. Not sent to the browser: it can be long.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? Context { get; set; }
     public string Language { get; set; } = "en-US";
     public string UserLanguage { get; set; } = "ru-RU";
     public bool AutoPilot { get; set; } = true;

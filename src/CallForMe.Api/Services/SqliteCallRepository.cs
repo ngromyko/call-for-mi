@@ -110,14 +110,14 @@ public sealed class SqliteCallRepository : ICallRepository
 
         command.CommandText = """
             INSERT INTO calls (
-                id, user_id, display_name, named_by_user, language_by_user, phone_number, prompt, language, user_language, auto_pilot,
+                id, user_id, display_name, named_by_user, language_by_user, phone_number, prompt, context, language, user_language, auto_pilot,
                 recording_consent_confirmed, hidden, twilio_call_sid, status, created_at, updated_at,
                 ringing_at, answered_at, completed_at, duration_seconds, billed_seconds,
                 estimated_customer_cost, estimated_provider_cost, estimated_margin,
                 twilio_voice_actual_cost, final_provider_cost, final_margin, pricing_tier,
                 billing_json, usage_json, error, summary_json, transcript_json, suggestions_json, agent_json
             ) VALUES (
-                $id, $user_id, $display_name, $named_by_user, $language_by_user, $phone_number, $prompt, $language, $user_language, $auto_pilot,
+                $id, $user_id, $display_name, $named_by_user, $language_by_user, $phone_number, $prompt, $context, $language, $user_language, $auto_pilot,
                 $recording_consent_confirmed, $hidden, $twilio_call_sid, $status, $created_at, $updated_at,
                 $ringing_at, $answered_at, $completed_at, $duration_seconds, $billed_seconds,
                 $estimated_customer_cost, $estimated_provider_cost, $estimated_margin,
@@ -131,6 +131,7 @@ public sealed class SqliteCallRepository : ICallRepository
                 language_by_user = excluded.language_by_user,
                 phone_number = excluded.phone_number,
                 prompt = excluded.prompt,
+                context = excluded.context,
                 language = excluded.language,
                 user_language = excluded.user_language,
                 auto_pilot = excluded.auto_pilot,
@@ -167,6 +168,7 @@ public sealed class SqliteCallRepository : ICallRepository
         command.Parameters.AddWithValue("$language_by_user", call.LanguageByUser ? 1 : 0);
         command.Parameters.AddWithValue("$phone_number", call.PhoneNumber);
         command.Parameters.AddWithValue("$prompt", call.Prompt);
+        command.Parameters.AddWithValue("$context", DbValue(call.Context));
         command.Parameters.AddWithValue("$language", call.Language);
         command.Parameters.AddWithValue("$user_language", call.UserLanguage);
         command.Parameters.AddWithValue("$auto_pilot", call.AutoPilot ? 1 : 0);
@@ -207,6 +209,7 @@ public sealed class SqliteCallRepository : ICallRepository
         LanguageByUser = reader.GetInt32(reader.GetOrdinal("language_by_user")) == 1,
         PhoneNumber = reader.GetString(reader.GetOrdinal("phone_number")),
         Prompt = reader.GetString(reader.GetOrdinal("prompt")),
+        Context = ReadNullableString(reader, "context"),
         Language = reader.GetString(reader.GetOrdinal("language")),
         UserLanguage = reader.GetString(reader.GetOrdinal("user_language")),
         AutoPilot = reader.GetInt32(reader.GetOrdinal("auto_pilot")) == 1,

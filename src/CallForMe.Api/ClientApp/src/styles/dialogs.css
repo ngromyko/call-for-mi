@@ -249,3 +249,45 @@
     padding-bottom: 8px;
   }
 }
+
+/* Files for the call's context: a dashed drop area under the goal, the attached files listed below it. */
+.context-files { margin: -2px 0 14px; }
+.context-drop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1.5px dashed rgba(118,80,196,.35);
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: #5b3fa0;
+  cursor: pointer;
+  transition: border-color var(--dur-fast, 140ms) ease, background-color var(--dur-fast, 140ms) ease;
+}
+.context-drop:hover,
+.context-drop:focus-visible,
+.context-drop.dragging {
+  border-color: var(--violet);
+  background: rgba(118,80,196,.08);
+  outline: none;
+}
+.context-drop > .material-symbols-rounded { font-size: 22px; transform: rotate(45deg); }
+.context-drop strong { display: block; font-size: 12px; color: var(--text); }
+.context-drop small { display: block; margin-top: 2px; color: var(--muted); font-size: 10.5px; line-height: 1.45; }
+.context-list { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.context-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.context-file > .material-symbols-rounded { color: var(--violet); font-size: 20px; }
+.context-file.error > .material-symbols-rounded,
+.context-file.error small { color: #c0392b; }
+.context-file-name { flex: 1; min-width: 0; overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.context-file-name small { display: block; color: var(--muted); font-size: 10px; }
+.context-file .icon-button { width: 32px; height: 32px; min-height: 32px; }
+.context-limit { margin: 6px 2px 0; color: var(--muted); font-size: 10.5px; }
