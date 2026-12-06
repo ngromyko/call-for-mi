@@ -15,8 +15,13 @@ export function useServiceWorker() {
       return;
     }
 
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("/service-worker.js").catch(() => {});
-    }, { once: true });
+    // The app often mounts after "load" has already fired; waiting for it then never registered
+    // the worker, and without it the browser does not offer to install the app.
+    const register = () => navigator.serviceWorker.register("/service-worker.js").catch(() => {});
+    if (document.readyState === "complete") {
+      register();
+    } else {
+      window.addEventListener("load", register, { once: true });
+    }
   }, []);
 }
