@@ -17,7 +17,8 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
   const [chosenCurrency, setCurrency] = useState(null);
   const currency = chosenCurrency ?? (cardEnabled ? "CARD" : "TON");
   const [amount, setAmount] = useState("0.1");
-  const [pack, setPack] = useState(null);
+  // Starts on the same pack as the card form, so a choice is always visible.
+  const [pack, setPack] = useState(10);
   const [showDetails, setShowDetails] = useState(false);
   const [notice, setNotice] = useState("");
   const detailsRef = useRef(null);
