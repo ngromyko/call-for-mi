@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { TonIcon, UsdtIcon } from "./CoinIcons.jsx";
 import { CardTopup } from "./CardTopup.jsx";
 import { Icon } from "./Dialog.jsx";
 import { Segmented } from "./Segmented.jsx";
@@ -82,8 +83,8 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
         value={currency}
         options={[
           ...(cardEnabled ? [{ value: "CARD", label: t(config.stripePayments?.currency === "pln" ? "topup.cardBlik" : "topup.card") }] : []),
-          { value: "TON", label: "GRAM" },
-          { value: "USDT", label: "USDT" }
+          { value: "TON", label: <><TonIcon />GRAM</> },
+          { value: "USDT", label: <><UsdtIcon />USDT</> }
         ]}
         onChange={setCurrency}
       />

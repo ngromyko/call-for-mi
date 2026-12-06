@@ -4,7 +4,7 @@ import { useI18n } from "../i18n/I18nContext.jsx";
 export function MobileNavigation({ view, isAdmin, ready, onChangeView, onNewCall, onFindCall }) {
   const { t } = useI18n();
   const items = [
-    ["history", "history", t("navigation.history")],
+    ["history", "call", t("navigation.history")],
     // Not a screen: opens the "find places and call them" window.
     ["find", "travel_explore", t("navigation.find")],
     ["wallet", "account_balance_wallet", t("navigation.wallet")],
