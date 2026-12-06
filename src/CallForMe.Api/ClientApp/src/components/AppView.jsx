@@ -130,10 +130,14 @@ export function AppView({ app }) {
       </div>
 
       <MobileNavigation
-        view={app.mobileView}
+        view={app.newCallOpen && app.newCallMode === "batch" ? "find" : app.mobileView}
         isAdmin={app.isAdmin}
         ready={app.ready}
-        onChangeView={app.setMobileView}
+        onChangeView={view => {
+          // Find stays open under the navigation; another tab closes it.
+          app.setNewCallOpen(false);
+          app.setMobileView(view);
+        }}
         onNewCall={app.callActions.openNewCall}
         onFindCall={app.callActions.openFindCall}
       />

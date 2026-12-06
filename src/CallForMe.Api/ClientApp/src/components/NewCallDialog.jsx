@@ -18,6 +18,7 @@ const initialForm = {
 
 export function NewCallDialog({ open, mode = "single", config, onClose, onSubmit, onSubmitBatch, submitting }) {
   const { locale, t } = useI18n();
+  const phone = usePhone();
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState({});
   const [summary, setSummary] = useState("");
@@ -79,7 +80,8 @@ export function NewCallDialog({ open, mode = "single", config, onClose, onSubmit
   }
 
   return (
-    <Dialog open={open} onCancel={onClose}>
+    // On a phone Find opens under the bottom navigation, which stays usable: Find is one of its tabs.
+    <Dialog open={open} modal={!(mode === "batch" && phone)} onCancel={onClose}>
       <div className="modal-card new-call-form">
         <div className="modal-header">
           <div>
@@ -220,4 +222,16 @@ function regionName(code, locale) {
   } catch {
     return "";
   }
+}
+
+function usePhone() {
+  const query = "(max-width: 780px)";
+  const [phone, setPhone] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const list = window.matchMedia(query);
+    const update = () => setPhone(list.matches);
+    list.addEventListener("change", update);
+    return () => list.removeEventListener("change", update);
+  }, []);
+  return phone;
 }

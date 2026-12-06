@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { closeLayer, openLayer } from "../utils/routing.js";
 
-export function Dialog({ className = "modal", open, children, onCancel }) {
+// modal={false}: the window opens in the page instead of over everything, so what is above it in the page
+// (the bottom navigation on a phone) stays in sight and in reach.
+export function Dialog({ className = "modal", open, modal = true, children, onCancel }) {
   const ref = useRef(null);
+  const switchingRef = useRef(false);
   const cancelRef = useRef(onCancel);
   cancelRef.current = onCancel;
 
@@ -14,21 +17,40 @@ export function Dialog({ className = "modal", open, children, onCancel }) {
     return () => closeLayer(close);
   }, [open]);
 
+  // A window opened in the page gets no Escape from the browser: close it here, as a modal one would be.
+  useEffect(() => {
+    if (!open || modal) return undefined;
+    const onKey = event => {
+      if (event.key === "Escape" && !event.defaultPrevented) cancelRef.current?.();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, modal]);
+
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
 
+    const isModal = dialog.matches(":modal");
+    if (open && dialog.open && isModal !== modal) {
+      // The same window changes how it is shown (Find becomes a single call): reopen it without closing it for good.
+      switchingRef.current = true;
+      dialog.close();
+      switchingRef.current = false;
+    }
+
     if (open && !dialog.open) {
-      dialog.showModal();
+      if (modal) dialog.showModal();
+      else dialog.show();
     } else if (!open && dialog.open) {
       dialog.close();
     }
-  }, [open]);
+  }, [open, modal]);
 
   return (
     <dialog
       ref={ref}
-      className={className}
+      className={`${className}${modal ? "" : " docked"}`}
       onCancel={event => {
         if (onCancel) {
           event.preventDefault();
@@ -36,7 +58,7 @@ export function Dialog({ className = "modal", open, children, onCancel }) {
         }
       }}
       onClose={() => {
-        if (open) onCancel?.();
+        if (open && !switchingRef.current && !ref.current?.open) onCancel?.();
       }}
     >
       {children}
