@@ -114,32 +114,40 @@
   font-size: 11px;
   font-weight: 700;
 }
-.telegram-login-button {
-  width: 100%;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 0 16px;
-  border: 1px solid rgba(64,169,235,.45);
-  border-radius: 11px;
-  background: rgba(42,171,238,.14);
-  color: #1f5aa8;
-  font-size: 12px;
-  font-weight: 800;
-}
-.telegram-login-button:hover {
-  border-color: rgba(64,169,235,.75);
-  background: rgba(42,171,238,.2);
-}
-.telegram-login-button .material-symbols-rounded {
-  font-size: 18px;
-}
+/* Google draws its own button in an iframe; Telegram's is styled to sit next to it as a pair. */
 .google-login-button {
   display: flex;
   justify-content: center;
-  min-height: 44px;
+  min-height: 40px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.google-login-button > div { width: 100%; display: flex; justify-content: center; }
+.telegram-login-button {
+  width: 100%;
+  max-width: 400px;
+  min-height: 40px;
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 16px;
+  border: 1px solid #dadce0;
+  border-radius: 6px;
+  background: #fff;
+  color: #3c4043;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: .1px;
+}
+.telegram-login-button:hover {
+  border-color: #d2e3fc;
+  background: rgba(66,133,244,.04);
+}
+.telegram-login-button .material-symbols-rounded {
+  color: #2aabee;
+  font-size: 18px;
 }
 .small-modal { width: min(500px, calc(100vw - 32px)); }
 .help-list { list-style: none; padding: 0; margin: 0 0 20px; }

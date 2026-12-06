@@ -54,14 +54,16 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
         text: "continue_with",
         logo_alignment: "center",
         locale,
-        width: Math.min(Math.max(target.clientWidth || 320, 200), 400)
+        // Google draws the button at a fixed width (at most 400px): give it the row's width once laid out.
+        width: Math.min(Math.max(Math.floor(target.getBoundingClientRect().width) || 320, 200), 400)
       });
     };
 
     const scriptId = "google-identity-sdk";
     let script = document.getElementById(scriptId);
     if (window.google?.accounts?.id) {
-      requestAnimationFrame(render);
+      // The dialog is still opening: wait a frame so the row has its final width.
+      requestAnimationFrame(() => requestAnimationFrame(render));
     } else {
       if (!script) {
         script = document.createElement("script");
