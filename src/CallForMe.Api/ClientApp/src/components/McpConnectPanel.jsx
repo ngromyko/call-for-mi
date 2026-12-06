@@ -69,8 +69,6 @@ export function McpConnectPanel({ onCopy }) {
           </details>
           <p className="mcp-note mcp-warning"><Icon>lock</Icon>{t("mcp.keepSecret")}</p>
         </>
-      ) : connected ? (
-        <p className="mcp-note">{t("mcp.exists")}</p>
       ) : null}
 
       {error ? <p className="mcp-note mcp-error" role="alert">{error}</p> : null}

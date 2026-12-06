@@ -319,7 +319,7 @@ export const messages = {
     },
     mcp: {
       title: "Подключить ИИ-ассистента",
-      about: "Claude, ChatGPT и другие смогут звонить за вас. Нужна одна ссылка.",
+      about: "Claude, ChatGPT и другие смогут звонить за вас.",
       connected: "Подключён",
       create: "Получить ссылку",
       recreate: "Новая ссылка",
@@ -328,7 +328,6 @@ export const messages = {
       howTo: "В ассистенте: «Коннекторы» → «Добавить свой коннектор» → вставьте ссылку.",
       claudeCode: "Команда для Claude Code",
       keepSecret: "Ссылка показывается один раз и работает как пароль — никому её не отправляйте.",
-      exists: "Саму ссылку мы не храним. Потеряли — создайте новую, старая отключится.",
       copy: "Скопировать",
       failed: "Не получилось. Попробуйте ещё раз."
     },
@@ -847,7 +846,7 @@ export const messages = {
     },
     mcp: {
       title: "Connect an AI assistant",
-      about: "Claude, ChatGPT and others can place calls for you. One link is all it takes.",
+      about: "Claude, ChatGPT and others can place calls for you.",
       connected: "Connected",
       create: "Get the link",
       recreate: "New link",
@@ -856,7 +855,6 @@ export const messages = {
       howTo: "In the assistant: Connectors → Add custom connector → paste the link.",
       claudeCode: "Command for Claude Code",
       keepSecret: "The link is shown once and works like a password — do not share it.",
-      exists: "We do not keep the link itself. Lost it? Create a new one; the old one stops working.",
       copy: "Copy",
       failed: "That did not work. Please try again."
     },
