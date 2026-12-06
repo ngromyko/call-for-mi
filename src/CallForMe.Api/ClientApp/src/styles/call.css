@@ -203,31 +203,42 @@ body.call-status-ringing.is-live-call .contact-avatar {
     text-overflow: ellipsis;
     font-size: 12px;
   }
-  /* Two rows: title and timer on top; the status pill under the phone number and the cost under the timer. */
-  .call-state { display: contents; }
-  .call-back { grid-area: back; }
-  .contact-main { grid-area: main; }
+  /* One row: the title on the left; on the right the timer with a status dot, and the cost under it. */
+  .call-state {
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-areas:
+      "dot timer"
+      "cost cost";
+    align-items: center;
+    justify-items: end;
+    column-gap: 7px;
+    row-gap: 4px;
+    min-width: 0;
+    margin-left: 0;
+  }
   .call-header .live-label {
-    grid-area: status;
-    justify-self: start;
-    margin-top: 10px;
-    padding: 4px 10px 4px 9px;
-    font-size: 12px;
+    grid-area: dot;
+    padding: 0;
+    background: none;
   }
-  .call-header .call-timer {
-    grid-area: timer;
-    justify-self: end;
-    align-self: center;
-    gap: 5px;
-    font-size: 22px;
+  /* The status word becomes the dot's colour; screen readers still get the word. */
+  .call-header .live-label > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
-  .call-timer .material-symbols-rounded { font-size: 17px; }
+  .call-header .call-timer { grid-area: timer; font-size: 21px; }
+  .call-header .call-timer .material-symbols-rounded { display: none; }
   .call-header .call-cost {
     grid-area: cost;
-    justify-self: end;
-    margin-top: 10px;
-    padding: 4px 10px 4px 8px;
+    padding: 2px 8px 2px 6px;
+    font-size: 11px;
   }
+  .call-header .call-cost .material-symbols-rounded { font-size: 13px; }
   .call-goal {
     grid-column: 1 / -1;
     width: 100%;
@@ -260,11 +271,7 @@ body.call-status-ringing.is-live-call .contact-avatar {
   .call-header,
   body.is-live-call .call-header {
     grid-template-columns: 40px minmax(0, 1fr) auto;
-    grid-template-areas:
-      "back main timer"
-      ". status cost";
-    column-gap: 12px;
-    row-gap: 0;
+    gap: 12px;
     padding: 2px 0 4px;
     border: 0;
     border-radius: 0;
