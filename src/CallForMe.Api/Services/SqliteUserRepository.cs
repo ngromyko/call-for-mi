@@ -13,6 +13,7 @@ public interface IUserRepository
     Task<(UserAccountView? User, string? Error)> RegisterAsync(string username, string password, CancellationToken cancellationToken);
     Task<UserAccountView?> ValidateLoginAsync(string username, string password, CancellationToken cancellationToken);
     Task<UserAccountView> GetOrCreateTelegramAsync(TelegramUserProfile profile, CancellationToken cancellationToken);
+    Task<UserAccountView> GetOrCreateGoogleAsync(GoogleUserProfile profile, CancellationToken cancellationToken);
     /// <summary>Creates (or replaces) the account's connection key. The key itself is returned once and never stored.</summary>
     Task<string> CreateApiKeyAsync(Guid userId, CancellationToken cancellationToken);
     Task<string?> GetVoiceAsync(Guid userId, CancellationToken cancellationToken);
@@ -302,6 +303,65 @@ public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonito
         }
 
         throw new InvalidOperationException("Could not create Telegram user.");
+    }
+
+    // A Google account is matched by its stable "sub" id, never by e-mail: an address can change hands.
+    public async Task<UserAccountView> GetOrCreateGoogleAsync(
+        GoogleUserProfile profile,
+        CancellationToken cancellationToken)
+    {
+        EnsureAdminUser();
+        var displayName = !string.IsNullOrWhiteSpace(profile.Name)
+            ? profile.Name.Trim()
+            : !string.IsNullOrWhiteSpace(profile.Email) ? profile.Email.Trim() : "Google";
+
+        await using var connection = database.OpenConnection();
+        await using (var find = connection.CreateCommand())
+        {
+            find.CommandText = """
+                UPDATE users
+                SET display_name = $display_name
+                WHERE google_id = $google_id
+                RETURNING id, username, display_name
+                """;
+            find.Parameters.AddWithValue("$google_id", profile.Subject);
+            find.Parameters.AddWithValue("$display_name", displayName);
+            await using var reader = await find.ExecuteReaderAsync(cancellationToken);
+            if (await reader.ReadAsync(cancellationToken))
+            {
+                return ToView(reader);
+            }
+        }
+
+        var salt = RandomNumberGenerator.GetBytes(16);
+        var hash = HashPassword(Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)), salt);
+        var suffix = profile.Subject.Length > 12 ? profile.Subject[^12..] : profile.Subject;
+        foreach (var candidate in new[] { $"g-{suffix}", $"google-{Guid.NewGuid().ToString("N")[..12]}" })
+        {
+            var id = Guid.NewGuid();
+            await using var insert = connection.CreateCommand();
+            insert.CommandText = """
+                INSERT INTO users (id, username, display_name, password_hash, password_salt, google_id, created_at)
+                VALUES ($id, $username, $display_name, $password_hash, $password_salt, $google_id, $created_at)
+                """;
+            insert.Parameters.AddWithValue("$id", id.ToString());
+            insert.Parameters.AddWithValue("$username", candidate);
+            insert.Parameters.AddWithValue("$display_name", displayName);
+            insert.Parameters.AddWithValue("$password_hash", Convert.ToBase64String(hash));
+            insert.Parameters.AddWithValue("$password_salt", Convert.ToBase64String(salt));
+            insert.Parameters.AddWithValue("$google_id", profile.Subject);
+            insert.Parameters.AddWithValue("$created_at", DateTimeOffset.UtcNow.ToString("O"));
+            try
+            {
+                await insert.ExecuteNonQueryAsync(cancellationToken);
+                return new UserAccountView(id, candidate, displayName);
+            }
+            catch (SqliteException exception) when (exception.SqliteErrorCode == 19)
+            {
+            }
+        }
+
+        throw new InvalidOperationException("Could not create Google user.");
     }
 
     public static string NormalizeUsername(string username) => username.Trim().ToLowerInvariant();

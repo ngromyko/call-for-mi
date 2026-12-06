@@ -16,7 +16,7 @@ public static class ConfigEndpoints
 
     public static void MapConfigEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/config", (HttpRequest request, IOptionsMonitor<TwilioOptions> twilio, IOptionsMonitor<AiOptions> ai, IOptionsMonitor<AdminOptions> admin, IOptionsMonitor<TelegramAuthOptions> telegram, IOptionsMonitor<TonPaymentsOptions> ton, IOptionsMonitor<UsdtPaymentsOptions> usdt, IOptionsMonitor<StripePaymentsOptions> stripe) =>
+        app.MapGet("/api/config", (HttpRequest request, IOptionsMonitor<TwilioOptions> twilio, IOptionsMonitor<AiOptions> ai, IOptionsMonitor<AdminOptions> admin, IOptionsMonitor<TelegramAuthOptions> telegram, IOptionsMonitor<GoogleAuthOptions> google, IOptionsMonitor<TonPaymentsOptions> ton, IOptionsMonitor<UsdtPaymentsOptions> usdt, IOptionsMonitor<StripePaymentsOptions> stripe) =>
         {
             var twilioOptions = twilio.CurrentValue;
             var aiOptions = ai.CurrentValue;
@@ -56,6 +56,11 @@ public static class ConfigEndpoints
                     botUsername = telegramOptions.IsLegacyConfigured
                         ? telegramOptions.BotUsername.Trim().TrimStart('@')
                         : ""
+                },
+                googleAuth = new
+                {
+                    enabled = google.CurrentValue.IsConfigured,
+                    clientId = google.CurrentValue.IsConfigured ? google.CurrentValue.ClientId.Trim() : ""
                 },
                 tonPayments = new
                 {
@@ -170,6 +175,32 @@ public static class ConfigEndpoints
                 publicBaseUrl.Trim(),
                 cancellationToken);
             return Results.Ok(new { twilioEnabled = true, accountSid = MaskSecret(accountSid) });
+        });
+
+        app.MapPost("/api/config/google", async (
+            HttpRequest httpRequest,
+            SaveGoogleAuthRequest request,
+            IOptionsMonitor<AdminOptions> admin,
+            LocalSettingsWriter writer,
+            CancellationToken cancellationToken) =>
+        {
+            if (!IsAdmin(httpRequest, admin.CurrentValue))
+            {
+                return AdminRequired();
+            }
+
+            // Empty switches Google sign-in off.
+            var clientId = (request.ClientId ?? "").Trim();
+            if (clientId.Length > 0 && !new GoogleAuthOptions { ClientId = clientId }.IsConfigured)
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["clientId"] = ["Client ID выглядит как 1234-abc.apps.googleusercontent.com."]
+                });
+            }
+
+            await writer.SaveGoogleAuthAsync(clientId, cancellationToken);
+            return Results.Ok(new { saved = true, enabled = clientId.Length > 0 });
         });
 
         app.MapPost("/api/config/voice", async (

@@ -80,6 +80,13 @@ public sealed class LocalSettingsWriter
         await SaveAsync(root, cancellationToken);
     }
 
+    public async Task SaveGoogleAuthAsync(string clientId, CancellationToken cancellationToken)
+    {
+        var root = await LoadAsync(cancellationToken);
+        GetSection(root, GoogleAuthOptions.SectionName)["ClientId"] = clientId;
+        await SaveAsync(root, cancellationToken);
+    }
+
     public async Task SaveVoiceAsync(string ttsProvider, string voice, IReadOnlyList<VoiceChoice> voices, CancellationToken cancellationToken)
     {
         var root = await LoadAsync(cancellationToken);

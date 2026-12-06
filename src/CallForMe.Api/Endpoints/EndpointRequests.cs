@@ -53,3 +53,7 @@ public sealed record SaveStripePaymentsSettingsRequest(
     decimal MaxCredits);
 
 public sealed record CreateStripeCheckoutRequest(decimal Credits);
+
+public sealed record GoogleLoginRequest(string? Credential);
+
+public sealed record SaveGoogleAuthRequest(string? ClientId);

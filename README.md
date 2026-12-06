@@ -119,6 +119,11 @@ dotnet user-secrets set "TelegramAuth:Enabled" "true" --project src/CallForMe.Ap
 dotnet user-secrets set "TelegramAuth:ClientId" "1234567890" --project src/CallForMe.Api
 ```
 
+Google sign-in needs only an OAuth client ID (Google Cloud -> APIs & Services -> Credentials -> OAuth client ID ->
+Web application, with the site in Authorized JavaScript origins). Paste it on the admin page (Settings -> Sign in
+with Google) or set `GOOGLE_CLIENT_ID`. The client ID is public; no client secret is used. The server checks the
+Google ID token's signature, audience and expiry, and matches accounts by Google's stable user id.
+
 `Twilio:PublicBaseUrl` must be an HTTPS address reachable by Twilio. The service derives the
 ConversationRelay `wss://` endpoint from that address.
 

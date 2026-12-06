@@ -190,6 +190,18 @@ public sealed class AdminOptions
     public bool IsConfigured => !string.IsNullOrWhiteSpace(Password);
 }
 
+public sealed class GoogleAuthOptions
+{
+    public const string SectionName = "GoogleAuth";
+
+    // The OAuth "Web application" client ID from Google Cloud. It is public: the browser shows it anyway.
+    public string ClientId { get; set; } = "";
+
+    public bool IsConfigured =>
+        !string.IsNullOrWhiteSpace(ClientId) &&
+        ClientId.Trim().EndsWith(".apps.googleusercontent.com", StringComparison.Ordinal);
+}
+
 public sealed class TelegramAuthOptions
 {
     public const string SectionName = "TelegramAuth";

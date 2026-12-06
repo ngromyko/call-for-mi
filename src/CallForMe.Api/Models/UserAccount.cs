@@ -20,6 +20,11 @@ public sealed record TelegramUserProfile(
     string? LastName,
     string? PhotoUrl);
 
+public sealed record GoogleUserProfile(
+    string Subject,
+    string? Email,
+    string? Name);
+
 public sealed record AdminUserStatsView(
     Guid Id,
     string Username,

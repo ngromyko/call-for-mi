@@ -281,6 +281,8 @@ export const messages = {
       logoutFailed: "Не удалось выйти",
       telegramUnavailable: "Telegram-вход ещё загружается. Попробуйте снова.",
       telegramFailed: "Не удалось войти через Telegram.",
+      googleDone: "Вы вошли через Google",
+      googleFailed: "Не удалось войти через Google.",
       failed: "Не удалось войти."
     },
     liveBar: {
@@ -500,6 +502,12 @@ export const messages = {
       voiceTwilioDefault: "Стандартный голос Twilio",
       voiceId: "Голос (ID)",
       saveVoice: "Сохранить голос",
+      googleTitle: "Вход через Google",
+      googleClientId: "Client ID",
+      saveGoogle: "Сохранить",
+      googleSaved: "Вход через Google сохранён",
+      googleSaveFailed: "Не удалось сохранить вход через Google",
+      googleHelp: "Google Cloud → APIs & Services → Credentials → Create credentials → OAuth client ID → Web application. В Authorized JavaScript origins добавьте {{origin}}. Вставьте сюда Client ID (…apps.googleusercontent.com) — он не секретный, Client Secret не нужен. Пусто — кнопка Google скрыта.",
       voiceSaved: "Голос сохранён, он прозвучит со следующего звонка",
       voiceSaveFailed: "Не удалось сохранить голос",
       voiceHelpDefault: "Twilio сам подбирает голос под язык звонка.",
@@ -809,6 +817,8 @@ export const messages = {
       logoutFailed: "Could not log out",
       telegramUnavailable: "Telegram login is still loading. Try again.",
       telegramFailed: "Could not log in with Telegram.",
+      googleDone: "You are logged in with Google",
+      googleFailed: "Could not log in with Google.",
       failed: "Could not log in."
     },
     liveBar: {
@@ -1028,6 +1038,12 @@ export const messages = {
       voiceTwilioDefault: "Twilio's default voice",
       voiceId: "Voice (ID)",
       saveVoice: "Save voice",
+      googleTitle: "Sign in with Google",
+      googleClientId: "Client ID",
+      saveGoogle: "Save",
+      googleSaved: "Google sign-in saved",
+      googleSaveFailed: "Could not save Google sign-in",
+      googleHelp: "Google Cloud → APIs & Services → Credentials → Create credentials → OAuth client ID → Web application. Add {{origin}} to Authorized JavaScript origins. Paste the Client ID (…apps.googleusercontent.com) here: it is not secret, and no Client Secret is needed. Empty hides the Google button.",
       voiceSaved: "Voice saved; it is used from the next call",
       voiceSaveFailed: "Could not save the voice",
       voiceHelpDefault: "Twilio picks a voice for the call's language.",

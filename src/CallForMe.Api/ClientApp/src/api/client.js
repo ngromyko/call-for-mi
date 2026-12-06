@@ -37,6 +37,7 @@ export const apiClient = {
   login: payload => api("/api/auth/login", { method: "POST", body: JSON.stringify(payload) }),
   register: payload => api("/api/auth/register", { method: "POST", body: JSON.stringify(payload) }),
   telegramLogin: payload => api("/api/auth/telegram", { method: "POST", body: JSON.stringify(payload) }),
+  googleLogin: payload => api("/api/auth/google", { method: "POST", body: JSON.stringify(payload) }),
   logout: () => api("/api/auth/logout", { method: "POST" }),
 
   balance: clientId => api(`/api/balance/${encodeURIComponent(clientId)}`),
@@ -79,6 +80,7 @@ export const apiClient = {
   saveOpenAi: payload => api("/api/config/openai", { method: "POST", body: JSON.stringify(payload) }),
   saveTwilio: payload => api("/api/config/twilio", { method: "POST", body: JSON.stringify(payload) }),
   saveVoice: payload => api("/api/config/voice", { method: "POST", body: JSON.stringify(payload) }),
+  saveGoogle: payload => api("/api/config/google", { method: "POST", body: JSON.stringify(payload) }),
   checkTwilio: () => api("/api/config/twilio/check", { method: "POST" }),
   saveTon: payload => api("/api/config/ton", { method: "POST", body: JSON.stringify(payload) }),
   saveUsdt: payload => api("/api/config/usdt", { method: "POST", body: JSON.stringify(payload) }),

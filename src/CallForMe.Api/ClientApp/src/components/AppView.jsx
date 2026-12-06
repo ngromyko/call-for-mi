@@ -31,6 +31,7 @@ export function AppView({ app }) {
           onSaveUsdt={app.admin.actions.saveUsdt}
           onSaveStripe={app.admin.actions.saveStripe}
           onSaveVoice={app.admin.actions.saveVoice}
+          onSaveGoogle={app.admin.actions.saveGoogle}
           onCreatePromo={app.admin.actions.createPromo}
           onTogglePromo={app.admin.actions.togglePromo}
         />
@@ -43,6 +44,7 @@ export function AppView({ app }) {
           onClose={app.closeAuth}
           onSubmit={app.submitAuth}
           onTelegramSubmit={app.submitTelegramAuth}
+          onGoogleSubmit={app.submitGoogleAuth}
         />
         <Toast message={app.toast} type={app.toastType} />
       </>
@@ -128,6 +130,7 @@ export function AppView({ app }) {
         onClose={app.closeAuth}
         onSubmit={app.submitAuth}
         onTelegramSubmit={app.submitTelegramAuth}
+          onGoogleSubmit={app.submitGoogleAuth}
       />
       <HelpDialog open={app.helpOpen} onClose={() => app.setHelpOpen(false)} />
       <Toast message={app.toast} type={app.toastType} />

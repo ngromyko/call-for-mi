@@ -17,6 +17,7 @@ builder.Services.Configure<CallAgentOptions>(builder.Configuration.GetSection(Ca
 builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection(StorageOptions.SectionName));
 builder.Services.Configure<AdminOptions>(builder.Configuration.GetSection(AdminOptions.SectionName));
 builder.Services.Configure<TelegramAuthOptions>(builder.Configuration.GetSection(TelegramAuthOptions.SectionName));
+builder.Services.Configure<GoogleAuthOptions>(builder.Configuration.GetSection(GoogleAuthOptions.SectionName));
 builder.Services.Configure<TonPaymentsOptions>(builder.Configuration.GetSection(TonPaymentsOptions.SectionName));
 builder.Services.Configure<UsdtPaymentsOptions>(builder.Configuration.GetSection(UsdtPaymentsOptions.SectionName));
 builder.Services.Configure<StripePaymentsOptions>(builder.Configuration.GetSection(StripePaymentsOptions.SectionName));
@@ -48,6 +49,8 @@ builder.Services.PostConfigure<AdminOptions>(options =>
 {
     options.Password = FirstPresent(options.Password, "CALLFORME_ADMIN_PASSWORD", "ADMIN_PASSWORD", "ADMIN__PASSWORD");
 });
+builder.Services.PostConfigure<GoogleAuthOptions>(options =>
+    options.ClientId = FirstPresent(options.ClientId, "GOOGLE_CLIENT_ID", "GoogleAuth__ClientId"));
 builder.Services.PostConfigure<TelegramAuthOptions>(options =>
 {
     options.ClientId = FirstPresentLong(options.ClientId, "TELEGRAM_CLIENT_ID", "TELEGRAM_AUTH_CLIENT_ID", "TELEGRAM__CLIENT_ID", "TelegramAuth__ClientId", "TELEGRAMAUTH__CLIENTID");

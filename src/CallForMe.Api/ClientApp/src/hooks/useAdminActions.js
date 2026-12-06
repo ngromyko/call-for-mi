@@ -102,6 +102,17 @@ export function useAdminActions({
     }
   }, [loadConfig, showToast, t]);
 
+  const saveGoogle = useCallback(async payload => {
+    try {
+      await apiClient.saveGoogle(payload);
+      await loadConfig();
+      showToast(t("admin.googleSaved"), "success");
+    } catch (error) {
+      const fieldError = Object.values(error.errors || {})[0]?.[0];
+      showToast(fieldError || error.message || t("admin.googleSaveFailed"), "error");
+    }
+  }, [loadConfig, showToast, t]);
+
   const saveStripe = useCallback(async (payload, afterSuccess) => {
     try {
       await apiClient.saveStripe(payload);
@@ -165,6 +176,7 @@ export function useAdminActions({
     saveTwilio,
     saveUsdt,
     saveVoice,
+    saveGoogle,
     togglePromo
   };
 }

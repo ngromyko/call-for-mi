@@ -126,6 +126,48 @@ public static class AuthEndpoints
             }
         });
 
+        app.MapPost("/api/auth/google", async (
+            GoogleLoginRequest request,
+            HttpContext context,
+            IUserRepository users,
+            IOptionsMonitor<GoogleAuthOptions> google,
+            ILogger<Program> logger,
+            CancellationToken cancellationToken) =>
+        {
+            if (!google.CurrentValue.IsConfigured)
+            {
+                return Results.Problem(
+                    title: "Google login is not configured",
+                    detail: "Вход через Google пока не настроен.",
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+
+            GoogleUserProfile? profile;
+            string error;
+            try
+            {
+                (profile, error) = await GoogleLoginValidator.ValidateGoogleIdTokenAsync(request.Credential ?? "", google.CurrentValue, cancellationToken);
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                logger.LogWarning(exception, "Google login token validation threw an exception.");
+                return Results.Problem(
+                    title: "Google login failed",
+                    detail: "Не удалось проверить вход через Google. Попробуйте ещё раз.",
+                    statusCode: StatusCodes.Status401Unauthorized);
+            }
+
+            if (profile is null)
+            {
+                logger.LogWarning("Google login rejected: {Error}", error);
+                return Results.Problem(title: "Google login failed", detail: error, statusCode: StatusCodes.Status401Unauthorized);
+            }
+
+            var user = await users.GetOrCreateGoogleAsync(profile, cancellationToken);
+            await SignInUserAsync(context, user);
+            return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id) });
+        });
+
         app.MapPost("/api/auth/logout", async (HttpContext context) =>
         {
             await context.SignOutAsync(UserCookieScheme);

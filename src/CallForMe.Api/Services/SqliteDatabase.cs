@@ -193,6 +193,7 @@ public sealed class SqliteDatabase
         AddColumnIfMissing(connection, "users", "telegram_id", "TEXT NULL");
         AddColumnIfMissing(connection, "users", "display_name", "TEXT NULL");
         AddColumnIfMissing(connection, "users", "voice", "TEXT NULL");
+        AddColumnIfMissing(connection, "users", "google_id", "TEXT NULL");
 
         using var tonIndex = connection.CreateCommand();
         tonIndex.CommandText = "CREATE UNIQUE INDEX IF NOT EXISTS ux_ton_payments_external_id ON ton_payments(external_id)";
@@ -201,6 +202,10 @@ public sealed class SqliteDatabase
         using var telegramUserIndex = connection.CreateCommand();
         telegramUserIndex.CommandText = "CREATE UNIQUE INDEX IF NOT EXISTS ux_users_telegram_id ON users(telegram_id) WHERE telegram_id IS NOT NULL";
         telegramUserIndex.ExecuteNonQuery();
+
+        using var googleUserIndex = connection.CreateCommand();
+        googleUserIndex.CommandText = "CREATE UNIQUE INDEX IF NOT EXISTS ux_users_google_id ON users(google_id) WHERE google_id IS NOT NULL";
+        googleUserIndex.ExecuteNonQuery();
     }
 
     private static void AddColumnIfMissing(SqliteConnection connection, string table, string column, string type)

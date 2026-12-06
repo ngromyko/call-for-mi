@@ -109,14 +109,22 @@ internal static class TelegramLoginValidator
         }
     }
 
-    private static async Task<bool> VerifyTelegramRs256SignatureAsync(
+    private static Task<bool> VerifyTelegramRs256SignatureAsync(
+        string kid,
+        byte[] signedData,
+        byte[] signature,
+        CancellationToken cancellationToken) =>
+        VerifyRs256SignatureAsync("https://oauth.telegram.org/.well-known/jwks.json", kid, signedData, signature, cancellationToken);
+
+    internal static async Task<bool> VerifyRs256SignatureAsync(
+        string jwksUrl,
         string kid,
         byte[] signedData,
         byte[] signature,
         CancellationToken cancellationToken)
     {
         using var http = new HttpClient();
-        using var response = await http.GetAsync("https://oauth.telegram.org/.well-known/jwks.json", cancellationToken);
+        using var response = await http.GetAsync(jwksUrl, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             return false;
@@ -150,14 +158,14 @@ internal static class TelegramLoginValidator
         return false;
     }
 
-    private static byte[] Base64UrlDecode(string value)
+    internal static byte[] Base64UrlDecode(string value)
     {
         var base64 = value.Replace('-', '+').Replace('_', '/');
         base64 = base64.PadRight(base64.Length + (4 - base64.Length % 4) % 4, '=');
         return Convert.FromBase64String(base64);
     }
 
-    private static string? GetJsonString(JsonElement root, string propertyName)
+    internal static string? GetJsonString(JsonElement root, string propertyName)
     {
         if (!root.TryGetProperty(propertyName, out var element))
         {
@@ -174,7 +182,7 @@ internal static class TelegramLoginValidator
         };
     }
 
-    private static long? GetJsonInt64(JsonElement root, string propertyName)
+    internal static long? GetJsonInt64(JsonElement root, string propertyName)
     {
         if (!root.TryGetProperty(propertyName, out var element))
         {
@@ -195,7 +203,7 @@ internal static class TelegramLoginValidator
         return null;
     }
 
-    private static bool JsonClaimEquals(JsonElement root, string propertyName, string expected)
+    internal static bool JsonClaimEquals(JsonElement root, string propertyName, string expected)
     {
         if (!root.TryGetProperty(propertyName, out var element))
         {

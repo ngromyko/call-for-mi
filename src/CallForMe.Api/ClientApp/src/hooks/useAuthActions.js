@@ -36,21 +36,30 @@ export function useAuthActions({
     }
   }, [authDialogMode, loadBalance, loadCalls, loadConfig, loadTonDepositInfo, setAuth, setAuthSubmitting, showToast, t]);
 
-  const submitTelegramAuth = useCallback(async payload => {
+  // Telegram and Google both end in the same session; only the request and the toast differ.
+  const signInWith = useCallback(async (request, doneMessage) => {
     setAuthSubmitting(true);
     try {
-      const nextAuth = await apiClient.telegramLogin(payload);
+      const nextAuth = await request();
       setAuth(nextAuth);
       authRef.current = nextAuth;
       await loadBalance(nextAuth);
       await loadConfig().catch(() => {});
       await loadTonDepositInfo().catch(() => {});
       await loadCalls();
-      showToast(t("auth.telegramDone"));
+      showToast(doneMessage);
     } finally {
       setAuthSubmitting(false);
     }
-  }, [authRef, loadBalance, loadCalls, loadConfig, loadTonDepositInfo, setAuth, setAuthSubmitting, showToast, t]);
+  }, [authRef, loadBalance, loadCalls, loadConfig, loadTonDepositInfo, setAuth, setAuthSubmitting, showToast]);
+
+  const submitTelegramAuth = useCallback(
+    payload => signInWith(() => apiClient.telegramLogin(payload), t("auth.telegramDone")),
+    [signInWith, t]);
+
+  const submitGoogleAuth = useCallback(
+    payload => signInWith(() => apiClient.googleLogin(payload), t("auth.googleDone")),
+    [signInWith, t]);
 
   const logout = useCallback(async () => {
     try {
@@ -70,5 +79,5 @@ export function useAuthActions({
     }
   }, [clearCallState, loadBalance, loadConfig, resetRealtime, setAuth, setMobileView, showToast, t]);
 
-  return { logout, submitAuth, submitTelegramAuth };
+  return { logout, submitAuth, submitTelegramAuth, submitGoogleAuth };
 }

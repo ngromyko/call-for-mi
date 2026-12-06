@@ -1,15 +1,83 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Dialog, Icon } from "./Dialog.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
-export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit, onTelegramSubmit, submitting }) {
-  const { t } = useI18n();
+export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit, onTelegramSubmit, onGoogleSubmit, submitting }) {
+  const { t, locale } = useI18n();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const isRegister = mode === "register";
   const telegramAuth = config?.telegramAuth || {};
   const telegramClientId = telegramAuth.enabled && telegramAuth.clientId ? Number(telegramAuth.clientId) : 0;
+  const googleClientId = config?.googleAuth?.enabled ? config.googleAuth.clientId : "";
+  const googleButton = useRef(null);
+  const googleHandler = useRef(null);
+
+  // Google calls back with a signed ID token; the server checks it and opens a session.
+  googleHandler.current = async response => {
+    setError("");
+    if (!response?.credential) {
+      setError(t("auth.googleFailed"));
+      return;
+    }
+    try {
+      await onGoogleSubmit({ credential: response.credential });
+      onClose();
+    } catch (apiError) {
+      setError(apiError.message || t("auth.googleFailed"));
+    }
+  };
+
+  useEffect(() => {
+    if (!open || !googleClientId) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    const render = () => {
+      const target = googleButton.current;
+      if (cancelled || !target || !window.google?.accounts?.id) {
+        return;
+      }
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: response => googleHandler.current?.(response),
+        ux_mode: "popup"
+      });
+      target.replaceChildren();
+      window.google.accounts.id.renderButton(target, {
+        type: "standard",
+        theme: "outline",
+        size: "large",
+        shape: "rectangular",
+        text: "continue_with",
+        logo_alignment: "center",
+        locale,
+        width: Math.min(Math.max(target.clientWidth || 320, 200), 400)
+      });
+    };
+
+    const scriptId = "google-identity-sdk";
+    let script = document.getElementById(scriptId);
+    if (window.google?.accounts?.id) {
+      requestAnimationFrame(render);
+    } else {
+      if (!script) {
+        script = document.createElement("script");
+        script.id = scriptId;
+        script.async = true;
+        script.src = "https://accounts.google.com/gsi/client";
+        document.head.appendChild(script);
+      }
+      script.addEventListener("load", render);
+    }
+
+    return () => {
+      cancelled = true;
+      script?.removeEventListener("load", render);
+    };
+  }, [open, googleClientId, locale]);
 
   useEffect(() => {
     if (open) {
@@ -108,13 +176,16 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
         <button type="submit" className="primary-button auth-submit" disabled={submitting}>
           <span>{isRegister ? t("auth.registerSubmit") : t("auth.loginSubmit")}</span>
         </button>
-        {telegramClientId ? (
+        {telegramClientId || googleClientId ? (
           <div className="telegram-auth-block">
             <span>{t("auth.orTelegram")}</span>
-            <button type="button" className="telegram-login-button" onClick={submitTelegram} disabled={submitting}>
-              <Icon>send</Icon>
-              Telegram
-            </button>
+            {googleClientId ? <div className="google-login-button" ref={googleButton} /> : null}
+            {telegramClientId ? (
+              <button type="button" className="telegram-login-button" onClick={submitTelegram} disabled={submitting}>
+                <Icon>send</Icon>
+                Telegram
+              </button>
+            ) : null}
           </div>
         ) : null}
       </form>

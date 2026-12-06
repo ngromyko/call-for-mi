@@ -6,6 +6,7 @@ export const defaultConfig = {
   readyForRealCalls: false,
   callPricePerMinute: 0.5,
   telegramAuth: { enabled: false, clientId: 0, botUsername: "" },
+  googleAuth: { enabled: false, clientId: "" },
   tonPayments: {},
   usdtPayments: {},
   stripePayments: {}

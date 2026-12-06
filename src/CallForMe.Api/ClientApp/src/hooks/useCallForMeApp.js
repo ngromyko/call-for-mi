@@ -328,6 +328,7 @@ export function useCallForMeApp() {
     onRefreshCalls: () => data.loadCalls(data.activeCall?.id),
     submitAuth: authActions.submitAuth,
     submitTelegramAuth: authActions.submitTelegramAuth,
+    submitGoogleAuth: authActions.submitGoogleAuth,
     logout: authActions.logout,
     activeCall: data.activeCall
   };
