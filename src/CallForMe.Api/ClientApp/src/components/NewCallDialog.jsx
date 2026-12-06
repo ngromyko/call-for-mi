@@ -94,7 +94,7 @@ export function NewCallDialog({ open, mode = "single", config, onClose, onSubmit
           <img className="brand-mark" src="/icon-192.png?v=3" alt="" width="54" height="54" />
           <div className="brand-text">
             <div className="brand-label">
-              <strong>Call for me</strong>
+              <strong>CallForMe</strong>
               <span>{t("app.assistant")}</span>
             </div>
           </div>

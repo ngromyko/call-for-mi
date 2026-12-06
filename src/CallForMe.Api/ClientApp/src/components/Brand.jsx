@@ -19,7 +19,7 @@ export function Brand({ className = "" }) {
       <img className="brand-mark" src="/icon-192.png?v=3" alt="" width="54" height="54" />
       <div className="brand-text">
         <div className="brand-label" aria-hidden={notifying || undefined}>
-          <strong>Call for me</strong>
+          <strong>CallForMe</strong>
           <span>{t("app.assistant")}</span>
         </div>
         {mine ? (

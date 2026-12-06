@@ -15,7 +15,7 @@ export const availableLocales = [
 export const messages = {
   ru: {
     app: {
-      assistant: "Ваш личный ИИ-помощник"
+      assistant: "ИИ позвонит за вас"
     },
     navigation: {
       main: "Основная навигация",
@@ -582,7 +582,7 @@ export const messages = {
   },
   en: {
     app: {
-      assistant: "Your personal AI assistant"
+      assistant: "AI makes the call for you"
     },
     navigation: {
       main: "Main navigation",

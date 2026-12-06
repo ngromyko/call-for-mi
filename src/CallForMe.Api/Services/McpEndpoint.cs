@@ -53,7 +53,7 @@ public static class McpEndpoint
         {
             context.Response.Headers.WWWAuthenticate = "Bearer";
             return Results.Json(
-                RpcError(null, -32001, "Connection key is missing or no longer valid. Create one on the Call for me site: Account → Connect an AI assistant."),
+                RpcError(null, -32001, "Connection key is missing or no longer valid. Create one on the CallForMe site: Account → Connect an AI assistant."),
                 statusCode: StatusCodes.Status401Unauthorized);
         }
 
@@ -140,7 +140,7 @@ public static class McpEndpoint
         ["serverInfo"] = new JsonObject { ["name"] = "call-for-me", ["version"] = "1.0.0" },
         ["capabilities"] = new JsonObject { ["tools"] = new JsonObject() },
         ["instructions"] =
-            "Call for me makes phone calls on the user's behalf: an AI assistant talks on the line in the callee's language. " +
+            "CallForMe makes phone calls on the user's behalf: an AI assistant talks on the line in the callee's language. " +
             "Start with create_call, then poll get_call to follow the transcript and the summary. If get_call shows the " +
             "assistant is waiting for the user, relay the question and answer with send_call_message. Calls cost credits " +
             "(1 credit is about 1 USD): check get_balance, and use top_up to get payment details when the balance is low. " +

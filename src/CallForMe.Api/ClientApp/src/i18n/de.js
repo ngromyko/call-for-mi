@@ -1,6 +1,6 @@
 export const de = {
   app: {
-    assistant: "Dein persönlicher KI-Assistent"
+    assistant: "KI telefoniert für dich"
   },
   navigation: {
     main: "Hauptnavigation",

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
-const title = "Call for me — ИИ позвонит за вас на польском и других языках";
+const title = "CallForMe — ИИ позвонит за вас на польском и других языках";
 const description =
   "Нужно позвонить в поликлинику, банк, urząd или курьеру, но вы не говорите на языке? Напишите задачу по-русски — ИИ позвонит, переведёт разговор в реальном времени и пришлёт итог.";
 const socialDescription =
@@ -12,11 +12,11 @@ const productionSiteUrl = "https://callforme.xyz";
 // /uk/ and /en/ are its static alternates), so they stay Russian, and crawlers get the Russian title too.
 const localizedTitles = {
   ru: title,
-  uk: "Call for me — ШІ зателефонує за вас польською та іншими мовами",
-  en: "Call for me — AI makes phone calls for you in Polish and other languages",
-  pl: "Call for me — AI zadzwoni za Ciebie w każdym języku",
-  es: "Call for me — la IA llama por ti en polaco y otros idiomas",
-  de: "Call for me — KI telefoniert für dich auf Polnisch und in anderen Sprachen"
+  uk: "CallForMe — ШІ зателефонує за вас польською та іншими мовами",
+  en: "CallForMe — AI makes phone calls for you in Polish and other languages",
+  pl: "CallForMe — AI zadzwoni za Ciebie w każdym języku",
+  es: "CallForMe — la IA llama por ti en polaco y otros idiomas",
+  de: "CallForMe — KI telefoniert für dich auf Polnisch und in anderen Sprachen"
 };
 
 function isCrawler() {
@@ -76,7 +76,7 @@ export function useSeoMetadata() {
     upsertMeta("name", "description", description);
     upsertMeta("name", "robots", "index, follow");
     upsertMeta("property", "og:type", "website");
-    upsertMeta("property", "og:site_name", "Call for me");
+    upsertMeta("property", "og:site_name", "CallForMe");
     upsertMeta("property", "og:title", title);
     upsertMeta("property", "og:description", socialDescription);
     upsertMeta("property", "og:locale", "ru_RU");

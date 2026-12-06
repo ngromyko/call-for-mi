@@ -17,7 +17,7 @@ export function InvitePanel({ onCopy }) {
 
   const link = `${window.location.origin}/?invite=${stats.code}`;
   const canShare = typeof navigator.share === "function";
-  const share = () => navigator.share({ title: "Call for me", text: t("invite.shareText"), url: link }).catch(() => {});
+  const share = () => navigator.share({ title: "CallForMe", text: t("invite.shareText"), url: link }).catch(() => {});
 
   return (
     <section className="acct-card mcp-card invite-card">

@@ -22,7 +22,7 @@ export const ui = {
     ogLocale: "ru_RU",
     langName: "Русский",
     home: "Главная",
-    openApp: "Открыть Call for me",
+    openApp: "Открыть CallForMe",
     ctaTitle: "Позвонить на чужом языке прямо сейчас",
     ctaText: "Откройте приложение, нажмите «Новый звонок», укажите номер и опишите задачу на своём языке.",
     ctaButton: "Позвонить за меня",
@@ -30,7 +30,7 @@ export const ui = {
     otherUseCases: "Другие сценарии",
     countriesTitle: "Звонки по странам",
     otherCountries: "Другие страны",
-    tasksTitle: "Что Call for me может сделать за вас",
+    tasksTitle: "Что CallForMe может сделать за вас",
     howTitle: "Как это работает",
     faqTitle: "Частые вопросы",
     exampleTitle: "Пример задания",
@@ -38,7 +38,7 @@ export const ui = {
     glossaryNote: "Пример для Польши: польское слово — перевод.",
     limitsTitle: "Что важно знать",
     languagesLabel: "Языки",
-    footer: "Call for me — ИИ-помощник, который звонит за вас на чужом языке.",
+    footer: "CallForMe — ИИ-помощник, который звонит за вас на чужом языке.",
     breadcrumbsLabel: "Навигация"
   },
   uk: {
@@ -46,7 +46,7 @@ export const ui = {
     ogLocale: "uk_UA",
     langName: "Українська",
     home: "Головна",
-    openApp: "Відкрити Call for me",
+    openApp: "Відкрити CallForMe",
     ctaTitle: "Зателефонувати іншою мовою просто зараз",
     ctaText: "Відкрийте застосунок, натисніть «Новий дзвінок», вкажіть номер і опишіть завдання своєю мовою.",
     ctaButton: "Зателефонувати за мене",
@@ -54,7 +54,7 @@ export const ui = {
     otherUseCases: "Інші сценарії",
     countriesTitle: "Дзвінки за країнами",
     otherCountries: "Інші країни",
-    tasksTitle: "Що Call for me може зробити за вас",
+    tasksTitle: "Що CallForMe може зробити за вас",
     howTitle: "Як це працює",
     faqTitle: "Часті запитання",
     exampleTitle: "Приклад завдання",
@@ -62,7 +62,7 @@ export const ui = {
     glossaryNote: "Приклад для Польщі: польське слово — переклад.",
     limitsTitle: "Що важливо знати",
     languagesLabel: "Мови",
-    footer: "Call for me — ШІ-помічник, який телефонує за вас іноземною мовою.",
+    footer: "CallForMe — ШІ-помічник, який телефонує за вас іноземною мовою.",
     breadcrumbsLabel: "Навігація"
   },
   en: {
@@ -70,7 +70,7 @@ export const ui = {
     ogLocale: "en_US",
     langName: "English",
     home: "Home",
-    openApp: "Open Call for me",
+    openApp: "Open CallForMe",
     ctaTitle: "Make a call in a language you don't speak",
     ctaText: "Open the app, tap “New call”, enter the number and describe the task in your own language.",
     ctaButton: "Call for me",
@@ -78,7 +78,7 @@ export const ui = {
     otherUseCases: "Other use cases",
     countriesTitle: "Calls by country",
     otherCountries: "Other countries",
-    tasksTitle: "What Call for me can do for you",
+    tasksTitle: "What CallForMe can do for you",
     howTitle: "How it works",
     faqTitle: "FAQ",
     exampleTitle: "Example request",
@@ -86,7 +86,7 @@ export const ui = {
     glossaryNote: "Example for Poland: Polish word — translation.",
     limitsTitle: "Good to know",
     languagesLabel: "Languages",
-    footer: "Call for me — an AI assistant that places phone calls for you in another language.",
+    footer: "CallForMe — an AI assistant that places phone calls for you in another language.",
     breadcrumbsLabel: "Breadcrumbs"
   }
 };
@@ -100,17 +100,17 @@ const callLanguagesText = {
 const steps = {
   ru: [
     ["Опишите задачу", "Укажите номер организации в международном формате (например, +48…) и напишите на своём языке, что нужно узнать или сделать: записаться, уточнить статус, перенести доставку."],
-    ["ИИ звонит и говорит за вас", "Call for me совершает настоящий телефонный звонок, представляется ИИ-ассистентом, который звонит по вашему поручению, и ведёт разговор на языке собеседника."],
+    ["ИИ звонит и говорит за вас", "CallForMe совершает настоящий телефонный звонок, представляется ИИ-ассистентом, который звонит по вашему поручению, и ведёт разговор на языке собеседника."],
     ["Следите и решайте", "Вы видите расшифровку и перевод в реальном времени, выбираете подсказанный ответ или пишете свой. После звонка остаётся краткий итог и история разговора."]
   ],
   uk: [
     ["Опишіть завдання", "Вкажіть номер організації в міжнародному форматі (наприклад, +48…) і напишіть своєю мовою, що потрібно дізнатися або зробити: записатися, уточнити статус, перенести доставку."],
-    ["ШІ телефонує і говорить за вас", "Call for me здійснює справжній телефонний дзвінок, представляється ШІ-асистентом, який телефонує за вашим дорученням, і веде розмову мовою співрозмовника."],
+    ["ШІ телефонує і говорить за вас", "CallForMe здійснює справжній телефонний дзвінок, представляється ШІ-асистентом, який телефонує за вашим дорученням, і веде розмову мовою співрозмовника."],
     ["Стежте і вирішуйте", "Ви бачите розшифровку та переклад у реальному часі, обираєте запропоновану відповідь або пишете свою. Після дзвінка залишається короткий підсумок та історія розмови."]
   ],
   en: [
     ["Describe the task", "Enter the organisation's number in international format (e.g. +48…) and write in your own language what you need: book an appointment, check a status, reschedule a delivery."],
-    ["The AI calls and speaks for you", "Call for me places a real phone call, introduces itself as an AI assistant calling on your behalf and talks to the other side in their language."],
+    ["The AI calls and speaks for you", "CallForMe places a real phone call, introduces itself as an AI assistant calling on your behalf and talks to the other side in their language."],
     ["Follow along and decide", "You see a live transcript with translation, pick a suggested reply or type your own. After the call you get a short summary and the call history."]
   ]
 };
@@ -138,7 +138,7 @@ const homeFaq = {
     ["Собеседник узнает, что с ним говорит ИИ?", "Да. В начале звонка ассистент говорит на языке собеседника, что он ИИ-ассистент, звонит по поручению пользователя и разговор может быть расшифрован."],
     ["Мне нужно говорить самому?", "Нет. Вы пишете текст или выбираете готовый ответ, а ИИ произносит его на языке собеседника. Вы читаете расшифровку и перевод того, что говорят вам."],
     ["На каких языках можно звонить?", `Сейчас доступны: ${callLanguagesText.ru}. Язык собеседника можно выбрать или оставить автоопределение.`],
-    ["Это настоящий звонок?", "Да, Call for me звонит на обычный телефонный номер."],
+    ["Это настоящий звонок?", "Да, CallForMe звонит на обычный телефонный номер."],
     ["Сколько стоит звонок?", "Звонок оплачивается поминутно кредитами с баланса. Актуальная цена минуты показывается в приложении перед звонком. Баланс пополняется картой, BLIK, Apple Pay или Google Pay через Stripe, в GRAM или USDT (сеть TON) либо промокодом."],
     ["Что остаётся после звонка?", "Расшифровка с переводом и короткий итог разговора сохраняются в истории звонков вашего аккаунта."]
   ],
@@ -146,7 +146,7 @@ const homeFaq = {
     ["Співрозмовник дізнається, що з ним говорить ШІ?", "Так. На початку дзвінка асистент каже мовою співрозмовника, що він ШІ-асистент, телефонує за дорученням користувача і розмову може бути розшифровано."],
     ["Мені потрібно говорити самому?", "Ні. Ви пишете текст або обираєте готову відповідь, а ШІ промовляє її мовою співрозмовника. Ви читаєте розшифровку та переклад того, що кажуть вам."],
     ["Якими мовами можна телефонувати?", `Зараз доступні: ${callLanguagesText.uk}. Мову співрозмовника можна обрати або залишити автовизначення.`],
-    ["Це справжній дзвінок?", "Так, Call for me телефонує на звичайний телефонний номер."],
+    ["Це справжній дзвінок?", "Так, CallForMe телефонує на звичайний телефонний номер."],
     ["Скільки коштує дзвінок?", "Дзвінок оплачується похвилинно кредитами з балансу. Актуальна ціна хвилини показується в застосунку перед дзвінком. Баланс поповнюється карткою, BLIK, Apple Pay або Google Pay через Stripe, у GRAM або USDT (мережа TON) чи промокодом."],
     ["Що залишається після дзвінка?", "Розшифровка з перекладом і короткий підсумок розмови зберігаються в історії дзвінків вашого акаунта."]
   ],
@@ -154,7 +154,7 @@ const homeFaq = {
     ["Will the other side know they are talking to an AI?", "Yes. At the start of the call the assistant says, in the other person's language, that it is an AI assistant calling on behalf of a user and that the conversation may be transcribed."],
     ["Do I have to speak?", "No. You type a message or pick a suggested reply and the AI says it in the other person's language. You read the transcript and the translation of what they say."],
     ["Which languages are supported?", `Currently: ${callLanguagesText.en}. You can pick the other side's language or leave it on auto-detect.`],
-    ["Is it a real phone call?", "Yes. Call for me dials a regular phone number."],
+    ["Is it a real phone call?", "Yes. CallForMe dials a regular phone number."],
     ["How much does a call cost?", "Calls are billed per minute from your credit balance. The current per-minute price is shown in the app before you call. You can top up by card, BLIK, Apple Pay or Google Pay via Stripe, with GRAM or USDT (TON network) or a promo code."],
     ["What do I get after the call?", "The transcript with translation and a short summary are saved in your account's call history."]
   ]
@@ -162,10 +162,10 @@ const homeFaq = {
 
 export const home = {
   ru: {
-    title: "Call for me — ИИ позвонит за вас на польском и других языках",
+    title: "CallForMe — ИИ позвонит за вас на польском и других языках",
     description: "Нужно позвонить в поликлинику, банк, urząd или курьеру, но вы не говорите на языке? Напишите задачу по-русски — ИИ позвонит, переведёт разговор в реальном времени и пришлёт итог.",
     h1: "ИИ-помощник, который звонит за вас на чужом языке",
-    lead: "Call for me делает настоящие телефонные звонки в клиники, банки, государственные учреждения, службы доставки и арендодателям на языке собеседника. Вы пишете задачу по-русски, по-украински или по-английски, а во время звонка видите расшифровку и перевод и решаете, что ответить.",
+    lead: "CallForMe делает настоящие телефонные звонки в клиники, банки, государственные учреждения, службы доставки и арендодателям на языке собеседника. Вы пишете задачу по-русски, по-украински или по-английски, а во время звонка видите расшифровку и перевод и решаете, что ответить.",
     audience: "Сервис создан для тех, кто живёт в Польше или другой стране ЕС и ещё не говорит на местном языке настолько, чтобы спокойно решать вопросы по телефону: записаться к врачу, уточнить статус заявления, перенести доставку или сообщить о поломке в квартире.",
     stepsTitle: "Как это работает: три шага",
     modesTitle: "Три режима разговора",
@@ -180,14 +180,14 @@ export const home = {
     pricingTitle: "Оплата",
     pricing: "Звонки оплачиваются поминутно кредитами с баланса аккаунта. Цена минуты показывается в приложении перед звонком. Пополнить баланс можно картой, BLIK, Apple Pay или Google Pay через Stripe, в GRAM или USDT (сеть TON) или активировать промокод. Войти можно по логину и паролю или через Telegram.",
     languagesTitle: "Языки звонка",
-    languagesText: `Call for me может говорить с собеседником на этих языках: ${callLanguagesText.ru}. Интерфейс приложения доступен на русском и английском.`,
+    languagesText: `CallForMe может говорить с собеседником на этих языках: ${callLanguagesText.ru}. Интерфейс приложения доступен на русском и английском.`,
     faq: homeFaq.ru
   },
   uk: {
-    title: "Call for me — ШІ зателефонує за вас польською та іншими мовами",
+    title: "CallForMe — ШІ зателефонує за вас польською та іншими мовами",
     description: "Потрібно зателефонувати в поліклініку, банк, urząd чи кур'єру, але ви не володієте мовою? Напишіть завдання українською — ШІ зателефонує, перекладе розмову в реальному часі й надішле підсумок.",
     h1: "ШІ-помічник, який телефонує за вас іноземною мовою",
-    lead: "Call for me здійснює справжні телефонні дзвінки в клініки, банки, державні установи, служби доставки та орендодавцям мовою співрозмовника. Ви пишете завдання українською, російською чи англійською, а під час дзвінка бачите розшифровку й переклад і вирішуєте, що відповісти.",
+    lead: "CallForMe здійснює справжні телефонні дзвінки в клініки, банки, державні установи, служби доставки та орендодавцям мовою співрозмовника. Ви пишете завдання українською, російською чи англійською, а під час дзвінка бачите розшифровку й переклад і вирішуєте, що відповісти.",
     audience: "Сервіс створений для тих, хто живе в Польщі чи іншій країні ЄС і ще не володіє місцевою мовою настільки, щоб спокійно вирішувати справи телефоном: записатися до лікаря, уточнити статус заяви, перенести доставку чи повідомити про поломку в квартирі.",
     stepsTitle: "Як це працює: три кроки",
     modesTitle: "Три режими розмови",
@@ -202,14 +202,14 @@ export const home = {
     pricingTitle: "Оплата",
     pricing: "Дзвінки оплачуються похвилинно кредитами з балансу акаунта. Ціна хвилини показується в застосунку перед дзвінком. Поповнити баланс можна карткою, BLIK, Apple Pay або Google Pay через Stripe, у GRAM або USDT (мережа TON) чи активувати промокод. Увійти можна за логіном і паролем або через Telegram.",
     languagesTitle: "Мови дзвінка",
-    languagesText: `Call for me може говорити зі співрозмовником такими мовами: ${callLanguagesText.uk}. Інтерфейс застосунку доступний російською та англійською.`,
+    languagesText: `CallForMe може говорити зі співрозмовником такими мовами: ${callLanguagesText.uk}. Інтерфейс застосунку доступний російською та англійською.`,
     faq: homeFaq.uk
   },
   en: {
-    title: "Call for me — AI phone call translator that calls for you",
+    title: "CallForMe — AI phone call translator that calls for you",
     description: "Need to call a clinic, bank, government office or courier in a language you don't speak? Type the task in English — the AI places a real call, translates it live and sends you a summary.",
     h1: "An AI assistant that makes phone calls for you in another language",
-    lead: "Call for me places real phone calls to clinics, banks, government offices, delivery services and landlords in the other side's language. You write the task in English, Russian or Ukrainian, and during the call you see a live transcript with translation and decide what to say.",
+    lead: "CallForMe places real phone calls to clinics, banks, government offices, delivery services and landlords in the other side's language. You write the task in English, Russian or Ukrainian, and during the call you see a live transcript with translation and decide what to say.",
     audience: "It is built for people living in Poland or another EU country who don't yet speak the local language well enough to handle things by phone: booking a doctor, checking an application, rescheduling a delivery or reporting a problem in a rented flat.",
     stepsTitle: "How it works in three steps",
     modesTitle: "Three conversation modes",
@@ -224,7 +224,7 @@ export const home = {
     pricingTitle: "Pricing",
     pricing: "Calls are billed per minute from your account's credit balance. The per-minute price is shown in the app before you call. Top up by card, BLIK, Apple Pay or Google Pay via Stripe, with GRAM or USDT (TON network) or redeem a promo code. Sign in with a username and password or with Telegram.",
     languagesTitle: "Call languages",
-    languagesText: `Call for me can talk to the other side in: ${callLanguagesText.en}. The app interface is available in English and Russian.`,
+    languagesText: `CallForMe can talk to the other side in: ${callLanguagesText.en}. The app interface is available in English and Russian.`,
     faq: homeFaq.en
   }
 };
@@ -235,10 +235,10 @@ export const useCases = {
     ru: {
       linkText: "Записаться к врачу и позвонить в поликлинику",
       short: "Запись к врачу, перенос визита, вопросы в регистратуру (rejestracja).",
-      title: "Позвонить в поликлинику в Польше без польского — Call for me",
+      title: "Позвонить в поликлинику в Польше без польского — CallForMe",
       description: "Как записаться к врачу в Польше, не зная польского: ИИ позвонит в przychodnię на польском, переведёт разговор на русский в реальном времени и сохранит итог звонка.",
       h1: "Записаться к врачу в Польше, не зная польского",
-      lead: "Регистратура поликлиники (rejestracja w przychodni) обычно решает всё по телефону и говорит только по-польски. Call for me позвонит туда за вас: вы пишете задачу по-русски, ИИ говорит с регистратурой по-польски, а вы видите перевод и итог.",
+      lead: "Регистратура поликлиники (rejestracja w przychodni) обычно решает всё по телефону и говорит только по-польски. CallForMe позвонит туда за вас: вы пишете задачу по-русски, ИИ говорит с регистратурой по-польски, а вы видите перевод и итог.",
       tasks: [
         "Записаться к семейному врачу (lekarz rodzinny, POZ) или специалисту.",
         "Узнать ближайший свободный термин и выбрать удобное время.",
@@ -258,11 +258,11 @@ export const useCases = {
       ],
       limits: [
         "ИИ говорит только то, что вы указали в задаче или написали во время звонка. Заранее укажите данные, которые может спросить регистратура (имя, дата рождения), а чувствительные данные лучше сообщать по запросу через поле ответа.",
-        "Call for me не даёт медицинских советов — он помогает договориться о визите и понять, что вам сказали.",
+        "CallForMe не даёт медицинских советов — он помогает договориться о визите и понять, что вам сказали.",
         "В экстренной ситуации звоните 112 сами."
       ],
       faq: [
-        ["Можно ли так записаться к врачу по NFZ?", "Call for me звонит в регистратуру и передаёт вашу просьбу на польском. Условия записи (по NFZ, платно, нужно ли направление) определяет сама поликлиника — ИИ спросит и переведёт ответ."],
+        ["Можно ли так записаться к врачу по NFZ?", "CallForMe звонит в регистратуру и передаёт вашу просьбу на польском. Условия записи (по NFZ, платно, нужно ли направление) определяет сама поликлиника — ИИ спросит и переведёт ответ."],
         ["Что если регистратура задаст вопрос, на который ИИ не знает ответа?", "В режиме подсказок или автопилота ИИ покажет вам вопрос с переводом и дождётся вашего ответа. Вы пишете его по-русски, ИИ произносит по-польски."],
         ["Работает ли это в других странах?", "Да, если собеседник говорит на одном из поддерживаемых языков: польский, немецкий, чешский, испанский, французский, итальянский, английский, украинский или русский."]
       ]
@@ -270,10 +270,10 @@ export const useCases = {
     uk: {
       linkText: "Записатися до лікаря та зателефонувати в поліклініку",
       short: "Запис до лікаря, перенесення візиту, питання до реєстратури (rejestracja).",
-      title: "Зателефонувати в поліклініку в Польщі без польської — Call for me",
+      title: "Зателефонувати в поліклініку в Польщі без польської — CallForMe",
       description: "Як записатися до лікаря в Польщі без знання польської: ШІ зателефонує в przychodnię польською, перекладе розмову українською в реальному часі та збереже підсумок.",
       h1: "Записатися до лікаря в Польщі без знання польської",
-      lead: "Реєстратура поліклініки (rejestracja w przychodni) зазвичай вирішує все телефоном і говорить лише польською. Call for me зателефонує туди за вас: ви пишете завдання українською, ШІ говорить з реєстратурою польською, а ви бачите переклад і підсумок.",
+      lead: "Реєстратура поліклініки (rejestracja w przychodni) зазвичай вирішує все телефоном і говорить лише польською. CallForMe зателефонує туди за вас: ви пишете завдання українською, ШІ говорить з реєстратурою польською, а ви бачите переклад і підсумок.",
       tasks: [
         "Записатися до сімейного лікаря (lekarz rodzinny, POZ) або спеціаліста.",
         "Дізнатися найближчий вільний термін і обрати зручний час.",
@@ -293,11 +293,11 @@ export const useCases = {
       ],
       limits: [
         "ШІ говорить лише те, що ви вказали в завданні або написали під час дзвінка. Заздалегідь вкажіть дані, які може запитати реєстратура (ім'я, дата народження), а чутливі дані краще повідомляти на запит через поле відповіді.",
-        "Call for me не дає медичних порад — він допомагає домовитися про візит і зрозуміти, що вам сказали.",
+        "CallForMe не дає медичних порад — він допомагає домовитися про візит і зрозуміти, що вам сказали.",
         "У невідкладній ситуації телефонуйте 112 самі."
       ],
       faq: [
-        ["Чи можна так записатися до лікаря за NFZ?", "Call for me телефонує в реєстратуру й передає ваше прохання польською. Умови запису (за NFZ, платно, чи потрібне направлення) визначає сама поліклініка — ШІ запитає й перекладе відповідь."],
+        ["Чи можна так записатися до лікаря за NFZ?", "CallForMe телефонує в реєстратуру й передає ваше прохання польською. Умови запису (за NFZ, платно, чи потрібне направлення) визначає сама поліклініка — ШІ запитає й перекладе відповідь."],
         ["Що, якщо реєстратура поставить питання, на яке ШІ не знає відповіді?", "У режимі підказок або автопілота ШІ покаже вам питання з перекладом і дочекається вашої відповіді. Ви пишете її українською, ШІ промовляє польською."],
         ["Чи працює це в інших країнах?", "Так, якщо співрозмовник говорить однією з підтримуваних мов: польська, німецька, чеська, іспанська, французька, італійська, англійська, українська або російська."]
       ]
@@ -305,10 +305,10 @@ export const useCases = {
     en: {
       linkText: "Book a doctor's appointment by phone",
       short: "Booking or moving an appointment, questions for the clinic's front desk (rejestracja).",
-      title: "Call a clinic in Poland without speaking Polish — Call for me",
+      title: "Call a clinic in Poland without speaking Polish — CallForMe",
       description: "Book a doctor in Poland without speaking Polish: the AI calls the clinic (przychodnia) in Polish, translates the conversation into English live and saves a summary.",
       h1: "Book a doctor in Poland without speaking Polish",
-      lead: "A clinic's front desk (rejestracja w przychodni) usually handles bookings by phone and speaks only Polish. Call for me calls them for you: you write the task in English, the AI talks to the front desk in Polish, and you see the translation and a summary.",
+      lead: "A clinic's front desk (rejestracja w przychodni) usually handles bookings by phone and speaks only Polish. CallForMe calls them for you: you write the task in English, the AI talks to the front desk in Polish, and you see the translation and a summary.",
       tasks: [
         "Book a family doctor (lekarz rodzinny, POZ) or a specialist.",
         "Ask for the next free slot and pick a convenient time.",
@@ -328,11 +328,11 @@ export const useCases = {
       ],
       limits: [
         "The AI only says what you put in the task or type during the call. Add details the clinic may ask for (name, date of birth) in advance; share sensitive data only when asked, through the reply box.",
-        "Call for me does not give medical advice — it helps you arrange a visit and understand what you were told.",
+        "CallForMe does not give medical advice — it helps you arrange a visit and understand what you were told.",
         "In an emergency, call 112 yourself."
       ],
       faq: [
-        ["Can I book an NFZ appointment this way?", "Call for me calls the front desk and passes on your request in Polish. Booking conditions (NFZ or private, whether a referral is needed) are set by the clinic — the AI asks and translates the answer."],
+        ["Can I book an NFZ appointment this way?", "CallForMe calls the front desk and passes on your request in Polish. Booking conditions (NFZ or private, whether a referral is needed) are set by the clinic — the AI asks and translates the answer."],
         ["What if the clinic asks something the AI doesn't know?", "In suggestions or autopilot mode the AI shows you the question with a translation and waits for your answer. You type it in English, the AI says it in Polish."],
         ["Does it work outside Poland?", "Yes, as long as the other side speaks a supported language: Polish, German, Czech, Spanish, French, Italian, English, Ukrainian or Russian."]
       ]
@@ -342,10 +342,10 @@ export const useCases = {
     ru: {
       linkText: "Позвонить в urząd, ZUS или налоговую",
       short: "Статус заявления, запись на визит, документы — urząd, ZUS, urząd skarbowy.",
-      title: "Позвонить в urząd, ZUS или налоговую на польском — Call for me",
+      title: "Позвонить в urząd, ZUS или налоговую на польском — CallForMe",
       description: "Нужно позвонить в urząd wojewódzki, ZUS или urząd skarbowy, но не знаете польского? ИИ позвонит на польском, переведёт ответы на русский и сохранит итог разговора.",
       h1: "Звонок в urząd, ZUS или налоговую, если вы не говорите по-польски",
-      lead: "Горячие линии государственных учреждений в Польше отвечают по-польски, а вопросы там часто формальные: номер дела, статус заявления, список документов. Call for me позвонит за вас, задаст вопросы на польском и покажет вам перевод ответов.",
+      lead: "Горячие линии государственных учреждений в Польше отвечают по-польски, а вопросы там часто формальные: номер дела, статус заявления, список документов. CallForMe позвонит за вас, задаст вопросы на польском и покажет вам перевод ответов.",
       tasks: [
         "Узнать статус заявления на karta pobytu в urząd wojewódzki.",
         "Записаться на визит (umówienie wizyty) или уточнить часы приёма.",
@@ -370,17 +370,17 @@ export const useCases = {
       ],
       faq: [
         ["Можно ли узнать статус karta pobytu по телефону через ИИ?", "ИИ позвонит и спросит, но решение, сообщать ли статус, принимает учреждение. Если нужна идентификация, ИИ покажет вам вопрос, и вы сможете ответить через поле ответа."],
-        ["Сам ИИ знает правила urzędu?", "Нет, Call for me не консультирует по законам. Он передаёт ваши вопросы и переводит то, что ответил сотрудник."],
+        ["Сам ИИ знает правила urzędu?", "Нет, CallForMe не консультирует по законам. Он передаёт ваши вопросы и переводит то, что ответил сотрудник."],
         ["Можно ли позвонить в учреждение в Германии или Чехии?", "Да, если сотрудник говорит на одном из поддерживаемых языков, например на немецком или чешском."]
       ]
     },
     uk: {
       linkText: "Зателефонувати в urząd, ZUS чи податкову",
       short: "Статус заяви, запис на візит, документи — urząd, ZUS, urząd skarbowy.",
-      title: "Зателефонувати в urząd, ZUS чи податкову польською — Call for me",
+      title: "Зателефонувати в urząd, ZUS чи податкову польською — CallForMe",
       description: "Потрібно зателефонувати в urząd wojewódzki, ZUS чи urząd skarbowy, але не знаєте польської? ШІ зателефонує польською, перекладе відповіді українською й збереже підсумок.",
       h1: "Дзвінок в urząd, ZUS чи податкову, якщо ви не говорите польською",
-      lead: "Гарячі лінії державних установ у Польщі відповідають польською, а питання там часто формальні: номер справи, статус заяви, перелік документів. Call for me зателефонує за вас, поставить запитання польською й покаже вам переклад відповідей.",
+      lead: "Гарячі лінії державних установ у Польщі відповідають польською, а питання там часто формальні: номер справи, статус заяви, перелік документів. CallForMe зателефонує за вас, поставить запитання польською й покаже вам переклад відповідей.",
       tasks: [
         "Дізнатися статус заяви на karta pobytu в urząd wojewódzki.",
         "Записатися на візит (umówienie wizyty) або уточнити години прийому.",
@@ -405,17 +405,17 @@ export const useCases = {
       ],
       faq: [
         ["Чи можна дізнатися статус karta pobytu телефоном через ШІ?", "ШІ зателефонує й запитає, але рішення, чи повідомляти статус, ухвалює установа. Якщо потрібна ідентифікація, ШІ покаже вам питання, і ви зможете відповісти через поле відповіді."],
-        ["ШІ сам знає правила urzędu?", "Ні, Call for me не консультує щодо законів. Він передає ваші запитання й перекладає те, що відповів працівник."],
+        ["ШІ сам знає правила urzędu?", "Ні, CallForMe не консультує щодо законів. Він передає ваші запитання й перекладає те, що відповів працівник."],
         ["Чи можна зателефонувати в установу в Німеччині чи Чехії?", "Так, якщо працівник говорить однією з підтримуваних мов, наприклад німецькою чи чеською."]
       ]
     },
     en: {
       linkText: "Call a government office (urząd, ZUS, tax office)",
       short: "Application status, appointments, documents — urząd, ZUS, urząd skarbowy.",
-      title: "Call urząd, ZUS or the tax office in Polish — Call for me",
+      title: "Call urząd, ZUS or the tax office in Polish — CallForMe",
       description: "Need to call urząd wojewódzki, ZUS or urząd skarbowy but don't speak Polish? The AI calls in Polish, translates the answers into English live and saves a summary.",
       h1: "Call a Polish government office without speaking Polish",
-      lead: "Government hotlines in Poland answer in Polish, and the questions are often formal: case number, application status, required documents. Call for me calls for you, asks your questions in Polish and shows you the translated answers.",
+      lead: "Government hotlines in Poland answer in Polish, and the questions are often formal: case number, application status, required documents. CallForMe calls for you, asks your questions in Polish and shows you the translated answers.",
       tasks: [
         "Check the status of a karta pobytu (residence card) application at urząd wojewódzki.",
         "Book an appointment (umówienie wizyty) or check opening hours.",
@@ -440,7 +440,7 @@ export const useCases = {
       ],
       faq: [
         ["Can I check my karta pobytu status by phone through the AI?", "The AI will call and ask, but the office decides whether to share the status. If they need to identify you, the AI shows you the question and you can answer through the reply box."],
-        ["Does the AI know the office's rules?", "No. Call for me does not give legal advice. It passes on your questions and translates what the officer says."],
+        ["Does the AI know the office's rules?", "No. CallForMe does not give legal advice. It passes on your questions and translates what the officer says."],
         ["Can I call an office in Germany or Czechia?", "Yes, if the officer speaks a supported language such as German or Czech."]
       ]
     }
@@ -449,10 +449,10 @@ export const useCases = {
     ru: {
       linkText: "Позвонить в банк на польском",
       short: "Вопросы на infolinię банка: отделения, документы, общие условия.",
-      title: "Позвонить в польский банк без знания языка — Call for me",
+      title: "Позвонить в польский банк без знания языка — CallForMe",
       description: "Не можете объясниться с infolinią польского банка? ИИ позвонит на польском, задаст ваши вопросы и переведёт ответы на русский в реальном времени.",
       h1: "Звонок в банк на польском, если вы не говорите по-польски",
-      lead: "Горячая линия банка (infolinia) часто отвечает только по-польски. Call for me позвонит туда за вас, задаст вопросы, которые вы написали по-русски, и покажет перевод ответов — а дальше вы решаете сами.",
+      lead: "Горячая линия банка (infolinia) часто отвечает только по-польски. CallForMe позвонит туда за вас, задаст вопросы, которые вы написали по-русски, и покажет перевод ответов — а дальше вы решаете сами.",
       tasks: [
         "Узнать, какие документы нужны иностранцу для открытия счёта.",
         "Спросить адрес и часы работы отделения (oddział).",
@@ -474,7 +474,7 @@ export const useCases = {
         "Если карту нужно срочно заблокировать, используйте приложение банка или позвоните сами."
       ],
       faq: [
-        ["Можно ли через Call for me проводить операции по счёту?", "Обычно нет: банк проверяет личность владельца. Call for me подходит для общих вопросов — документы, отделения, условия, запись на встречу."],
+        ["Можно ли через CallForMe проводить операции по счёту?", "Обычно нет: банк проверяет личность владельца. CallForMe подходит для общих вопросов — документы, отделения, условия, запись на встречу."],
         ["Нужно ли сообщать ИИ данные карты?", "Нет, и не стоит. Не указывайте пароли, PIN и коды подтверждения ни в задаче, ни в ответах."],
         ["Банк узнает, что звонит ИИ?", "Да, ассистент представляется ИИ-помощником, звонящим по поручению пользователя."]
       ]
@@ -482,10 +482,10 @@ export const useCases = {
     uk: {
       linkText: "Зателефонувати в банк польською",
       short: "Питання на infolinię банку: відділення, документи, загальні умови.",
-      title: "Зателефонувати в польський банк без знання мови — Call for me",
+      title: "Зателефонувати в польський банк без знання мови — CallForMe",
       description: "Не можете порозумітися з infolinią польського банку? ШІ зателефонує польською, поставить ваші запитання й перекладе відповіді українською в реальному часі.",
       h1: "Дзвінок у банк польською, якщо ви не говорите польською",
-      lead: "Гаряча лінія банку (infolinia) часто відповідає лише польською. Call for me зателефонує туди за вас, поставить запитання, які ви написали українською, і покаже переклад відповідей — а далі ви вирішуєте самі.",
+      lead: "Гаряча лінія банку (infolinia) часто відповідає лише польською. CallForMe зателефонує туди за вас, поставить запитання, які ви написали українською, і покаже переклад відповідей — а далі ви вирішуєте самі.",
       tasks: [
         "Дізнатися, які документи потрібні іноземцю для відкриття рахунку.",
         "Запитати адресу й години роботи відділення (oddział).",
@@ -507,7 +507,7 @@ export const useCases = {
         "Якщо картку треба терміново заблокувати, скористайтеся застосунком банку або зателефонуйте самі."
       ],
       faq: [
-        ["Чи можна через Call for me проводити операції за рахунком?", "Зазвичай ні: банк перевіряє особу власника. Call for me підходить для загальних питань — документи, відділення, умови, запис на зустріч."],
+        ["Чи можна через CallForMe проводити операції за рахунком?", "Зазвичай ні: банк перевіряє особу власника. CallForMe підходить для загальних питань — документи, відділення, умови, запис на зустріч."],
         ["Чи потрібно повідомляти ШІ дані картки?", "Ні, і не варто. Не вказуйте паролі, PIN і коди підтвердження ні в завданні, ні у відповідях."],
         ["Банк дізнається, що телефонує ШІ?", "Так, асистент представляється ШІ-помічником, який телефонує за дорученням користувача."]
       ]
@@ -515,10 +515,10 @@ export const useCases = {
     en: {
       linkText: "Call a bank in Polish",
       short: "Questions for a bank hotline (infolinia): branches, documents, general terms.",
-      title: "Call a Polish bank without speaking Polish — Call for me",
+      title: "Call a Polish bank without speaking Polish — CallForMe",
       description: "Can't make yourself understood on a Polish bank's hotline? The AI calls in Polish, asks your questions and translates the answers into English live.",
       h1: "Call a bank in Polish when you don't speak Polish",
-      lead: "A bank's hotline (infolinia) often answers only in Polish. Call for me calls for you, asks the questions you wrote in English and shows you the translated answers — the decisions stay with you.",
+      lead: "A bank's hotline (infolinia) often answers only in Polish. CallForMe calls for you, asks the questions you wrote in English and shows you the translated answers — the decisions stay with you.",
       tasks: [
         "Find out which documents a foreigner needs to open an account.",
         "Ask for a branch (oddział) address and opening hours.",
@@ -540,7 +540,7 @@ export const useCases = {
         "If a card must be blocked urgently, use the bank's app or call yourself."
       ],
       faq: [
-        ["Can I make account operations through Call for me?", "Usually not: banks verify the account holder. Call for me works for general questions — documents, branches, terms, booking a meeting."],
+        ["Can I make account operations through CallForMe?", "Usually not: banks verify the account holder. CallForMe works for general questions — documents, branches, terms, booking a meeting."],
         ["Should I give the AI my card details?", "No. Don't include passwords, PINs or confirmation codes in the task or in replies."],
         ["Will the bank know an AI is calling?", "Yes, the assistant introduces itself as an AI assistant calling on behalf of a user."]
       ]
@@ -550,10 +550,10 @@ export const useCases = {
     ru: {
       linkText: "Позвонить курьеру или в службу доставки",
       short: "Где посылка, перенос доставки, смена адреса, возврат.",
-      title: "Позвонить курьеру в Польше на польском — Call for me",
+      title: "Позвонить курьеру в Польше на польском — CallForMe",
       description: "Курьер не нашёл адрес или посылка застряла? ИИ позвонит в службу доставки или курьеру на польском, переведёт разговор на русский и поможет договориться о доставке.",
       h1: "Позвонить курьеру или в службу доставки на польском",
-      lead: "Курьеры и службы доставки в Польше обычно говорят по-польски, а договориться нужно быстро: где посылка, когда привезут, можно ли оставить у соседа. Call for me позвонит, объяснит вашу ситуацию на польском и покажет перевод ответа.",
+      lead: "Курьеры и службы доставки в Польше обычно говорят по-польски, а договориться нужно быстро: где посылка, когда привезут, можно ли оставить у соседа. CallForMe позвонит, объяснит вашу ситуацию на польском и покажет перевод ответа.",
       tasks: [
         "Узнать, где посылка, по номеру отправления (numer przesyłki).",
         "Договориться о другом времени или дне доставки.",
@@ -576,7 +576,7 @@ export const useCases = {
         "Изменить адрес или время могут не все службы — это зависит от перевозчика."
       ],
       faq: [
-        ["Можно позвонить прямо курьеру на мобильный?", "Да, если у вас есть его номер. Call for me звонит на обычный телефонный номер в международном формате."],
+        ["Можно позвонить прямо курьеру на мобильный?", "Да, если у вас есть его номер. CallForMe звонит на обычный телефонный номер в международном формате."],
         ["Что если курьер говорит быстро или с акцентом?", "Вы видите расшифровку и перевод того, что ИИ распознал. Если что-то непонятно, можно попросить повторить через поле ответа."],
         ["Подходит для доставки еды или такси?", "Подходит для любого звонка, где нужно договориться на чужом языке, если собеседник говорит на одном из поддерживаемых языков."]
       ]
@@ -584,10 +584,10 @@ export const useCases = {
     uk: {
       linkText: "Зателефонувати кур'єру чи в службу доставки",
       short: "Де посилка, перенесення доставки, зміна адреси, повернення.",
-      title: "Зателефонувати кур'єру в Польщі польською — Call for me",
+      title: "Зателефонувати кур'єру в Польщі польською — CallForMe",
       description: "Кур'єр не знайшов адресу чи посилка застрягла? ШІ зателефонує в службу доставки чи кур'єру польською, перекладе розмову українською й допоможе домовитися.",
       h1: "Зателефонувати кур'єру чи в службу доставки польською",
-      lead: "Кур'єри та служби доставки в Польщі зазвичай говорять польською, а домовитися треба швидко: де посилка, коли привезуть, чи можна залишити в сусіда. Call for me зателефонує, пояснить вашу ситуацію польською й покаже переклад відповіді.",
+      lead: "Кур'єри та служби доставки в Польщі зазвичай говорять польською, а домовитися треба швидко: де посилка, коли привезуть, чи можна залишити в сусіда. CallForMe зателефонує, пояснить вашу ситуацію польською й покаже переклад відповіді.",
       tasks: [
         "Дізнатися, де посилка, за номером відправлення (numer przesyłki).",
         "Домовитися про інший час чи день доставки.",
@@ -610,7 +610,7 @@ export const useCases = {
         "Змінити адресу чи час можуть не всі служби — це залежить від перевізника."
       ],
       faq: [
-        ["Можна зателефонувати просто кур'єру на мобільний?", "Так, якщо у вас є його номер. Call for me телефонує на звичайний номер у міжнародному форматі."],
+        ["Можна зателефонувати просто кур'єру на мобільний?", "Так, якщо у вас є його номер. CallForMe телефонує на звичайний номер у міжнародному форматі."],
         ["Що, якщо кур'єр говорить швидко чи з акцентом?", "Ви бачите розшифровку й переклад того, що ШІ розпізнав. Якщо щось незрозуміло, можна попросити повторити через поле відповіді."],
         ["Підходить для доставки їжі чи таксі?", "Підходить для будь-якого дзвінка, де треба домовитися іноземною мовою, якщо співрозмовник говорить однією з підтримуваних мов."]
       ]
@@ -618,10 +618,10 @@ export const useCases = {
     en: {
       linkText: "Call a courier or delivery service",
       short: "Where is my parcel, rescheduling, changing the address, returns.",
-      title: "Call a courier in Poland in Polish — Call for me",
+      title: "Call a courier in Poland in Polish — CallForMe",
       description: "Courier can't find your address or a parcel is stuck? The AI calls the delivery service or the courier in Polish, translates the call into English and helps you sort it out.",
       h1: "Call a courier or delivery service in Polish",
-      lead: "Couriers and delivery services in Poland usually speak Polish, and you need to sort things out fast: where the parcel is, when it arrives, whether it can be left with a neighbour. Call for me calls, explains your situation in Polish and shows you the translated answer.",
+      lead: "Couriers and delivery services in Poland usually speak Polish, and you need to sort things out fast: where the parcel is, when it arrives, whether it can be left with a neighbour. CallForMe calls, explains your situation in Polish and shows you the translated answer.",
       tasks: [
         "Track a parcel by its number (numer przesyłki).",
         "Arrange a different delivery time or day.",
@@ -644,7 +644,7 @@ export const useCases = {
         "Not every carrier can change the address or time — it depends on the carrier."
       ],
       faq: [
-        ["Can I call the courier's mobile directly?", "Yes, if you have the number. Call for me dials a regular phone number in international format."],
+        ["Can I call the courier's mobile directly?", "Yes, if you have the number. CallForMe dials a regular phone number in international format."],
         ["What if the courier speaks fast or with an accent?", "You see the transcript and translation of what the AI recognised. If something is unclear, you can ask them to repeat via the reply box."],
         ["Does it work for food delivery or taxis?", "It works for any call where you need to arrange something in another language, as long as the other side speaks a supported language."]
       ]
@@ -654,10 +654,10 @@ export const useCases = {
     ru: {
       linkText: "Позвонить арендодателю или в администрацию дома",
       short: "Поломка в квартире, договор аренды, залог, показ квартиры.",
-      title: "Позвонить арендодателю в Польше на польском — Call for me",
+      title: "Позвонить арендодателю в Польше на польском — CallForMe",
       description: "Сломался бойлер или нужно обсудить договор аренды, а арендодатель говорит только по-польски? ИИ позвонит за вас, переведёт разговор на русский и сохранит договорённости.",
       h1: "Позвонить арендодателю или в администрацию дома на польском",
-      lead: "С арендодателем (właściciel mieszkania) и администрацией дома нужно договариваться о ремонте, оплате и сроках — и часто по-польски. Call for me позвонит, объяснит ситуацию и покажет перевод ответа, а итог звонка останется в истории.",
+      lead: "С арендодателем (właściciel mieszkania) и администрацией дома нужно договариваться о ремонте, оплате и сроках — и часто по-польски. CallForMe позвонит, объяснит ситуацию и покажет перевод ответа, а итог звонка останется в истории.",
       tasks: [
         "Сообщить о поломке (awaria): бойлер, протечка, отопление — и договориться о визите мастера.",
         "Уточнить сумму и срок оплаты аренды (czynsz) и коммунальных платежей.",
@@ -688,10 +688,10 @@ export const useCases = {
     uk: {
       linkText: "Зателефонувати орендодавцю чи в адміністрацію будинку",
       short: "Поломка в квартирі, договір оренди, застава, перегляд квартири.",
-      title: "Зателефонувати орендодавцю в Польщі польською — Call for me",
+      title: "Зателефонувати орендодавцю в Польщі польською — CallForMe",
       description: "Зламався бойлер чи треба обговорити договір оренди, а орендодавець говорить лише польською? ШІ зателефонує за вас, перекладе розмову українською й збереже домовленості.",
       h1: "Зателефонувати орендодавцю чи в адміністрацію будинку польською",
-      lead: "З орендодавцем (właściciel mieszkania) та адміністрацією будинку треба домовлятися про ремонт, оплату й терміни — і часто польською. Call for me зателефонує, пояснить ситуацію й покаже переклад відповіді, а підсумок дзвінка залишиться в історії.",
+      lead: "З орендодавцем (właściciel mieszkania) та адміністрацією будинку треба домовлятися про ремонт, оплату й терміни — і часто польською. CallForMe зателефонує, пояснить ситуацію й покаже переклад відповіді, а підсумок дзвінка залишиться в історії.",
       tasks: [
         "Повідомити про поломку (awaria): бойлер, протікання, опалення — і домовитися про візит майстра.",
         "Уточнити суму й термін оплати оренди (czynsz) та комунальних платежів.",
@@ -722,10 +722,10 @@ export const useCases = {
     en: {
       linkText: "Call a landlord or building management",
       short: "Something broken in the flat, the lease, the deposit, a viewing.",
-      title: "Call your landlord in Poland in Polish — Call for me",
+      title: "Call your landlord in Poland in Polish — CallForMe",
       description: "Boiler broken or need to discuss the lease, but your landlord only speaks Polish? The AI calls for you, translates the conversation into English and keeps a record of what was agreed.",
       h1: "Call a landlord or building management in Polish",
-      lead: "With a landlord (właściciel mieszkania) or building management you have to agree on repairs, payments and dates — often in Polish. Call for me calls, explains the situation and shows you the translated answer, and the call summary stays in your history.",
+      lead: "With a landlord (właściciel mieszkania) or building management you have to agree on repairs, payments and dates — often in Polish. CallForMe calls, explains the situation and shows you the translated answer, and the call summary stays in your history.",
       tasks: [
         "Report a fault (awaria) — boiler, leak, heating — and arrange a repair visit.",
         "Check the rent (czynsz) and utility amounts and due dates.",

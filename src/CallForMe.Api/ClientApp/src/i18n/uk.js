@@ -1,6 +1,6 @@
 export const uk = {
   app: {
-    assistant: "Ваш особистий ШІ-помічник"
+    assistant: "ШІ зателефонує за вас"
   },
   navigation: {
     main: "Головна навігація",

@@ -1,6 +1,6 @@
 export const es = {
   app: {
-    assistant: "Tu asistente personal con IA"
+    assistant: "La IA llama por ti"
   },
   navigation: {
     main: "Navegación principal",

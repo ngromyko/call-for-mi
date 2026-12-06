@@ -117,7 +117,7 @@ function header(lang, slug) {
     ? `<span aria-current="true">${e(code.toUpperCase())}</span>`
     : `<a href="${e(pagePath(code, slug))}" hreflang="${code}" lang="${code}" title="${e(ui[code].langName)}">${e(code.toUpperCase())}</a>`).join("");
   return `<header class="seo-header">
-    <a class="seo-brand" href="${e(homePaths[lang])}"><img src="/icon-192.png?v=3" alt="" width="28" height="28">Call for me</a>
+    <a class="seo-brand" href="${e(homePaths[lang])}"><img src="/icon-192.png?v=3" alt="" width="28" height="28">CallForMe</a>
     <nav class="seo-langs" aria-label="${e(t.languagesLabel)}">${switcher}</nav>
     <a class="seo-button seo-button-small" href="${appPath}">${e(t.openApp)}</a>
   </header>`;
@@ -186,7 +186,7 @@ export function homeJsonLd(siteUrl, lang) {
     {
       "@context": "https://schema.org",
       "@type": "WebApplication",
-      name: "Call for me",
+      name: "CallForMe",
       url,
       applicationCategory: "CommunicationApplication",
       operatingSystem: "Web",
@@ -198,7 +198,7 @@ export function homeJsonLd(siteUrl, lang) {
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
-      name: "Call for me",
+      name: "CallForMe",
       url: siteUrl + "/",
       inLanguage: lang
     }
@@ -220,7 +220,7 @@ function document({ lang, siteUrl, slug, title, description, body, ld }) {
   ${alternateLinks(siteUrl, slug)}
   <meta name="theme-color" content="#f4f2f9">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Call for me">
+  <meta property="og:site_name" content="CallForMe">
   <meta property="og:title" content="${e(title)}">
   <meta property="og:description" content="${e(description)}">
   <meta property="og:locale" content="${t.ogLocale}">
@@ -268,7 +268,7 @@ function renderUseCasePage(siteUrl, lang, slug) {
   const t = ui[lang];
   const url = siteUrl + pagePath(lang, slug);
   const body = `<nav class="seo-breadcrumbs" aria-label="${e(t.breadcrumbsLabel)}">
-    <a href="${e(homePaths[lang])}">Call for me</a> <span aria-hidden="true">›</span> <span>${e(p.linkText)}</span>
+    <a href="${e(homePaths[lang])}">CallForMe</a> <span aria-hidden="true">›</span> <span>${e(p.linkText)}</span>
   </nav>
   <main class="seo-main">
     <section class="seo-hero">
@@ -317,7 +317,7 @@ function renderUseCasePage(siteUrl, lang, slug) {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Call for me", item: siteUrl + homePaths[lang] },
+          { "@type": "ListItem", position: 1, name: "CallForMe", item: siteUrl + homePaths[lang] },
           { "@type": "ListItem", position: 2, name: p.linkText, item: url }
         ]
       },
@@ -331,7 +331,7 @@ function renderCountryPage(siteUrl, lang, slug) {
   const t = ui[lang];
   const url = siteUrl + pagePath(lang, slug);
   const body = `<nav class="seo-breadcrumbs" aria-label="${e(t.breadcrumbsLabel)}">
-    <a href="${e(homePaths[lang])}">Call for me</a> <span aria-hidden="true">›</span> <span>${e(p.linkText)}</span>
+    <a href="${e(homePaths[lang])}">CallForMe</a> <span aria-hidden="true">›</span> <span>${e(p.linkText)}</span>
   </nav>
   <main class="seo-main">
     <section class="seo-hero">
@@ -384,7 +384,7 @@ function renderCountryPage(siteUrl, lang, slug) {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Call for me", item: siteUrl + homePaths[lang] },
+          { "@type": "ListItem", position: 1, name: "CallForMe", item: siteUrl + homePaths[lang] },
           { "@type": "ListItem", position: 2, name: p.linkText, item: url }
         ]
       },

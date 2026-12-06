@@ -93,7 +93,7 @@ public sealed class PushService(SqliteDatabase database, ILogger<PushService> lo
 
         var payload = JsonSerializer.Serialize(new
         {
-            title = string.IsNullOrWhiteSpace(call.DisplayName) ? "Call for me" : call.DisplayName,
+            title = string.IsNullOrWhiteSpace(call.DisplayName) ? "CallForMe" : call.DisplayName,
             body = body.Length > 240 ? body[..240] + "…" : body,
             callId = call.Id,
             url = $"/?call={call.Id}"
