@@ -16,7 +16,7 @@ public static class ConfigEndpoints
 
     public static void MapConfigEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/config", (HttpRequest request, IOptionsMonitor<TwilioOptions> twilio, IOptionsMonitor<AiOptions> ai, IOptionsMonitor<AdminOptions> admin, IOptionsMonitor<TelegramAuthOptions> telegram, IOptionsMonitor<GoogleAuthOptions> google, IOptionsMonitor<TonPaymentsOptions> ton, IOptionsMonitor<UsdtPaymentsOptions> usdt, IOptionsMonitor<StripePaymentsOptions> stripe) =>
+        app.MapGet("/api/config", (HttpRequest request, IOptionsMonitor<TwilioOptions> twilio, IOptionsMonitor<AiOptions> ai, IOptionsMonitor<AdminOptions> admin, IOptionsMonitor<TelegramAuthOptions> telegram, IOptionsMonitor<GoogleAuthOptions> google, IOptionsMonitor<TonPaymentsOptions> ton, IOptionsMonitor<UsdtPaymentsOptions> usdt, IOptionsMonitor<StripePaymentsOptions> stripe, TonPriceClient tonPrice) =>
         {
             var twilioOptions = twilio.CurrentValue;
             var aiOptions = ai.CurrentValue;
@@ -66,7 +66,7 @@ public static class ConfigEndpoints
                 {
                     enabled = tonOptions.IsConfigured,
                     walletAddress = tonOptions.WalletAddress,
-                    creditsPerTon = tonOptions.CreditsPerTon,
+                    creditsPerTon = tonPrice.CurrentPrice(tonOptions.CreditsPerTon),
                     minTonAmount = tonOptions.MinTonAmount
                 },
                 usdtPayments = new

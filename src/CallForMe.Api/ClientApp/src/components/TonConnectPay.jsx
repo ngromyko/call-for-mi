@@ -43,7 +43,7 @@ function PayButton({ walletAddress, amount, comment, onPaid, onError }) {
         <Icon>account_balance_wallet</Icon>
         <span>
           {wallet
-            ? t("topup.payFromWallet", { amount: formatTon(amount), wallet: wallet.device?.appName || t("topup.wallet") })
+            ? t("topup.payFromWallet", { amount: formatTon(amount), wallet: walletName(wallet) || t("topup.wallet") })
             : t("topup.connectWallet")}
         </span>
       </button>
@@ -56,6 +56,12 @@ function PayButton({ walletAddress, amount, comment, onPaid, onError }) {
       )}
     </div>
   );
+}
+
+// The wallet's own title ("Wallet", "Tonkeeper"); the app id ("telegram-wallet") only as a fallback.
+function walletName(wallet) {
+  const name = wallet?.name || wallet?.device?.appName || "";
+  return name ? name.charAt(0).toUpperCase() + name.slice(1) : "";
 }
 
 export default function TonConnectPay(props) {

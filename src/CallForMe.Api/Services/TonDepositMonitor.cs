@@ -142,79 +142,134 @@ public sealed class TonDepositMonitor(
         };
 }
 
-public sealed class TonPriceClient(HttpClient httpClient, ILogger<TonPriceClient> logger)
+// The GRAM (TON) price in USD, shared by the whole app: one lookup every 10 minutes at most, whoever asks.
+// Callers get the cached price at once and a stale price is refreshed in the background, so page views never
+// reach the price service. When the service fails, the last good price is kept for a day; only before the
+// first good answer is the admin's fixed rate used.
+public sealed class TonPriceClient(IHttpClientFactory httpClientFactory, ILogger<TonPriceClient> logger)
 {
-    private static readonly Uri PriceUri = new("https://api.coingecko.com/api/v3/simple/price?ids=the-open-network&vs_currencies=usd");
+    private static readonly TimeSpan FreshFor = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan KeepLastGoodFor = TimeSpan.FromHours(24);
+    private static readonly TimeSpan RetryAfterFailure = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan RetryAfterRateLimit = TimeSpan.FromMinutes(30);
+
     private readonly SemaphoreSlim _gate = new(1, 1);
-    private decimal? _cachedUsdPrice;
-    private DateTimeOffset _cachedAt;
+    private decimal _price;
+    private DateTimeOffset _priceAt;
     private DateTimeOffset _nextLookupAt;
+
+    /// <summary>The cached price, or the fallback when there is none; never makes a request.</summary>
+    public decimal CurrentPrice(decimal fallbackUsdPrice) =>
+        _price > 0 && DateTimeOffset.UtcNow - _priceAt < KeepLastGoodFor ? _price : fallbackUsdPrice;
 
     public async Task<decimal> GetTonUsdPriceAsync(decimal fallbackUsdPrice, CancellationToken cancellationToken)
     {
-        if (_cachedUsdPrice is > 0 && DateTimeOffset.UtcNow - _cachedAt < TimeSpan.FromMinutes(2))
+        var now = DateTimeOffset.UtcNow;
+        if (_price > 0 && now - _priceAt < FreshFor)
         {
-            return _cachedUsdPrice.Value;
+            return _price;
         }
 
-        if (fallbackUsdPrice > 0 && DateTimeOffset.UtcNow < _nextLookupAt)
+        if (_price > 0)
         {
-            return fallbackUsdPrice;
+            // Stale but usable: answer now, refresh behind the scenes.
+            _ = RefreshAsync(CancellationToken.None);
+            return CurrentPrice(fallbackUsdPrice);
         }
 
-        await _gate.WaitAsync(cancellationToken);
+        await RefreshAsync(cancellationToken);
+        return CurrentPrice(fallbackUsdPrice);
+    }
+
+    private async Task RefreshAsync(CancellationToken cancellationToken)
+    {
+        if (DateTimeOffset.UtcNow < _nextLookupAt || !await _gate.WaitAsync(0, cancellationToken))
+        {
+            return;
+        }
+
         try
         {
-            if (_cachedUsdPrice is > 0 && DateTimeOffset.UtcNow - _cachedAt < TimeSpan.FromMinutes(2))
+            if (DateTimeOffset.UtcNow < _nextLookupAt)
             {
-                return _cachedUsdPrice.Value;
+                return;
             }
 
-            if (fallbackUsdPrice > 0 && DateTimeOffset.UtcNow < _nextLookupAt)
+            var (price, rateLimited) = await FetchAsync("https://tonapi.io/v2/rates?tokens=ton&currencies=usd", ReadTonApi, cancellationToken);
+            if (price <= 0)
             {
-                return fallbackUsdPrice;
+                (price, var limited) = await FetchAsync("https://api.coingecko.com/api/v3/simple/price?ids=the-open-network&vs_currencies=usd", ReadCoinGecko, cancellationToken);
+                rateLimited |= limited;
             }
 
-            using var request = new HttpRequestMessage(HttpMethod.Get, PriceUri);
-            request.Headers.UserAgent.ParseAdd("call-for-me/1.0");
-            using var response = await httpClient.SendAsync(request, cancellationToken);
-            if (!response.IsSuccessStatusCode)
+            if (price > 0)
             {
-                logger.LogWarning("TON price API returned HTTP {StatusCode}.", (int)response.StatusCode);
-                _nextLookupAt = DateTimeOffset.UtcNow.Add(response.StatusCode == HttpStatusCode.TooManyRequests
-                    ? TimeSpan.FromMinutes(30)
-                    : TimeSpan.FromMinutes(5));
-                return fallbackUsdPrice;
+                _price = price;
+                _priceAt = DateTimeOffset.UtcNow;
+                _nextLookupAt = _priceAt + FreshFor;
             }
-
-            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-            using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
-            if (document.RootElement.TryGetProperty("the-open-network", out var coin) &&
-                coin.TryGetProperty("usd", out var usd) &&
-                usd.TryGetDecimal(out var price) &&
-                price > 0)
+            else
             {
-                _cachedUsdPrice = price;
-                _cachedAt = DateTimeOffset.UtcNow;
-                _nextLookupAt = DateTimeOffset.UtcNow.AddMinutes(2);
-                return price;
+                _nextLookupAt = DateTimeOffset.UtcNow + (rateLimited ? RetryAfterRateLimit : RetryAfterFailure);
             }
-
-            logger.LogWarning("TON price API returned an unexpected response shape.");
-            _nextLookupAt = DateTimeOffset.UtcNow.AddMinutes(5);
-            return fallbackUsdPrice;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            logger.LogWarning(exception, "TON price lookup failed.");
-            _nextLookupAt = DateTimeOffset.UtcNow.AddMinutes(5);
-            return fallbackUsdPrice;
+            logger.LogWarning(exception, "GRAM price lookup failed.");
+            _nextLookupAt = DateTimeOffset.UtcNow + RetryAfterFailure;
         }
         finally
         {
             _gate.Release();
         }
     }
+
+    private async Task<(decimal Price, bool RateLimited)> FetchAsync(
+        string url,
+        Func<JsonElement, decimal?> read,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var http = httpClientFactory.CreateClient(nameof(TonPriceClient));
+            http.Timeout = TimeSpan.FromSeconds(10);
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.UserAgent.ParseAdd("call-for-me/1.0");
+            using var response = await http.SendAsync(request, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                logger.LogWarning("GRAM price source {Host} returned HTTP {StatusCode}.", request.RequestUri?.Host, (int)response.StatusCode);
+                return (0, response.StatusCode == HttpStatusCode.TooManyRequests);
+            }
+
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+            return (read(document.RootElement) is > 0 and var price ? price : 0, false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning(exception, "GRAM price source {Url} failed.", url);
+            return (0, false);
+        }
+    }
+
+    // {"rates":{"TON":{"prices":{"USD":1.23}}}}
+    private static decimal? ReadTonApi(JsonElement root) =>
+        root.TryGetProperty("rates", out var rates) &&
+        rates.TryGetProperty("TON", out var ton) &&
+        ton.TryGetProperty("prices", out var prices) &&
+        prices.TryGetProperty("USD", out var usd) &&
+        usd.TryGetDecimal(out var price)
+            ? price
+            : null;
+
+    // {"the-open-network":{"usd":1.23}}
+    private static decimal? ReadCoinGecko(JsonElement root) =>
+        root.TryGetProperty("the-open-network", out var coin) &&
+        coin.TryGetProperty("usd", out var usd) &&
+        usd.TryGetDecimal(out var price)
+            ? price
+            : null;
 }
 
 public sealed class TonApiClient(HttpClient httpClient, ILogger<TonApiClient> logger)

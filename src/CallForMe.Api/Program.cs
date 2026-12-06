@@ -100,7 +100,9 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddHttpClient<TwilioCallService>();
 builder.Services.AddHttpClient<AiConversationService>();
 builder.Services.AddHttpClient<TonApiClient>();
-builder.Services.AddHttpClient<TonPriceClient>();
+// One shared instance, so its price cache is shared too.
+builder.Services.AddHttpClient(nameof(TonPriceClient));
+builder.Services.AddSingleton<TonPriceClient>();
 builder.Services.AddHttpClient<StripeCheckoutClient>();
 builder.Services.AddSingleton<TwilioRequestValidator>();
 builder.Services.AddSingleton<SqliteDatabase>();

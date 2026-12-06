@@ -332,6 +332,16 @@ body.mobile-view-wallet .sidebar {
 }
 
 @media (max-width: 780px) {
+  /* Content scrolling under the floating bar fades out instead of peeking around its edges. */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 65;
+    height: calc(92px + env(safe-area-inset-bottom));
+    background: linear-gradient(to bottom, rgba(244,242,249,0), var(--bg) 55%);
+    pointer-events: none;
+  }
   .mobile-nav {
     position: fixed;
     left: 50%;

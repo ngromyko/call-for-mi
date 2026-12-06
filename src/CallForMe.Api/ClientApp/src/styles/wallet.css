@@ -482,15 +482,7 @@ body.mobile-view-wallet .wallet-balance-card {
 body.mobile-view-wallet .payment-card.ton-topup-panel {
   gap: 14px;
 }
-body.mobile-view-wallet .ton-payment-box .open-wallet-button {
-  color: white;
-  text-decoration: none;
-}
-body.mobile-view-wallet .ton-payment-box .refresh-payment-button {
-  min-height: 42px;
-  color: var(--muted);
-  font-size: 13px;
-}
+
 body.mobile-view-wallet .ton-topup-panel form {
   gap: 12px;
 }
@@ -553,8 +545,57 @@ body.mobile-view-wallet .help-button {
 }
 .ton-payment-box .primary-button > span:not(.material-symbols-rounded),
 .ton-payment-box .secondary-button > span:not(.material-symbols-rounded) {
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 700;
 }
+/* The box shrinks every span to caption size; the icons inside its buttons keep a normal size. */
+.ton-payment-box .primary-button > .material-symbols-rounded,
+.ton-payment-box .secondary-button > .material-symbols-rounded {
+  font-size: 19px;
+  line-height: 1;
+}
+.ton-payment-box .open-wallet-button { color: white; text-decoration: none; }
+.ton-payment-box .wallet-connect-pay { margin-top: 4px; }
+.ton-payment-box .wallet-connect-pay small { font-size: 12px; }
+.manual-transfer {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.manual-transfer summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+.manual-transfer summary::-webkit-details-marker { display: none; }
+
+.ton-payment-box .manual-transfer summary > span { color: var(--text); font-size: 14px; }
+.ton-payment-box .manual-transfer summary > .material-symbols-rounded { color: var(--violet); font-size: 20px; }
+.manual-transfer .payment-details-layout { padding: 0 12px 12px; }
+.manual-transfer-note { margin: 0; color: var(--amber); font-size: 12px; line-height: 1.4; }
+.ton-payment-box .refresh-payment-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  justify-self: center;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  text-decoration: none;
+  cursor: pointer;
+}
+.ton-payment-box .refresh-payment-button > span:not(.material-symbols-rounded) { font-size: 13px; color: var(--muted); }
+.ton-payment-box .refresh-payment-button > .material-symbols-rounded { font-size: 17px; }
 .topup-unavailable .link-button {
   margin-left: 8px;
   padding: 0;
@@ -730,3 +771,44 @@ body.mobile-view-wallet .help-button {
     gap: 12px;
   }
 }
+
+/* ---- GRAM payment box: one action, quiet manual fallback ------------------- */
+.ton-payment-box { gap: 12px; padding: 14px; }
+.ton-payment-box .wallet-connect-pay { gap: 8px; margin-top: 2px; }
+.ton-payment-box .wallet-connect-pay small {
+  padding: 0 6px;
+  color: var(--subtle);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.manual-transfer { border-color: var(--line-soft); }
+.manual-transfer summary { min-height: 46px; gap: 10px; font-weight: 650; }
+.ton-payment-box .manual-transfer summary > span:not(.material-symbols-rounded) { font-size: 14px; font-weight: 650; }
+.manual-transfer[open] summary { border-bottom: 1px solid var(--line-soft); }
+.manual-transfer .payment-details-layout { padding: 12px; }
+/* Inside the fold the values are plain rows: a caption and a copy field, no card around each. */
+.manual-transfer .payment-details-values { display: grid; gap: 12px; }
+.manual-transfer .payment-value-card {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.ton-payment-box .manual-transfer .payment-value-card > span { font-size: 12px; font-weight: 600; color: var(--muted); }
+.manual-transfer-note {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--amber-soft);
+  font-size: 12px;
+}
+.ton-payment-box .manual-transfer summary > .manual-chevron {
+  margin-left: auto;
+  color: var(--subtle);
+  font-size: 22px;
+  transition: transform .2s;
+}
+.manual-transfer[open] summary > .manual-chevron { transform: rotate(180deg); }
+.manual-transfer .payment-details-values { padding: 0; }

@@ -160,43 +160,9 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
       <div className="ton-payment-box" ref={detailsRef} hidden={!showDetails || !enabled}>
         <strong>{isUsdt ? t("topup.usdtDetails") : t("topup.tonDetails")}</strong>
         <span>{text}</span>
-        <div className="payment-details-layout">
-          <div className="ton-qr-box">
-            <img
-              src={isUsdt ? `/api/usdt/qr?amount=${qrAmount}` : `/api/ton/qr?amount=${qrAmount}`}
-              alt={isUsdt ? t("topup.qrUsdt") : t("topup.qrTon")}
-              loading="lazy"
-            />
-          </div>
-          <div className="payment-details-values">
-            <div className="payment-value-card">
-              <span>{t("topup.walletAddress")}</span>
-              <button
-                type="button"
-                className="copy-value-button"
-                onClick={() => onCopyAddress(walletAddress)}
-                aria-label={t("topup.copyAddress")}
-                title={t("topup.copyAddress")}
-              >
-                <code>{walletAddress}</code>
-                <Icon>content_copy</Icon>
-              </button>
-            </div>
-            <div className="payment-value-card">
-              <span>{t("topup.comment")}</span>
-              <button
-                type="button"
-                className="copy-value-button"
-                onClick={() => onCopyComment(comment)}
-                aria-label={t("topup.copyComment")}
-                title={t("topup.copyComment")}
-              >
-                <code>{comment}</code>
-                <Icon>content_copy</Icon>
-              </button>
-            </div>
-          </div>
-        </div>
+
+        {/* One action: TON Connect covers Telegram Wallet, Tonkeeper and the rest, and fills in the amount and the comment.
+            USDT goes through a transfer link instead. */}
         {showDetails && enabled && !isUsdt ? (
           <Suspense fallback={null}>
             <TonConnectPay
@@ -211,21 +177,64 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
             />
           </Suspense>
         ) : null}
-        {notice ? <p className="topup-notice">{notice}</p> : null}
-        {canOpenWallet ? (
-          <a
-            className={isUsdt ? "primary-button open-wallet-button" : "secondary-button open-wallet-button"}
-            href={paymentLink}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <Icon>open_in_new</Icon>
-            <span>{isUsdt ? t("topup.openUsdtWallet") : t("topup.openWallet")}</span>
+        {isUsdt && canOpenWallet ? (
+          <a className="primary-button open-wallet-button" href={paymentLink} target="_blank" rel="noreferrer">
+            <Icon>account_balance_wallet</Icon>
+            <span>{t("topup.openUsdtWallet")}</span>
           </a>
         ) : null}
-        <button type="button" className="secondary-button refresh-payment-button" onClick={onRefreshTon}>
-          <Icon>done</Icon>
-          {t("topup.refreshNow")}
+        {notice ? <p className="topup-notice">{notice}</p> : null}
+
+        {/* A manual transfer needs the address and the comment: the comment is how the server knows whose payment it is. */}
+        <details className="manual-transfer" open={isUsdt && !canOpenWallet}>
+          <summary>
+            <Icon>qr_code_2</Icon>
+            <span>{t("topup.manualTransfer")}</span>
+            <Icon className="manual-chevron">expand_more</Icon>
+          </summary>
+          <div className="payment-details-layout">
+            <div className="ton-qr-box">
+              <img
+                src={isUsdt ? `/api/usdt/qr?amount=${qrAmount}` : `/api/ton/qr?amount=${qrAmount}`}
+                alt={isUsdt ? t("topup.qrUsdt") : t("topup.qrTon")}
+                loading="lazy"
+              />
+            </div>
+            <div className="payment-details-values">
+              <div className="payment-value-card">
+                <span>{t("topup.walletAddress")}</span>
+                <button
+                  type="button"
+                  className="copy-value-button"
+                  onClick={() => onCopyAddress(walletAddress)}
+                  aria-label={t("topup.copyAddress")}
+                  title={t("topup.copyAddress")}
+                >
+                  <code>{walletAddress}</code>
+                  <Icon>content_copy</Icon>
+                </button>
+              </div>
+              <div className="payment-value-card">
+                <span>{t("topup.comment")}</span>
+                <button
+                  type="button"
+                  className="copy-value-button"
+                  onClick={() => onCopyComment(comment)}
+                  aria-label={t("topup.copyComment")}
+                  title={t("topup.copyComment")}
+                >
+                  <code>{comment}</code>
+                  <Icon>content_copy</Icon>
+                </button>
+              </div>
+              <p className="manual-transfer-note">{t("topup.commentRequired")}</p>
+            </div>
+          </div>
+        </details>
+
+        <button type="button" className="link-button refresh-payment-button" onClick={onRefreshTon}>
+          <Icon>refresh</Icon>
+          <span>{t("topup.refreshNow")}</span>
         </button>
       </div>
     </section>
