@@ -52,3 +52,17 @@ public class ElevenLabsVoicesTests
         Assert.Equal("W0sqKm1Sfw1EzlCH14FQ-v4-1.0_0.45_0.8", CallForMe.Api.Services.ElevenLabsVoices.For("pl-PL", "pl-PL", null, "v4"));
     }
 }
+
+public class CallPricingTests
+{
+    [Theory]
+    [InlineData("+48571484582", 0.50)]   // Poland: base price
+    [InlineData("+12125550100", 0.50)]   // US: base price
+    [InlineData("+79161234567", 1.05)]   // Russia: 2 x (0.4348 + 0.08)
+    [InlineData("+77011234567", 1.20)]   // Kazakhstan shares +7
+    [InlineData("+380671234567", 1.00)]  // Ukraine
+    [InlineData("+375291234567", 1.45)]  // Belarus
+    [InlineData("+998901234567", 0.60)]  // Uzbekistan
+    public void ChargesTwiceTheCostForDearDestinations(string number, double expected) =>
+        Assert.Equal((decimal)expected, CallForMe.Api.Services.CallPricing.PerMinuteFor(number));
+}

@@ -33,6 +33,8 @@ public static class ConfigEndpoints
                 aiEnabled = aiOptions.IsConfigured,
                 readyForRealCalls,
                 callPricePerMinute = CallPrice,
+                // Destinations that cost more than the base price per minute; the client shows the price for the typed number.
+                callPrices = CallPricing.Surcharged.Select(item => new { country = item.Country, code = item.Code, prefixes = item.Prefixes, perMinute = item.CreditsPerMinute }),
                 setupReason,
                 twilioCredentialsValid = twilioOptions.CredentialsValid,
                 twilioMissing = twilioOptions.Missing(),

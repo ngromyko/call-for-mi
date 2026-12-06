@@ -236,6 +236,7 @@ export const es = {
     autoPilot: "Dejar que la IA responda sola",
     autoPilotHelp: "Puedes intervenir cuando quieras",
     pricePerMinute: "{{price}} créditos por minuto de llamada",
+    pricierDestination: "Las llamadas a {{country}} cuestan más: {{price}} créditos/min en lugar de {{base}}. La línea allí nos cuesta varias veces más.",
     submit: "Llama por mí",
     submitting: "Marcando...",
     invalidPhone: "Esto no parece un número de teléfono.",

@@ -3,7 +3,7 @@ import { BatchCallFlow } from "./BatchCallFlow.jsx";
 import { Dialog, Icon } from "./Dialog.jsx";
 import { callLanguageName, callLanguages, defaultUserLanguage, rememberUserLanguage, remoteLanguages } from "../data/languages.js";
 import { callErrorText } from "../utils/callState.js";
-import { callPrice } from "../utils/callMetrics.js";
+import { callPrice, pricierDestination } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
 import { takeRedial } from "../utils/redial.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
@@ -21,7 +21,8 @@ export function NewCallDialog({ open, mode = "single", config, onClose, onSubmit
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState({});
   const [summary, setSummary] = useState("");
-  const pricePerMinute = callPrice(config);
+  const pricePerMinute = callPrice(config, form.phoneNumber);
+  const pricier = pricierDestination(config, form.phoneNumber);
 
   useEffect(() => {
     if (open) {
@@ -110,6 +111,16 @@ export function NewCallDialog({ open, mode = "single", config, onClose, onSubmit
             aria-invalid={!!errors.phoneNumber}
           />
         </Field>
+        {pricier ? (
+          <div className="pricier-note" role="status">
+            <Icon>trending_up</Icon>
+            <span>{t("newCall.pricierDestination", {
+              country: regionName(pricier.code, locale) || pricier.country,
+              price: formatBalance(pricier.perMinute),
+              base: formatBalance(callPrice(config))
+            })}</span>
+          </div>
+        ) : null}
 
         <Field label={t("newCall.prompt")} error={errors.prompt}>
           <textarea
@@ -200,4 +211,13 @@ function normalizeErrors(errors) {
 
 function firstError(errors) {
   return Object.values(errors).flat().filter(Boolean)[0];
+}
+
+// "Ukraine" in the site language; empty when the browser cannot name it.
+function regionName(code, locale) {
+  try {
+    return new Intl.DisplayNames([locale], { type: "region" }).of(code) || "";
+  } catch {
+    return "";
+  }
 }

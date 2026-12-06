@@ -94,12 +94,17 @@ public sealed class CallBillingService
         decimal TwilioConversationRelayRatePerMinute,
         decimal AiEstimatedRatePerMinute)
     {
-        private const decimal ConversationRelayRate = 0.07m;
-        private const decimal AiEstimatedRate = 0.01m;
+        private const decimal ConversationRelayRate = CallPricing.ConversationRelayRatePerMinute;
+        private const decimal AiEstimatedRate = CallPricing.AiRatePerMinute;
 
         public static DestinationPricing FromPhoneNumber(string phoneNumber, bool fromEea)
         {
             var normalized = phoneNumber.Replace(" ", "", StringComparison.Ordinal);
+            if (CallPricing.SurchargedDestination(normalized) is { } surcharged)
+            {
+                return new(surcharged.Country, "surcharged", surcharged.CreditsPerMinute, surcharged.TwilioRatePerMinute, ConversationRelayRate, AiEstimatedRate);
+            }
+
             if (normalized.StartsWith("+1", StringComparison.Ordinal))
             {
                 return new("US/Canada", "standard", 0.29m, 0.014m, ConversationRelayRate, AiEstimatedRate);

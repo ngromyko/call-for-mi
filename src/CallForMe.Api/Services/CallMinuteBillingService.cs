@@ -84,7 +84,7 @@ public sealed class CallMinuteBillingService(
         }
 
         var extraMinutes = requiredMinutes - chargedMinutes;
-        var amountToDebit = Math.Round(extraMinutes * CallPricing.CreditsPerMinuteUsd, 2, MidpointRounding.AwayFromZero);
+        var amountToDebit = Math.Round(extraMinutes * CallPricing.PerMinuteFor(call.PhoneNumber), 2, MidpointRounding.AwayFromZero);
         if (amountToDebit <= 0)
         {
             return;

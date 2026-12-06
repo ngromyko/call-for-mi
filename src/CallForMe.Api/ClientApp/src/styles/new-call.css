@@ -16,6 +16,22 @@
   font-weight: 700;
 }
 .call-price-note .material-symbols-rounded { font-size: 18px; }
+/* A number in a dear country: said before the call starts, next to the number. */
+.pricier-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: -6px 0 14px;
+  padding: 10px 12px;
+  border: 1px solid rgba(200,133,24,.32);
+  border-radius: 12px;
+  background: rgba(200,133,24,.09);
+  color: #7a4d06;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.pricier-note .material-symbols-rounded { flex: none; margin-top: 1px; font-size: 18px; color: #b06f10; }
 /* Readable sizes, the goal as the largest field, and one clear action. */
 .new-call-form .modal-header { margin-bottom: 20px; }
 .new-call-form .modal-header h2 { margin: 0 0 8px; font-size: 26px; letter-spacing: -.015em; }

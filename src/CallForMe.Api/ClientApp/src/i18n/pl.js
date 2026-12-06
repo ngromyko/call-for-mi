@@ -236,6 +236,7 @@ export const pl = {
     autoPilot: "Pozwól AI odpowiadać samodzielnie",
     autoPilotHelp: "Możesz przerwać w każdej chwili",
     pricePerMinute: "{{price}} kredytów za minutę rozmowy",
+    pricierDestination: "Połączenia do kraju {{country}} są droższe: {{price}} kredytu/min zamiast {{base}}. Linia tam kosztuje nas kilka razy więcej.",
     submit: "Zadzwoń za mnie",
     submitting: "Wybieram numer...",
     invalidPhone: "To nie wygląda na numer telefonu.",

@@ -73,11 +73,12 @@ public static class CallEndpoints
 
             var balanceClientId = BalanceClientId(userId.Value);
             var balance = await billing.GetBalanceAsync(balanceClientId, cancellationToken);
-            if (balance.Balance < CallPrice)
+            var minutePrice = CallPricing.PerMinuteFor(request.PhoneNumber);
+            if (balance.Balance < minutePrice)
             {
                 return Results.Problem(
                     title: "Balance required",
-                    detail: $"Одна минута стоит {CallPrice:0.00} USD (кредиты). Пополните баланс, чтобы начать звонок.",
+                    detail: $"Одна минута стоит {minutePrice:0.00} USD (кредиты). Пополните баланс, чтобы начать звонок.",
                     statusCode: StatusCodes.Status402PaymentRequired);
             }
 
@@ -116,12 +117,12 @@ public static class CallEndpoints
                 UpdatedAt = DateTimeOffset.UtcNow
             };
 
-            var debit = await billing.DebitBalanceAsync(balanceClientId, CallPrice, cancellationToken);
+            var debit = await billing.DebitBalanceAsync(balanceClientId, minutePrice, cancellationToken);
             if (debit.Balance is null)
             {
                 return Results.Problem(
                     title: "Balance required",
-                    detail: debit.Error ?? $"Одна минута стоит {CallPrice:0.00} USD (кредиты).",
+                    detail: debit.Error ?? $"Одна минута стоит {minutePrice:0.00} USD (кредиты).",
                     statusCode: StatusCodes.Status402PaymentRequired);
             }
 
@@ -146,7 +147,7 @@ public static class CallEndpoints
             }
             catch (TwilioApiException exception)
             {
-                await billing.CreditBalanceAsync(balanceClientId, CallPrice, CancellationToken.None);
+                await billing.CreditBalanceAsync(balanceClientId, minutePrice, CancellationToken.None);
                 await repository.MutateAsync(call.Id, stored =>
                 {
                     stored.Status = CallStatus.Failed;
@@ -161,7 +162,7 @@ public static class CallEndpoints
             }
             catch (Exception exception)
             {
-                await billing.CreditBalanceAsync(balanceClientId, CallPrice, CancellationToken.None);
+                await billing.CreditBalanceAsync(balanceClientId, minutePrice, CancellationToken.None);
                 await repository.MutateAsync(call.Id, stored =>
                 {
                     stored.Status = CallStatus.Failed;

@@ -236,6 +236,7 @@ export const de = {
     autoPilot: "KI darf selbst antworten",
     autoPilotHelp: "Du kannst jederzeit eingreifen",
     pricePerMinute: "{{price}} Credits pro Gesprächsminute",
+    pricierDestination: "Anrufe nach {{country}} kosten mehr: {{price}} Credits/Min. statt {{base}}. Die Leitung dorthin kostet uns ein Vielfaches.",
     submit: "Ruf für mich an",
     submitting: "Wählt...",
     invalidPhone: "Das sieht nicht nach einer Telefonnummer aus.",

@@ -7,7 +7,7 @@ import { useI18n } from "../i18n/I18nContext.jsx";
 
 function callCostCredits(call, config, duration) {
   if (!call) return null;
-  const pricePerMinute = callPrice(config);
+  const pricePerMinute = callPrice(config, call.phoneNumber);
   if (!Number.isFinite(pricePerMinute) || pricePerMinute <= 0) return null;
 
   const paidMinutes = Math.max(1, Math.ceil(Math.max(0, Number(duration) || 0) / 60));

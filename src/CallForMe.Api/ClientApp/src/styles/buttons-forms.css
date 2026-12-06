@@ -1,5 +1,24 @@
 /* Shared controls: buttons, toggles, segmented choices and the styled dropdowns used across the app. */
 
+/* No blue flash behind a tapped button (mobile tap highlight) and no focus ring after a mouse click or tap;
+   keyboard users still get a clear ring in the brand colour. */
+* { -webkit-tap-highlight-color: transparent; }
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible),
+summary:focus:not(:focus-visible),
+[role="button"]:focus:not(:focus-visible),
+[role="radio"]:focus:not(:focus-visible),
+[role="tab"]:focus:not(:focus-visible) { outline: none; }
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible,
+[role="radio"]:focus-visible,
+[role="tab"]:focus-visible {
+  outline: 2px solid rgba(118,80,196,.6);
+  outline-offset: 2px;
+}
+
 /* Remaining dropdowns: a styled list where the browser supports it, the native one elsewhere */
 select {
   font: inherit;
