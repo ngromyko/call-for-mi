@@ -28,6 +28,8 @@ export const ui = {
     ctaButton: "Позвонить за меня",
     useCasesTitle: "Куда можно позвонить",
     otherUseCases: "Другие сценарии",
+    countriesTitle: "Звонки по странам",
+    otherCountries: "Другие страны",
     tasksTitle: "Что Call for me может сделать за вас",
     howTitle: "Как это работает",
     faqTitle: "Частые вопросы",
@@ -50,6 +52,8 @@ export const ui = {
     ctaButton: "Зателефонувати за мене",
     useCasesTitle: "Куди можна зателефонувати",
     otherUseCases: "Інші сценарії",
+    countriesTitle: "Дзвінки за країнами",
+    otherCountries: "Інші країни",
     tasksTitle: "Що Call for me може зробити за вас",
     howTitle: "Як це працює",
     faqTitle: "Часті запитання",
@@ -72,6 +76,8 @@ export const ui = {
     ctaButton: "Call for me",
     useCasesTitle: "Who you can call",
     otherUseCases: "Other use cases",
+    countriesTitle: "Calls by country",
+    otherCountries: "Other countries",
     tasksTitle: "What Call for me can do for you",
     howTitle: "How it works",
     faqTitle: "FAQ",
@@ -133,7 +139,7 @@ const homeFaq = {
     ["Мне нужно говорить самому?", "Нет. Вы пишете текст или выбираете готовый ответ, а ИИ произносит его на языке собеседника. Вы читаете расшифровку и перевод того, что говорят вам."],
     ["На каких языках можно звонить?", `Сейчас доступны: ${callLanguagesText.ru}. Язык собеседника можно выбрать или оставить автоопределение.`],
     ["Это настоящий звонок?", "Да, Call for me звонит на обычный телефонный номер."],
-    ["Сколько стоит звонок?", "Звонок оплачивается поминутно кредитами с баланса. Актуальная цена минуты показывается в приложении перед звонком. Баланс пополняется в TON или USDT (сеть TON) либо промокодом."],
+    ["Сколько стоит звонок?", "Звонок оплачивается поминутно кредитами с баланса. Актуальная цена минуты показывается в приложении перед звонком. Баланс пополняется картой, BLIK, Apple Pay или Google Pay через Stripe, в GRAM или USDT (сеть TON) либо промокодом."],
     ["Что остаётся после звонка?", "Расшифровка с переводом и короткий итог разговора сохраняются в истории звонков вашего аккаунта."]
   ],
   uk: [
@@ -141,7 +147,7 @@ const homeFaq = {
     ["Мені потрібно говорити самому?", "Ні. Ви пишете текст або обираєте готову відповідь, а ШІ промовляє її мовою співрозмовника. Ви читаєте розшифровку та переклад того, що кажуть вам."],
     ["Якими мовами можна телефонувати?", `Зараз доступні: ${callLanguagesText.uk}. Мову співрозмовника можна обрати або залишити автовизначення.`],
     ["Це справжній дзвінок?", "Так, Call for me телефонує на звичайний телефонний номер."],
-    ["Скільки коштує дзвінок?", "Дзвінок оплачується похвилинно кредитами з балансу. Актуальна ціна хвилини показується в застосунку перед дзвінком. Баланс поповнюється в TON або USDT (мережа TON) чи промокодом."],
+    ["Скільки коштує дзвінок?", "Дзвінок оплачується похвилинно кредитами з балансу. Актуальна ціна хвилини показується в застосунку перед дзвінком. Баланс поповнюється карткою, BLIK, Apple Pay або Google Pay через Stripe, у GRAM або USDT (мережа TON) чи промокодом."],
     ["Що залишається після дзвінка?", "Розшифровка з перекладом і короткий підсумок розмови зберігаються в історії дзвінків вашого акаунта."]
   ],
   en: [
@@ -149,7 +155,7 @@ const homeFaq = {
     ["Do I have to speak?", "No. You type a message or pick a suggested reply and the AI says it in the other person's language. You read the transcript and the translation of what they say."],
     ["Which languages are supported?", `Currently: ${callLanguagesText.en}. You can pick the other side's language or leave it on auto-detect.`],
     ["Is it a real phone call?", "Yes. Call for me dials a regular phone number."],
-    ["How much does a call cost?", "Calls are billed per minute from your credit balance. The current per-minute price is shown in the app before you call. You can top up with TON or USDT (TON network) or a promo code."],
+    ["How much does a call cost?", "Calls are billed per minute from your credit balance. The current per-minute price is shown in the app before you call. You can top up by card, BLIK, Apple Pay or Google Pay via Stripe, with GRAM or USDT (TON network) or a promo code."],
     ["What do I get after the call?", "The transcript with translation and a short summary are saved in your account's call history."]
   ]
 };
@@ -172,7 +178,7 @@ export const home = {
       "Итог звонка и историю разговоров после завершения."
     ],
     pricingTitle: "Оплата",
-    pricing: "Звонки оплачиваются поминутно кредитами с баланса аккаунта. Цена минуты показывается в приложении перед звонком. Пополнить баланс можно в TON или USDT (сеть TON) или активировать промокод. Войти можно по логину и паролю или через Telegram.",
+    pricing: "Звонки оплачиваются поминутно кредитами с баланса аккаунта. Цена минуты показывается в приложении перед звонком. Пополнить баланс можно картой, BLIK, Apple Pay или Google Pay через Stripe, в GRAM или USDT (сеть TON) или активировать промокод. Войти можно по логину и паролю или через Telegram.",
     languagesTitle: "Языки звонка",
     languagesText: `Call for me может говорить с собеседником на этих языках: ${callLanguagesText.ru}. Интерфейс приложения доступен на русском и английском.`,
     faq: homeFaq.ru
@@ -194,7 +200,7 @@ export const home = {
       "Підсумок дзвінка та історію розмов після завершення."
     ],
     pricingTitle: "Оплата",
-    pricing: "Дзвінки оплачуються похвилинно кредитами з балансу акаунта. Ціна хвилини показується в застосунку перед дзвінком. Поповнити баланс можна в TON або USDT (мережа TON) чи активувати промокод. Увійти можна за логіном і паролем або через Telegram.",
+    pricing: "Дзвінки оплачуються похвилинно кредитами з балансу акаунта. Ціна хвилини показується в застосунку перед дзвінком. Поповнити баланс можна карткою, BLIK, Apple Pay або Google Pay через Stripe, у GRAM або USDT (мережа TON) чи активувати промокод. Увійти можна за логіном і паролем або через Telegram.",
     languagesTitle: "Мови дзвінка",
     languagesText: `Call for me може говорити зі співрозмовником такими мовами: ${callLanguagesText.uk}. Інтерфейс застосунку доступний російською та англійською.`,
     faq: homeFaq.uk
@@ -216,7 +222,7 @@ export const home = {
       "A call summary and conversation history afterwards."
     ],
     pricingTitle: "Pricing",
-    pricing: "Calls are billed per minute from your account's credit balance. The per-minute price is shown in the app before you call. Top up with TON or USDT (TON network) or redeem a promo code. Sign in with a username and password or with Telegram.",
+    pricing: "Calls are billed per minute from your account's credit balance. The per-minute price is shown in the app before you call. Top up by card, BLIK, Apple Pay or Google Pay via Stripe, with GRAM or USDT (TON network) or redeem a promo code. Sign in with a username and password or with Telegram.",
     languagesTitle: "Call languages",
     languagesText: `Call for me can talk to the other side in: ${callLanguagesText.en}. The app interface is available in English and Russian.`,
     faq: homeFaq.en

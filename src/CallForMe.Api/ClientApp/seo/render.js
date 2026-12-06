@@ -11,6 +11,7 @@ import {
   useCaseSlugs,
   useCases
 } from "./content.js";
+import { countryPage, countrySlugs } from "./countries.js";
 
 const appPath = "/";
 // One social preview per language; the Russian one keeps the original file name.
@@ -92,6 +93,15 @@ function useCaseCards(lang, exceptSlug) {
       </div>`;
 }
 
+function countryCards(lang, exceptSlug) {
+  return `<div class="seo-grid">
+        ${countrySlugs.filter(slug => slug !== exceptSlug).map(slug => {
+          const page = countryPage(slug, lang);
+          return `<a class="seo-card seo-card-link" href="${e(pagePath(lang, slug))}"><h3>${e(page.linkText)}</h3><p>${e(page.short)}</p></a>`;
+        }).join("\n        ")}
+      </div>`;
+}
+
 function ctaBlock(lang) {
   const t = ui[lang];
   return `<section class="seo-cta">
@@ -120,6 +130,9 @@ function footer(lang) {
       <a href="${e(homePaths[lang])}">${e(t.home)}</a>
       ${useCaseSlugs.map(slug => `<a href="${e(pagePath(lang, slug))}">${e(useCases[slug][lang].linkText)}</a>`).join("\n      ")}
     </nav>
+    <nav aria-label="${e(t.countriesTitle)}">
+      ${countrySlugs.map(slug => `<a href="${e(pagePath(lang, slug))}">${e(countryPage(slug, lang).linkText)}</a>`).join("\n      ")}
+    </nav>
     <nav aria-label="${e(t.languagesLabel)}">
       ${languages.map(code => `<a href="${e(homePaths[code])}" hreflang="${code}" lang="${code}">${e(ui[code].langName)}</a>`).join("\n      ")}
     </nav>
@@ -144,6 +157,10 @@ export function renderHomeMain(lang) {
     <section class="seo-section" id="use-cases">
       <h2>${e(t.useCasesTitle)}</h2>
       ${useCaseCards(lang)}
+    </section>
+    <section class="seo-section" id="countries">
+      <h2>${e(t.countriesTitle)}</h2>
+      ${countryCards(lang)}
     </section>
     <section class="seo-section">
       <h2>${e(h.featuresTitle)}</h2>
@@ -309,6 +326,73 @@ function renderUseCasePage(siteUrl, lang, slug) {
   });
 }
 
+function renderCountryPage(siteUrl, lang, slug) {
+  const p = countryPage(slug, lang);
+  const t = ui[lang];
+  const url = siteUrl + pagePath(lang, slug);
+  const body = `<nav class="seo-breadcrumbs" aria-label="${e(t.breadcrumbsLabel)}">
+    <a href="${e(homePaths[lang])}">Call for me</a> <span aria-hidden="true">›</span> <span>${e(p.linkText)}</span>
+  </nav>
+  <main class="seo-main">
+    <section class="seo-hero">
+      <h1>${e(p.h1)}</h1>
+      <p class="seo-lead">${e(p.lead)}</p>
+      <a class="seo-button" href="${appPath}">${e(t.ctaButton)}</a>
+    </section>
+    <section class="seo-section">
+      <h2>${e(p.placesTitle)}</h2>
+      ${list(p.places)}
+    </section>
+    <section class="seo-section">
+      <h2>${e(t.exampleTitle)}</h2>
+      <blockquote class="seo-example">${e(p.example)}</blockquote>
+    </section>
+    ${stepsSection(lang, t.howTitle)}
+    ${modesSection(lang, home[lang].modesTitle)}
+    <section class="seo-section">
+      <h2>${e(t.glossaryTitle)}</h2>
+      <p class="seo-muted">${e(p.glossaryNote)}</p>
+      <dl class="seo-glossary">
+        ${p.glossary.map(([word, meaning]) => `<div><dt lang="${p.langCode}">${e(word)}</dt><dd>${e(meaning)}</dd></div>`).join("\n        ")}
+      </dl>
+    </section>
+    <section class="seo-section">
+      <h2>${e(t.limitsTitle)}</h2>
+      ${list(p.limits)}
+    </section>
+    ${faqSection(lang, p.faq)}
+    ${ctaBlock(lang)}
+    <section class="seo-section">
+      <h2>${e(t.useCasesTitle)}</h2>
+      ${useCaseCards(lang)}
+    </section>
+    <section class="seo-section">
+      <h2>${e(t.otherCountries)}</h2>
+      ${countryCards(lang, slug)}
+    </section>
+  </main>`;
+
+  return document({
+    lang,
+    siteUrl,
+    slug,
+    title: p.title,
+    description: p.description,
+    body,
+    ld: [
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Call for me", item: siteUrl + homePaths[lang] },
+          { "@type": "ListItem", position: 2, name: p.linkText, item: url }
+        ]
+      },
+      faqJsonLd(p.faq)
+    ]
+  });
+}
+
 // Returns [{ path, html }] for every static page ("/" is handled separately).
 export function renderStaticPages(siteUrl) {
   const pages = [];
@@ -319,12 +403,15 @@ export function renderStaticPages(siteUrl) {
     for (const slug of useCaseSlugs) {
       pages.push({ path: pagePath(lang, slug), html: renderUseCasePage(siteUrl, lang, slug) });
     }
+    for (const slug of countrySlugs) {
+      pages.push({ path: pagePath(lang, slug), html: renderCountryPage(siteUrl, lang, slug) });
+    }
   }
   return pages;
 }
 
 export function renderSitemap(siteUrl) {
-  const groups = [null, ...useCaseSlugs];
+  const groups = [null, ...useCaseSlugs, ...countrySlugs];
   const entries = [];
   for (const slug of groups) {
     for (const lang of languages) {
