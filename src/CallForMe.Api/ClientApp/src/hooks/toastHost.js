@@ -1,0 +1,43 @@
+import { useSyncExternalStore } from "react";
+
+// Where a notification shows: in the brand row next to the logo when one is on screen,
+// else (a dialog is open, or no brand is visible) as the floating pill.
+const brands = new Set();
+let host = null;
+const listeners = new Set();
+
+function visible(element) {
+  if (!element?.isConnected || element.getClientRects().length === 0) return false;
+  const rect = element.getBoundingClientRect();
+  return rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
+}
+
+export function registerBrand(element) {
+  brands.add(element);
+  return () => {
+    brands.delete(element);
+    if (host === element) setHost(null);
+  };
+}
+
+function setHost(next) {
+  if (host === next) return;
+  host = next;
+  listeners.forEach(listener => listener());
+}
+
+/** Picks the brand that shows the next notification. */
+export function pickToastHost() {
+  const dialogOpen = Boolean(document.querySelector("dialog[open]"));
+  setHost(dialogOpen ? null : [...brands].find(visible) || null);
+}
+
+export function useToastHost() {
+  return useSyncExternalStore(
+    listener => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => host
+  );
+}

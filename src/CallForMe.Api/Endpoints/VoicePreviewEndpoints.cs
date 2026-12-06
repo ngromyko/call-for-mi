@@ -15,6 +15,8 @@ public static class VoicePreviewEndpoints
                 case VoicePreviewService.Outcome.Ok:
                     response.Headers.CacheControl = "public, max-age=604800";
                     return Results.File(audio!, "audio/mpeg");
+                case VoicePreviewService.Outcome.Static:
+                    return Results.Redirect(System.Text.Encoding.ASCII.GetString(audio!));
                 case VoicePreviewService.Outcome.NotFound:
                     return Results.NotFound();
                 default:

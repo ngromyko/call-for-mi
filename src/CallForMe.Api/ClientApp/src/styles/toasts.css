@@ -48,3 +48,41 @@
 @media (prefers-reduced-motion: reduce) {
   .toast { transition: opacity .2s ease; transform: translate(-50%, 0); }
 }
+
+/* Notifications in the brand row: the name slides up and out, the message slides in next to the logo. */
+.brand-text { position: relative; flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; }
+.brand-label { transition: opacity .2s ease, transform .3s cubic-bezier(.2,.9,.3,1); }
+.brand.notifying .brand-label { opacity: 0; transform: translateY(-60%); }
+.brand-note {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: #1c1828;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 8px 22px rgba(28,24,40,.22);
+  transform: translateY(-20%);
+  transition: opacity .2s ease, transform .32s cubic-bezier(.2,.9,.3,1.1);
+}
+.brand.notifying .brand-note { opacity: 1; transform: translateY(-50%); }
+.brand-note > .material-symbols-rounded { flex: none; color: #b9a6ee; font-size: 19px; font-style: normal; }
+.brand-note.toast-success > .material-symbols-rounded { color: #5fd39a; }
+.brand-note.toast-error > .material-symbols-rounded { color: #ff8a8f; }
+.brand-note > div { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-label { transition: opacity .2s ease; transform: none !important; }
+  .brand-note { transition: opacity .2s ease; transform: translateY(-50%) !important; }
+}

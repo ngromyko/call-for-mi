@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { pickToastHost } from "./toastHost.js";
 
 // One short message at a time. type: "info" (default), "success" or "error".
 export function useToast() {
@@ -7,6 +8,7 @@ export function useToast() {
   const timerRef = useRef(null);
 
   const showToast = useCallback((message, type = "info") => {
+    pickToastHost();
     setToast(message);
     setToastType(type);
     clearTimeout(timerRef.current);

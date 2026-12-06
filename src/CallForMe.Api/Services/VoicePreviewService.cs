@@ -10,10 +10,12 @@ namespace CallForMe.Api.Services;
 
 // Short samples of the voices a user can pick, spoken by ElevenLabs in the site language. Each sample is
 // made once and kept on disk, so a voice costs a few characters of ElevenLabs credit once per language.
-// It needs ELEVENLABS_API_KEY on the server; without it the account tab simply offers no "play" buttons.
+// Without ELEVENLABS_API_KEY it falls back to the voice's own demo from the ElevenLabs library, saved in
+// wwwroot/voice-samples (usually in English, read by the voice's author).
 public sealed partial class VoicePreviewService(
     HttpClient http,
     IOptionsMonitor<TwilioOptions> twilio,
+    IWebHostEnvironment environment,
     ILogger<VoicePreviewService> logger)
 {
     private const int SampleVersion = 1;
@@ -36,9 +38,11 @@ public sealed partial class VoicePreviewService(
             .Select(Environment.GetEnvironmentVariable)
             .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value))?.Trim();
 
-    public bool Enabled => !string.IsNullOrWhiteSpace(ApiKey) && ElevenLabsVoices.IsUsed(twilio.CurrentValue);
+    private static bool HasKey => !string.IsNullOrWhiteSpace(ApiKey);
 
-    public enum Outcome { Ok, NotFound, Unavailable }
+    public bool Enabled => ElevenLabsVoices.IsUsed(twilio.CurrentValue);
+
+    public enum Outcome { Ok, NotFound, Unavailable, Static }
 
     /// <summary>The mp3 of a voice ("" is the standard, native voice) saying the sample in the given site locale.</summary>
     public async Task<(Outcome Outcome, byte[]? Audio)> GetAsync(string? voice, string? locale, CancellationToken cancellationToken)
@@ -59,6 +63,13 @@ public sealed partial class VoicePreviewService(
         if (string.IsNullOrEmpty(voiceId) || !VoiceIdPattern().IsMatch(voiceId))
         {
             return (Outcome.NotFound, null);
+        }
+
+        if (!HasKey)
+        {
+            return File.Exists(Path.Combine(environment.WebRootPath ?? "wwwroot", "voice-samples", voiceId + ".mp3"))
+                ? (Outcome.Static, System.Text.Encoding.ASCII.GetBytes($"/voice-samples/{voiceId}.mp3"))
+                : (Outcome.NotFound, null);
         }
 
         var language = sample.Language[..2];
