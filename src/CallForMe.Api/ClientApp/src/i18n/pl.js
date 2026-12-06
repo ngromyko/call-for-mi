@@ -394,7 +394,6 @@ export const pl = {
     credited: "kredytów · zaksięgowano",
     method: "Metoda płatności",
     card: "Karta",
-    cardBlik: "Karta / BLIK",
     cardCredits: "Ile kredytów",
     cardPrice: "= {{amount}}",
     cardSummary: "{{credits}} kredytów, ok. {{minutes}} min rozmów, za {{amount}}.",

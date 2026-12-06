@@ -394,7 +394,6 @@ export const uk = {
     credited: "кредитів · зараховано",
     method: "Спосіб оплати",
     card: "Картка",
-    cardBlik: "Картка / BLIK",
     cardCredits: "Скільки кредитів",
     cardPrice: "= {{amount}}",
     cardSummary: "{{credits}} кредитів, приблизно {{minutes}} хв дзвінків, за {{amount}}.",

@@ -73,10 +73,11 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
     <div className="field">
       <span>{t(cardEnabled ? "topup.method" : "topup.currency")}</span>
       <Segmented
+        className="method-picker"
         label={t(cardEnabled ? "topup.method" : "topup.currency")}
         value={currency}
         options={[
-          ...(cardEnabled ? [{ value: "CARD", label: <><CardIcon />{t(config.stripePayments?.currency === "pln" ? "topup.cardBlik" : "topup.card")}</> }] : []),
+          ...(cardEnabled ? [{ value: "CARD", label: <><CardIcon />{t("topup.card")}</> }] : []),
           { value: "TON", label: <><TonIcon />GRAM</> },
           { value: "USDT", label: <><UsdtIcon />USDT</> }
         ]}

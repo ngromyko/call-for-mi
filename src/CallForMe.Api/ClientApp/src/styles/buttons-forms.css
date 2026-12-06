@@ -85,6 +85,9 @@ input:checked + .toggle-visual span { transform: translateX(16px); background: w
 .segmented button:not(.active) .coin-icon { opacity: .75; }
 .segmented button:hover { color: var(--text); }
 .segmented button.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(38,26,80,.14); }
+/* Payment methods: each one as wide as its name, so no name wraps. */
+.segmented.method-picker { grid-auto-columns: auto; }
+.segmented.method-picker button { padding: 0 8px; white-space: nowrap; }
 
 @media (max-width: 780px) {
   select { font-size: 16px; }
@@ -99,6 +102,8 @@ input:checked + .toggle-visual span { transform: translateX(16px); background: w
 
 @supports (appearance: base-select) {
   select, ::picker(select) { appearance: base-select; }
+  /* The styled select lays out as a flex box: keep the chosen text in the middle of its height. */
+  select { align-items: center; }
   select::picker-icon { display: none; }
   ::picker(select) {
     margin-top: 6px;

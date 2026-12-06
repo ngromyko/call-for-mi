@@ -394,7 +394,6 @@ export const es = {
     credited: "créditos · abonados",
     method: "Método de pago",
     card: "Tarjeta",
-    cardBlik: "Tarjeta / BLIK",
     cardCredits: "Cuántos créditos",
     cardPrice: "= {{amount}}",
     cardSummary: "{{credits}} créditos, unos {{minutes}} min de llamadas, por {{amount}}.",

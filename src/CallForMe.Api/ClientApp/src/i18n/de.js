@@ -394,7 +394,6 @@ export const de = {
     credited: "Credits · gutgeschrieben",
     method: "Zahlungsart",
     card: "Karte",
-    cardBlik: "Karte / BLIK",
     cardCredits: "Wie viele Credits",
     cardPrice: "= {{amount}}",
     cardSummary: "{{credits}} Credits, etwa {{minutes}} Min. Gespräch, für {{amount}}.",
