@@ -39,6 +39,8 @@ export function useDevice(authenticated) {
     installable,
     // An iPhone installs from the Share menu only, and gets notifications only once installed.
     iosHint: isIos() && !isInstalled(),
+    // Chrome on Android offers its own install button only after some use; until then the menu has it.
+    menuHint: !isIos() && !isInstalled() && /Android/i.test(navigator.userAgent || ""),
     push,
     togglePush
   };

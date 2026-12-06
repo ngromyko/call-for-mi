@@ -348,6 +348,7 @@ export const messages = {
       install: "Приложение",
       installHint: "Открывается с экрана телефона, как обычное",
       installIos: "В Safari: «Поделиться» → «На экран „Домой“»",
+      installMenu: "В Chrome: меню ⋮ → «Установить приложение»",
       installAction: "Установить",
       topup: "Пополнить"
     },
@@ -915,6 +916,7 @@ export const messages = {
       install: "App",
       installHint: "Opens from your home screen like any other app",
       installIos: "In Safari: Share → Add to Home Screen",
+      installMenu: "In Chrome: menu ⋮ → Install app",
       installAction: "Install",
       topup: "Top up"
     },

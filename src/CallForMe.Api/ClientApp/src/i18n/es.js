@@ -333,6 +333,7 @@ export const es = {
     install: "App",
     installHint: "Se abre desde la pantalla de inicio como cualquier otra app",
     installIos: "En Safari: Compartir → Añadir a pantalla de inicio",
+    installMenu: "En Chrome: menú ⋮ → Instalar aplicación",
     installAction: "Instalar",
     topup: "Recargar"
   },

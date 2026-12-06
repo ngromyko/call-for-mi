@@ -17,7 +17,7 @@ export function AccountPanel({ auth, balance, config, isAdmin, onOpenAuth, onLog
   const minutes = price > 0 ? Math.floor(credits / price) : 0;
   const device = useDevice(authenticated);
   const showPush = authenticated && (device.push !== "unsupported" || device.iosHint);
-  const showInstall = device.installable || device.iosHint;
+  const showInstall = device.installable || device.iosHint || device.menuHint;
 
   return (
     <div className="acct">
@@ -90,7 +90,7 @@ export function AccountPanel({ auth, balance, config, isAdmin, onOpenAuth, onLog
             <Icon>install_mobile</Icon>
             <span>
               {t("account.install")}
-              <small>{device.installable ? t("account.installHint") : t("account.installIos")}</small>
+              <small>{device.installable ? t("account.installHint") : device.iosHint ? t("account.installIos") : t("account.installMenu")}</small>
             </span>
             {device.installable ? (
               <button type="button" className="acct-primary" onClick={device.install}>

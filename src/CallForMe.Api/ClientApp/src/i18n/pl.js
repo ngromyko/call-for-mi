@@ -333,6 +333,7 @@ export const pl = {
     install: "Aplikacja",
     installHint: "Otwiera się z ekranu głównego jak każda inna aplikacja",
     installIos: "W Safari: Udostępnij → Do ekranu początkowego",
+    installMenu: "W Chrome: menu ⋮ → Zainstaluj aplikację",
     installAction: "Zainstaluj",
     topup: "Doładuj"
   },

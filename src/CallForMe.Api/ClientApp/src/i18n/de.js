@@ -333,6 +333,7 @@ export const de = {
     install: "App",
     installHint: "Startet vom Home-Bildschirm wie jede andere App",
     installIos: "In Safari: Teilen → Zum Home-Bildschirm",
+    installMenu: "In Chrome: Menü ⋮ → App installieren",
     installAction: "Installieren",
     topup: "Aufladen"
   },

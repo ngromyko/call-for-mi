@@ -333,6 +333,7 @@ export const uk = {
     install: "Застосунок",
     installHint: "Відкривається з головного екрана, як звичайний застосунок",
     installIos: "У Safari: Поділитися → На початковий екран",
+    installMenu: "У Chrome: меню ⋮ → Установити застосунок",
     installAction: "Встановити",
     topup: "Поповнити"
   },
