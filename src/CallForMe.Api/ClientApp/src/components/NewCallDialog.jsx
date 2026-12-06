@@ -57,8 +57,10 @@ export function NewCallDialog({ open, mode = "single", config, onClose, onSubmit
       localErrors.prompt = [t("newCall.invalidPrompt")];
     }
     if (Object.keys(localErrors).length) {
+      // Each message already sits under its field; a banner repeating it would only say it twice.
       setErrors(localErrors);
-      setSummary(Object.values(localErrors)[0][0] || t("newCall.invalidFields"));
+      setSummary("");
+      document.querySelector(`.new-call-form [name="${Object.keys(localErrors)[0]}"]`)?.focus();
       return;
     }
 
@@ -70,7 +72,8 @@ export function NewCallDialog({ open, mode = "single", config, onClose, onSubmit
     } catch (error) {
       const nextErrors = normalizeErrors(error.errors || {});
       setErrors(nextErrors);
-      setSummary(firstError(nextErrors) || callErrorText(error.message, t) || t("newCall.checkFields"));
+      const shownUnderFields = ["phoneNumber", "prompt"].some(key => nextErrors[key]);
+      setSummary(shownUnderFields ? "" : firstError(nextErrors) || callErrorText(error.message, t) || t("newCall.checkFields"));
     }
   }
 

@@ -86,7 +86,7 @@ export const messages = {
       noCall: "Нет активного звонка",
       startFirst: "Сначала начните реальный звонок",
       oneMinuteCost: "Одна минута стоит {{price}} USD (кредиты). Пополните кредиты.",
-      oneMinuteCostProfile: "Одна минута стоит {{price}} USD (кредиты). Зайдите в профиль и пополните кредиты.",
+      oneMinuteCostProfile: "Минута звонка стоит {{price}} кредита — пополните баланс, чтобы позвонить.",
       pricePerMinute: "{{price}} кредитов/мин",
       costCredits: "{{amount}} кредитов"
     },
@@ -624,7 +624,7 @@ export const messages = {
       noCall: "No active call",
       startFirst: "Start a real call first",
       oneMinuteCost: "One minute costs {{price}} USD credits. Top up credits.",
-      oneMinuteCostProfile: "One minute costs {{price}} USD credits. Open your profile and top up credits.",
+      oneMinuteCostProfile: "A minute of calling costs {{price}} credits. Top up to make a call.",
       pricePerMinute: "{{price}} credits/min",
       costCredits: "{{amount}} credits"
     },

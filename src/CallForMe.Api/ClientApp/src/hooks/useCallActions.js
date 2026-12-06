@@ -33,6 +33,8 @@ export function useCallActions({
 
     const price = callPrice(config);
     if (Number(balance?.balance || 0) < price) {
+      // Take the person straight to the top-up instead of only telling them where it is.
+      setMobileView("wallet");
       showToast(t("call.oneMinuteCostProfile", { price: formatBalance(price) }));
       return;
     }
@@ -44,7 +46,7 @@ export function useCallActions({
 
     setNewCallMode(mode);
     setNewCallOpen(true);
-  }, [auth.authenticated, balance?.balance, config, isAdmin, openAuth, setNewCallMode, setNewCallOpen, showToast, t]);
+  }, [auth.authenticated, balance?.balance, config, isAdmin, openAuth, setMobileView, setNewCallMode, setNewCallOpen, showToast, t]);
 
   // Two ways in: one number the user types, or "find the places and call them all".
   const openNewCall = useCallback(() => openCallDialog("single"), [openCallDialog]);
