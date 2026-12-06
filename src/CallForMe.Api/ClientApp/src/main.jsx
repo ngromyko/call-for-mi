@@ -10,3 +10,17 @@ root.render(
     <App />
   </I18nProvider>
 );
+
+// Start-up splash (markup and styles live in index.html): keep it up briefly so the
+// entrance animation can land, then fade it out and hand the status bar back to the light app.
+const splash = document.getElementById("boot-splash");
+if (splash) {
+  const minVisibleMs = 1200;
+  setTimeout(() => {
+    requestAnimationFrame(() => {
+      splash.classList.add("is-leaving");
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#f4f2f9");
+      setTimeout(() => splash.remove(), 500);
+    });
+  }, Math.max(0, minVisibleMs - performance.now()));
+}

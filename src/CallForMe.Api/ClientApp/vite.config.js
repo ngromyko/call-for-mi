@@ -42,7 +42,7 @@ function seoFilesPlugin() {
       }
 
       const homeUrl = `${siteUrl}/`;
-      const imageUrl = `${siteUrl}/og-preview.png?v=20260608`;
+      const imageUrl = `${siteUrl}/og-preview.png?v=20261206`;
       return html
         .replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${escapeHtml(homeUrl)}">`)
         .replace(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${escapeHtml(imageUrl)}">`)

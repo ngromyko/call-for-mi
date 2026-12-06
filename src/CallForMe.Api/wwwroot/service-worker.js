@@ -1,13 +1,13 @@
-const CACHE_NAME = "callforme-light-shell-v43";
+const CACHE_NAME = "callforme-light-shell-v44";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/vendor/signalr.min.js?v=8.0.7",
-  "/manifest.webmanifest?v=2",
-  "/icon.svg?v=2",
-  "/icon-192.png?v=2",
-  "/icon-512.png?v=2",
-  "/favicon.ico?v=2"
+  "/manifest.webmanifest?v=3",
+  "/icon-192.png?v=3",
+  "/icon-512.png?v=3",
+  "/splash-robot.webp?v=3",
+  "/favicon.ico?v=3"
 ];
 
 self.addEventListener("install", event => {
@@ -83,8 +83,8 @@ self.addEventListener("push", event => {
 
       return self.registration.showNotification(data.title || "Call for me", {
         body: data.body || "",
-        icon: "/icon-192.png?v=2",
-        badge: "/icon-192.png?v=2",
+        icon: "/icon-192.png?v=3",
+        badge: "/icon-192.png?v=3",
         tag: data.callId || "callforme",
         renotify: true,
         data: { url: data.url || "/", callId: data.callId || null }

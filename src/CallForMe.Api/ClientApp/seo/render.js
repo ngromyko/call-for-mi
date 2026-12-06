@@ -13,7 +13,12 @@ import {
 } from "./content.js";
 
 const appPath = "/";
-const ogImagePath = "/og-preview.png?v=20260608";
+// One social preview per language; the Russian one keeps the original file name.
+const ogImagePaths = {
+  ru: "/og-preview.png?v=20261206",
+  uk: "/og-preview-uk.png?v=20261206",
+  en: "/og-preview-en.png?v=20261206"
+};
 
 export function escapeHtml(value) {
   return String(value)
@@ -102,7 +107,7 @@ function header(lang, slug) {
     ? `<span aria-current="true">${e(code.toUpperCase())}</span>`
     : `<a href="${e(pagePath(code, slug))}" hreflang="${code}" lang="${code}" title="${e(ui[code].langName)}">${e(code.toUpperCase())}</a>`).join("");
   return `<header class="seo-header">
-    <a class="seo-brand" href="${e(homePaths[lang])}"><img src="/icon.svg?v=2" alt="" width="28" height="28">Call for me</a>
+    <a class="seo-brand" href="${e(homePaths[lang])}"><img src="/icon-192.png?v=3" alt="" width="28" height="28">Call for me</a>
     <nav class="seo-langs" aria-label="${e(t.languagesLabel)}">${switcher}</nav>
     <a class="seo-button seo-button-small" href="${appPath}">${e(t.openApp)}</a>
   </header>`;
@@ -171,7 +176,7 @@ export function homeJsonLd(siteUrl, lang) {
       browserRequirements: "Requires JavaScript",
       inLanguage: ["ru", "en"],
       description: h.description,
-      image: siteUrl + ogImagePath
+      image: siteUrl + ogImagePaths[lang]
     },
     {
       "@context": "https://schema.org",
@@ -203,16 +208,17 @@ function document({ lang, siteUrl, slug, title, description, body, ld }) {
   <meta property="og:description" content="${e(description)}">
   <meta property="og:locale" content="${t.ogLocale}">
   <meta property="og:url" content="${e(url)}">
-  <meta property="og:image" content="${e(siteUrl + ogImagePath)}">
+  <meta property="og:image" content="${e(siteUrl + ogImagePaths[lang])}">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${e(title)}">
   <meta name="twitter:description" content="${e(description)}">
-  <meta name="twitter:image" content="${e(siteUrl + ogImagePath)}">
-  <link rel="icon" href="/favicon.ico?v=2" sizes="any">
-  <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/icon-192.png?v=2">
+  <meta name="twitter:image" content="${e(siteUrl + ogImagePaths[lang])}">
+  <link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
+  <link rel="icon" href="/icon-192.png?v=3" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
   <link rel="stylesheet" href="/seo.css?v=2">
   ${ld.map(jsonLd).join("\n  ")}
 </head>

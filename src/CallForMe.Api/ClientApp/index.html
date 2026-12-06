@@ -7,7 +7,7 @@
   <meta name="robots" content="index, follow">
   <meta name="application-name" content="Call for me">
   <meta name="author" content="Call for me">
-  <meta name="theme-color" content="#f4f2f9">
+  <meta name="theme-color" content="#5b2fd6">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Call for me">
@@ -18,8 +18,8 @@
   <meta property="og:description" content="ИИ звонит в клиники, банки, учреждения и службы доставки на языке собеседника: живой перевод разговора, подсказки ответов, автопилот и итог звонка.">
   <meta property="og:locale" content="ru_RU">
   <meta property="og:url" content="https://callforme.xyz/">
-  <meta property="og:image" content="https://callforme.xyz/og-preview.png?v=20260608">
-  <meta property="og:image:secure_url" content="https://callforme.xyz/og-preview.png?v=20260608">
+  <meta property="og:image" content="https://callforme.xyz/og-preview.png?v=20261206">
+  <meta property="og:image:secure_url" content="https://callforme.xyz/og-preview.png?v=20261206">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -27,22 +27,60 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Call for me — ИИ позвонит за вас на польском и других языках">
   <meta name="twitter:description" content="Перевод телефонных разговоров, подсказки ответов и история звонков в одном веб-приложении.">
-  <meta name="twitter:image" content="https://callforme.xyz/og-preview.png?v=20260608">
+  <meta name="twitter:image" content="https://callforme.xyz/og-preview.png?v=20261206">
   <meta name="twitter:image:alt" content="Call for me — ИИ-помощник для звонков">
   <title>Call for me — ИИ позвонит за вас на польском и других языках</title>
   <link rel="canonical" href="https://callforme.xyz/">
   <!-- seo:alternates -->
-  <link rel="icon" href="/favicon.ico?v=2" sizes="any">
-  <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml">
-  <link rel="shortcut icon" href="/favicon.ico?v=2">
-  <link rel="apple-touch-icon" href="/icon-192.png?v=2">
-  <link rel="manifest" href="/manifest.webmanifest?v=2">
+  <link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
+  <link rel="icon" href="/icon-192.png?v=3" type="image/png" sizes="192x192">
+  <link rel="shortcut icon" href="/favicon.ico?v=3">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+  <link rel="manifest" href="/manifest.webmanifest?v=3">
+  <link rel="preload" as="image" href="/splash-robot.webp?v=3" type="image/webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300,0,0" rel="stylesheet">
   <link rel="stylesheet" href="/seo.css?v=2">
   <script>document.documentElement.classList.add("js");</script>
   <style>.js #root > .seo-page { display: none; }</style>
+  <style>
+    /* Start-up splash: shown until React mounts (main.jsx fades it out). Hidden without JS so the static landing stays readable. */
+    #boot-splash { display: none; }
+    .js #boot-splash {
+      position: fixed; inset: 0; z-index: 2147483000;
+      display: grid; place-items: center;
+      background: radial-gradient(120% 90% at 50% 38%, #8450f5 0%, #5b2fd6 46%, #4420b4 100%);
+      color: #fff; font-family: "Manrope", "Segoe UI", system-ui, sans-serif;
+      transition: opacity .42s ease, visibility 0s linear .42s;
+    }
+    .js #boot-splash.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
+    .js #boot-splash.is-leaving .boot-stage { transform: scale(1.06); }
+    .boot-stage { display: grid; justify-items: center; gap: clamp(18px, 3.4vh, 30px); padding: 24px; transition: transform .42s cubic-bezier(.3,0,.2,1); }
+    .boot-hero { position: relative; width: clamp(176px, 28vmin, 264px); aspect-ratio: 1; display: grid; place-items: center; }
+    .boot-ring { position: absolute; inset: 8%; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); opacity: 0; animation: boot-ring 2.4s cubic-bezier(.2,.6,.3,1) infinite; }
+    .boot-ring:nth-child(2) { animation-delay: .8s; }
+    .boot-ring:nth-child(3) { animation-delay: 1.6s; }
+    .boot-glow { position: absolute; inset: -6%; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.3), rgba(255,255,255,0) 66%); }
+    .boot-robot { position: relative; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 18px 26px rgba(30,10,90,.42)); animation: boot-pop .7s cubic-bezier(.2,1.25,.35,1) both, boot-bob 3.2s ease-in-out .7s infinite; }
+    .boot-name { margin: 0; font-size: clamp(24px, 3.6vmin, 32px); font-weight: 700; letter-spacing: -.01em; animation: boot-rise .6s ease .25s both; }
+    .boot-dots { display: flex; gap: 8px; animation: boot-rise .6s ease .4s both; }
+    .boot-dots i { width: 8px; height: 8px; border-radius: 50%; background: #ffd666; animation: boot-dot 1.2s ease-in-out infinite; }
+    .boot-dots i:nth-child(2) { animation-delay: .15s; }
+    .boot-dots i:nth-child(3) { animation-delay: .3s; }
+    @keyframes boot-ring { 0% { transform: scale(.72); opacity: 0; } 18% { opacity: .7; } 100% { transform: scale(1.75); opacity: 0; } }
+    @keyframes boot-pop { from { transform: scale(.6) translateY(18px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes boot-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-7px) rotate(-1.5deg); } }
+    @keyframes boot-rise { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes boot-dot { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-6px); opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      .boot-ring, .boot-robot, .boot-name, .boot-dots, .boot-dots i { animation: none; }
+      .boot-ring { opacity: .3; }
+      .boot-ring:nth-child(2) { transform: scale(1.3); opacity: .18; }
+      .boot-ring:nth-child(3) { display: none; }
+      .js #boot-splash.is-leaving .boot-stage { transform: none; }
+    }
+  </style>
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -56,6 +94,17 @@
   </script>
 </head>
 <body class="mobile-view-history">
+  <div id="boot-splash" role="status" aria-label="Call for me">
+    <div class="boot-stage">
+      <div class="boot-hero" aria-hidden="true">
+        <span class="boot-ring"></span><span class="boot-ring"></span><span class="boot-ring"></span>
+        <span class="boot-glow"></span>
+        <img class="boot-robot" src="/splash-robot.webp?v=3" alt="" width="264" height="264" decoding="async">
+      </div>
+      <p class="boot-name">Call for me</p>
+      <div class="boot-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    </div>
+  </div>
   <div id="root"><!-- seo:landing --></div>
   <script src="/vendor/signalr.min.js?v=8.0.7"></script>
   <script type="module" src="/src/main.jsx"></script>

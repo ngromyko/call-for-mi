@@ -658,8 +658,6 @@ body.mobile-view-wallet .help-button {
   body.mobile-view-wallet .brand-mark {
     width: 52px;
     height: 52px;
-    border-radius: 16px;
-    font-size: 27px;
   }
   body.mobile-view-wallet .brand strong {
     font-size: 22px;

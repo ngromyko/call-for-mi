@@ -21,11 +21,9 @@
   place-items: center;
   width: 54px;
   height: 54px;
-  border-radius: 16px;
-  background: var(--violet);
-  color: white;
-  font-size: 30px;
-  box-shadow: 0 12px 34px rgba(118,80,196,.22);
+  border-radius: 24%;
+  object-fit: cover;
+  box-shadow: 0 12px 34px rgba(91,47,214,.26);
 }
 .brand strong { display: block; font-size: 22px; line-height: 1.25; }
 .brand span:last-child { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; }
@@ -202,9 +200,7 @@ body.mobile-view-wallet .sidebar {
   .brand-mark {
     width: 42px;
     height: 42px;
-    border-radius: 13px;
-    font-size: 24px;
-    transition: width .24s ease, height .24s ease, border-radius .24s ease, font-size .24s ease;
+    transition: width .24s ease, height .24s ease;
   }
   .brand strong { font-size: 18px; transition: font-size .24s ease; }
   .brand span:last-child { font-size: 10px; transition: opacity .2s ease, max-height .24s ease, margin .24s ease; }

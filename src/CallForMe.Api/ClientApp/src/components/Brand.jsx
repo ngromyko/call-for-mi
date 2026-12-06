@@ -5,7 +5,7 @@ export function Brand({ className = "" }) {
 
   return (
     <div className={`brand ${className}`.trim()}>
-      <span className="brand-mark material-symbols-rounded">graphic_eq</span>
+      <img className="brand-mark" src="/icon-192.png?v=3" alt="" width="54" height="54" />
       <div>
         <strong>Call for me</strong>
         <span>{t("app.assistant")}</span>
