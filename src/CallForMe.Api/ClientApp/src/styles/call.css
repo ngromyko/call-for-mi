@@ -1014,6 +1014,9 @@ body:not(.has-active-call) .reply-area { display: none; }
 .message-row.operator { --bubble-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 18'%3E%3Cpath d='M14 0C13 9 7 15 .5 17.5V18H15V0Z' fill='%237650c4'/%3E%3Cpath d='M14 0C13 9 7 15 .5 17.5H15' fill='none' stroke='%237650c4'/%3E%3C/svg%3E"); }
 .message-row.remote .message-bubble::after { left: -14px; }
 .message-row.assistant .message-bubble::after { right: -14px; transform: scaleX(-1); }
+/* The tail sticks out 14px past the bubble's right edge. With no photo after it, the line keeps that room
+   itself, so the tail is never cut off by the edge of the screen or the card. */
+.message-row.assistant .message-wrap:last-child { margin-right: 16px; }
 .message-row.remote .speaker-avatar { margin-bottom: 0; }
 .live-partial .message-bubble::before,
 .live-partial .message-bubble::after { display: none; }
