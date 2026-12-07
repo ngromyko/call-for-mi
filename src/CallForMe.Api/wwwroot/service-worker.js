@@ -1,4 +1,4 @@
-const CACHE_NAME = "callforme-light-shell-v45";
+const CACHE_NAME = "callforme-light-shell-v46";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -6,7 +6,8 @@ const APP_SHELL = [
   "/manifest.webmanifest?v=3",
   "/icon-192.png?v=3",
   "/icon-512.png?v=3",
-  "/splash-robot.webp?v=3",
+  "/splash-robot-sm.webp?v=1",
+  "/brand-mark.webp?v=1",
   "/favicon.ico?v=3"
 ];
 

@@ -196,7 +196,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles(new StaticFileOptions
 {
     OnPrepareResponse = context =>
-        context.Context.Response.Headers.CacheControl = StaticCachePolicy.For(context.Context.Request.Path)
+        context.Context.Response.Headers.CacheControl = StaticCachePolicy.For(context.Context.Request.Path, context.Context.Request.QueryString)
 });
 
 app.MapSystemEndpoints();

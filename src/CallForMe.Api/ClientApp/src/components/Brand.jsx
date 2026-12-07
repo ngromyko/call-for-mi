@@ -16,7 +16,7 @@ export function Brand({ className = "" }) {
 
   return (
     <div ref={ref} className={`brand ${notifying ? "notifying" : ""} ${className}`.trim()}>
-      <img className="brand-mark" src="/icon-192.png?v=3" alt="" width="54" height="54" />
+      <img className="brand-mark" src="/brand-mark.webp?v=1" alt="" width="54" height="54" />
       <div className="brand-text">
         <div className="brand-label" aria-hidden={notifying || undefined}>
           <strong>CallForMe</strong>

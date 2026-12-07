@@ -19,4 +19,12 @@ public sealed class StaticCachePolicyTests
     [InlineData("/vendor/signalr.min.js", StaticCachePolicy.Week)]
     public void PicksPolicyByPath(string path, string expected) =>
         Assert.Equal(expected, StaticCachePolicy.For(new PathString(path)));
+
+    [Fact]
+    public void A_versioned_file_is_kept_for_a_year()
+    {
+        Assert.Equal(StaticCachePolicy.Immutable, StaticCachePolicy.For(new PathString("/icon-192.png"), new QueryString("?v=3")));
+        Assert.Equal(StaticCachePolicy.Week, StaticCachePolicy.For(new PathString("/icon-192.png"), new QueryString("?x=1")));
+        Assert.Equal(StaticCachePolicy.Revalidate, StaticCachePolicy.For(new PathString("/manifest.webmanifest"), new QueryString("?v=3")));
+    }
 }

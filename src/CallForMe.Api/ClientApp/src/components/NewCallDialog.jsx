@@ -91,7 +91,7 @@ export function NewCallDialog({ open, mode = "single", config, onClose, onSubmit
       <div className="modal-card new-call-form">
         {/* Docked Find on a phone: the same logo row as the other tabs. Not <Brand>, which would take over the toasts. */}
         <div className="brand docked-brand" aria-hidden="true">
-          <img className="brand-mark" src="/icon-192.png?v=3" alt="" width="54" height="54" />
+          <img className="brand-mark" src="/brand-mark.webp?v=1" alt="" width="54" height="54" />
           <div className="brand-text">
             <div className="brand-label">
               <strong>CallForMe</strong>
