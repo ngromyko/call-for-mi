@@ -368,6 +368,8 @@ export const uk = {
   },
   topup: {
     availableCredits: "Доступні кредити",
+    availableMinutes: "Хвилини дзвінків",
+    minutesUnit: "хв",
     payment: "Оплата",
     approxUsd: "≈ ${{amount}}",
     promoPrompt: "Маєте промокод?",

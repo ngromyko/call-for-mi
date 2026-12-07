@@ -383,6 +383,8 @@ export const messages = {
     },
     topup: {
       availableCredits: "Доступные кредиты",
+      availableMinutes: "Минут разговора",
+      minutesUnit: "мин",
       payment: "Оплата",
       approxUsd: "≈ ${{amount}}",
       promoPrompt: "Есть промокод?",
@@ -958,6 +960,8 @@ export const messages = {
     },
     topup: {
       availableCredits: "Available credits",
+      availableMinutes: "Call minutes",
+      minutesUnit: "min",
       payment: "Payment",
       approxUsd: "≈ ${{amount}}",
       promoPrompt: "Have a promo code?",

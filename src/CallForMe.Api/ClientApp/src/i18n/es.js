@@ -368,6 +368,8 @@ export const es = {
   },
   topup: {
     availableCredits: "Créditos disponibles",
+    availableMinutes: "Minutos de llamada",
+    minutesUnit: "min",
     payment: "Pago",
     approxUsd: "≈ ${{amount}}",
     promoPrompt: "¿Tienes un código promocional?",

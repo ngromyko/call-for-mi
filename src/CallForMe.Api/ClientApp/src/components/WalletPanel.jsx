@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Icon } from "./Dialog.jsx";
 import { PaymentProcessingBanner } from "./PaymentProcessingBanner.jsx";
 import { TopupPanel } from "./TopupPanel.jsx";
+import { callPrice } from "../utils/callMetrics.js";
 import { formatBalance, formatShortDate, formatTon, formatUsdt } from "../utils/format.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
@@ -33,12 +34,23 @@ export function WalletPanel({
   const confirmedPayments = (payments || [])
     .filter(item => String(item.status || "").toLowerCase() !== "processing");
   const lastTransaction = confirmedPayments.length ? confirmedPayments[0] : null;
+  const pricePerMinute = callPrice(config);
+  const credits = Number(balance?.balance) || 0;
+  const minutes = pricePerMinute > 0 ? Math.max(0, Math.floor(credits / pricePerMinute)) : null;
 
   return (
     <section className="wallet-card" aria-label={t("navigation.wallet")}>
       <section className="wallet-balance-card" aria-label={t("topup.availableCredits")}>
-        <span>{t("topup.availableCredits")}</span>
-        <strong>{formatBalance(balance?.balance)}</strong>
+        <div className="wallet-balance-part">
+          <span>{t("topup.availableCredits")}</span>
+          <strong>{formatBalance(balance?.balance)}</strong>
+        </div>
+        {minutes !== null ? (
+          <div className="wallet-balance-part minutes">
+            <span>{t("topup.availableMinutes")}</span>
+            <strong>≈ {minutes}<small>{t("topup.minutesUnit")}</small></strong>
+          </div>
+        ) : null}
       </section>
 
       {!authenticated ? (

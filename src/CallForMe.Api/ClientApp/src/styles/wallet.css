@@ -99,10 +99,34 @@
   background: var(--surface);
 }
 .wallet-balance-card {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: stretch;
+  gap: 0;
+}
+.wallet-balance-card:has(.wallet-balance-part.minutes) {
+  grid-template-columns: 1fr 1fr;
+}
+.wallet-balance-part {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+.wallet-balance-part.minutes {
+  padding-left: 16px;
+  margin-left: 16px;
+  border-left: 1px solid var(--line);
+}
+.wallet-balance-card .wallet-balance-part.minutes strong {
+  color: #6b4fd8;
+}
+.wallet-balance-card strong small {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
 }
 .wallet-balance-card span,
 .last-transaction-card > span {
