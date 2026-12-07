@@ -54,4 +54,14 @@ public class RehearsalTests
             Assert.Contains(scenario.CalleeVoice, GeminiVoices.Prebuilt);
         });
     }
+
+    [Fact]
+    public void HoldMusicCountsAsSoundAndLineHissDoesNot()
+    {
+        var music = Enumerable.Range(0, 160).Select(index => (short)(2600 * Math.Sin(2 * Math.PI * 440 * index / 8000.0))).ToArray();
+        var hiss = Enumerable.Range(0, 160).Select(index => (short)(index % 2 == 0 ? 60 : -60)).ToArray();
+        Assert.True(GeminiCallBridge.IsSound(music));
+        Assert.False(GeminiCallBridge.IsSound(hiss));
+        Assert.False(GeminiCallBridge.IsSound(MuLaw.Decode(Enumerable.Repeat((byte)0xFF, 160).ToArray())));
+    }
 }

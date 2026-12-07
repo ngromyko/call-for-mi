@@ -64,6 +64,8 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
     private readonly DateTimeOffset _connectedAt;
     private DateTimeOffset _lastRemoteWordAt = DateTimeOffset.MinValue;
+    // Last time the phone side carried real sound (speech, hold music, an announcement), in UTC ticks.
+    private long _lastRemoteSoundTicks;
     private DateTimeOffset _lastAgentAudioAt = DateTimeOffset.MinValue;
     private DateTimeOffset _quietSince;
     private DateTimeOffset _phaseSince;
@@ -121,7 +123,13 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             return;
         }
 
-        var pcm = Pcm16.ToBytes(_upsampler.Process(MuLaw.Decode(muLaw)));
+        var samples = MuLaw.Decode(muLaw);
+        if (IsSound(samples))
+        {
+            Interlocked.Exchange(ref _lastRemoteSoundTicks, DateTimeOffset.UtcNow.UtcTicks);
+        }
+
+        var pcm = Pcm16.ToBytes(_upsampler.Process(samples));
         var gemini = _gemini;
         if (!_ready || gemini is null)
         {
@@ -609,7 +617,10 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         }
 
         var patience = TimeSpan.FromSeconds(options.SilenceNudgeSeconds * (_nudges + 1));
-        if (now - _quietSince < patience)
+        // Music or an announcement on the line is not silence: no "can you hear me?" while the caller is on hold.
+        var lastSound = new DateTimeOffset(Interlocked.Read(ref _lastRemoteSoundTicks), TimeSpan.Zero);
+        var quietFrom = lastSound > _quietSince ? lastSound : _quietSince;
+        if (now - quietFrom < patience)
         {
             return null;
         }
@@ -617,9 +628,27 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         _nudges++;
         _quietSince = now;
         var last = _nudges >= options.MaxSilenceNudges;
-        return $"[Silence for about {(int)patience.TotalSeconds} seconds. If you were talking to a person, check briefly that they can hear you; " +
+        return $"[Silence for about {(int)patience.TotalSeconds} seconds. If the other side asked you to wait, keep waiting silently. " +
+               "If you were talking to a person, check briefly that they can hear you; " +
                "if a menu is waiting for input, choose the best option." +
                (last ? " This is the last check: if nobody answers, say goodbye and call end_call.]" : "]");
+    }
+
+    /// <summary>Speech or music rather than line hiss: mean level above about -36 dBFS.</summary>
+    internal static bool IsSound(ReadOnlySpan<short> samples)
+    {
+        if (samples.Length == 0)
+        {
+            return false;
+        }
+
+        long sum = 0;
+        foreach (var sample in samples)
+        {
+            sum += Math.Abs((int)sample);
+        }
+
+        return sum / samples.Length > 500;
     }
 
     // ---- ending -----------------------------------------------------------------------------------------------

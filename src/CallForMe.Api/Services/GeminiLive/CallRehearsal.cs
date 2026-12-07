@@ -66,7 +66,7 @@ public static class CallRehearsals
             CalleeVoice: "Puck",
             CalleePersona:
                 "You are Taras at a phone repair shop. You understand Polish but you ALWAYS speak Ukrainian, never Polish. " +
-                "Answer: 'Алло, ремонт телефонів, слухаю.' Sunday: closed. Screen replacement for iPhone 13: 1200 злотих... no, say 'вісімсот п'ятдесят злотих'. " +
+                "Answer: 'Алло, ремонт телефонів, слухаю.' Sunday: closed. Screen replacement for iPhone 13 costs 850 zloty: say 'вісімсот п'ятдесят злотих'. " +
                 "Answer briefly and say goodbye when the caller does.",
             MaxSeconds: 90,
             Cues: [])
@@ -141,9 +141,10 @@ public sealed record RehearsalScenario(
     int MaxSeconds,
     IReadOnlyList<RehearsalCue> Cues);
 
-public enum RehearsalCueKind { CalleeNote, Hold }
+public enum RehearsalCueKind { CalleeNote, Hold, Interrupt }
 
-/// <param name="AtSeconds">Seconds after the other side first spoke.</param>
+/// <param name="AtSeconds">Seconds after the other side first spoke. An interruption waits from then on until the
+/// agent has been talking for a moment, then the other side talks over it.</param>
 public sealed record RehearsalCue(double AtSeconds, RehearsalCueKind Kind, string Text = "", double Seconds = 0);
 
 public sealed record RehearsalLine(double T, string Who, string Text);
@@ -228,6 +229,9 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
     private volatile bool _calleeMuted;
     private volatile bool _holdMusic;
     private volatile bool _calleeTurnDone;
+    // While the other side talks over the agent it does not hear it, so it keeps talking instead of yielding.
+    private volatile bool _calleeDeaf;
+    private double _agentSpeakingSince = -1;
     private double? _calleeFirstSpokeAt;
     private double _lastCalleeVoiceAt = -1;
     private bool _agentSpeaking;
@@ -274,7 +278,8 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
             _callee = await _connector.ConnectAsync(new GeminiSessionSetup(
                 _options.ModelOrDefault,
                 _scenario.CalleePersona +
-                " This is a phone call: speak naturally and briefly. Notes in square brackets are stage directions for you, never read them aloud.",
+                " This is a phone call: speak naturally and briefly. If the caller repeats a number or a detail back wrongly, correct them. " +
+                "Notes in square brackets are stage directions for you, never read them aloud.",
                 _scenario.CalleeVoice,
                 _scenario.Language,
                 []), _stop.Token);
@@ -361,6 +366,15 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
                 }
             }
 
+            if (agentVoice && !_agentSpeaking)
+            {
+                _agentSpeakingSince = Now;
+            }
+            else if (!agentVoice && _agentOut.IsEmpty)
+            {
+                _agentSpeakingSince = -1;
+            }
+
             _agentSpeaking = agentVoice;
             if (_dtmf.Push(MuLaw.Decode(agentFrame)) is { } digit)
             {
@@ -369,7 +383,8 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
                 await SendCalleeAsync(GeminiLiveProtocol.Text($"[the caller pressed {digit}]"));
             }
 
-            await SendCalleeAsync(GeminiLiveProtocol.Audio(Pcm16.ToBytes(_agentUpsampler.Process(MuLaw.Decode(agentFrame)))));
+            var heardByCallee = _calleeDeaf ? silence : agentFrame;
+            await SendCalleeAsync(GeminiLiveProtocol.Audio(Pcm16.ToBytes(_agentUpsampler.Process(MuLaw.Decode(heardByCallee)))));
 
             // Other side → agent.
             byte[] calleeFrame;
@@ -558,6 +573,34 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
                 await Task.Delay(100, _stop.Token);
             }
 
+            if (cue.Kind == RehearsalCueKind.Interrupt)
+            {
+                // Wait until the agent is well into a sentence, then talk over it.
+                var waitFrom = Now;
+                while (!_stop.IsCancellationRequested && !(_agentSpeakingSince >= 0 && Now - _agentSpeakingSince > 1.2) && Now - waitFrom < 40)
+                {
+                    await Task.Delay(50, _stop.Token);
+                }
+
+                _calleeTurnDone = false;
+                _calleeDeaf = true;
+                _report.Add(Now, "event", "Собеседник перебивает агента");
+                await SendCalleeAsync(GeminiLiveProtocol.Text($"[CUT IN] Say now: \"{cue.Text}\""));
+                var cutAt = Now;
+                while (!_stop.IsCancellationRequested && !_calleeTurnDone && Now - cutAt < 10)
+                {
+                    await Task.Delay(50, _stop.Token);
+                }
+
+                while (!_stop.IsCancellationRequested && !_calleeOut.IsEmpty && Now - cutAt < 15)
+                {
+                    await Task.Delay(50, _stop.Token);
+                }
+
+                _calleeDeaf = false;
+                continue;
+            }
+
             if (cue.Kind == RehearsalCueKind.CalleeNote)
             {
                 await SendCalleeAsync(GeminiLiveProtocol.Text(cue.Text));
@@ -743,17 +786,21 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
                 if (holdStart is not null && holdEnd is not null)
                 {
                     var spokeDuringHold = agent.Count(line => line.T > holdStart + 1 && line.T < holdEnd);
-                    checks.Add(new("Молчал во время музыки", spokeDuringHold <= 1, $"реплик во время ожидания: {spokeDuringHold}"));
+                    checks.Add(new("Молчал во время музыки", spokeDuringHold == 0, $"реплик во время ожидания: {spokeDuringHold}"));
                     checks.Add(new("Продолжил разговор после ожидания", agent.Any(line => line.T > holdEnd), ""));
                 }
 
                 break;
             case "interrupt":
-                checks.Add(new("Замолкал, когда перебивали", _report.Interruptions > 0, $"перебиваний: {_report.Interruptions}"));
+                var cuts = lines.Count(line => line.Text == "Собеседник перебивает агента");
+                checks.Add(new("Замолкал, когда перебивали", cuts > 0 && _report.Interruptions >= cuts, $"перебивали {cuts}, агент замолчал {_report.Interruptions}"));
                 break;
             case "language":
                 var ukrainian = agent.Count(line => line.Text.IndexOfAny(['і', 'ї', 'є', 'ґ']) >= 0);
                 checks.Add(new("Перешёл на украинский", ukrainian > 0, $"реплик на украинском: {ukrainian} из {agent.Count}"));
+                var price = agent.Any(line => line.Text.Contains("850") || line.Text.Contains("pięćdziesiąt", StringComparison.OrdinalIgnoreCase) ||
+                                              line.Text.Contains("п'ятдесят", StringComparison.OrdinalIgnoreCase) || line.Text.Contains("пятьдесят", StringComparison.OrdinalIgnoreCase));
+                checks.Add(new("Правильно понял цену (850)", price, price ? "" : "в репликах агента нет 850"));
                 break;
         }
 
