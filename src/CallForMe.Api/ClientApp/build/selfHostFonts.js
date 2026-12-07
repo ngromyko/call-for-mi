@@ -41,11 +41,14 @@ export function selfHostFontsPlugin() {
               if (file && wanted && !preload.includes(file)) preload.push(file);
             }
             css += sheet.replace(/\/\*[^*]*\*\//g, "").replace(/\s+/g, " ");
-            html = html.replace(tag, "");
+            // The rules go where the first Google link was: before the app's own stylesheet, so the app's
+            // .material-symbols-rounded overrides (icon sizes, grid centring inside round badges) still win.
+            html = html.replace(tag, tag === links[0][0] ? "<!--self-hosted-fonts-->" : "");
           }
+          const fonts = `${preload.map(file => `<link rel="preload" href="${file}" as="font" type="font/woff2" crossorigin>`).join("\n  ")}\n  <style>${css.trim()}</style>`;
           html = html
             .replace(/\s*<link rel="preconnect" href="https:\/\/fonts\.g[^>]+>/g, "")
-            .replace("</head>", `  ${preload.map(file => `<link rel="preload" href="${file}" as="font" type="font/woff2" crossorigin>`).join("\n  ")}\n  <style>${css.trim()}</style>\n</head>`);
+            .replace("<!--self-hosted-fonts-->", fonts);
           return html;
         } catch (error) {
           console.warn(`[self-host-google-fonts] kept Google Fonts links: ${error.message}`);
