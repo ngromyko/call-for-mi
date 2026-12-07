@@ -1,0 +1,308 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace CallForMe.Api.Services.GeminiLive;
+
+public sealed record GeminiFunctionCall(string Id, string Name, IReadOnlyDictionary<string, string> Args)
+{
+    public string Arg(string name) => Args.TryGetValue(name, out var value) ? value.Trim() : "";
+}
+
+/// <summary>One message from the Gemini Live server, flattened to what the bridge acts on.</summary>
+public sealed record GeminiServerMessage
+{
+    public bool SetupComplete { get; init; }
+    public IReadOnlyList<byte[]> Audio { get; init; } = [];
+    public bool Interrupted { get; init; }
+    public bool TurnComplete { get; init; }
+    public bool GenerationComplete { get; init; }
+    public string? InputTranscription { get; init; }
+    public string? OutputTranscription { get; init; }
+    public IReadOnlyList<GeminiFunctionCall> FunctionCalls { get; init; } = [];
+    public IReadOnlyList<string> CancelledCallIds { get; init; } = [];
+    /// <summary>Set when the server is about to close the connection (for example "30s").</summary>
+    public string? GoAwayTimeLeft { get; init; }
+    public string? ResumptionHandle { get; init; }
+    public int? PromptTokens { get; init; }
+    public int? ResponseTokens { get; init; }
+    public string? Error { get; init; }
+}
+
+/// <summary>Everything a Gemini Live session needs to start; the instruction and tools are built per call.</summary>
+public sealed record GeminiSessionSetup(
+    string Model,
+    string SystemInstruction,
+    string Voice,
+    string? LanguageCode,
+    IReadOnlyList<GeminiTool> Tools,
+    string? ResumptionHandle = null,
+    string? ThinkingLevel = null);
+
+public sealed record GeminiTool(string Name, string Description, IReadOnlyDictionary<string, GeminiToolParameter> Parameters, IReadOnlyList<string> Required);
+
+public sealed record GeminiToolParameter(string Description, IReadOnlyList<string>? Enum = null);
+
+/// <summary>
+/// Gemini Live (BidiGenerateContent) wire format, camelCase JSON as in the API reference. Audio goes in as
+/// 16 kHz PCM16 and comes back as 24 kHz PCM16, both base64.
+/// </summary>
+public static class GeminiLiveProtocol
+{
+    public const int InputSampleRate = 16000;
+    public const int OutputSampleRate = 24000;
+    public const string InputMimeType = "audio/pcm;rate=16000";
+
+    public static string Setup(GeminiSessionSetup setup)
+    {
+        var model = setup.Model.StartsWith("models/", StringComparison.Ordinal) ? setup.Model : $"models/{setup.Model}";
+        var speech = new JsonObject
+        {
+            ["voiceConfig"] = new JsonObject
+            {
+                ["prebuiltVoiceConfig"] = new JsonObject { ["voiceName"] = setup.Voice }
+            }
+        };
+        if (!string.IsNullOrWhiteSpace(setup.LanguageCode))
+        {
+            speech["languageCode"] = setup.LanguageCode;
+        }
+
+        var generation = new JsonObject
+        {
+            ["responseModalities"] = new JsonArray("AUDIO"),
+            ["speechConfig"] = speech
+        };
+        if (!string.IsNullOrWhiteSpace(setup.ThinkingLevel))
+        {
+            generation["thinkingConfig"] = new JsonObject { ["thinkingLevel"] = setup.ThinkingLevel.Trim().ToUpperInvariant() };
+        }
+
+        var declarations = new JsonArray();
+        foreach (var tool in setup.Tools)
+        {
+            var properties = new JsonObject();
+            foreach (var (name, parameter) in tool.Parameters)
+            {
+                var property = new JsonObject { ["type"] = "STRING", ["description"] = parameter.Description };
+                if (parameter.Enum is { Count: > 0 } values)
+                {
+                    property["enum"] = new JsonArray(values.Select(value => (JsonNode)value).ToArray());
+                }
+
+                properties[name] = property;
+            }
+
+            declarations.Add(new JsonObject
+            {
+                ["name"] = tool.Name,
+                ["description"] = tool.Description,
+                ["parameters"] = new JsonObject
+                {
+                    ["type"] = "OBJECT",
+                    ["properties"] = properties,
+                    ["required"] = new JsonArray(tool.Required.Select(value => (JsonNode)value).ToArray())
+                }
+            });
+        }
+
+        var body = new JsonObject
+        {
+            ["model"] = model,
+            ["generationConfig"] = generation,
+            ["systemInstruction"] = new JsonObject
+            {
+                ["parts"] = new JsonArray(new JsonObject { ["text"] = setup.SystemInstruction })
+            },
+            ["inputAudioTranscription"] = new JsonObject(),
+            ["outputAudioTranscription"] = new JsonObject(),
+            // Without compression an audio session stops after about 15 minutes; a call may run for 40.
+            ["contextWindowCompression"] = new JsonObject { ["slidingWindow"] = new JsonObject() },
+            // Lets the bridge reconnect to the same conversation when the server sends goAway.
+            ["sessionResumption"] = string.IsNullOrWhiteSpace(setup.ResumptionHandle)
+                ? new JsonObject()
+                : new JsonObject { ["handle"] = setup.ResumptionHandle }
+        };
+        if (declarations.Count > 0)
+        {
+            body["tools"] = new JsonArray(new JsonObject { ["functionDeclarations"] = declarations });
+        }
+
+        return new JsonObject { ["setup"] = body }.ToJsonString();
+    }
+
+    public static string Audio(ReadOnlySpan<byte> pcm16) =>
+        new JsonObject
+        {
+            ["realtimeInput"] = new JsonObject
+            {
+                ["audio"] = new JsonObject
+                {
+                    ["data"] = Convert.ToBase64String(pcm16),
+                    ["mimeType"] = InputMimeType
+                }
+            }
+        }.ToJsonString();
+
+    /// <summary>A note to the model in the middle of the live conversation (user answers, keypad events, silence checks).</summary>
+    public static string Text(string text) =>
+        new JsonObject { ["realtimeInput"] = new JsonObject { ["text"] = text } }.ToJsonString();
+
+    /// <param name="scheduling">WHEN_IDLE, SILENT or null (model default). Ignored by models with blocking tools.</param>
+    public static string ToolResponse(string id, string name, string result, string? scheduling = null)
+    {
+        var response = new JsonObject { ["result"] = result };
+        if (!string.IsNullOrWhiteSpace(scheduling))
+        {
+            response["scheduling"] = scheduling;
+        }
+
+        return new JsonObject
+        {
+            ["toolResponse"] = new JsonObject
+            {
+                ["functionResponses"] = new JsonArray(new JsonObject
+                {
+                    ["id"] = id,
+                    ["name"] = name,
+                    ["response"] = response
+                })
+            }
+        }.ToJsonString();
+    }
+
+    public static GeminiServerMessage Parse(ReadOnlySpan<byte> json)
+    {
+        using var document = JsonDocument.Parse(json.ToArray());
+        var root = document.RootElement;
+        if (root.ValueKind != JsonValueKind.Object)
+        {
+            return new GeminiServerMessage();
+        }
+
+        var audio = new List<byte[]>();
+        var calls = new List<GeminiFunctionCall>();
+        var cancelled = new List<string>();
+        bool interrupted = false, turnComplete = false, generationComplete = false;
+        string? input = null, output = null, goAway = null, handle = null, error = null;
+        int? promptTokens = null, responseTokens = null;
+
+        if (root.TryGetProperty("serverContent", out var content) && content.ValueKind == JsonValueKind.Object)
+        {
+            if (content.TryGetProperty("modelTurn", out var turn) &&
+                turn.TryGetProperty("parts", out var parts) &&
+                parts.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var part in parts.EnumerateArray())
+                {
+                    if (part.TryGetProperty("inlineData", out var inline) &&
+                        inline.TryGetProperty("data", out var data) &&
+                        data.ValueKind == JsonValueKind.String &&
+                        (!inline.TryGetProperty("mimeType", out var mime) ||
+                         mime.GetString()?.StartsWith("audio/", StringComparison.OrdinalIgnoreCase) != false))
+                    {
+                        audio.Add(Convert.FromBase64String(data.GetString() ?? ""));
+                    }
+                }
+            }
+
+            interrupted = Flag(content, "interrupted");
+            turnComplete = Flag(content, "turnComplete");
+            generationComplete = Flag(content, "generationComplete");
+            input = TranscriptionText(content, "inputTranscription");
+            output = TranscriptionText(content, "outputTranscription");
+        }
+
+        if (root.TryGetProperty("toolCall", out var toolCall) &&
+            toolCall.TryGetProperty("functionCalls", out var functionCalls) &&
+            functionCalls.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var call in functionCalls.EnumerateArray())
+            {
+                var args = new Dictionary<string, string>(StringComparer.Ordinal);
+                if (call.TryGetProperty("args", out var argsElement) && argsElement.ValueKind == JsonValueKind.Object)
+                {
+                    foreach (var property in argsElement.EnumerateObject())
+                    {
+                        args[property.Name] = property.Value.ValueKind == JsonValueKind.String
+                            ? property.Value.GetString() ?? ""
+                            : property.Value.GetRawText();
+                    }
+                }
+
+                calls.Add(new GeminiFunctionCall(String(call, "id") ?? "", String(call, "name") ?? "", args));
+            }
+        }
+
+        if (root.TryGetProperty("toolCallCancellation", out var cancellation) &&
+            cancellation.TryGetProperty("ids", out var ids) &&
+            ids.ValueKind == JsonValueKind.Array)
+        {
+            cancelled.AddRange(ids.EnumerateArray()
+                .Where(id => id.ValueKind == JsonValueKind.String)
+                .Select(id => id.GetString() ?? ""));
+        }
+
+        if (root.TryGetProperty("goAway", out var goAwayElement))
+        {
+            goAway = String(goAwayElement, "timeLeft") ?? "";
+        }
+
+        if (root.TryGetProperty("sessionResumptionUpdate", out var resumption) &&
+            Flag(resumption, "resumable") &&
+            String(resumption, "newHandle") is { Length: > 0 } newHandle)
+        {
+            handle = newHandle;
+        }
+
+        if (root.TryGetProperty("usageMetadata", out var usage) && usage.ValueKind == JsonValueKind.Object)
+        {
+            promptTokens = Int(usage, "promptTokenCount");
+            responseTokens = Int(usage, "responseTokenCount");
+        }
+
+        if (root.TryGetProperty("error", out var errorElement))
+        {
+            error = errorElement.ValueKind == JsonValueKind.Object
+                ? String(errorElement, "message") ?? errorElement.GetRawText()
+                : errorElement.ToString();
+        }
+
+        return new GeminiServerMessage
+        {
+            SetupComplete = root.TryGetProperty("setupComplete", out _),
+            Audio = audio,
+            Interrupted = interrupted,
+            TurnComplete = turnComplete,
+            GenerationComplete = generationComplete,
+            InputTranscription = input,
+            OutputTranscription = output,
+            FunctionCalls = calls,
+            CancelledCallIds = cancelled,
+            GoAwayTimeLeft = goAway,
+            ResumptionHandle = handle,
+            PromptTokens = promptTokens,
+            ResponseTokens = responseTokens,
+            Error = error
+        };
+    }
+
+    private static bool Flag(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object &&
+        element.TryGetProperty(name, out var value) &&
+        value.ValueKind == JsonValueKind.True;
+
+    private static string? String(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object &&
+        element.TryGetProperty(name, out var value) &&
+        value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : null;
+
+    private static int? Int(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number)
+            ? number
+            : null;
+
+    private static string? TranscriptionText(JsonElement content, string name) =>
+        content.TryGetProperty(name, out var transcription) ? String(transcription, "text") : null;
+}

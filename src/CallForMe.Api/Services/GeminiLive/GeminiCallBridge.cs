@@ -1,0 +1,982 @@
+using System.Collections.Concurrent;
+using System.Text;
+using System.Threading.Channels;
+using CallForMe.Api.Models;
+using CallForMe.Api.Options;
+
+namespace CallForMe.Api.Services.GeminiLive;
+
+/// <summary>Where the bridge sends audio and control messages for the phone side (the carrier's media socket).</summary>
+public interface IMediaStreamSink
+{
+    Task SendAsync(byte[] message, CancellationToken cancellationToken);
+}
+
+/// <summary>Everything outside the bridge it talks to. Separate so tests can drive a bridge with fakes.</summary>
+public sealed record GeminiBridgeServices(
+    IGeminiLiveConnector Connector,
+    ICallJournal Journal,
+    ICallBrain Brain,
+    ICallHangup Hangup,
+    GeminiLiveOptions Options,
+    CallAgentOptions AgentOptions,
+    Func<Guid, string, CancellationToken, Task> PublishRemotePartial,
+    ILogger Logger);
+
+/// <summary>
+/// One live call on the Gemini Live engine: phone audio in both directions between the carrier's media stream and a
+/// Gemini Live session, plus everything the text engine does around the voice: transcript with translations,
+/// questions to the user, keypad, hang-up, silence checks and time limits.
+/// Audio never waits on the database: transcript writes go through an ordered queue of their own.
+/// </summary>
+public sealed class GeminiCallBridge : IAsyncDisposable
+{
+    private const string HangupMark = "hangup";
+    private const int MaxReconnects = 3;
+    private static readonly TimeSpan TickInterval = TimeSpan.FromMilliseconds(250);
+    /// <summary>A pause this long after the other side's last recognised word closes their line in the transcript.</summary>
+    private static readonly TimeSpan RemoteLineGap = TimeSpan.FromMilliseconds(1200);
+    private static readonly TimeSpan HangupFallback = TimeSpan.FromSeconds(12);
+    // Audio that arrives while the Gemini session is still opening: a "Hello?" right at pickup must not be lost.
+    private const int MaxEarlyAudioChunks = 150;
+
+    private readonly Guid _callId;
+    private readonly string _streamSid;
+    private readonly IMediaStreamSink _phone;
+    private readonly GeminiBridgeServices _services;
+    private readonly CancellationTokenSource _lifetime = new();
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly Channel<Func<CancellationToken, Task>> _journalQueue =
+        Channel.CreateUnbounded<Func<CancellationToken, Task>>(new UnboundedChannelOptions { SingleReader = true });
+    private readonly Upsampler8To16 _upsampler = new();
+    private readonly Downsampler24To8 _downsampler = new();
+    private readonly ConcurrentQueue<byte[]> _earlyAudio = new();
+    private readonly StringBuilder _remoteLine = new();
+    private readonly StringBuilder _assistantLine = new();
+
+    private IGeminiLiveConnection? _gemini;
+    private volatile bool _ready;
+    private string? _resumptionHandle;
+    private int _reconnects;
+    private Task _receiveLoop = Task.CompletedTask;
+    private Task _tickLoop = Task.CompletedTask;
+    private Task _journalLoop = Task.CompletedTask;
+
+    private readonly DateTimeOffset _connectedAt;
+    private DateTimeOffset _lastRemoteWordAt = DateTimeOffset.MinValue;
+    private DateTimeOffset _lastAgentAudioAt = DateTimeOffset.MinValue;
+    private DateTimeOffset _quietSince;
+    private DateTimeOffset _phaseSince;
+    private DateTimeOffset? _hangupDeadline;
+    private bool _hangupRequested;
+    private bool _hangupMarkSent;
+    private string _hangupSource = AgentSources.AgentHangup;
+    private bool _generating;
+    private bool _anyRemote;
+    private bool _anyAgentAudio;
+    private bool _openingNudged;
+    private int _nudges;
+    private bool _ended;
+    private bool _disposed;
+    private CallPhase _phase = CallPhase.Connecting;
+    private string _remoteName = "";
+    private long _promptTokens;
+    private long _responseTokens;
+
+    public GeminiCallBridge(Guid callId, string streamSid, IMediaStreamSink phone, GeminiBridgeServices services, DateTimeOffset? now = null)
+    {
+        _callId = callId;
+        _streamSid = streamSid;
+        _phone = phone;
+        _services = services;
+        _connectedAt = now ?? DateTimeOffset.UtcNow;
+        _quietSince = _connectedAt;
+        _phaseSince = _connectedAt;
+    }
+
+    public Guid CallId => _callId;
+    public bool IsOpen => !_ended && !_disposed;
+
+    /// <summary>Opens the Gemini session in the background; phone audio is held until it is ready.</summary>
+    public void Start()
+    {
+        _journalLoop = Task.Run(RunJournalAsync);
+        _receiveLoop = Task.Run(async () =>
+        {
+            if (await ConnectAsync())
+            {
+                await ReceiveLoopAsync();
+            }
+        });
+        _tickLoop = Task.Run(TickLoopAsync);
+    }
+
+    // ---- phone side -------------------------------------------------------------------------------------------
+
+    /// <summary>8 kHz μ-law from the phone: decoded, raised to 16 kHz and passed to Gemini.</summary>
+    public async Task OnPhoneAudioAsync(byte[] muLaw)
+    {
+        if (muLaw.Length == 0 || !IsOpen)
+        {
+            return;
+        }
+
+        var pcm = Pcm16.ToBytes(_upsampler.Process(MuLaw.Decode(muLaw)));
+        var gemini = _gemini;
+        if (!_ready || gemini is null)
+        {
+            _earlyAudio.Enqueue(pcm);
+            while (_earlyAudio.Count > MaxEarlyAudioChunks && _earlyAudio.TryDequeue(out _))
+            {
+            }
+
+            return;
+        }
+
+        await SendToGeminiAsync(GeminiLiveProtocol.Audio(pcm));
+    }
+
+    public async Task OnPhoneMarkAsync(string? name)
+    {
+        if (name != HangupMark)
+        {
+            return;
+        }
+
+        // The goodbye has been played to the end: now the line can be closed.
+        await _gate.WaitAsync();
+        try
+        {
+            if (_hangupRequested && !_ended)
+            {
+                _hangupDeadline = DateTimeOffset.UtcNow;
+            }
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public async Task OnPhoneDigitAsync(string? digit)
+    {
+        if (string.IsNullOrWhiteSpace(digit) || !IsOpen)
+        {
+            return;
+        }
+
+        QueueJournal(ct => _services.Journal.AddSystemAsync(_callId, digit, AgentSources.DigitsReceived, ct));
+        await SendToGeminiAsync(GeminiLiveProtocol.Text($"[the other side pressed {digit} on their keypad]"));
+    }
+
+    // ---- user side (the page, Telegram, MCP) ------------------------------------------------------------------
+
+    /// <summary>
+    /// A reply or instruction the user typed. Gemini says it in its own voice; what it actually says reaches the
+    /// transcript through its output transcription, so the typed text is kept as a note line.
+    /// </summary>
+    public async Task SendUserMessageAsync(string text, string? spokenText, bool autoPilot, CancellationToken cancellationToken)
+    {
+        var note = !string.IsNullOrWhiteSpace(spokenText)
+            ? $"[USER] Say exactly this to the other side now: \"{spokenText.Trim()}\""
+            : autoPilot
+                ? $"[USER] {text.Trim()}"
+                : $"[USER] Say this to the other side now, in the language of the call, without adding facts: \"{text.Trim()}\"";
+        QueueJournal(async ct =>
+        {
+            await _services.Journal.AddSystemAsync(_callId, text.Trim(), AgentSources.UserInstruction, ct);
+            await _services.Journal.SetAgentStateAsync(_callId, _phase, null, updateQuestion: true, ct);
+        });
+        await SendToGeminiAsync(GeminiLiveProtocol.Text(note));
+    }
+
+    /// <summary>A secret code the user typed: played as keypad tones only, never shown to Gemini or written down.</summary>
+    public async Task SendSecretDigitsAsync(string digits, CancellationToken cancellationToken)
+    {
+        await PlayDigitsAsync(digits);
+        QueueJournal(async ct =>
+        {
+            await _services.Journal.AddSystemAsync(_callId, "•••", AgentSources.SecretDigits, ct);
+            await _services.Journal.SetPendingSecretAsync(_callId, null, ct);
+        });
+        _nudges = 0;
+        await SendToGeminiAsync(GeminiLiveProtocol.Text("[the user entered the requested code on the keypad]"));
+    }
+
+    public Task AutoPilotChangedAsync(bool enabled, CancellationToken cancellationToken) =>
+        SendToGeminiAsync(GeminiLiveProtocol.Text(enabled
+            ? "[SYSTEM] Your client switched autopilot on: from now on handle the call yourself, following the goal."
+            : "[SYSTEM] Your client switched to MANUAL MODE: do not answer questions on your own any more. Say a short holding phrase when needed and wait for [USER] messages, then say what they tell you."));
+
+    // ---- Gemini side ------------------------------------------------------------------------------------------
+
+    private async Task<bool> ConnectAsync()
+    {
+        var token = _lifetime.Token;
+        try
+        {
+            var call = await _services.Journal.GetCallAsync(_callId, token);
+            if (call is null)
+            {
+                await FailAsync("call not found");
+                return false;
+            }
+
+            var setup = GeminiCallPrompt.Setup(call, _services.Options, _resumptionHandle);
+            _gemini = await _services.Connector.ConnectAsync(setup, token);
+            return true;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            return false;
+        }
+        catch (Exception exception)
+        {
+            _services.Logger.LogWarning("Gemini Live session for call {CallId} did not open: {Error}", _callId, Describe(exception));
+            await FailAsync("connect");
+            return false;
+        }
+    }
+
+    private async Task ReceiveLoopAsync()
+    {
+        var token = _lifetime.Token;
+        while (!token.IsCancellationRequested)
+        {
+            GeminiServerMessage? message;
+            try
+            {
+                message = _gemini is null ? null : await _gemini.ReceiveAsync(token);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception exception)
+            {
+                _services.Logger.LogWarning("Gemini Live session for call {CallId} broke: {Error}", _callId, Describe(exception));
+                message = null;
+            }
+
+            if (message?.Error is { } error)
+            {
+                _services.Logger.LogWarning("Gemini Live closed the session for call {CallId}: {Error}", _callId, error);
+                message = null;
+            }
+
+            if (message is null)
+            {
+                if (token.IsCancellationRequested || _ended)
+                {
+                    return;
+                }
+
+                if (!await ReconnectAsync())
+                {
+                    await FailAsync("closed");
+                    return;
+                }
+
+                continue;
+            }
+
+            try
+            {
+                await HandleAsync(message);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception exception)
+            {
+                _services.Logger.LogError(exception, "Gemini Live message for call {CallId} could not be handled.", _callId);
+            }
+
+            if (message.GoAwayTimeLeft is not null && !_ended)
+            {
+                // The server is about to drop this connection (session time limit): continue the same conversation
+                // on a new one before it does.
+                if (!await ReconnectAsync())
+                {
+                    await FailAsync("goAway");
+                    return;
+                }
+            }
+        }
+    }
+
+    private async Task<bool> ReconnectAsync()
+    {
+        if (_reconnects >= MaxReconnects || _resumptionHandle is null)
+        {
+            return false;
+        }
+
+        _reconnects++;
+        _ready = false;
+        var previous = _gemini;
+        _gemini = null;
+        if (previous is not null)
+        {
+            await previous.DisposeAsync();
+        }
+
+        _services.Logger.LogInformation("Resuming the Gemini Live session for call {CallId} (attempt {Attempt}).", _callId, _reconnects);
+        return await ConnectAsync();
+    }
+
+    internal async Task HandleAsync(GeminiServerMessage message)
+    {
+        var now = DateTimeOffset.UtcNow;
+        if (message.ResumptionHandle is { } handle)
+        {
+            _resumptionHandle = handle;
+        }
+
+        _promptTokens += message.PromptTokens ?? 0;
+        _responseTokens += message.ResponseTokens ?? 0;
+
+        if (message.SetupComplete)
+        {
+            _ready = true;
+            while (_earlyAudio.TryDequeue(out var early))
+            {
+                await SendToGeminiAsync(GeminiLiveProtocol.Audio(early));
+            }
+        }
+
+        await _gate.WaitAsync(_lifetime.Token);
+        try
+        {
+            if (message.InputTranscription is { Length: > 0 } heard)
+            {
+                _remoteLine.Append(heard);
+                _lastRemoteWordAt = now;
+                _quietSince = now;
+                _anyRemote = true;
+                _nudges = 0;
+                var partial = _remoteLine.ToString().Trim();
+                if (partial.Length > 0)
+                {
+                    _ = PublishPartialAsync(partial);
+                }
+            }
+
+            if (message.Audio.Count > 0 || message.OutputTranscription is { Length: > 0 })
+            {
+                // The model answers: whatever the other side said before it is a finished line now.
+                FlushRemoteLine();
+                _generating = true;
+            }
+
+            foreach (var chunk in message.Audio)
+            {
+                var muLaw = MuLaw.Encode(_downsampler.ProcessBytes(chunk));
+                if (muLaw.Length > 0)
+                {
+                    await SendToPhoneAsync(MediaStreamProtocol.Media(_streamSid, muLaw));
+                }
+
+                _anyAgentAudio = true;
+                _lastAgentAudioAt = now;
+                _quietSince = now;
+            }
+
+            if (message.OutputTranscription is { Length: > 0 } said)
+            {
+                _assistantLine.Append(said);
+            }
+
+            if (message.Interrupted)
+            {
+                // The other side talked over the assistant: drop the rest of what Twilio still has queued.
+                await SendToPhoneAsync(MediaStreamProtocol.Clear(_streamSid));
+                FlushAssistantLine(interrupted: true);
+                _generating = false;
+            }
+
+            if (message.GenerationComplete || message.TurnComplete)
+            {
+                FlushAssistantLine(interrupted: false);
+            }
+
+            if (message.TurnComplete)
+            {
+                _generating = false;
+                await SendHangupMarkIfDueAsync();
+            }
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        foreach (var call in message.FunctionCalls)
+        {
+            await HandleToolAsync(call);
+        }
+    }
+
+    private async Task HandleToolAsync(GeminiFunctionCall call)
+    {
+        var journal = _services.Journal;
+        string result;
+        string? scheduling = "SILENT";
+        switch (call.Name)
+        {
+            case GeminiCallTools.AskUser:
+            {
+                var question = call.Arg("question");
+                if (question.Length == 0)
+                {
+                    result = "The question was empty; nothing was sent.";
+                    break;
+                }
+
+                QueueJournal(ct => journal.SetAgentStateAsync(_callId, _phase, question, updateQuestion: true, ct));
+                result = "The question is on your client's screen. Tell the other side briefly that you are checking with your client, then wait for the [USER] answer.";
+                scheduling = "WHEN_IDLE";
+                break;
+            }
+
+            case GeminiCallTools.PressDigits:
+            {
+                var digits = new string(call.Arg("digits").Where(ch => !char.IsWhiteSpace(ch) && ch != '-').ToArray());
+                if (!DtmfTones.IsValid(digits) || digits.Length > 32)
+                {
+                    result = "Not pressed: use only 0-9, * and #.";
+                    break;
+                }
+
+                await SetPhaseAsync(CallPhase.Menu);
+                await PlayDigitsAsync(digits);
+                QueueJournal(ct => journal.AddSystemAsync(_callId, digits, AgentSources.DigitsSent, ct));
+                result = $"Pressed {digits}. Listen to what the menu says next.";
+                break;
+            }
+
+            case GeminiCallTools.RequestSecretCode:
+            {
+                var what = call.Arg("what");
+                QueueJournal(ct => journal.SetPendingSecretAsync(_callId, what.Length == 0 ? "Код" : what, ct));
+                result = "Your client was asked to type the code on their keypad. Say \"One moment, please\" if you have not yet, and wait.";
+                scheduling = "WHEN_IDLE";
+                break;
+            }
+
+            case GeminiCallTools.ReportLine:
+            {
+                await SetPhaseAsync(call.Arg("kind").ToLowerInvariant() switch
+                {
+                    "hold" => CallPhase.OnHold,
+                    "ivr" => CallPhase.Menu,
+                    "voicemail" => CallPhase.Voicemail,
+                    "human" => CallPhase.Talking,
+                    _ => _phase == CallPhase.Connecting ? CallPhase.Talking : _phase
+                });
+                var name = call.Arg("speaker_name");
+                if (name.Length is > 0 and <= 80 && !string.Equals(name, _remoteName, StringComparison.OrdinalIgnoreCase))
+                {
+                    _remoteName = name;
+                    QueueJournal(ct => journal.SetRemoteNameAsync(_callId, name, ct));
+                }
+
+                result = "Noted.";
+                break;
+            }
+
+            case GeminiCallTools.EndCall:
+            {
+                var voicemail = call.Arg("reason") == "voicemail";
+                await RequestHangupAsync(voicemail ? AgentSources.Voicemail : AgentSources.AgentHangup);
+                result = "The call will end as soon as your last words have been played. Say nothing more.";
+                break;
+            }
+
+            default:
+                result = $"Unknown function {call.Name}.";
+                break;
+        }
+
+        await SendToGeminiAsync(GeminiLiveProtocol.ToolResponse(call.Id, call.Name, result, scheduling));
+    }
+
+    // ---- timers -----------------------------------------------------------------------------------------------
+
+    private async Task TickLoopAsync()
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(TickInterval);
+            while (await timer.WaitForNextTickAsync(_lifetime.Token))
+            {
+                try
+                {
+                    await TickAsync(DateTimeOffset.UtcNow);
+                }
+                catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception exception)
+                {
+                    _services.Logger.LogError(exception, "Gemini Live timer failed for call {CallId}.", _callId);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    internal async Task TickAsync(DateTimeOffset now)
+    {
+        string? note = null;
+        string? endSource = null;
+        await _gate.WaitAsync(_lifetime.Token);
+        try
+        {
+            if (_ended)
+            {
+                return;
+            }
+
+            if (_hangupDeadline is { } deadline)
+            {
+                if (now >= deadline)
+                {
+                    endSource = _hangupSource;
+                }
+            }
+            else if (now - _connectedAt > TimeSpan.FromMinutes(_services.AgentOptions.MaxCallMinutes))
+            {
+                endSource = AgentSources.CallTooLong;
+            }
+            else if (_phase == CallPhase.OnHold && now - _phaseSince > TimeSpan.FromMinutes(_services.AgentOptions.MaxHoldMinutes))
+            {
+                endSource = AgentSources.HoldTimeout;
+            }
+
+            if (endSource is null)
+            {
+                // A line the model chose not to answer (a recording, hold message, "mhm") still belongs in the transcript.
+                if (_remoteLine.Length > 0 && now - _lastRemoteWordAt >= RemoteLineGap && !_generating)
+                {
+                    FlushRemoteLine();
+                }
+
+                note = NudgeFor(now);
+            }
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        if (endSource is not null)
+        {
+            await EndCallAsync(endSource);
+        }
+        else if (note is not null)
+        {
+            await SendToGeminiAsync(GeminiLiveProtocol.Text(note));
+        }
+    }
+
+    // Gemini only talks when it hears something. Silence right after pickup, or a long silence later, gets a nudge,
+    // the way the text engine starts the conversation and checks the line.
+    private string? NudgeFor(DateTimeOffset now)
+    {
+        if (!_ready || _hangupRequested || _generating)
+        {
+            return null;
+        }
+
+        var options = _services.AgentOptions;
+        if (!_openingNudged && !_anyRemote && !_anyAgentAudio &&
+            now - _connectedAt >= TimeSpan.FromMilliseconds(options.OpeningDelayMs))
+        {
+            _openingNudged = true;
+            _quietSince = now;
+            return "[The call was just answered and nobody has said anything yet. Start the conversation.]";
+        }
+
+        if (!(_anyRemote || _anyAgentAudio) || _phase == CallPhase.OnHold || _nudges >= options.MaxSilenceNudges ||
+            now - _lastRemoteWordAt < TimeSpan.FromMilliseconds(900))
+        {
+            return null;
+        }
+
+        var patience = TimeSpan.FromSeconds(options.SilenceNudgeSeconds * (_nudges + 1));
+        if (now - _quietSince < patience)
+        {
+            return null;
+        }
+
+        _nudges++;
+        _quietSince = now;
+        var last = _nudges >= options.MaxSilenceNudges;
+        return $"[Silence for about {(int)patience.TotalSeconds} seconds. If you were talking to a person, check briefly that they can hear you; " +
+               "if a menu is waiting for input, choose the best option." +
+               (last ? " This is the last check: if nobody answers, say goodbye and call end_call.]" : "]");
+    }
+
+    // ---- ending -----------------------------------------------------------------------------------------------
+
+    private async Task RequestHangupAsync(string source)
+    {
+        await _gate.WaitAsync(_lifetime.Token);
+        try
+        {
+            if (_hangupRequested)
+            {
+                return;
+            }
+
+            _hangupRequested = true;
+            _hangupSource = source;
+            _hangupDeadline = DateTimeOffset.UtcNow + HangupFallback;
+            if (source == AgentSources.Voicemail)
+            {
+                _phase = CallPhase.Voicemail;
+            }
+
+            await SendHangupMarkIfDueAsync();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    // The mark goes after the goodbye's audio, so Twilio echoes it once the goodbye has been heard in full.
+    private async Task SendHangupMarkIfDueAsync()
+    {
+        if (_hangupRequested && !_hangupMarkSent && !_generating)
+        {
+            _hangupMarkSent = true;
+            await SendToPhoneAsync(MediaStreamProtocol.Mark(_streamSid, HangupMark));
+        }
+    }
+
+    private async Task EndCallAsync(string source)
+    {
+        if (_ended)
+        {
+            return;
+        }
+
+        _ended = true;
+        var text = source switch
+        {
+            AgentSources.HoldTimeout => "Слишком долгое ожидание на линии. Ассистент завершил звонок.",
+            AgentSources.CallTooLong => "Звонок длился слишком долго и был завершён.",
+            AgentSources.Voicemail => "Ответил автоответчик. Ассистент завершил звонок.",
+            _ => "Ассистент завершил звонок."
+        };
+        await FlushLinesLockedAsync();
+        QueueJournal(async ct =>
+        {
+            await _services.Journal.AddSystemAsync(_callId, text, source, ct);
+            await _services.Journal.SetAgentStateAsync(_callId, CallPhase.Ended, null, updateQuestion: true, ct);
+        });
+        await DrainJournalAsync();
+        // Same path as the text engine: ends the call here (status, billing, summary) and at Twilio.
+        await _services.Hangup.HangUpAsync(_callId, CancellationToken.None);
+    }
+
+    private async Task FailAsync(string stage)
+    {
+        if (_ended)
+        {
+            return;
+        }
+
+        // Without Gemini nobody can speak on the line: tell the user and end the call rather than leave dead air.
+        _ended = true;
+        await FlushLinesLockedAsync();
+        QueueJournal(async ct =>
+        {
+            await _services.Journal.AddSystemAsync(
+                _callId,
+                "Голосовой ИИ (Gemini Live) отключился, звонок завершён.",
+                AgentSources.AiError,
+                ct);
+            await _services.Journal.SetAgentStateAsync(_callId, CallPhase.Ended, null, updateQuestion: true, ct);
+        });
+        _services.Logger.LogWarning("Gemini Live engine gave up on call {CallId} at stage {Stage}.", _callId, stage);
+        await DrainJournalAsync();
+        await _services.Hangup.HangUpAsync(_callId, CancellationToken.None);
+    }
+
+    /// <summary>The phone side is gone (hang-up from either side, stream stop): write down what is left and close Gemini.</summary>
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        await FlushLinesLockedAsync();
+        await DrainJournalAsync();
+        _journalQueue.Writer.TryComplete();
+        _lifetime.Cancel();
+        try
+        {
+            await Task.WhenAll(_receiveLoop, _tickLoop);
+        }
+        catch (Exception exception) when (exception is OperationCanceledException or GeminiLiveException)
+        {
+        }
+
+        if (_gemini is { } gemini)
+        {
+            await gemini.DisposeAsync();
+        }
+
+        _services.Logger.LogInformation(
+            "Gemini Live call {CallId} closed: {PromptTokens} prompt tokens, {ResponseTokens} response tokens.",
+            _callId, _promptTokens, _responseTokens);
+        _lifetime.Dispose();
+    }
+
+    // ---- helpers ----------------------------------------------------------------------------------------------
+
+    private async Task SetPhaseAsync(CallPhase phase)
+    {
+        if (phase == _phase)
+        {
+            return;
+        }
+
+        var previous = _phase;
+        _phase = phase;
+        _phaseSince = DateTimeOffset.UtcNow;
+        var journal = _services.Journal;
+        QueueJournal(async ct =>
+        {
+            if (phase == CallPhase.OnHold)
+            {
+                await journal.AddSystemAsync(_callId, "Поставили на удержание. Ассистент ждёт на линии.", AgentSources.HoldStart, ct);
+            }
+            else if (previous == CallPhase.OnHold)
+            {
+                await journal.AddSystemAsync(_callId, "Удержание закончилось.", AgentSources.HoldEnd, ct);
+            }
+
+            await journal.SetAgentStateAsync(_callId, phase, null, updateQuestion: false, ct);
+        });
+        await Task.CompletedTask;
+    }
+
+    private async Task PlayDigitsAsync(string digits)
+    {
+        var tones = MuLaw.Encode(DtmfTones.Generate(digits));
+        // 20 ms frames, the size Twilio itself uses.
+        for (var offset = 0; offset < tones.Length; offset += 160)
+        {
+            var length = Math.Min(160, tones.Length - offset);
+            await SendToPhoneAsync(MediaStreamProtocol.Media(_streamSid, tones.AsSpan(offset, length)));
+        }
+
+        _quietSince = DateTimeOffset.UtcNow;
+    }
+
+    private async Task FlushLinesLockedAsync()
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            FlushLines();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private void FlushLines()
+    {
+        FlushRemoteLine();
+        FlushAssistantLine(interrupted: false);
+    }
+
+    private void FlushRemoteLine()
+    {
+        var text = _remoteLine.ToString().Trim();
+        _remoteLine.Clear();
+        if (text.Length == 0)
+        {
+            return;
+        }
+
+        var journal = _services.Journal;
+        QueueJournal(async ct =>
+        {
+            var entry = await journal.AddRemoteAsync(_callId, text, ct);
+            var call = await journal.GetCallAsync(_callId, ct);
+            if (entry is null || call is null)
+            {
+                return;
+            }
+
+            // Translation (and reply suggestions in manual mode) are slow: they must not hold up the next line.
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+                    var annotation = await _services.Brain.AnnotateAsync(call, text, withSuggestions: !call.AutoPilot, timeout.Token);
+                    await journal.AnnotateRemoteAsync(_callId, entry.Id, annotation, !call.AutoPilot, timeout.Token);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    _services.Logger.LogWarning(exception, "Could not translate remote speech for call {CallId}.", _callId);
+                }
+                catch (OperationCanceledException)
+                {
+                }
+            }, CancellationToken.None);
+        });
+    }
+
+    private void FlushAssistantLine(bool interrupted)
+    {
+        var text = _assistantLine.ToString().Trim();
+        _assistantLine.Clear();
+        if (text.Length == 0)
+        {
+            return;
+        }
+
+        var journal = _services.Journal;
+        QueueJournal(async ct =>
+        {
+            var entry = await journal.RecordSpokenAsync(_callId, text, AgentSources.Autopilot, ct);
+            if (entry is null)
+            {
+                return;
+            }
+
+            if (interrupted)
+            {
+                await journal.MarkInterruptedAsync(_callId, null, ct);
+            }
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+                    var call = await journal.GetCallAsync(_callId, timeout.Token);
+                    if (call is null)
+                    {
+                        return;
+                    }
+
+                    var translation = await _services.Brain.TranslateAsync(text, call.UserLanguage, timeout.Token);
+                    if (!string.IsNullOrWhiteSpace(translation) && translation != text)
+                    {
+                        await journal.SetTranslationAsync(_callId, entry.Id, translation, timeout.Token);
+                    }
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    _services.Logger.LogWarning(exception, "Could not translate assistant speech for call {CallId}.", _callId);
+                }
+                catch (OperationCanceledException)
+                {
+                }
+            }, CancellationToken.None);
+        });
+    }
+
+    private void QueueJournal(Func<CancellationToken, Task> work) => _journalQueue.Writer.TryWrite(work);
+
+    private async Task RunJournalAsync()
+    {
+        // Not tied to the call's lifetime: the last lines are written even while the bridge shuts down.
+        await foreach (var work in _journalQueue.Reader.ReadAllAsync())
+        {
+            try
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+                await work(timeout.Token);
+            }
+            catch (Exception exception)
+            {
+                _services.Logger.LogWarning(exception, "Could not update the transcript of call {CallId}.", _callId);
+            }
+        }
+    }
+
+    private async Task DrainJournalAsync()
+    {
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!_journalQueue.Writer.TryWrite(_ => { done.TrySetResult(); return Task.CompletedTask; }))
+        {
+            return;
+        }
+
+        await Task.WhenAny(done.Task, Task.Delay(TimeSpan.FromSeconds(10)));
+    }
+
+    /// <summary>Waits until every transcript update queued so far has been written. For tests.</summary>
+    internal Task FlushJournalForTestsAsync() => DrainJournalAsync();
+
+    private async Task PublishPartialAsync(string text)
+    {
+        try
+        {
+            await _services.PublishRemotePartial(_callId, text, _lifetime.Token);
+        }
+        catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException)
+        {
+        }
+        catch (Exception exception)
+        {
+            _services.Logger.LogDebug(exception, "Live words for call {CallId} were not published.", _callId);
+        }
+    }
+
+    private async Task SendToGeminiAsync(string json)
+    {
+        var gemini = _gemini;
+        if (gemini is null || !_ready || _disposed)
+        {
+            return;
+        }
+
+        try
+        {
+            await gemini.SendAsync(json, _lifetime.Token);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+        catch (GeminiLiveException exception)
+        {
+            // The receive loop notices the broken session and resumes or ends the call.
+            _services.Logger.LogDebug("Gemini Live send for call {CallId} failed: {Error}", _callId, exception.Message);
+        }
+    }
+
+    private async Task SendToPhoneAsync(byte[] message)
+    {
+        try
+        {
+            await _phone.SendAsync(message, _lifetime.Token);
+        }
+        catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException or System.Net.WebSockets.WebSocketException)
+        {
+        }
+    }
+
+    private static string Describe(Exception exception) =>
+        exception is GeminiLiveException ? exception.Message : exception.GetType().Name;
+}

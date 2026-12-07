@@ -94,6 +94,38 @@ public sealed class LocalSettingsWriter
         await SaveAsync(root, cancellationToken);
     }
 
+    /// <summary>
+    /// Saves the call engine and the Gemini Live settings. An empty key keeps the saved one, so the admin
+    /// can switch engines or change the model without typing the key again.
+    /// </summary>
+    public async Task SaveCallEngineAsync(
+        string engine,
+        string? geminiApiKey,
+        string? geminiModel,
+        string? geminiVoice,
+        CancellationToken cancellationToken)
+    {
+        var root = await LoadAsync(cancellationToken);
+        GetSection(root, CallEngineOptions.SectionName)["Engine"] = CallEngineOptions.Normalize(engine);
+        var gemini = GetSection(root, GeminiLiveOptions.SectionName);
+        if (!string.IsNullOrWhiteSpace(geminiApiKey))
+        {
+            gemini["ApiKey"] = geminiApiKey.Trim();
+        }
+
+        if (geminiModel is not null)
+        {
+            gemini["Model"] = string.IsNullOrWhiteSpace(geminiModel) ? GeminiLiveOptions.DefaultModel : geminiModel.Trim();
+        }
+
+        if (geminiVoice is not null)
+        {
+            gemini["Voice"] = geminiVoice.Trim();
+        }
+
+        await SaveAsync(root, cancellationToken);
+    }
+
     public async Task SaveVoiceAsync(string ttsProvider, string voice, IReadOnlyList<VoiceChoice> voices, CancellationToken cancellationToken)
     {
         var root = await LoadAsync(cancellationToken);

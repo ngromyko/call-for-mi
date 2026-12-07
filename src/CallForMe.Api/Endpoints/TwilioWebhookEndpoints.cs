@@ -7,6 +7,7 @@ using CallForMe.Api.Hubs;
 using CallForMe.Api.Models;
 using CallForMe.Api.Options;
 using CallForMe.Api.Services;
+using CallForMe.Api.Services.GeminiLive;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Options;
 using static CallForMe.Api.Endpoints.CallHelpers;
@@ -22,6 +23,8 @@ public static class TwilioWebhookEndpoints
             ICallRepository repository,
             TwilioRequestValidator validator,
             IOptionsMonitor<TwilioOptions> options,
+            IOptionsMonitor<CallEngineOptions> engine,
+            IOptionsMonitor<GeminiLiveOptions> gemini,
             IUserRepository users,
             CancellationToken cancellationToken) =>
         {
@@ -40,6 +43,11 @@ public static class TwilioWebhookEndpoints
             if (call is null)
             {
                 return Results.NotFound();
+            }
+
+            if (engine.CurrentValue.EffectiveEngine(gemini.CurrentValue) == CallEngineOptions.GeminiLive)
+            {
+                return Results.Text(MediaStreamTwiml.Create(call, options.CurrentValue), "application/xml", Encoding.UTF8);
             }
 
             var userVoice = call.UserId is { } userId ? await users.GetVoiceAsync(userId, cancellationToken) : null;
@@ -160,6 +168,8 @@ public static class TwilioWebhookEndpoints
 
             return Results.NoContent();
         });
+
+        app.Map(MediaStreamProtocol.Path, HandleMediaStreamAsync);
 
         app.Map("/twilio/conversation-relay", async context =>
         {
@@ -284,5 +294,150 @@ public static class TwilioWebhookEndpoints
                 }
             }
         });
+    }
+
+    /// <summary>
+    /// The Gemini Live engine's line: a bidirectional Twilio Media Stream. Each call's audio goes through its own
+    /// <see cref="GeminiCallBridge"/>; this loop only reads Twilio's messages and hands them over.
+    /// </summary>
+    private static async Task HandleMediaStreamAsync(HttpContext context)
+    {
+        if (!context.WebSockets.IsWebSocketRequest)
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            return;
+        }
+
+        var services = context.RequestServices;
+        var twilio = services.GetRequiredService<IOptionsMonitor<TwilioOptions>>().CurrentValue;
+        // A signature, when Twilio sends one, must be right; the per-call token in the start message is always checked.
+        if (!string.IsNullOrEmpty(context.Request.Headers["x-twilio-signature"].ToString()) &&
+            !services.GetRequiredService<TwilioRequestValidator>().IsValidWebSocket(context.Request))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+
+        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("GeminiLive");
+        var registry = services.GetRequiredService<GeminiBridgeRegistry>();
+        var socket = await context.WebSockets.AcceptWebSocketAsync();
+        var sink = new WebSocketMediaSink(socket);
+        GeminiCallBridge? bridge = null;
+        var buffer = new byte[16 * 1024];
+        try
+        {
+            while (socket.State == WebSocketState.Open)
+            {
+                using var message = new MemoryStream();
+                WebSocketReceiveResult result;
+                do
+                {
+                    result = await socket.ReceiveAsync(buffer, context.RequestAborted);
+                    if (result.MessageType == WebSocketMessageType.Close)
+                    {
+                        return;
+                    }
+
+                    message.Write(buffer, 0, result.Count);
+                } while (!result.EndOfMessage);
+
+                MediaStreamEvent streamEvent;
+                try
+                {
+                    streamEvent = MediaStreamProtocol.Parse(message.ToArray());
+                }
+                catch (Exception exception) when (exception is JsonException or FormatException)
+                {
+                    logger.LogWarning("Ignored a malformed Media Streams message: {Error}", exception.GetType().Name);
+                    continue;
+                }
+
+                switch (streamEvent.Kind)
+                {
+                    case MediaStreamEventKind.Start when bridge is null:
+                        bridge = await StartBridgeAsync(context, streamEvent, sink, twilio, logger);
+                        if (bridge is null)
+                        {
+                            await socket.CloseAsync(WebSocketCloseStatus.PolicyViolation, "Unknown call", context.RequestAborted);
+                            return;
+                        }
+
+                        registry.Register(bridge);
+                        break;
+                    case MediaStreamEventKind.Media when bridge is not null:
+                        await bridge.OnPhoneAudioAsync(streamEvent.Audio ?? []);
+                        break;
+                    case MediaStreamEventKind.Mark when bridge is not null:
+                        await bridge.OnPhoneMarkAsync(streamEvent.MarkName);
+                        break;
+                    case MediaStreamEventKind.Dtmf when bridge is not null:
+                        await bridge.OnPhoneDigitAsync(streamEvent.Digit);
+                        break;
+                    case MediaStreamEventKind.Stop:
+                        return;
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (WebSocketException exception)
+        {
+            logger.LogInformation("Media stream closed for call {CallId}: {Error}", bridge?.CallId, exception.WebSocketErrorCode);
+        }
+        finally
+        {
+            if (bridge is not null)
+            {
+                registry.Unregister(bridge);
+                await bridge.DisposeAsync();
+            }
+        }
+    }
+
+    private static async Task<GeminiCallBridge?> StartBridgeAsync(
+        HttpContext context,
+        MediaStreamEvent start,
+        IMediaStreamSink sink,
+        TwilioOptions twilio,
+        ILogger logger)
+    {
+        var services = context.RequestServices;
+        var parameters = start.Parameters ?? new Dictionary<string, string>();
+        if (!parameters.TryGetValue(MediaStreamProtocol.CallIdParameter, out var rawId) ||
+            !Guid.TryParse(rawId, out var callId) ||
+            string.IsNullOrEmpty(start.StreamSid))
+        {
+            logger.LogWarning("Media stream started without a call id.");
+            return null;
+        }
+
+        if (twilio.IsConfigured &&
+            !MediaStreamProtocol.IsValidToken(callId, parameters.GetValueOrDefault(MediaStreamProtocol.TokenParameter), twilio.AuthToken))
+        {
+            logger.LogWarning("Media stream for call {CallId} had a wrong token.", callId);
+            return null;
+        }
+
+        var orchestrator = services.GetRequiredService<ConversationOrchestrator>();
+        // Picked up: the same moment ConversationRelay's "setup" marks today. Billing counts from AnsweredAt.
+        var call = await orchestrator.MarkConnectedAsync(callId, context.RequestAborted);
+        if (call is null)
+        {
+            return null;
+        }
+
+        var hub = services.GetRequiredService<IHubContext<CallHub>>();
+        var bridge = new GeminiCallBridge(callId, start.StreamSid, sink, new GeminiBridgeServices(
+            services.GetRequiredService<IGeminiLiveConnector>(),
+            orchestrator,
+            services.GetRequiredService<ICallBrain>(),
+            services.GetRequiredService<ICallHangup>(),
+            services.GetRequiredService<IOptionsMonitor<GeminiLiveOptions>>().CurrentValue,
+            services.GetRequiredService<IOptionsMonitor<CallAgentOptions>>().CurrentValue,
+            (id, text, ct) => hub.Clients.Group(CallHub.GroupName(id)).SendAsync("RemotePartial", new { callId = id, text }, ct),
+            logger));
+        bridge.Start();
+        return bridge;
     }
 }

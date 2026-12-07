@@ -31,6 +31,8 @@ public static class AgentSources
     public const string CallTooLong = "call-too-long";
     public const string AiError = "ai-error";
     public const string LanguageSwitch = "language-switch";
+    /// <summary>A reply or instruction the user typed during a Gemini Live call; the model says it in its own words.</summary>
+    public const string UserInstruction = "user-instruction";
 }
 
 /// <summary>The language model behind the call.</summary>
@@ -61,6 +63,9 @@ public interface ICallJournal
     Task<TranscriptEntry?> AddRemoteAsync(Guid callId, string text, CancellationToken cancellationToken);
     Task AnnotateRemoteAsync(Guid callId, Guid entryId, RemoteAnnotation annotation, bool replaceSuggestions, CancellationToken cancellationToken);
     Task<TranscriptEntry?> SayAsync(Guid callId, string spokenText, string? translation, string source, CancellationToken cancellationToken);
+    /// <summary>Writes down what the assistant already said on the line (engines that speak by themselves, like Gemini Live).</summary>
+    Task<TranscriptEntry?> RecordSpokenAsync(Guid callId, string spokenText, string source, CancellationToken cancellationToken) =>
+        SayAsync(callId, spokenText, null, source, cancellationToken);
     Task SetTranslationAsync(Guid callId, Guid entryId, string translation, CancellationToken cancellationToken);
     Task AddSystemAsync(Guid callId, string text, string source, CancellationToken cancellationToken);
     Task SetAgentStateAsync(Guid callId, CallPhase phase, string? pendingQuestion, bool updateQuestion, CancellationToken cancellationToken);

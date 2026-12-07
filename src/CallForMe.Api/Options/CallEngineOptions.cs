@@ -1,0 +1,50 @@
+namespace CallForMe.Api.Options;
+
+/// <summary>Which engine carries the voice of a call. Chosen on the admin page; ConversationRelay unless switched.</summary>
+public sealed class CallEngineOptions
+{
+    public const string SectionName = "CallEngine";
+
+    /// <summary>Twilio ConversationRelay: Twilio hears and speaks, our own LLM writes the words.</summary>
+    public const string ConversationRelay = "ConversationRelay";
+    /// <summary>Twilio Media Streams (raw audio) bridged to Google's Gemini Live speech-to-speech model.</summary>
+    public const string GeminiLive = "GeminiLive";
+
+    public string Engine { get; set; } = ConversationRelay;
+
+    public static string Normalize(string? engine) =>
+        string.Equals(engine?.Trim(), GeminiLive, StringComparison.OrdinalIgnoreCase) ? GeminiLive : ConversationRelay;
+
+    /// <summary>The engine a new call actually uses: Gemini Live only when it is chosen and has a key.</summary>
+    public string EffectiveEngine(GeminiLiveOptions gemini) =>
+        Normalize(Engine) == GeminiLive && gemini.IsConfigured ? GeminiLive : ConversationRelay;
+}
+
+public sealed class GeminiLiveOptions
+{
+    public const string SectionName = "Gemini";
+
+    /// <summary>The stable Live model at the time of writing; the admin can type another id.</summary>
+    public const string DefaultModel = "gemini-3.8-live";
+    public const string DefaultVoice = "Kore";
+    public const string DefaultEndpoint =
+        "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
+
+    /// <summary>Gemini API key from Google AI Studio. Typed by the admin, never sent back to the page or logged.</summary>
+    public string ApiKey { get; set; } = "";
+    public string Model { get; set; } = DefaultModel;
+    /// <summary>Prebuilt voice for every call. Empty = picked per call language (see <see cref="VoicesByLanguage"/>).</summary>
+    public string Voice { get; set; } = "";
+    /// <summary>Optional voice per language, keyed by the language part ("ru", "pl") or the full code ("pt-BR").</summary>
+    public Dictionary<string, string> VoicesByLanguage { get; set; } = [];
+    public string Endpoint { get; set; } = DefaultEndpoint;
+    /// <summary>
+    /// Thinking level for models that support it (gemini-4-live: MINIMAL, LOW, MEDIUM, HIGH). Empty = not sent,
+    /// which keeps the model's fastest default. Other levels turn tools into non-blocking only.
+    /// </summary>
+    public string ThinkingLevel { get; set; } = "";
+
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiKey);
+
+    public string ModelOrDefault => string.IsNullOrWhiteSpace(Model) ? DefaultModel : Model.Trim();
+}

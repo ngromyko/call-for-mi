@@ -2,6 +2,7 @@ using CallForMe.Api.Contracts;
 using CallForMe.Api.Models;
 using CallForMe.Api.Options;
 using CallForMe.Api.Services;
+using CallForMe.Api.Services.GeminiLive;
 using Microsoft.Extensions.Options;
 using static CallForMe.Api.Endpoints.CallHelpers;
 using static CallForMe.Api.Endpoints.EndpointHelpers;
@@ -16,7 +17,7 @@ public static class ConfigEndpoints
 
     public static void MapConfigEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/config", (HttpRequest request, IOptionsMonitor<TwilioOptions> twilio, IOptionsMonitor<AiOptions> ai, IOptionsMonitor<AdminOptions> admin, IOptionsMonitor<TelegramAuthOptions> telegram, IOptionsMonitor<GoogleAuthOptions> google, IOptionsMonitor<TonPaymentsOptions> ton, IOptionsMonitor<UsdtPaymentsOptions> usdt, IOptionsMonitor<StripePaymentsOptions> stripe, TonPriceClient tonPrice, VoicePreviewService voicePreviews) =>
+        app.MapGet("/api/config", (HttpRequest request, IOptionsMonitor<TwilioOptions> twilio, IOptionsMonitor<AiOptions> ai, IOptionsMonitor<AdminOptions> admin, IOptionsMonitor<TelegramAuthOptions> telegram, IOptionsMonitor<GoogleAuthOptions> google, IOptionsMonitor<TonPaymentsOptions> ton, IOptionsMonitor<UsdtPaymentsOptions> usdt, IOptionsMonitor<StripePaymentsOptions> stripe, IOptionsMonitor<CallEngineOptions> engine, IOptionsMonitor<GeminiLiveOptions> gemini, TonPriceClient tonPrice, VoicePreviewService voicePreviews) =>
         {
             var twilioOptions = twilio.CurrentValue;
             var aiOptions = ai.CurrentValue;
@@ -53,6 +54,16 @@ public static class ConfigEndpoints
                 adminConfigured = admin.CurrentValue.IsConfigured,
                 adminAuthenticated = IsAdmin(request, admin.CurrentValue),
                 telegramBot = new { hasToken = !string.IsNullOrWhiteSpace(telegramOptions.BotToken) },
+                // The Gemini key never leaves the server: the page only learns whether it is set.
+                callEngine = new
+                {
+                    engine = CallEngineOptions.Normalize(engine.CurrentValue.Engine),
+                    effectiveEngine = engine.CurrentValue.EffectiveEngine(gemini.CurrentValue),
+                    hasGeminiKey = gemini.CurrentValue.IsConfigured,
+                    geminiModel = gemini.CurrentValue.ModelOrDefault,
+                    geminiVoice = gemini.CurrentValue.Voice,
+                    geminiVoices = GeminiVoices.Prebuilt
+                },
                 telegramAuth = new
                 {
                     enabled = telegramOptions.IsConfigured || telegramOptions.IsLegacyConfigured,
@@ -182,6 +193,59 @@ public static class ConfigEndpoints
                 publicBaseUrl.Trim(),
                 cancellationToken);
             return Results.Ok(new { twilioEnabled = true, accountSid = MaskSecret(accountSid) });
+        });
+
+        app.MapPost("/api/config/call-engine", async (
+            HttpRequest httpRequest,
+            SaveCallEngineRequest request,
+            IOptionsMonitor<AdminOptions> admin,
+            IOptionsMonitor<GeminiLiveOptions> gemini,
+            LocalSettingsWriter writer,
+            CancellationToken cancellationToken) =>
+        {
+            if (!IsAdmin(httpRequest, admin.CurrentValue))
+            {
+                return AdminRequired();
+            }
+
+            var engine = CallEngineOptions.Normalize(request.Engine);
+            var key = (request.GeminiApiKey ?? "").Trim();
+            if (key.Length > 0 && (key.Length < 20 || key.Any(char.IsWhiteSpace)))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["geminiApiKey"] = ["Ключ Gemini выглядит как AIza… — его выдаёт Google AI Studio."]
+                });
+            }
+
+            var model = request.GeminiModel?.Trim();
+            if (!string.IsNullOrEmpty(model) && !System.Text.RegularExpressions.Regex.IsMatch(model, @"^[A-Za-z0-9._-]{3,100}$"))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["geminiModel"] = ["Модель — это id вроде gemini-3.8-live, без пробелов и models/."]
+                });
+            }
+
+            var voice = request.GeminiVoice?.Trim();
+            if (!string.IsNullOrEmpty(voice) && !System.Text.RegularExpressions.Regex.IsMatch(voice, @"^[A-Za-z0-9_-]{2,60}$"))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["geminiVoice"] = ["Голос — это имя вроде Kore или Puck."]
+                });
+            }
+
+            if (engine == CallEngineOptions.GeminiLive && key.Length == 0 && !gemini.CurrentValue.IsConfigured)
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["geminiApiKey"] = ["Для Gemini Live нужен ключ Gemini API."]
+                });
+            }
+
+            await writer.SaveCallEngineAsync(engine, key, model, voice, cancellationToken);
+            return Results.Ok(new { saved = true, engine });
         });
 
         app.MapPost("/api/config/google", async (

@@ -98,6 +98,12 @@ public sealed class ConversationOrchestrator : ICallJournal
         return call?.Transcript.LastOrDefault(entry => entry.Speaker == TranscriptSpeaker.Assistant && entry.Text == spokenText);
     }
 
+    public async Task<TranscriptEntry?> RecordSpokenAsync(Guid callId, string spokenText, string source, CancellationToken cancellationToken)
+    {
+        var call = await SendAssistantMessageAsync(callId, spokenText, null, source, cancellationToken, speak: false);
+        return call?.Transcript.LastOrDefault(entry => entry.Speaker == TranscriptSpeaker.Assistant && entry.Text == spokenText);
+    }
+
     public async Task SetTranslationAsync(Guid callId, Guid entryId, string translation, CancellationToken cancellationToken)
     {
         var call = await _repository.MutateAsync(callId, stored =>
@@ -425,7 +431,8 @@ public sealed class ConversationOrchestrator : ICallJournal
         string spokenText,
         string? translation,
         string source,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool speak = true)
     {
         // The user may have ended the call while the assistant was still thinking.
         var current = await _repository.GetAsync(callId, cancellationToken);
@@ -434,7 +441,10 @@ public sealed class ConversationOrchestrator : ICallJournal
             return null;
         }
 
-        await _relay.SendTextAsync(callId, spokenText, cancellationToken);
+        if (speak)
+        {
+            await _relay.SendTextAsync(callId, spokenText, cancellationToken);
+        }
         var entry = NewEntry(TranscriptSpeaker.Assistant, spokenText, source);
         entry.Translation = translation;
         var call = await _repository.MutateAsync(callId, stored =>
