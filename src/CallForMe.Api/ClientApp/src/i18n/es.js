@@ -300,6 +300,12 @@ export const es = {
     step3Text: "Elige una respuesta sugerida o escribe la tuya.",
     done: "Entendido"
   },
+  consent: {
+    title: "Cookies publicitarias",
+    text: "Usamos cookies de Google para saber qué anuncios nos traen visitantes. ¿Las permites?",
+    accept: "Permitir",
+    decline: "Rechazar"
+  },
   auth: {
     eyebrow: "Cuenta",
     loginTitle: "Iniciar sesión",

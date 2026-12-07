@@ -310,6 +310,12 @@ export const messages = {
       step3Text: "Выберите готовый ответ или напишите свой на удобном языке.",
       done: "Понятно"
     },
+    consent: {
+      title: "Файлы cookie для рекламы",
+      text: "Мы используем cookie Google, чтобы понимать, какая реклама приводит к нам людей. Разрешить?",
+      accept: "Разрешить",
+      decline: "Отклонить"
+    },
     auth: {
       eyebrow: "Аккаунт",
       loginTitle: "Вход",
@@ -943,6 +949,12 @@ export const messages = {
       step3Title: "Reply in one tap",
       step3Text: "Choose a suggested reply or write your own.",
       done: "Got it"
+    },
+    consent: {
+      title: "Advertising cookies",
+      text: "We use Google cookies to see which ads bring people to us. Allow them?",
+      accept: "Allow",
+      decline: "Decline"
     },
     auth: {
       eyebrow: "Account",

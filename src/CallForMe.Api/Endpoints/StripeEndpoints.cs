@@ -144,6 +144,9 @@ public static class StripeEndpoints
             {
                 status = payment.Status,
                 credits = payment.CreditsAmount,
+                // What the card paid, for the ads' purchase conversion.
+                amount = payment.AmountMinor / 100m,
+                currency = payment.Currency,
                 balance = await billing.GetBalanceAsync(clientId, cancellationToken)
             });
         });

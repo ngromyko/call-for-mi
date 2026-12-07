@@ -300,6 +300,12 @@ export const pl = {
     step3Text: "Wybierz proponowaną odpowiedź albo napisz własną.",
     done: "Rozumiem"
   },
+  consent: {
+    title: "Pliki cookie reklam",
+    text: "Używamy plików cookie Google, aby wiedzieć, które reklamy przyprowadzają do nas ludzi. Zezwolić?",
+    accept: "Zezwól",
+    decline: "Odrzuć"
+  },
   auth: {
     eyebrow: "Konto",
     loginTitle: "Logowanie",

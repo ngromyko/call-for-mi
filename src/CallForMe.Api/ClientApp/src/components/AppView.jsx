@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Toast } from "./Toast.jsx";
+import { CookieConsent } from "./CookieConsent.jsx";
 
 // Only admins open it, so it is not part of everyone's download.
 const AdminPage = lazy(() => import("./AdminPage.jsx").then(module => ({ default: module.AdminPage })));
@@ -183,6 +184,7 @@ export function AppView({ app }) {
       />
       <HelpDialog open={app.helpOpen} onClose={() => app.setHelpOpen(false)} />
       <Toast message={app.toast} type={app.toastType} />
+      <CookieConsent />
     </>
   );
 }

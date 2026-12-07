@@ -1,3 +1,4 @@
+import { trackPurchase } from "../utils/adsTracking.js";
 import { useCallback } from "react";
 import { apiClient } from "../api/client.js";
 import { wait } from "../utils/callMetrics.js";
@@ -49,6 +50,7 @@ export function usePaymentActions({
         const result = await apiClient.stripeCheck(reference);
         if (result.balance) setBalance(result.balance);
         if (String(result.status || "").toLowerCase() === "confirmed") {
+          trackPurchase({ value: result.amount, currency: result.currency, transactionId: reference });
           showToast(t("topup.cardPaid", { credits: formatBalance(result.credits) }), "success");
           return;
         }

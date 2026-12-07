@@ -1,3 +1,4 @@
+import { trackSignUp } from "../utils/adsTracking.js";
 import { useCallback } from "react";
 import { apiClient } from "../api/client.js";
 import { disablePush } from "../utils/device.js";
@@ -30,6 +31,7 @@ export function useAuthActions({
       await loadConfig().catch(() => {});
       await loadTonDepositInfo().catch(() => {});
       await loadCalls();
+      if (authDialogMode === "register") trackSignUp();
       showToast(authDialogMode === "register" ? t("auth.registerDone") : t("auth.loginDone"));
     } finally {
       setAuthSubmitting(false);
@@ -47,6 +49,7 @@ export function useAuthActions({
       await loadConfig().catch(() => {});
       await loadTonDepositInfo().catch(() => {});
       await loadCalls();
+      if (nextAuth?.newAccount) trackSignUp();
       // A new Google or Telegram account gets free credits for a first call.
       showToast(nextAuth?.welcomeCredits > 0
         ? t("auth.welcomeBonus", { credits: nextAuth.welcomeCredits })
