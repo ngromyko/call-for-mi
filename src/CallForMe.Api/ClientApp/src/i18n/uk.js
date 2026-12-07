@@ -334,6 +334,12 @@ export const uk = {
     installHint: "Відкривається з головного екрана, як звичайний застосунок",
     installIos: "У Safari: Поділитися → На початковий екран",
     installMenu: "У Chrome: меню ⋮ → Установити застосунок",
+    installGuideTitle: "Установити застосунок",
+    installMenuStep1: "Натисніть ⋮ у правому верхньому куті Chrome",
+    installMenuStep2: "Оберіть «Установити застосунок» або «Додати на головний екран»",
+    installIosStep1: "Натисніть «Поділитися» внизу Safari",
+    installIosStep2: "Оберіть «На початковий екран»",
+    installGuideDone: "Зрозуміло",
     installAction: "Встановити",
     topup: "Поповнити"
   },

@@ -334,6 +334,12 @@ export const de = {
     installHint: "Startet vom Home-Bildschirm wie jede andere App",
     installIos: "In Safari: Teilen → Zum Home-Bildschirm",
     installMenu: "In Chrome: Menü ⋮ → App installieren",
+    installGuideTitle: "App installieren",
+    installMenuStep1: "Tippe oben rechts in Chrome auf ⋮",
+    installMenuStep2: "Wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“",
+    installIosStep1: "Tippe unten in Safari auf Teilen",
+    installIosStep2: "Wähle „Zum Home-Bildschirm“",
+    installGuideDone: "Verstanden",
     installAction: "Installieren",
     topup: "Aufladen"
   },

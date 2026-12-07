@@ -385,3 +385,9 @@
 @keyframes voice-spin { to { transform: rotate(360deg); } }
 @keyframes voice-bar { 0%, 100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .voice-bars i, .voice-spinner { animation-duration: 3s; } }
+
+/* Install: the two taps, when the browser has no install window to offer. */
+.install-guide .install-steps { display: grid; gap: 12px; margin: 0 0 18px; padding: 0; list-style: none; counter-reset: step; }
+.install-steps li { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; font-size: 15px; line-height: 1.35; }
+.install-steps li .material-symbols-rounded { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #f0eafe; color: var(--violet); font-size: 22px; }
+.install-guide .primary-button { width: 100%; min-height: 48px; }

@@ -334,6 +334,12 @@ export const pl = {
     installHint: "Otwiera się z ekranu głównego jak każda inna aplikacja",
     installIos: "W Safari: Udostępnij → Do ekranu początkowego",
     installMenu: "W Chrome: menu ⋮ → Zainstaluj aplikację",
+    installGuideTitle: "Zainstaluj aplikację",
+    installMenuStep1: "Stuknij ⋮ w prawym górnym rogu Chrome",
+    installMenuStep2: "Wybierz „Zainstaluj aplikację” lub „Dodaj do ekranu głównego”",
+    installIosStep1: "Stuknij Udostępnij na dole Safari",
+    installIosStep2: "Wybierz „Do ekranu początkowego”",
+    installGuideDone: "Rozumiem",
     installAction: "Zainstaluj",
     topup: "Doładuj"
   },

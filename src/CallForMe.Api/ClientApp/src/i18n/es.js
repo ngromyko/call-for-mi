@@ -334,6 +334,12 @@ export const es = {
     installHint: "Se abre desde la pantalla de inicio como cualquier otra app",
     installIos: "En Safari: Compartir → Añadir a pantalla de inicio",
     installMenu: "En Chrome: menú ⋮ → Instalar aplicación",
+    installGuideTitle: "Instalar la app",
+    installMenuStep1: "Toca ⋮ en la esquina superior derecha de Chrome",
+    installMenuStep2: "Elige «Instalar aplicación» o «Añadir a pantalla de inicio»",
+    installIosStep1: "Toca Compartir abajo en Safari",
+    installIosStep2: "Elige «Añadir a pantalla de inicio»",
+    installGuideDone: "Entendido",
     installAction: "Instalar",
     topup: "Recargar"
   },

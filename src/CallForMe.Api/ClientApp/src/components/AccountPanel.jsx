@@ -1,4 +1,5 @@
-import { Icon } from "./Dialog.jsx";
+import { useState } from "react";
+import { Dialog, Icon } from "./Dialog.jsx";
 import { InvitePanel } from "./InvitePanel.jsx";
 import { McpConnectPanel } from "./McpConnectPanel.jsx";
 import { VoicePicker } from "./VoicePicker.jsx";
@@ -18,6 +19,12 @@ export function AccountPanel({ auth, balance, config, isAdmin, onOpenAuth, onLog
   const device = useDevice(authenticated);
   const showPush = authenticated && (device.push !== "unsupported" || device.iosHint);
   const showInstall = device.installable || device.iosHint || device.menuHint;
+  const [installGuide, setInstallGuide] = useState(false);
+  // Chrome's own install window when it offers one; otherwise the two taps that do the same.
+  const installApp = async () => {
+    if (device.installable) await device.install();
+    else setInstallGuide(true);
+  };
 
   return (
     <div className="acct">
@@ -90,13 +97,11 @@ export function AccountPanel({ auth, balance, config, isAdmin, onOpenAuth, onLog
             <Icon>install_mobile</Icon>
             <span>
               {t("account.install")}
-              <small>{device.installable ? t("account.installHint") : device.iosHint ? t("account.installIos") : t("account.installMenu")}</small>
+              <small>{t("account.installHint")}</small>
             </span>
-            {device.installable ? (
-              <button type="button" className="acct-primary" onClick={device.install}>
-                {t("account.installAction")}
-              </button>
-            ) : null}
+            <button type="button" className="acct-primary" onClick={installApp}>
+              {t("account.installAction")}
+            </button>
           </div>
         ) : null}
         {isAdmin ? (
@@ -110,6 +115,34 @@ export function AccountPanel({ auth, balance, config, isAdmin, onOpenAuth, onLog
 
       {authenticated ? <InvitePanel onCopy={onCopy} /> : null}
       {authenticated ? <McpConnectPanel onCopy={onCopy} /> : null}
+
+      <Dialog open={installGuide} className="modal small-modal" onCancel={() => setInstallGuide(false)}>
+        <div className="modal-card install-guide">
+          <div className="modal-header">
+            <div>
+              <h2>{t("account.installGuideTitle")}</h2>
+              <p>{t("account.installHint")}</p>
+            </div>
+            <button type="button" className="icon-button" onClick={() => setInstallGuide(false)} aria-label={t("dialogs.close")}>
+              <Icon>close</Icon>
+            </button>
+          </div>
+          <ol className="install-steps">
+            {device.iosHint ? (
+              <>
+                <li><Icon>ios_share</Icon>{t("account.installIosStep1")}</li>
+                <li><Icon>add_box</Icon>{t("account.installIosStep2")}</li>
+              </>
+            ) : (
+              <>
+                <li><Icon>more_vert</Icon>{t("account.installMenuStep1")}</li>
+                <li><Icon>install_mobile</Icon>{t("account.installMenuStep2")}</li>
+              </>
+            )}
+          </ol>
+          <button type="button" className="primary-button" onClick={() => setInstallGuide(false)}>{t("account.installGuideDone")}</button>
+        </div>
+      </Dialog>
     </div>
   );
 }
