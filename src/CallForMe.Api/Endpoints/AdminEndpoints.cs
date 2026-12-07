@@ -107,6 +107,55 @@ public static class AdminEndpoints
 
         // Opens one Gemini Live session with the saved key and model, asks for a short spoken reply and reports what
         // came back and how fast, so the engine can be checked without placing a phone call. The key is never returned.
+        // Bot-to-bot call rehearsals: our Gemini agent against a Gemini playing the other side, no phone call.
+        app.MapGet("/api/admin/rehearsals", (HttpRequest request, IOptionsMonitor<AdminOptions> admin) =>
+            !IsAdmin(request, admin.CurrentValue)
+                ? AdminRequired()
+                : Results.Ok(new
+                {
+                    scenarios = CallRehearsals.Scenarios.Select(item => new { item.Id, item.Title, item.Goal, item.Language, item.MaxSeconds }),
+                    reports = CallRehearsals.Recent()
+                }));
+
+        app.MapPost("/api/admin/rehearsals", (
+            HttpRequest request,
+            IOptionsMonitor<AdminOptions> admin,
+            IOptionsMonitor<GeminiLiveOptions> gemini,
+            IOptionsMonitor<CallAgentOptions> agent,
+            IGeminiLiveConnector connector,
+            ILoggerFactory loggers) =>
+        {
+            if (!IsAdmin(request, admin.CurrentValue))
+            {
+                return AdminRequired();
+            }
+
+            var wanted = Query(request, "scenario", "all");
+            var scenarios = CallRehearsals.Scenarios.Where(item => wanted == "all" || item.Id == wanted).ToList();
+            if (scenarios.Count == 0)
+            {
+                return Results.BadRequest(new { error = "Unknown scenario." });
+            }
+
+            var model = Query(request, "model", "");
+            var voice = Query(request, "voice", "");
+            var logger = loggers.CreateLogger("CallRehearsal");
+            var started = scenarios
+                .Select(item => CallRehearsals.Start(item, connector, gemini.CurrentValue, agent.CurrentValue, logger, model, voice))
+                .ToList();
+            return Results.Ok(new { reports = started });
+        });
+
+        app.MapGet("/api/admin/rehearsals/{id}", (string id, HttpRequest request, IOptionsMonitor<AdminOptions> admin) =>
+            !IsAdmin(request, admin.CurrentValue)
+                ? AdminRequired()
+                : CallRehearsals.Find(id) is { } report ? Results.Ok(report) : Results.NotFound());
+
+        app.MapGet("/api/admin/rehearsals/{id}/audio", (string id, HttpRequest request, IOptionsMonitor<AdminOptions> admin) =>
+            !IsAdmin(request, admin.CurrentValue)
+                ? AdminRequired()
+                : CallRehearsals.Find(id)?.Recording is { Length: > 44 } wav ? Results.File(wav, "audio/wav") : Results.NotFound());
+
         app.MapPost("/api/admin/gemini-selftest", async (
             HttpRequest request,
             IOptionsMonitor<AdminOptions> admin,

@@ -820,3 +820,31 @@
 .admin-lock-bar > .material-symbols-rounded { flex: none; color: var(--amber); }
 .admin-lock-bar > span { flex: 1; min-width: 0; }
 .admin-lock-bar > button { flex: none; }
+
+/* Test calls (bot to bot). */
+.rehearsals { display: grid; gap: 14px; }
+.rehearsal-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.rehearsal-buttons button { min-height: 40px; }
+.rehearsal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.rehearsal-head h3 { margin: 0; font-size: 15px; }
+.rehearsal-head p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+.rehearsal-badge { flex: none; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--amber-soft); color: var(--amber); }
+.rehearsal-badge.ok { background: #e6f5ed; color: var(--green); }
+.rehearsal-badge.bad { background: #fdecec; color: var(--red-dark); }
+.rehearsal-metrics { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0; color: var(--muted); font-size: 13px; }
+.rehearsal-metrics b { color: var(--text, inherit); }
+.rehearsal-checks { display: grid; gap: 6px; margin: 0 0 10px; padding: 0; list-style: none; font-size: 13px; }
+.rehearsal-checks li { display: flex; align-items: flex-start; gap: 6px; }
+.rehearsal-checks li .material-symbols-rounded { font-size: 18px; }
+.rehearsal-checks li.ok .material-symbols-rounded { color: var(--green); }
+.rehearsal-checks li.bad .material-symbols-rounded { color: var(--red-dark); }
+.rehearsal-checks small { color: var(--muted); }
+.rehearsal-report audio { width: 100%; margin-bottom: 8px; }
+.rehearsal-timeline summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.rehearsal-timeline ol { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.4; }
+.rehearsal-timeline li { display: grid; grid-template-columns: 36px 20px minmax(0, 1fr); gap: 6px; align-items: start; }
+.rehearsal-timeline time { color: var(--subtle); font-variant-numeric: tabular-nums; font-size: 12px; }
+.rehearsal-timeline li .material-symbols-rounded { font-size: 17px; color: var(--muted); }
+.rehearsal-timeline li.who-agent span { color: #4b2f8f; }
+.rehearsal-timeline li.who-heard span { color: var(--muted); font-style: italic; }
+.rehearsal-timeline li.who-event span { color: var(--muted); font-size: 12px; }

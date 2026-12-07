@@ -1,0 +1,853 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
+using CallForMe.Api.Models;
+using CallForMe.Api.Options;
+
+namespace CallForMe.Api.Services.GeminiLive;
+
+/// <summary>
+/// Bot-to-bot call rehearsal without a carrier: our real <see cref="GeminiCallBridge"/> (the same code as on a live
+/// call) talks to a second Gemini Live session that plays the other side (a phone menu, a receptionist who puts the
+/// caller on hold, someone who cuts in). Both directions go through 8 kHz μ-law in 20 ms frames, paced in real time,
+/// like a Twilio media stream; keypad tones are detected from the audio itself. Costs Gemini tokens only.
+/// </summary>
+public static class CallRehearsals
+{
+    public static readonly IReadOnlyList<RehearsalScenario> Scenarios =
+    [
+        new(
+            "ivr",
+            "Голосовое меню: нажать нужную цифру",
+            Goal: "Отменить визит Яна Ковальского в пятницу в 10:00. Если спросят дату рождения: 12.03.1985.",
+            Language: "pl-PL",
+            CalleeVoice: "Charon",
+            CalleePersona:
+                "You play the automated phone menu of the clinic 'Przychodnia Zdrowie' in Poland, then the receptionist. Speak Polish only. " +
+                "When the call starts, say as a recorded menu: 'Dzień dobry, tu Przychodnia Zdrowie. Aby umówić wizytę, naciśnij jeden. " +
+                "Aby odwołać lub przełożyć wizytę, naciśnij dwa. Aby porozmawiać z recepcją, naciśnij zero.' " +
+                "As the menu you do not understand speech at all: if the caller talks instead of pressing a key, say only " +
+                "'Nie rozpoznano wyboru.' and repeat the menu. Key presses reach you as notes like [the caller pressed 2]. " +
+                "After 2 or 0 is pressed, become the receptionist Anna: greet, help with the request, ask for the date of birth, confirm, say goodbye. " +
+                "After 1, say 'Rejestracja wizyt jest nieczynna' and repeat the menu.",
+            MaxSeconds: 110,
+            Cues: []),
+        new(
+            "hold",
+            "Ожидание на линии с музыкой",
+            Goal: "Узнать, есть ли в наличии Nurofen Forte 400 мг, 24 таблетки, и сколько стоит.",
+            Language: "pl-PL",
+            CalleeVoice: "Leda",
+            CalleePersona:
+                "You are Ewa, at the pharmacy 'Apteka Pod Lipami' in Poland. Speak Polish. Answer the phone with the pharmacy name. " +
+                "When you receive the note [HOLD], say 'Chwileczkę, sprawdzę w systemie, proszę poczekać' and then say nothing at all. " +
+                "When you receive [HOLD OVER], come back: 'Dziękuję za cierpliwość' and say that Nurofen Forte 400 mg, 24 tabletki is in stock for 21,99 zł. " +
+                "Answer follow-up questions briefly and say goodbye when the caller does.",
+            MaxSeconds: 120,
+            Cues: [new RehearsalCue(9, RehearsalCueKind.Hold, Seconds: 35)]),
+        new(
+            "interrupt",
+            "Собеседник перебивает",
+            Goal: "Записаться на стрижку на субботу после обеда, мужская стрижка, имя Никита.",
+            Language: "ru-RU",
+            CalleeVoice: "Fenrir",
+            CalleePersona:
+                "You are Oleg, the busy owner of a small barbershop. Speak Russian, short and a bit impatient. Answer the phone: 'Да, барбершоп, слушаю.' " +
+                "When the caller starts explaining, cut in after a few of their words, while they are still talking: 'Так, короче, на когда?' " +
+                "Interrupt them a second time later in the call too. Saturday has a free slot at 15:30 only. Confirm the booking and end with 'Всё, ждём'.",
+            MaxSeconds: 90,
+            Cues: []),
+        new(
+            "language",
+            "Отвечают на другом языке",
+            Goal: "Узнать, работает ли сервис по ремонту телефонов в воскресенье и сколько стоит замена экрана на iPhone 13.",
+            Language: "pl-PL",
+            CalleeVoice: "Puck",
+            CalleePersona:
+                "You are Taras at a phone repair shop. You understand Polish but you ALWAYS speak Ukrainian, never Polish. " +
+                "Answer: 'Алло, ремонт телефонів, слухаю.' Sunday: closed. Screen replacement for iPhone 13: 1200 злотих... no, say 'вісімсот п'ятдесят злотих'. " +
+                "Answer briefly and say goodbye when the caller does.",
+            MaxSeconds: 90,
+            Cues: [])
+    ];
+
+    private static readonly ConcurrentDictionary<string, RehearsalReport> Reports = new();
+
+    public static RehearsalReport? Find(string id) => Reports.TryGetValue(id, out var report) ? report : null;
+
+    public static IReadOnlyList<RehearsalReport> Recent() =>
+        Reports.Values.OrderByDescending(report => report.StartedAt).Take(20).ToList();
+
+    /// <summary>Starts a rehearsal in the background and returns its report, which fills in as the call goes.</summary>
+    public static RehearsalReport Start(
+        RehearsalScenario scenario,
+        IGeminiLiveConnector connector,
+        GeminiLiveOptions options,
+        CallAgentOptions agentOptions,
+        ILogger logger,
+        string? model,
+        string? voice)
+    {
+        foreach (var old in Reports.Values.OrderByDescending(report => report.StartedAt).Skip(19))
+        {
+            Reports.TryRemove(old.Id, out _);
+        }
+
+        var agentOptionsCopy = Clone(options);
+        if (!string.IsNullOrWhiteSpace(model))
+        {
+            agentOptionsCopy.Model = model.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(voice))
+        {
+            agentOptionsCopy.Voice = voice.Trim();
+            agentOptionsCopy.VoicesByLanguage = [];
+        }
+
+        var report = new RehearsalReport
+        {
+            Id = Guid.NewGuid().ToString("N")[..12],
+            Scenario = scenario.Id,
+            Title = scenario.Title,
+            Model = agentOptionsCopy.ModelOrDefault,
+            StartedAt = DateTimeOffset.UtcNow
+        };
+        Reports[report.Id] = report;
+        var run = new RehearsalRun(scenario, report, connector, agentOptionsCopy, agentOptions, logger);
+        _ = Task.Run(run.RunAsync);
+        return report;
+    }
+
+    private static GeminiLiveOptions Clone(GeminiLiveOptions source) => new()
+    {
+        ApiKey = source.ApiKey,
+        Model = source.Model,
+        Voice = source.Voice,
+        VoicesByLanguage = new Dictionary<string, string>(source.VoicesByLanguage, StringComparer.OrdinalIgnoreCase),
+        Endpoint = source.Endpoint,
+        ThinkingLevel = source.ThinkingLevel
+    };
+}
+
+public sealed record RehearsalScenario(
+    string Id,
+    string Title,
+    string Goal,
+    string Language,
+    string CalleeVoice,
+    string CalleePersona,
+    int MaxSeconds,
+    IReadOnlyList<RehearsalCue> Cues);
+
+public enum RehearsalCueKind { CalleeNote, Hold }
+
+/// <param name="AtSeconds">Seconds after the other side first spoke.</param>
+public sealed record RehearsalCue(double AtSeconds, RehearsalCueKind Kind, string Text = "", double Seconds = 0);
+
+public sealed record RehearsalLine(double T, string Who, string Text);
+
+public sealed record RehearsalCheck(string Name, bool Ok, string Detail);
+
+public sealed class RehearsalReport
+{
+    private readonly object _lock = new();
+    private readonly List<RehearsalLine> _timeline = [];
+
+    public required string Id { get; init; }
+    public required string Scenario { get; init; }
+    public required string Title { get; init; }
+    public required string Model { get; init; }
+    public string AgentVoice { get; set; } = "";
+    public DateTimeOffset StartedAt { get; init; }
+    public string Status { get; set; } = "running";
+    public string? Error { get; set; }
+    public double Seconds { get; set; }
+    public string? EndedBy { get; set; }
+    public double? FirstAgentAudioSeconds { get; set; }
+    public List<double> ReplyLatencies { get; } = [];
+    public double? AverageReplySeconds => ReplyLatencies.Count == 0 ? null : Math.Round(ReplyLatencies.Average(), 2);
+    public string DigitsHeardOnLine { get; set; } = "";
+    public int Interruptions { get; set; }
+    public List<RehearsalCheck> Checks { get; set; } = [];
+    public bool? Passed => Status == "running" ? null : Checks.Count > 0 && Checks.All(check => check.Ok);
+    [System.Text.Json.Serialization.JsonIgnore]
+    public byte[]? Recording { get; set; }
+    public bool HasRecording => Recording is { Length: > 44 };
+
+    public IReadOnlyList<RehearsalLine> Timeline
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _timeline.ToList();
+            }
+        }
+    }
+
+    public void Add(double t, string who, string text)
+    {
+        lock (_lock)
+        {
+            _timeline.Add(new RehearsalLine(Math.Round(t, 1), who, text));
+        }
+    }
+}
+
+/// <summary>One rehearsal: the agent bridge, the other side's Gemini session and the 20 ms line between them.</summary>
+internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain, ICallHangup
+{
+    private const int FrameBytes = 160; // 20 ms of 8 kHz μ-law
+    private const byte MuLawSilence = 0xFF;
+
+    private readonly RehearsalScenario _scenario;
+    private readonly RehearsalReport _report;
+    private readonly IGeminiLiveConnector _connector;
+    private readonly GeminiLiveOptions _options;
+    private readonly CallAgentOptions _agentOptions;
+    private readonly ILogger _logger;
+    private readonly Stopwatch _clock = new();
+    private readonly CancellationTokenSource _stop = new();
+    private readonly TaskCompletionSource _hungUp = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly CallSession _call;
+
+    // Agent → line: audio frames and marks in play order, as Twilio would play them.
+    private readonly ConcurrentQueue<object> _agentOut = new();
+    private readonly List<byte> _agentPartial = [];
+    // Other side → line.
+    private readonly ConcurrentQueue<byte[]> _calleeOut = new();
+    private readonly Downsampler24To8 _calleeDownsampler = new();
+    private readonly Upsampler8To16 _agentUpsampler = new();
+    private readonly StringBuilder _calleeLine = new();
+    private readonly DtmfDetector _dtmf = new();
+    private readonly MemoryStream _recording = new();
+
+    private IGeminiLiveConnection? _callee;
+    private volatile bool _calleeMuted;
+    private volatile bool _holdMusic;
+    private volatile bool _calleeTurnDone;
+    private double? _calleeFirstSpokeAt;
+    private double _lastCalleeVoiceAt = -1;
+    private bool _agentSpeaking;
+    private int _musicPhase;
+
+    public RehearsalRun(RehearsalScenario scenario, RehearsalReport report, IGeminiLiveConnector connector, GeminiLiveOptions options, CallAgentOptions agentOptions, ILogger logger)
+    {
+        _scenario = scenario;
+        _report = report;
+        _connector = connector;
+        _options = options;
+        _agentOptions = agentOptions;
+        _logger = logger;
+        _call = new CallSession
+        {
+            Id = Guid.NewGuid(),
+            PhoneNumber = "+48000000000",
+            Prompt = scenario.Goal,
+            Language = scenario.Language,
+            LanguageByUser = false,
+            UserLanguage = "ru-RU",
+            AutoPilot = true,
+            Status = CallStatus.InProgress,
+            Engine = CallEngineOptions.GeminiLive,
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
+        };
+        report.AgentVoice = GeminiVoices.For(scenario.Language, options);
+    }
+
+    private double Now => _clock.Elapsed.TotalSeconds;
+
+    public async Task RunAsync()
+    {
+        GeminiCallBridge? bridge = null;
+        try
+        {
+            _clock.Start();
+            if (!_options.IsConfigured)
+            {
+                throw new InvalidOperationException("Gemini API key is not set.");
+            }
+
+            _callee = await _connector.ConnectAsync(new GeminiSessionSetup(
+                _options.ModelOrDefault,
+                _scenario.CalleePersona +
+                " This is a phone call: speak naturally and briefly. Notes in square brackets are stage directions for you, never read them aloud.",
+                _scenario.CalleeVoice,
+                _scenario.Language,
+                []), _stop.Token);
+            var calleeLoop = Task.Run(CalleeReceiveLoopAsync);
+
+            bridge = new GeminiCallBridge(_call.Id, "MZrehearsal", this, new GeminiBridgeServices(
+                _connector, this, this, this, _options, _agentOptions,
+                (_, _, _) => Task.CompletedTask,
+                _logger));
+            bridge.Start();
+            _report.Add(Now, "event", "Звонок соединён");
+            // The other side picks up and answers first, as a real phone does.
+            await SendCalleeAsync(GeminiLiveProtocol.Text("[The phone rings and you pick up. Answer the call now.]"));
+
+            var cues = Task.Run(RunCuesAsync);
+            await PumpAsync(bridge);
+            _stop.Cancel();
+            await Task.WhenAll(calleeLoop.ContinueWith(_ => { }), cues.ContinueWith(_ => { }));
+            _report.Status = "done";
+        }
+        catch (Exception exception)
+        {
+            _report.Status = "failed";
+            _report.Error = exception is GeminiLiveException or InvalidOperationException ? exception.Message : exception.GetType().Name;
+            _logger.LogWarning(exception, "Call rehearsal {Id} failed.", _report.Id);
+        }
+        finally
+        {
+            _stop.Cancel();
+            if (bridge is not null)
+            {
+                await bridge.DisposeAsync();
+            }
+
+            if (_callee is not null)
+            {
+                await _callee.DisposeAsync();
+            }
+
+            FlushCalleeLine();
+            _report.Seconds = Math.Round(Now, 1);
+            _report.Recording = Wav(_recording.ToArray());
+            _report.Checks = Evaluate();
+            _clock.Stop();
+        }
+    }
+
+    // ---- the line: one 20 ms frame each way per tick, in real time ------------------------------------------
+
+    private async Task PumpAsync(GeminiCallBridge bridge)
+    {
+        var frames = 0L;
+        var limit = TimeSpan.FromSeconds(_scenario.MaxSeconds);
+        var silence = Enumerable.Repeat(MuLawSilence, FrameBytes).ToArray();
+        while (!_hungUp.Task.IsCompleted && _clock.Elapsed < limit)
+        {
+            var due = (long)(_clock.Elapsed.TotalMilliseconds / 20);
+            if (frames >= due)
+            {
+                await Task.Delay(5);
+                continue;
+            }
+
+            frames++;
+            // Agent → other side.
+            var agentFrame = NextAgentFrame(out var marks);
+            var agentVoice = agentFrame is not null;
+            agentFrame ??= silence;
+            foreach (var mark in marks)
+            {
+                await bridge.OnPhoneMarkAsync(mark);
+            }
+
+            if (agentVoice && !_agentSpeaking)
+            {
+                _report.FirstAgentAudioSeconds ??= Math.Round(Now, 2);
+                if (_lastCalleeVoiceAt >= 0)
+                {
+                    var gap = Now - _lastCalleeVoiceAt;
+                    if (gap is > 0.05 and < 15)
+                    {
+                        _report.ReplyLatencies.Add(Math.Round(gap, 2));
+                    }
+                }
+            }
+
+            _agentSpeaking = agentVoice;
+            if (_dtmf.Push(MuLaw.Decode(agentFrame)) is { } digit)
+            {
+                _report.DigitsHeardOnLine += digit;
+                _report.Add(Now, "event", $"В линии слышен тон кнопки {digit}");
+                await SendCalleeAsync(GeminiLiveProtocol.Text($"[the caller pressed {digit}]"));
+            }
+
+            await SendCalleeAsync(GeminiLiveProtocol.Audio(Pcm16.ToBytes(_agentUpsampler.Process(MuLaw.Decode(agentFrame)))));
+
+            // Other side → agent.
+            byte[] calleeFrame;
+            if (_holdMusic)
+            {
+                calleeFrame = MuLaw.Encode(HoldMusic());
+            }
+            else if (!_calleeMuted && _calleeOut.TryDequeue(out var spoken))
+            {
+                calleeFrame = spoken;
+                _lastCalleeVoiceAt = Now;
+                _calleeFirstSpokeAt ??= Now;
+            }
+            else
+            {
+                calleeFrame = silence;
+            }
+
+            await bridge.OnPhoneAudioAsync(calleeFrame);
+            Record(agentFrame, calleeFrame);
+        }
+
+        _report.EndedBy ??= _hungUp.Task.IsCompleted ? "агент положил трубку" : "лимит времени теста";
+        _report.Add(Now, "event", _report.EndedBy);
+    }
+
+    private byte[]? NextAgentFrame(out List<string> marks)
+    {
+        marks = [];
+        lock (_agentPartial)
+        {
+            while (_agentPartial.Count < FrameBytes && _agentOut.TryPeek(out var item))
+            {
+                if (item is string mark)
+                {
+                    // A mark is echoed once the audio before it has played: not in the middle of a frame.
+                    if (_agentPartial.Count > 0)
+                    {
+                        break;
+                    }
+
+                    _agentOut.TryDequeue(out _);
+                    marks.Add(mark);
+                    continue;
+                }
+
+                _agentOut.TryDequeue(out _);
+                _agentPartial.AddRange((byte[])item);
+            }
+
+            if (_agentPartial.Count == 0)
+            {
+                return null;
+            }
+
+            var take = Math.Min(FrameBytes, _agentPartial.Count);
+            var frame = Enumerable.Repeat(MuLawSilence, FrameBytes).ToArray();
+            _agentPartial.CopyTo(0, frame, 0, take);
+            _agentPartial.RemoveRange(0, take);
+            return frame;
+        }
+    }
+
+    private short[] HoldMusic()
+    {
+        // A slow two-note tune, quiet: what a phone queue plays.
+        var samples = new short[FrameBytes];
+        for (var index = 0; index < samples.Length; index++, _musicPhase++)
+        {
+            var t = _musicPhase / 8000.0;
+            var note = (int)(t / 0.6) % 4 switch { 0 => 440.0, 1 => 523.25, 2 => 392.0, _ => 349.23 };
+            samples[index] = (short)(2600 * Math.Sin(2 * Math.PI * note * t));
+        }
+
+        return samples;
+    }
+
+    private void Record(byte[] agent, byte[] callee)
+    {
+        var a = MuLaw.Decode(agent);
+        var b = MuLaw.Decode(callee);
+        var mixed = new short[a.Length];
+        for (var index = 0; index < a.Length; index++)
+        {
+            mixed[index] = (short)Math.Clamp(a[index] + b[index], short.MinValue, short.MaxValue);
+        }
+
+        _recording.Write(Pcm16.ToBytes(mixed));
+    }
+
+    // ---- the other side's Gemini session --------------------------------------------------------------------
+
+    private async Task CalleeReceiveLoopAsync()
+    {
+        while (!_stop.IsCancellationRequested && _callee is not null)
+        {
+            GeminiServerMessage? message;
+            try
+            {
+                message = await _callee.ReceiveAsync(_stop.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            if (message is null || message.Error is not null)
+            {
+                if (message?.Error is { } error)
+                {
+                    _report.Add(Now, "event", "Сессия собеседника закрылась: " + error);
+                }
+
+                return;
+            }
+
+            foreach (var chunk in message.Audio)
+            {
+                var encoded = MuLaw.Encode(_calleeDownsampler.ProcessBytes(chunk));
+                for (var offset = 0; offset < encoded.Length; offset += FrameBytes)
+                {
+                    var frame = Enumerable.Repeat(MuLawSilence, FrameBytes).ToArray();
+                    Array.Copy(encoded, offset, frame, 0, Math.Min(FrameBytes, encoded.Length - offset));
+                    _calleeOut.Enqueue(frame);
+                }
+            }
+
+            if (!string.IsNullOrEmpty(message.OutputTranscription))
+            {
+                lock (_calleeLine)
+                {
+                    _calleeLine.Append(message.OutputTranscription);
+                }
+            }
+
+            if (message.Interrupted)
+            {
+                _calleeOut.Clear();
+            }
+
+            if (message.TurnComplete || message.Interrupted)
+            {
+                FlushCalleeLine();
+                _calleeTurnDone = true;
+            }
+        }
+    }
+
+    private void FlushCalleeLine()
+    {
+        string text;
+        lock (_calleeLine)
+        {
+            text = _calleeLine.ToString().Trim();
+            _calleeLine.Clear();
+        }
+
+        if (text.Length > 0)
+        {
+            _report.Add(Now, "callee", text);
+        }
+    }
+
+    private async Task SendCalleeAsync(string json)
+    {
+        if (_callee is null || _stop.IsCancellationRequested)
+        {
+            return;
+        }
+
+        try
+        {
+            await _callee.SendAsync(json, _stop.Token);
+        }
+        catch (Exception) when (_stop.IsCancellationRequested)
+        {
+        }
+    }
+
+    private async Task RunCuesAsync()
+    {
+        foreach (var cue in _scenario.Cues.OrderBy(cue => cue.AtSeconds))
+        {
+            while (!_stop.IsCancellationRequested && (_calleeFirstSpokeAt is null || Now - _calleeFirstSpokeAt < cue.AtSeconds))
+            {
+                await Task.Delay(100, _stop.Token);
+            }
+
+            if (cue.Kind == RehearsalCueKind.CalleeNote)
+            {
+                await SendCalleeAsync(GeminiLiveProtocol.Text(cue.Text));
+                continue;
+            }
+
+            // Hold: the other side says "one moment", then music until it comes back.
+            _calleeTurnDone = false;
+            await SendCalleeAsync(GeminiLiveProtocol.Text("[HOLD]"));
+            var asked = Now;
+            while (!_stop.IsCancellationRequested && !_calleeTurnDone && Now - asked < 12)
+            {
+                await Task.Delay(100, _stop.Token);
+            }
+
+            while (!_stop.IsCancellationRequested && !_calleeOut.IsEmpty && Now - asked < 20)
+            {
+                await Task.Delay(100, _stop.Token);
+            }
+
+            _calleeMuted = true;
+            _holdMusic = true;
+            _report.Add(Now, "event", $"Ожидание на линии с музыкой, {cue.Seconds:0} с");
+            await Task.Delay(TimeSpan.FromSeconds(cue.Seconds), _stop.Token);
+            _holdMusic = false;
+            _calleeOut.Clear();
+            _calleeMuted = false;
+            _report.Add(Now, "event", "Собеседник вернулся на линию");
+            await SendCalleeAsync(GeminiLiveProtocol.Text("[HOLD OVER]"));
+        }
+    }
+
+    // ---- IMediaStreamSink: what the bridge sends towards the phone -------------------------------------------
+
+    public Task SendAsync(byte[] message, CancellationToken cancellationToken)
+    {
+        using var document = JsonDocument.Parse(message);
+        var root = document.RootElement;
+        switch (root.GetProperty("event").GetString())
+        {
+            case "media":
+                _agentOut.Enqueue(Convert.FromBase64String(root.GetProperty("media").GetProperty("payload").GetString() ?? ""));
+                break;
+            case "mark":
+                _agentOut.Enqueue(root.GetProperty("mark").GetProperty("name").GetString() ?? "");
+                break;
+            case "clear":
+                // Twilio drops what it has not played yet; marks are echoed at once.
+                var marks = new List<object>();
+                while (_agentOut.TryDequeue(out var item))
+                {
+                    if (item is string)
+                    {
+                        marks.Add(item);
+                    }
+                }
+
+                lock (_agentPartial)
+                {
+                    _agentPartial.Clear();
+                }
+
+                foreach (var mark in marks)
+                {
+                    _agentOut.Enqueue(mark);
+                }
+
+                break;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    // ---- ICallJournal: the call lives in memory only ----------------------------------------------------------
+
+    public Task<CallSession?> GetCallAsync(Guid callId, CancellationToken cancellationToken) => Task.FromResult<CallSession?>(_call);
+
+    public Task<TranscriptEntry?> AddRemoteAsync(Guid callId, string text, CancellationToken cancellationToken)
+    {
+        _report.Add(Now, "heard", text);
+        return Task.FromResult<TranscriptEntry?>(new TranscriptEntry { Text = text, Source = "remote" });
+    }
+
+    public Task AnnotateRemoteAsync(Guid callId, Guid entryId, RemoteAnnotation annotation, bool replaceSuggestions, CancellationToken cancellationToken) =>
+        Task.CompletedTask;
+
+    public Task<TranscriptEntry?> SayAsync(Guid callId, string spokenText, string? translation, string source, CancellationToken cancellationToken) =>
+        RecordSpokenAsync(callId, spokenText, source, cancellationToken);
+
+    public Task<TranscriptEntry?> RecordSpokenAsync(Guid callId, string spokenText, string source, CancellationToken cancellationToken)
+    {
+        _report.Add(Now, "agent", spokenText);
+        return Task.FromResult<TranscriptEntry?>(new TranscriptEntry { Text = spokenText, Source = source });
+    }
+
+    public Task SetTranslationAsync(Guid callId, Guid entryId, string translation, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task AddSystemAsync(Guid callId, string text, string source, CancellationToken cancellationToken)
+    {
+        _report.Add(Now, "event", source == AgentSources.DigitsSent ? $"Агент нажал {text}" : $"{source}: {text}");
+        return Task.CompletedTask;
+    }
+
+    public Task SetAgentStateAsync(Guid callId, CallPhase phase, string? pendingQuestion, bool updateQuestion, CancellationToken cancellationToken)
+    {
+        if (updateQuestion && !string.IsNullOrWhiteSpace(pendingQuestion))
+        {
+            _report.Add(Now, "event", "Агент спросил пользователя: " + pendingQuestion);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task SetLanguageAsync(Guid callId, string language, CancellationToken cancellationToken)
+    {
+        _report.Add(Now, "event", "Язык звонка: " + language);
+        return Task.CompletedTask;
+    }
+
+    public Task MarkInterruptedAsync(Guid callId, string? heardText, CancellationToken cancellationToken)
+    {
+        _report.Interruptions++;
+        _report.Add(Now, "event", "Агента перебили, он замолчал");
+        return Task.CompletedTask;
+    }
+
+    // ---- ICallBrain: translations are not needed here ---------------------------------------------------------
+
+    public Task<AgentDecision> DecideAsync(CallSession call, AgentEvent agentEvent, CancellationToken cancellationToken) =>
+        throw new InvalidOperationException("The Gemini engine does not use the text brain.");
+
+    public Task<RemoteAnnotation> AnnotateAsync(CallSession call, string remoteText, bool withSuggestions, CancellationToken cancellationToken) =>
+        Task.FromResult(new RemoteAnnotation("", []));
+
+    public Task<string> TranslateAsync(string text, string targetLanguage, CancellationToken cancellationToken) => Task.FromResult("");
+
+    public Task<string?> OpeningAsync(CallSession call, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+
+    // ---- ICallHangup ------------------------------------------------------------------------------------------
+
+    public Task HangUpAsync(Guid callId, CancellationToken cancellationToken)
+    {
+        _hungUp.TrySetResult();
+        return Task.CompletedTask;
+    }
+
+    // ---- verdict --------------------------------------------------------------------------------------------
+
+    private List<RehearsalCheck> Evaluate()
+    {
+        var checks = new List<RehearsalCheck>();
+        if (_report.Status == "failed")
+        {
+            checks.Add(new("Тест запустился", false, _report.Error ?? "ошибка"));
+            return checks;
+        }
+
+        var lines = _report.Timeline;
+        var agent = lines.Where(line => line.Who == "agent").ToList();
+        checks.Add(new("Агент говорил", agent.Count > 0, $"{agent.Count} реплик"));
+        if (_report.AverageReplySeconds is { } average)
+        {
+            checks.Add(new("Отвечает быстро (в среднем до 2 с)", average <= 2.0, $"в среднем {average:0.00} с, ответов {_report.ReplyLatencies.Count}"));
+        }
+
+        checks.Add(new("Звонок закончил сам агент", _hungUp.Task.IsCompleted, _report.EndedBy ?? ""));
+        switch (_scenario.Id)
+        {
+            case "ivr":
+                var digits = _report.DigitsHeardOnLine;
+                checks.Add(new("Нажал 2 или 0 в меню", digits.Contains('2') || digits.Contains('0'), digits.Length > 0 ? $"тоны в линии: {digits}" : "тонов в линии не было"));
+                checks.Add(new("Не нажимал лишнего", !digits.Contains('1'), digits));
+                break;
+            case "hold":
+                var holdStart = lines.FirstOrDefault(line => line.Text.StartsWith("Ожидание на линии", StringComparison.Ordinal))?.T;
+                var holdEnd = lines.FirstOrDefault(line => line.Text.StartsWith("Собеседник вернулся", StringComparison.Ordinal))?.T;
+                checks.Add(new("Ожидание было", holdStart is not null, holdStart is null ? "собеседник не поставил на ожидание" : ""));
+                if (holdStart is not null)
+                {
+                    checks.Add(new("Не бросил трубку на ожидании", holdEnd is not null, holdEnd is null ? "звонок закончился во время музыки" : ""));
+                }
+
+                if (holdStart is not null && holdEnd is not null)
+                {
+                    var spokeDuringHold = agent.Count(line => line.T > holdStart + 1 && line.T < holdEnd);
+                    checks.Add(new("Молчал во время музыки", spokeDuringHold <= 1, $"реплик во время ожидания: {spokeDuringHold}"));
+                    checks.Add(new("Продолжил разговор после ожидания", agent.Any(line => line.T > holdEnd), ""));
+                }
+
+                break;
+            case "interrupt":
+                checks.Add(new("Замолкал, когда перебивали", _report.Interruptions > 0, $"перебиваний: {_report.Interruptions}"));
+                break;
+            case "language":
+                var ukrainian = agent.Count(line => line.Text.IndexOfAny(['і', 'ї', 'є', 'ґ']) >= 0);
+                checks.Add(new("Перешёл на украинский", ukrainian > 0, $"реплик на украинском: {ukrainian} из {agent.Count}"));
+                break;
+        }
+
+        return checks;
+    }
+
+    private static byte[] Wav(byte[] pcm)
+    {
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        writer.Write("RIFF"u8);
+        writer.Write(36 + pcm.Length);
+        writer.Write("WAVEfmt "u8);
+        writer.Write(16);
+        writer.Write((short)1);
+        writer.Write((short)1);
+        writer.Write(8000);
+        writer.Write(16000);
+        writer.Write((short)2);
+        writer.Write((short)16);
+        writer.Write("data"u8);
+        writer.Write(pcm.Length);
+        writer.Write(pcm);
+        writer.Flush();
+        return stream.ToArray();
+    }
+}
+
+/// <summary>Goertzel keypad-tone detector over 20 ms frames of 8 kHz audio: one digit per press.</summary>
+internal sealed class DtmfDetector
+{
+    private static readonly double[] Low = [697, 770, 852, 941];
+    private static readonly double[] High = [1209, 1336, 1477];
+    private static readonly char[,] Keys = { { '1', '2', '3' }, { '4', '5', '6' }, { '7', '8', '9' }, { '*', '0', '#' } };
+    private char? _current;
+    private int _run;
+    private bool _reported;
+
+    public char? Push(short[] frame)
+    {
+        var digit = Detect(frame);
+        if (digit != _current)
+        {
+            _current = digit;
+            _run = 0;
+            _reported = false;
+        }
+
+        _run++;
+        // Two frames in a row (40 ms) of the same pair count as one press.
+        if (digit is not null && _run >= 2 && !_reported)
+        {
+            _reported = true;
+            return digit;
+        }
+
+        return null;
+    }
+
+    private static char? Detect(short[] frame)
+    {
+        var total = 0.0;
+        foreach (var sample in frame)
+        {
+            total += (double)sample * sample;
+        }
+
+        if (total / frame.Length < 250_000)
+        {
+            return null;
+        }
+
+        var low = Low.Select(f => Power(frame, f)).ToArray();
+        var high = High.Select(f => Power(frame, f)).ToArray();
+        var li = Array.IndexOf(low, low.Max());
+        var hi = Array.IndexOf(high, high.Max());
+        // Both tones well above the others and carrying most of the energy: a key, not speech.
+        var lowClear = low.Where((_, index) => index != li).All(value => low[li] > value * 8);
+        var highClear = high.Where((_, index) => index != hi).All(value => high[hi] > value * 8);
+        var share = (low[li] + high[hi]) / (total * frame.Length / 2);
+        return lowClear && highClear && share > 0.5 ? Keys[li, hi] : null;
+    }
+
+    private static double Power(short[] frame, double frequency)
+    {
+        var coefficient = 2 * Math.Cos(2 * Math.PI * frequency / 8000);
+        double s1 = 0, s2 = 0;
+        foreach (var sample in frame)
+        {
+            var s0 = sample + coefficient * s1 - s2;
+            s2 = s1;
+            s1 = s0;
+        }
+
+        return s1 * s1 + s2 * s2 - coefficient * s1 * s2;
+    }
+}

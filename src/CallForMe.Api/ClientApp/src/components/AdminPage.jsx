@@ -1,5 +1,6 @@
 import { AdminUsers } from "./admin/AdminUsers.jsx";
 import { AdminPayments } from "./admin/AdminPayments.jsx";
+import { RehearsalPanel } from "./admin/RehearsalPanel.jsx";
 import { MissingBox } from "./admin/MissingBox.jsx";
 import { OpenAiSettings } from "./admin/OpenAiSettings.jsx";
 import { PromoSettings } from "./admin/PromoSettings.jsx";
@@ -57,6 +58,7 @@ export function AdminPage({
     ["overview", "dashboard", t("admin.tabOverview")],
     ["payments", "account_balance_wallet", t("admin.tabPayments")],
     ["promo", "sell", t("admin.tabPromo")],
+    ["tests", "science", t("admin.tabTests")],
     ["system", unlocked ? "lock_open" : "lock", t("admin.tabSystem")]
   ];
   // The system tab holds what the whole service runs on (keys, engines, sign-in, payment connectors).
@@ -131,6 +133,16 @@ export function AdminPage({
               hidden={activeTab !== "promo"}
             >
               <PromoSettings users={users} promoCodes={promoCodes} onCreate={onCreatePromo} onToggle={onTogglePromo} />
+            </div>
+
+            <div
+              id="admin-panel-tests"
+              className="admin-tab-panel"
+              role="tabpanel"
+              aria-labelledby="admin-tab-tests"
+              hidden={activeTab !== "tests"}
+            >
+              <RehearsalPanel active={open && activeTab === "tests"} />
             </div>
 
             <div
