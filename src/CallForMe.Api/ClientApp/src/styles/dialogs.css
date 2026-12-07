@@ -124,37 +124,26 @@
   font-size: 11px;
   font-weight: 700;
 }
-/* Google draws its own button in an iframe; Telegram's is styled to sit next to it as a pair. */
-.google-login-button {
-  display: flex;
-  justify-content: center;
-  min-height: 40px;
-  overflow: hidden;
-  border-radius: 6px;
-}
-.google-login-button > div { width: 100%; display: flex; justify-content: center; }
-.telegram-login-button {
+/* Google and Telegram: our own pair of buttons, in the app's style. */
+.social-login-button {
   width: 100%;
-  max-width: 400px;
-  min-height: 40px;
-  justify-self: center;
+  min-height: 48px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   padding: 0 16px;
-  border: 1px solid #dadce0;
-  border-radius: 6px;
-  background: #fff;
-  color: #3c4043;
-  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 15px;
   font-weight: 600;
-  letter-spacing: .1px;
+  transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease;
 }
-.telegram-login-button:hover {
-  border-color: #d2e3fc;
-  background: rgba(66,133,244,.04);
-}
+.social-login-button:hover:not(:disabled) { border-color: #cdbdf5; background: var(--surface-2); }
+.social-login-button:disabled { opacity: .55; cursor: not-allowed; }
+.google-mark { width: 20px; height: 20px; flex: none; }
 .telegram-login-button .material-symbols-rounded {
   color: #2aabee;
   font-size: 18px;

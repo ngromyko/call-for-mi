@@ -280,6 +280,7 @@ export const uk = {
     registerSubmit: "Створити акаунт",
     missing: "Введіть логін і пароль.",
     orTelegram: "або продовжте через",
+    googleButton: "Увійти через Google",
     telegramLogin: "Увійти через Telegram",
     loginDone: "Ви увійшли",
     telegramDone: "Ви увійшли через Telegram",

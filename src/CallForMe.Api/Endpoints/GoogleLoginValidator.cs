@@ -11,6 +11,73 @@ namespace CallForMe.Api.Endpoints;
 internal static class GoogleLoginValidator
 {
     private const string GoogleKeysUrl = "https://www.googleapis.com/oauth2/v3/certs";
+    private const string TokenInfoUrl = "https://oauth2.googleapis.com/tokeninfo?access_token=";
+    private const string UserInfoUrl = "https://openidconnect.googleapis.com/v1/userinfo";
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
+
+    // Our own "Sign in with Google" button opens Google's account chooser and gets an access token.
+    // Google itself says whom the token was issued to: it must be our client ID, or it is someone else's token.
+    // The subject is the same Google user id as in an ID token, so existing accounts are found as before.
+    internal static async Task<(GoogleUserProfile? Profile, string Error)> ValidateGoogleAccessTokenAsync(
+        string accessToken,
+        GoogleAuthOptions options,
+        CancellationToken cancellationToken)
+    {
+        if (!options.IsConfigured)
+        {
+            return (null, "Вход через Google не настроен.");
+        }
+
+        if (string.IsNullOrWhiteSpace(accessToken) || accessToken.Length > 4096)
+        {
+            return (null, "Некорректный Google-токен.");
+        }
+
+        using var infoResponse = await Http.GetAsync(TokenInfoUrl + Uri.EscapeDataString(accessToken), cancellationToken);
+        if (!infoResponse.IsSuccessStatusCode)
+        {
+            return (null, "Google не подтвердил вход. Войдите ещё раз.");
+        }
+
+        using var info = JsonDocument.Parse(await infoResponse.Content.ReadAsStringAsync(cancellationToken));
+        var root = info.RootElement;
+        var clientId = options.ClientId.Trim();
+        var audience = GetJsonString(root, "aud") ?? GetJsonString(root, "azp") ?? "";
+        if (!string.Equals(audience, clientId, StringComparison.Ordinal))
+        {
+            return (null, "Google-токен выпущен не для этого сайта.");
+        }
+
+        var subject = GetJsonString(root, "sub") ?? "";
+        if (string.IsNullOrWhiteSpace(subject))
+        {
+            return (null, "Google не вернул id пользователя.");
+        }
+
+        var email = GetJsonString(root, "email_verified") == "true" ? GetJsonString(root, "email") : null;
+
+        string? name = null;
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, UserInfoUrl);
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
+            using var userResponse = await Http.SendAsync(request, cancellationToken);
+            if (userResponse.IsSuccessStatusCode)
+            {
+                using var user = JsonDocument.Parse(await userResponse.Content.ReadAsStringAsync(cancellationToken));
+                if (GetJsonString(user.RootElement, "sub") == subject)
+                {
+                    name = GetJsonString(user.RootElement, "name");
+                }
+            }
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            // The name is only for display; the account is found by its subject.
+        }
+
+        return (new GoogleUserProfile(subject, email, name), "");
+    }
 
     internal static async Task<(GoogleUserProfile? Profile, string Error)> ValidateGoogleIdTokenAsync(
         string idToken,

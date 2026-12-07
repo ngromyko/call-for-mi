@@ -280,6 +280,7 @@ export const de = {
     registerSubmit: "Konto erstellen",
     missing: "Gib Benutzername und Passwort ein.",
     orTelegram: "oder weiter mit",
+    googleButton: "Mit Google anmelden",
     telegramLogin: "Mit Telegram anmelden",
     loginDone: "Du bist angemeldet",
     telegramDone: "Du bist mit Telegram angemeldet",

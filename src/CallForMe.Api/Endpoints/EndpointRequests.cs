@@ -54,6 +54,7 @@ public sealed record SaveStripePaymentsSettingsRequest(
 
 public sealed record CreateStripeCheckoutRequest(decimal Credits);
 
-public sealed record GoogleLoginRequest(string? Credential);
+// Credential: an ID token from Google's own button. AccessToken: from our button, through Google's account chooser.
+public sealed record GoogleLoginRequest(string? Credential, string? AccessToken = null);
 
 public sealed record SaveGoogleAuthRequest(string? ClientId);

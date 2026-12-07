@@ -160,7 +160,9 @@ public static class AuthEndpoints
             string error;
             try
             {
-                (profile, error) = await GoogleLoginValidator.ValidateGoogleIdTokenAsync(request.Credential ?? "", google.CurrentValue, cancellationToken);
+                (profile, error) = string.IsNullOrWhiteSpace(request.AccessToken)
+                    ? await GoogleLoginValidator.ValidateGoogleIdTokenAsync(request.Credential ?? "", google.CurrentValue, cancellationToken)
+                    : await GoogleLoginValidator.ValidateGoogleAccessTokenAsync(request.AccessToken, google.CurrentValue, cancellationToken);
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
