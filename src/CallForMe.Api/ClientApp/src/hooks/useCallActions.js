@@ -4,6 +4,7 @@ import { demoCall } from "../data/demoCall.js";
 import { callPrice } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
 import { isDemoCall, isLive } from "../utils/callState.js";
+import { hangUpBrowserCall, prepareBrowserCall } from "../utils/browserCall.js";
 
 export function useCallActions({
   activeCallRef,
@@ -32,7 +33,8 @@ export function useCallActions({
     }
 
     const price = callPrice(config);
-    if (Number(balance?.balance || 0) < price) {
+    // One number opens anyway: a trial run is free, and the dialog itself sends a real call to the top-up.
+    if (mode !== "single" && Number(balance?.balance || 0) < price) {
       // Take the person straight to the top-up instead of only telling them where it is.
       setMobileView("wallet");
       showToast(t("call.oneMinuteCostProfile", { price: formatBalance(price) }));
@@ -66,6 +68,44 @@ export function useCallActions({
       setNewCallSubmitting(false);
     }
   }, [loadBalance, mergeCall, setActiveCall, setMobileView, setNewCallSubmitting, showToast, subscribeActiveCall, t]);
+
+  // A free trial run: typed (the user writes the other side's lines) or a call into this browser.
+  const submitTrial = useCallback(async (payload, mode) => {
+    setNewCallSubmitting(true);
+    try {
+      if (mode === "voice") {
+        // The tab must be listening before Twilio rings it.
+        await prepareBrowserCall();
+      }
+
+      let call;
+      try {
+        call = await apiClient.createTrialCall({ ...payload, mode });
+      } catch (error) {
+        hangUpBrowserCall();
+        throw error;
+      }
+
+      mergeCall(call);
+      setActiveCall(call);
+      setMobileView("call");
+      await subscribeActiveCall(call.id);
+      showToast(t("trial.started"));
+    } finally {
+      setNewCallSubmitting(false);
+    }
+  }, [mergeCall, setActiveCall, setMobileView, setNewCallSubmitting, showToast, subscribeActiveCall, t]);
+
+  // The other side's line in a typed trial; typing = true only says someone is still writing.
+  const sendTrialLine = useCallback(async (text, typing = false) => {
+    const current = activeCallRef.current;
+    if (!current?.id || current.testMode !== "text") return;
+    try {
+      await apiClient.trialLine(current.id, { text, typing });
+    } catch (error) {
+      if (!typing) showToast(error.message || t("trial.ended"), "error");
+    }
+  }, [activeCallRef, showToast, t]);
 
   // A round of calls to the places the user kept from a search: every call starts at once and runs on autopilot.
   const submitBatch = useCallback(async payloads => {
@@ -163,6 +203,7 @@ export function useCallActions({
 
     try {
       const call = await apiClient.endCall(current.id);
+      if (current.testMode === "voice") hangUpBrowserCall();
       mergeCall(call);
       setActiveCall(call);
       showToast(t("call.ended"));
@@ -207,6 +248,8 @@ export function useCallActions({
     selectCall,
     sendMessage,
     submitNewCall,
+    submitTrial,
+    sendTrialLine,
     submitBatch,
     toggleAutoPilot
   };

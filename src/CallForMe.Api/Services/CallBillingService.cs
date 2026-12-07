@@ -15,6 +15,12 @@ public sealed class CallBillingService
 
     public CallBilling Calculate(CallSession call)
     {
+        // A trial run (typed or in the browser) is free for the user.
+        if (call.TestMode is not null)
+        {
+            return new CallBilling { Currency = "USD", DestinationCountry = "test", PricingTier = "test" };
+        }
+
         var destination = DestinationPricing.FromPhoneNumber(
             call.PhoneNumber,
             CallerNumbers.IsEuropean(CallerNumbers.PickFor(_twilio.CurrentValue.FromNumber, call.PhoneNumber)));

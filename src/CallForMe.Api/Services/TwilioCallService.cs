@@ -23,7 +23,13 @@ public sealed class TwilioCallService
 
     public bool IsConfigured => _options.CurrentValue.IsConfigured;
 
-    public async Task<string> StartCallAsync(CallSession call, CancellationToken cancellationToken)
+    /// <param name="to">Where to call instead of the call's phone number: "client:..." rings a browser for a trial call.</param>
+    /// <param name="timeLimitSeconds">Twilio hangs up by itself after this long (trial calls are short and free).</param>
+    public async Task<string> StartCallAsync(
+        CallSession call,
+        CancellationToken cancellationToken,
+        string? to = null,
+        int? timeLimitSeconds = null)
     {
         var options = _options.CurrentValue;
         if (!IsConfigured)
@@ -36,10 +42,10 @@ public sealed class TwilioCallService
             HttpMethod.Post,
             $"https://api.twilio.com/2010-04-01/Accounts/{options.AccountSid}/Calls.json");
         request.Headers.Authorization = CreateBasicAuthentication(options);
-        request.Content = new FormUrlEncodedContent(
-        [
-            new KeyValuePair<string, string>("To", call.PhoneNumber),
-            new KeyValuePair<string, string>("From", CallerNumbers.PickFor(options.FromNumber, call.PhoneNumber)),
+        var parameters = new List<KeyValuePair<string, string>>
+        {
+            new("To", to ?? call.PhoneNumber),
+            new("From", CallerNumbers.PickFor(options.FromNumber, call.PhoneNumber)),
             new KeyValuePair<string, string>("Url", $"{PublicBaseUrl(options)}/twilio/voice?callId={call.Id}"),
             new KeyValuePair<string, string>("Method", "POST"),
             new KeyValuePair<string, string>("StatusCallback", $"{PublicBaseUrl(options)}/twilio/status?callId={call.Id}"),
@@ -48,7 +54,13 @@ public sealed class TwilioCallService
             new KeyValuePair<string, string>("StatusCallbackEvent", "ringing"),
             new KeyValuePair<string, string>("StatusCallbackEvent", "answered"),
             new KeyValuePair<string, string>("StatusCallbackEvent", "completed")
-        ]);
+        };
+        if (timeLimitSeconds is { } limit)
+        {
+            parameters.Add(new("TimeLimit", limit.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        request.Content = new FormUrlEncodedContent(parameters);
 
         using var response = await _httpClient.SendAsync(request, cancellationToken);
         var payload = await ReadTwilioResponseAsync(response, cancellationToken);

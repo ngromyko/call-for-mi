@@ -1,7 +1,7 @@
 import { Fragment, useState } from "react";
 import { Icon } from "./Dialog.jsx";
 import { callDurationSeconds, callStatusMeta, contactName, isDemoCall, isLive } from "../utils/callState.js";
-import { formatCallTime, formatDuration, formatPhone, getDisplayLocale } from "../utils/format.js";
+import { formatCallTime, formatDuration, formatPhone, getDisplayLocale, callLine } from "../utils/format.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
 const verdictIcons = { achieved: "check_circle", partial: "adjust", failed: "cancel" };
@@ -69,7 +69,7 @@ export function HistoryPanel({ calls, activeCall, realCallsCount, onRefresh, onS
                 <span className={`history-icon tone-${row.tone} material-symbols-rounded`}>{row.icon}</span>
                 <span className="history-details">
                   <strong>{contactName(call, t)}</strong>
-                  <span className="history-phone">{formatPhone(call.phoneNumber, t)}</span>
+                  <span className="history-phone">{callLine(call, t)}</span>
                   <span className="history-outcome">{row.text}</span>
                   <span className={`history-status tone-${row.tone} ${status.className}`}>
                     <Icon>{row.tone === status.className ? status.icon : row.icon}</Icon>

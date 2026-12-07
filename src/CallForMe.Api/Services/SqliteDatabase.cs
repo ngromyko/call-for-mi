@@ -179,6 +179,8 @@ public sealed class SqliteDatabase
         AddColumnIfMissing(connection, "calls", "answered_at", "TEXT NULL");
         AddColumnIfMissing(connection, "calls", "completed_at", "TEXT NULL");
         AddColumnIfMissing(connection, "calls", "prepaid_refunded_at", "TEXT NULL");
+        AddColumnIfMissing(connection, "calls", "test_mode", "TEXT NULL");
+        AddColumnIfMissing(connection, "calls", "engine", "TEXT NULL");
         AddColumnIfMissing(connection, "calls", "billed_seconds", "INTEGER NULL");
         AddColumnIfMissing(connection, "calls", "estimated_customer_cost", "TEXT NULL");
         AddColumnIfMissing(connection, "calls", "estimated_provider_cost", "TEXT NULL");

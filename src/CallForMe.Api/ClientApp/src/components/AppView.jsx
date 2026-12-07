@@ -125,6 +125,7 @@ export function AppView({ app }) {
           onSelectCall={app.callActions.selectCall}
           onHideCall={app.callActions.hideCall}
           onSendMessage={app.callActions.sendMessage}
+          onTrialLine={app.callActions.sendTrialLine}
           onToggleAutoPilot={app.callActions.toggleAutoPilot}
           onEndCall={app.callActions.endCall}
           onEnsureSummary={app.callActions.ensureSummary}
@@ -153,9 +154,13 @@ export function AppView({ app }) {
         open={app.newCallOpen}
         mode={app.newCallMode}
         config={app.config}
+        balance={app.balance}
+        isAdmin={app.isAdmin}
         submitting={app.newCallSubmitting}
         onClose={() => app.setNewCallOpen(false)}
         onSubmit={app.callActions.submitNewCall}
+        onTrial={app.callActions.submitTrial}
+        onTopUp={() => app.setMobileView("wallet")}
         onSubmitBatch={app.callActions.submitBatch}
       />
       <AuthDialog

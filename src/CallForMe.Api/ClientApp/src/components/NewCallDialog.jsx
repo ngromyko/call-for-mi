@@ -17,7 +17,7 @@ const initialForm = {
   autoPilot: true
 };
 
-export function NewCallDialog({ open, mode = "single", config, onClose, onSubmit, onSubmitBatch, submitting }) {
+export function NewCallDialog({ open, mode = "single", config, balance, isAdmin, onClose, onSubmit, onSubmitBatch, onTrial, onTopUp, submitting }) {
   const { locale, t } = useI18n();
   const phone = usePhone();
   const [form, setForm] = useState(initialForm);
@@ -27,6 +27,10 @@ export function NewCallDialog({ open, mode = "single", config, onClose, onSubmit
   const reading = files.some(file => file.status === "loading");
   const pricePerMinute = callPrice(config, form.phoneNumber);
   const pricier = pricierDestination(config, form.phoneNumber);
+  // Not enough for a real minute: the main button leads to the top-up, a free trial still works.
+  const lowBalance = Number(balance?.balance || 0) < pricePerMinute;
+  const [trialEngine, setTrialEngine] = useState("");
+  const geminiReady = !!config?.callEngine?.hasGeminiKey;
 
   useEffect(() => {
     if (open) {
@@ -82,6 +86,38 @@ export function NewCallDialog({ open, mode = "single", config, onClose, onSubmit
       setErrors(nextErrors);
       const shownUnderFields = ["phoneNumber", "prompt"].some(key => nextErrors[key]);
       setSummary(shownUnderFields ? "" : firstError(nextErrors) || callErrorText(error.message, t) || t("newCall.checkFields"));
+    }
+  }
+
+  // A free trial run: the number is optional (it is never dialled), the goal is what matters.
+  async function startTrial(trialMode) {
+    const payload = {
+      phoneNumber: form.phoneNumber.trim() || null,
+      prompt: form.prompt.trim(),
+      language: form.language,
+      userLanguage: form.userLanguage,
+      autoPilot: form.autoPilot,
+      context: contextText(files) || null,
+      engine: trialMode === "voice" && trialEngine ? trialEngine : null
+    };
+    if (payload.prompt.length < 10) {
+      setErrors({ prompt: [t("newCall.invalidPrompt")] });
+      setSummary("");
+      document.querySelector('.new-call-form [name="prompt"]')?.focus();
+      return;
+    }
+
+    try {
+      await onTrial(payload, trialMode);
+      rememberUserLanguage(payload.userLanguage);
+      setForm(initialForm);
+      setFiles([]);
+      onClose();
+    } catch (error) {
+      setErrors(normalizeErrors(error.errors || {}));
+      setSummary(error.name === "NotAllowedError" || error.name === "NotFoundError"
+        ? t("trial.micDenied")
+        : callErrorText(error.message, t) || error.message || t("trial.failed"));
     }
   }
 
@@ -198,10 +234,45 @@ export function NewCallDialog({ open, mode = "single", config, onClose, onSubmit
 
         <div className="modal-actions">
           <button type="button" className="secondary-button" onClick={onClose}>{t("dialogs.cancel")}</button>
-          <button type="submit" className="primary-button" disabled={submitting || reading}>
-            <Icon>call</Icon>
-            <span>{submitting ? t("newCall.submitting") : t("newCall.submit")}</span>
-          </button>
+          {lowBalance ? (
+            <button type="button" className="primary-button" onClick={() => { onClose(); onTopUp?.(); }}>
+              <Icon>account_balance_wallet</Icon>
+              <span>{t("trial.topUp")}</span>
+            </button>
+          ) : (
+            <button type="submit" className="primary-button" disabled={submitting || reading}>
+              <Icon>call</Icon>
+              <span>{submitting ? t("newCall.submitting") : t("newCall.submit")}</span>
+            </button>
+          )}
+        </div>
+
+        {/* Try the assistant before paying: the user plays the other side, typed or by voice. */}
+        <div className="trial-card">
+          <div className="trial-copy">
+            <strong><Icon>science</Icon>{t("trial.title")}</strong>
+            <small>{t("trial.help")}</small>
+          </div>
+          {isAdmin && geminiReady ? (
+            <label className="trial-engine">
+              <span>{t("trial.engine")}</span>
+              <select value={trialEngine} onChange={event => setTrialEngine(event.target.value)}>
+                <option value="">{t("trial.engineDefault")}</option>
+                <option value="ConversationRelay">ConversationRelay</option>
+                <option value="GeminiLive">Gemini Live</option>
+              </select>
+            </label>
+          ) : null}
+          <div className="trial-buttons">
+            <button type="button" className="secondary-button" disabled={submitting || reading} onClick={() => startTrial("text")}>
+              <Icon>chat</Icon>
+              <span>{t("trial.text")}</span>
+            </button>
+            <button type="button" className="secondary-button" disabled={submitting || reading} onClick={() => startTrial("voice")}>
+              <Icon>mic</Icon>
+              <span>{t("trial.voice")}</span>
+            </button>
+          </div>
         </div>
         </form>
         )}

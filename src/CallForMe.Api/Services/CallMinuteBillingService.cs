@@ -80,7 +80,8 @@ public sealed class CallMinuteBillingService(
                 using var scope = scopeFactory.CreateScope();
                 var repository = scope.ServiceProvider.GetRequiredService<ICallRepository>();
                 var call = await repository.GetAsync(callId, cancellationToken);
-                if (call is null || call.UserId is null)
+                // A trial run is free: nothing was prepaid and nothing is charged.
+                if (call is null || call.UserId is null || call.TestMode is not null)
                 {
                     return;
                 }

@@ -1,11 +1,13 @@
 import { Icon } from "./Dialog.jsx";
 import { agentPhase, callDurationSeconds, callErrorText, callStatusMeta, contactName, isFailedCall, isLive } from "../utils/callState.js";
 import { callPrice } from "../utils/callMetrics.js";
-import { formatBalance, formatDuration, formatPhone } from "../utils/format.js";
+import { formatBalance, formatDuration, formatPhone, callLine } from "../utils/format.js";
 import { callLanguageName } from "../data/languages.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
 function callCostCredits(call, config, duration) {
+  // A trial run is free.
+  if (call?.testMode) return 0;
   if (!call) return null;
   const pricePerMinute = callPrice(config, call.phoneNumber);
   if (!Number.isFinite(pricePerMinute) || pricePerMinute <= 0) return null;
@@ -44,9 +46,9 @@ export function CallHeader({ call, config, elapsedSeconds, onBack }) {
       <div className="contact-main">
         <h1>{call ? contactName(call, t) : t("call.ready")}</h1>
         <span>
-          {call?.phoneNumber
+          {call?.phoneNumber || call?.testMode
             ? [
-              formatPhone(call.phoneNumber, t),
+              callLine(call, t),
               callLanguageName(call.language, t("languages.autoShort")),
               live ? call.agent?.remoteName : null
             ].filter(Boolean).join(" · ")

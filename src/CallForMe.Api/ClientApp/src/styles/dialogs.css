@@ -283,3 +283,20 @@
 .context-file-name small { display: block; color: var(--muted); font-size: 10px; }
 .context-file .icon-button { width: 32px; height: 32px; min-height: 32px; }
 .context-limit { margin: 6px 2px 0; color: var(--muted); font-size: 10.5px; }
+
+/* Free trial run under the call form: the user plays the other side, typed or by voice. */
+.trial-card {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px dashed #cbbbe6;
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+.trial-copy strong { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.trial-copy strong .material-symbols-rounded { font-size: 20px; color: var(--violet); }
+.trial-copy small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.trial-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.trial-buttons .secondary-button { justify-content: center; min-height: 44px; }
+.trial-engine { margin: 0; }

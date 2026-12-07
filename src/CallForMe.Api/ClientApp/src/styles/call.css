@@ -1044,3 +1044,31 @@ body:not(.has-active-call) .reply-area { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .translating-dots i { animation: none; opacity: .45; }
 }
+
+/* Trial run on the call screen: what the other side says (typed), or the browser call's microphone. */
+.trial-bar {
+  display: grid;
+  gap: 8px;
+  margin: 0 18px 10px;
+  padding: 10px 12px;
+  border: 1px dashed #cbbbe6;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+.trial-bar-label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; line-height: 1.35; }
+.trial-bar-label .material-symbols-rounded { font-size: 18px; color: var(--violet); }
+.trial-bar-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.trial-bar-row input {
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.trial-bar-row .primary-button { min-width: 48px; min-height: 44px; padding: 0 12px; justify-content: center; }
+.trial-mute { justify-self: start; min-height: 40px; }
+
+@media (max-width: 780px) {
+  .trial-bar { margin: 0 10px 8px; }
+}

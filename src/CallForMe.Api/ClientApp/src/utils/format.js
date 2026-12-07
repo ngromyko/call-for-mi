@@ -2,6 +2,14 @@ export function formatPhone(phone, t) {
   return phone || t("call.chooseNumber");
 }
 
+// A trial run is not dialled: "Trial · typed" in place of a phone number.
+export function callLine(call, t) {
+  if (call?.testMode) {
+    return `${t("trial.badge")} · ${call.testMode === "voice" ? t("trial.voice") : t("trial.text")}`;
+  }
+  return formatPhone(call?.phoneNumber, t);
+}
+
 // Dates follow the site language, not the browser's: an English page shows English month names.
 let displayLocale;
 

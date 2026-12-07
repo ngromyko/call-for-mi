@@ -53,6 +53,10 @@ export const apiClient = {
   }),
   placeSearch: payload => api("/api/place-search", { method: "POST", body: JSON.stringify(payload) }),
   createCall: payload => api("/api/calls", { method: "POST", body: JSON.stringify(payload) }),
+  // Free trial runs: typed ("text") or a call into this browser ("voice").
+  createTrialCall: payload => api("/api/calls/trial", { method: "POST", body: JSON.stringify(payload) }),
+  trialLine: (id, payload) => api(`/api/calls/${id}/trial-line`, { method: "POST", body: JSON.stringify(payload) }),
+  trialVoiceToken: () => api("/api/calls/trial/voice-token", { method: "POST" }),
   sendMessage: (id, payload) => api(`/api/calls/${id}/messages`, { method: "POST", body: JSON.stringify(payload) }),
   sendSecretDigits: (id, digits) => api(`/api/calls/${id}/secret-digits`, { method: "POST", body: JSON.stringify({ digits }) }),
   setAutoPilot: (id, enabled) => api(`/api/calls/${id}/autopilot`, { method: "POST", body: JSON.stringify({ enabled }) }),

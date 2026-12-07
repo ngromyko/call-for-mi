@@ -5,6 +5,7 @@ import { Conversation } from "./Conversation.jsx";
 import { HistoryPanel } from "./HistoryPanel.jsx";
 import { LiveStatusBar } from "./LiveStatusBar.jsx";
 import { ReplyArea } from "./ReplyArea.jsx";
+import { TrialBar } from "./TrialBar.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
 export function CallWorkspace({
@@ -20,6 +21,7 @@ export function CallWorkspace({
   onSelectCall,
   onHideCall,
   onSendMessage,
+  onTrialLine,
   onToggleAutoPilot,
   onEndCall,
   onEnsureSummary,
@@ -45,6 +47,7 @@ export function CallWorkspace({
         <LiveStatusBar call={call} elapsedSeconds={elapsedSeconds} />
         <CallStatusBanner call={call} />
         <Conversation call={call} config={config} isAdmin={isAdmin} onEnsureSummary={onEnsureSummary} onRedial={onRedial} />
+        <TrialBar call={call} onTrialLine={onTrialLine} />
         <ReplyArea
           call={call}
           draft={draft}

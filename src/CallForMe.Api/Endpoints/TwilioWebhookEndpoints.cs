@@ -45,7 +45,9 @@ public static class TwilioWebhookEndpoints
                 return Results.NotFound();
             }
 
-            if (engine.CurrentValue.EffectiveEngine(gemini.CurrentValue) == CallEngineOptions.GeminiLive)
+            // The engine the call was started on (a voice trial may pick one); older calls follow the setting.
+            var callEngine = call.Engine ?? engine.CurrentValue.EffectiveEngine(gemini.CurrentValue);
+            if (callEngine == CallEngineOptions.GeminiLive && gemini.CurrentValue.IsConfigured)
             {
                 return Results.Text(MediaStreamTwiml.Create(call, options.CurrentValue), "application/xml", Encoding.UTF8);
             }

@@ -11,6 +11,12 @@ public sealed class TwilioOptions
     public string PublicBaseUrl { get; set; } = "";
     public bool ValidateSignatures { get; set; } = true;
     public bool? CredentialsValid { get; set; }
+    /// <summary>
+    /// API key for trial calls into the browser (Twilio Voice SDK). The server creates it itself with the account
+    /// credentials the first time a trial call needs it and keeps it in appsettings.Local.json; nobody types or sees it.
+    /// </summary>
+    public string ApiKeySid { get; set; } = "";
+    public string ApiKeySecret { get; set; } = "";
 
     // Optional ConversationRelay voice settings. Empty means "use Twilio's default".
     public string TtsProvider { get; set; } = "";

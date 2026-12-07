@@ -11,6 +11,17 @@ public sealed class ActiveRelayRegistry(IOptions<TwilioOptions> options) : ICall
 {
     private readonly ConcurrentDictionary<Guid, RelayConnection> _connections = new();
     private readonly ConcurrentDictionary<Guid, bool> _protected = new();
+    private readonly ConcurrentDictionary<Guid, SimulatedLine> _simulated = new();
+
+    /// <summary>
+    /// A typed trial run: there is no phone line, the user types the other side's words. What the assistant
+    /// says is already written to the transcript by the orchestrator, so speech needs no line; digits and
+    /// hanging up are handed to the trial run's own handlers.
+    /// </summary>
+    public void RegisterSimulated(Guid callId, Func<string, Task> onDigits, Func<Task> onEnd) =>
+        _simulated[callId] = new SimulatedLine(onDigits, onEnd);
+
+    public bool IsSimulated(Guid callId) => _simulated.ContainsKey(callId);
 
     public void Register(Guid callId, WebSocket socket) =>
         _connections.AddOrUpdate(callId, _ => new RelayConnection(socket), (_, previous) =>
@@ -30,7 +41,7 @@ public sealed class ActiveRelayRegistry(IOptions<TwilioOptions> options) : ICall
     }
 
     public Task<bool> SendTextAsync(Guid callId, string text, CancellationToken cancellationToken) =>
-        SendAsync(callId, new
+        _simulated.ContainsKey(callId) ? Task.FromResult(true) : SendAsync(callId, new
         {
             type = "text",
             token = text,
@@ -42,20 +53,38 @@ public sealed class ActiveRelayRegistry(IOptions<TwilioOptions> options) : ICall
     public void ProtectNextSpeech(Guid callId) => _protected[callId] = true;
 
     /// <summary>Presses keypad digits on the call (IVR menus). Allowed: 0-9, #, *, and "w" for a half-second pause.</summary>
-    public Task<bool> SendDigitsAsync(Guid callId, string digits, CancellationToken cancellationToken) =>
-        SendAsync(callId, new { type = "sendDigits", digits }, cancellationToken);
+    public async Task<bool> SendDigitsAsync(Guid callId, string digits, CancellationToken cancellationToken)
+    {
+        if (_simulated.TryGetValue(callId, out var simulated))
+        {
+            await simulated.OnDigits(digits);
+            return true;
+        }
+
+        return await SendAsync(callId, new { type = "sendDigits", digits }, cancellationToken);
+    }
 
     /// <summary>Ends the ConversationRelay session; Twilio then finishes the call.</summary>
-    public Task<bool> SendEndAsync(Guid callId, CancellationToken cancellationToken) =>
-        SendAsync(callId, new { type = "end" }, cancellationToken);
+    public async Task<bool> SendEndAsync(Guid callId, CancellationToken cancellationToken)
+    {
+        if (_simulated.TryRemove(callId, out var simulated))
+        {
+            await simulated.OnEnd();
+            return true;
+        }
+
+        return await SendAsync(callId, new { type = "end" }, cancellationToken);
+    }
 
     /// <summary>Moves speech recognition and the voice to another language declared for the call.</summary>
     public Task<bool> SendLanguageAsync(Guid callId, string language, CancellationToken cancellationToken) =>
-        options.Value.LanguageSwitching
+        _simulated.ContainsKey(callId) ? Task.FromResult(true)
+        : options.Value.LanguageSwitching
             ? SendAsync(callId, new { type = "language", ttsLanguage = language, transcriptionLanguage = language }, cancellationToken)
             : Task.FromResult(false);
 
     public bool IsConnected(Guid callId) =>
+        _simulated.ContainsKey(callId) ||
         _connections.TryGetValue(callId, out var connection) && connection.Socket.State == WebSocketState.Open;
 
     private async Task<bool> SendAsync(Guid callId, object message, CancellationToken cancellationToken)
@@ -109,6 +138,8 @@ public sealed class ActiveRelayRegistry(IOptions<TwilioOptions> options) : ICall
             }
         }
     }
+
+    private sealed record SimulatedLine(Func<string, Task> OnDigits, Func<Task> OnEnd);
 
     private sealed class RelayConnection(WebSocket socket) : IDisposable
     {

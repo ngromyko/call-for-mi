@@ -1,0 +1,232 @@
+using CallForMe.Api.Contracts;
+using CallForMe.Api.Models;
+using CallForMe.Api.Options;
+using CallForMe.Api.Services;
+using CallForMe.Api.Services.GeminiLive;
+using Microsoft.Extensions.Options;
+using static CallForMe.Api.Endpoints.CallHelpers;
+using static CallForMe.Api.Endpoints.EndpointHelpers;
+
+namespace CallForMe.Api.Endpoints;
+
+/// <summary>Free trial runs of a call: typed, or a call into the browser. See <see cref="TrialCalls"/>.</summary>
+public static class TrialCallEndpoints
+{
+    public static void MapTrialCallEndpoints(this WebApplication app)
+    {
+        // A token for the browser to receive the trial call (Twilio Voice SDK). Asked for before the call starts,
+        // so the browser is already listening when Twilio rings it.
+        app.MapPost("/api/calls/trial/voice-token", async (
+            HttpContext context,
+            TwilioCallService twilio,
+            TwilioBrowserCalls browserCalls,
+            ILoggerFactory loggerFactory,
+            CancellationToken cancellationToken) =>
+        {
+            var userId = CurrentUserId(context);
+            if (userId is null)
+            {
+                return UserRequired();
+            }
+
+            if (!twilio.IsConfigured)
+            {
+                return Results.Problem(title: "Twilio is not configured", statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+
+            try
+            {
+                var token = await browserCalls.CreateTokenAsync(userId.Value, cancellationToken);
+                return Results.Ok(new { token, identity = TwilioBrowserCalls.IdentityFor(userId.Value) });
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or HttpRequestException)
+            {
+                loggerFactory.CreateLogger("TrialCalls").LogWarning(exception, "Could not create a browser call token.");
+                return Results.Problem(
+                    title: "Voice trial unavailable",
+                    detail: "Не удалось подготовить звонок в браузер. Попробуйте текстовую проверку.",
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+        });
+
+        app.MapPost("/api/calls/trial", async (
+            CreateTrialCallRequest request,
+            HttpContext context,
+            ICallRepository repository,
+            TwilioCallService twilio,
+            TrialCalls trials,
+            CallAgentManager agents,
+            IOptionsMonitor<AiOptions> ai,
+            IOptionsMonitor<AdminOptions> admin,
+            IOptionsMonitor<CallEngineOptions> engine,
+            IOptionsMonitor<GeminiLiveOptions> gemini,
+            CancellationToken cancellationToken) =>
+        {
+            var userId = CurrentUserId(context);
+            if (userId is null)
+            {
+                return UserRequired();
+            }
+
+            var mode = TrialCalls.NormalizeMode(request.Mode);
+            var errors = new Dictionary<string, string[]>();
+            if (mode is null)
+            {
+                errors["mode"] = ["Mode must be \"text\" or \"voice\"."];
+            }
+
+            if (string.IsNullOrWhiteSpace(request.Prompt) || request.Prompt.Trim().Length < 10)
+            {
+                errors["prompt"] = ["Prompt must contain at least 10 characters."];
+            }
+
+            // The number is optional: it only helps guess the language and is never dialled.
+            var calls = await repository.ListForUserAsync(userId.Value, cancellationToken);
+            var phoneNumber = string.IsNullOrWhiteSpace(request.PhoneNumber)
+                ? ""
+                : PhoneNumbers.Normalize(request.PhoneNumber, CallLanguages.CountryCode(calls.FirstOrDefault()?.PhoneNumber)) ?? "";
+            if (errors.Count > 0)
+            {
+                return Results.ValidationProblem(errors);
+            }
+
+            if (!ai.CurrentValue.IsConfigured)
+            {
+                return Results.Problem(title: "AI is not configured", statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+
+            var isAdmin = IsAdmin(context.Request, admin.CurrentValue);
+            if (!isAdmin && TrialCalls.CountToday(calls, DateTimeOffset.UtcNow) >= TrialCalls.DailyLimit)
+            {
+                return Results.Problem(
+                    title: "Trial limit reached",
+                    detail: $"Сегодня уже {TrialCalls.DailyLimit} проверок. Завтра можно снова.",
+                    statusCode: StatusCodes.Status429TooManyRequests);
+            }
+
+            if (mode == TrialCalls.Voice && !twilio.IsConfigured)
+            {
+                return Results.Problem(title: "Twilio is not configured", statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+
+            var userLanguage = CleanUserLanguage(request.UserLanguage);
+            var language = NormalizeCallLanguage(request.Language, phoneNumber);
+            if (language == "auto" && mode == TrialCalls.Voice)
+            {
+                // Speech recognition needs one concrete language; with no number to guess from, the user's own.
+                language = userLanguage;
+            }
+
+            var call = new CallSession
+            {
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                DisplayName = CreateDisplayName(request.DisplayName, request.Prompt),
+                NamedByUser = !string.IsNullOrWhiteSpace(request.DisplayName),
+                PhoneNumber = phoneNumber,
+                Prompt = request.Prompt.Trim(),
+                Context = CallContext.Clean(request.Context),
+                Language = language,
+                LanguageByUser = !string.IsNullOrWhiteSpace(request.Language) &&
+                    !request.Language.Trim().Equals("auto", StringComparison.OrdinalIgnoreCase),
+                UserLanguage = userLanguage,
+                AutoPilot = request.AutoPilot,
+                RecordingConsentConfirmed = true,
+                TestMode = mode,
+                // Typed trials always use the text assistant; a voice trial may ask for an engine (Gemini only if it has a key).
+                Engine = mode == TrialCalls.Text
+                    ? CallEngineOptions.ConversationRelay
+                    : ChooseEngine(request.Engine, engine.CurrentValue, gemini.CurrentValue),
+                Status = mode == TrialCalls.Text ? CallStatus.InProgress : CallStatus.Queued,
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow
+            };
+            await repository.CreateAsync(call, cancellationToken);
+
+            if (mode == TrialCalls.Text)
+            {
+                await trials.StartTextAsync(call, cancellationToken);
+                return Results.Ok(await repository.GetAsync(call.Id, cancellationToken));
+            }
+
+            try
+            {
+                var sid = await twilio.StartCallAsync(
+                    call,
+                    cancellationToken,
+                    to: $"client:{TwilioBrowserCalls.IdentityFor(userId.Value)}",
+                    timeLimitSeconds: isAdmin ? TrialCalls.AdminVoiceSeconds : TrialCalls.VoiceSeconds);
+                call = (await repository.MutateAsync(call.Id, stored =>
+                {
+                    stored.TwilioCallSid = sid;
+                    if (stored.Status is CallStatus.Queued or CallStatus.Created)
+                    {
+                        stored.Status = CallStatus.Calling;
+                    }
+
+                    stored.UpdatedAt = DateTimeOffset.UtcNow;
+                }, cancellationToken))!;
+                if (call.Engine == CallEngineOptions.ConversationRelay)
+                {
+                    agents.PrepareOpening(call);
+                }
+            }
+            catch (TwilioApiException exception)
+            {
+                await repository.MutateAsync(call.Id, stored =>
+                {
+                    stored.Status = CallStatus.Failed;
+                    stored.Error = exception.Message;
+                    stored.UpdatedAt = DateTimeOffset.UtcNow;
+                }, cancellationToken);
+                return Results.Problem(title: "Twilio call failed", detail: exception.Message, statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            return Results.Ok(call);
+        });
+
+        // The other side's line in a typed trial.
+        app.MapPost("/api/calls/{id:guid}/trial-line", async (
+            Guid id,
+            TrialLineRequest request,
+            HttpContext context,
+            ICallRepository repository,
+            TrialCalls trials,
+            ConversationOrchestrator orchestrator,
+            CancellationToken cancellationToken) =>
+        {
+            var call = await repository.GetAsync(id, cancellationToken);
+            if (call is null || !CanAccessCall(call, CurrentUserId(context)) || call.TestMode != TrialCalls.Text)
+            {
+                return Results.NotFound();
+            }
+
+            if ((request.Text?.Length ?? 0) > 1000)
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["text"] = ["At most 1000 characters."] });
+            }
+
+            if (!trials.Post(id, request.Text, request.Typing))
+            {
+                // The run is over (or the server restarted under it): close it so the screen stops waiting.
+                await trials.EndAsync(id, cancellationToken);
+                await orchestrator.EndAsync(id, cancellationToken);
+                return Results.Conflict(new { detail = "Проверка закончилась. Начните новую." });
+            }
+
+            return Results.NoContent();
+        });
+    }
+
+    private static string ChooseEngine(string? requested, CallEngineOptions engine, GeminiLiveOptions gemini)
+    {
+        if (string.IsNullOrWhiteSpace(requested))
+        {
+            return engine.EffectiveEngine(gemini);
+        }
+
+        return CallEngineOptions.Normalize(requested) == CallEngineOptions.GeminiLive && gemini.IsConfigured
+            ? CallEngineOptions.GeminiLive
+            : CallEngineOptions.ConversationRelay;
+    }
+}

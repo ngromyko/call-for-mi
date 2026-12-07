@@ -80,6 +80,16 @@ public sealed class LocalSettingsWriter
         await SaveAsync(root, cancellationToken);
     }
 
+    /// <summary>Stores the API key the server created for trial calls into the browser.</summary>
+    public async Task SaveTwilioApiKeyAsync(string keySid, string keySecret, CancellationToken cancellationToken)
+    {
+        var root = await LoadAsync(cancellationToken);
+        var twilio = GetSection(root, TwilioOptions.SectionName);
+        twilio["ApiKeySid"] = keySid;
+        twilio["ApiKeySecret"] = keySecret;
+        await SaveAsync(root, cancellationToken);
+    }
+
     public async Task SaveGoogleAuthAsync(string clientId, CancellationToken cancellationToken)
     {
         var root = await LoadAsync(cancellationToken);

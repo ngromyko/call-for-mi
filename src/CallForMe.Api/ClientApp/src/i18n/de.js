@@ -222,6 +222,28 @@ export const de = {
     started: "Es wird angerufen, {{count}} Anrufe. Die Ergebnisse erscheinen im Verlauf.",
     startedSome: "{{started}} von {{total}} Anrufen gestartet. Die Ergebnisse erscheinen im Verlauf."
   },
+  trial: {
+    title: "Ohne Anruf ausprobieren",
+    help: "Du spielst die Gegenseite und siehst, wie die KI das Gespräch führt. Kostenlos, es wird keine Nummer gewählt.",
+    text: "Per Text",
+    voice: "Per Stimme",
+    badge: "Test",
+    started: "Test gestartet",
+    ended: "Der Test ist beendet",
+    failed: "Test konnte nicht gestartet werden",
+    micDenied: "Kein Mikrofonzugriff. Erlaube ihn in den Browsereinstellungen.",
+    textHint: "Du bist die Gegenseite. Schreib, was sie sagt, z. B. „Hallo, Praxis, was kann ich tun?“",
+    linePlaceholder: "Die Gegenseite sagt…",
+    say: "Sagen",
+    voiceHint: "Sprich als Gegenseite ins Mikrofon.",
+    voiceConnecting: "Anruf wird mit dem Browser verbunden…",
+    voiceGone: "Der Browser-Anruf ist beendet.",
+    mute: "Mikrofon stumm",
+    unmute: "Mikrofon an",
+    engine: "Engine für den Sprachtest",
+    engineDefault: "Wie in den Einstellungen",
+    topUp: "Guthaben aufladen"
+  },
   newCall: {
     title: "Wen sollen wir anrufen?",
     help: "Beschreib das Ziel in deiner Sprache. Die KI stellt sich vor und spricht die Sprache der Gegenseite.",

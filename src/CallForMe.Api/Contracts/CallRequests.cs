@@ -40,3 +40,18 @@ public static partial class RequestValidation
     [GeneratedRegex(@"^\+[1-9]\d{7,14}$")]
     private static partial Regex E164Regex();
 }
+
+/// <summary>A free trial run of a call: "text" (the user types the other side's lines) or "voice" (a call into the browser).</summary>
+public sealed record CreateTrialCallRequest(
+    string Mode,
+    string Prompt,
+    string? PhoneNumber = null,
+    string? DisplayName = null,
+    string? Language = "auto",
+    string? UserLanguage = "ru-RU",
+    bool AutoPilot = true,
+    string? Context = null,
+    string? Engine = null);
+
+/// <summary>What the other side "says" in a typed trial run. Typing = true only tells the assistant someone is still typing.</summary>
+public sealed record TrialLineRequest(string? Text, bool Typing = false);

@@ -131,14 +131,14 @@ public sealed class SqliteCallRepository : ICallRepository
             INSERT INTO calls (
                 id, user_id, display_name, named_by_user, language_by_user, phone_number, prompt, context, language, user_language, auto_pilot,
                 recording_consent_confirmed, hidden, twilio_call_sid, status, created_at, updated_at,
-                ringing_at, answered_at, completed_at, duration_seconds, prepaid_refunded_at, billed_seconds,
+                ringing_at, answered_at, completed_at, duration_seconds, prepaid_refunded_at, test_mode, engine, billed_seconds,
                 estimated_customer_cost, estimated_provider_cost, estimated_margin,
                 twilio_voice_actual_cost, final_provider_cost, final_margin, pricing_tier,
                 billing_json, usage_json, error, summary_json, transcript_json, suggestions_json, agent_json
             ) VALUES (
                 $id, $user_id, $display_name, $named_by_user, $language_by_user, $phone_number, $prompt, $context, $language, $user_language, $auto_pilot,
                 $recording_consent_confirmed, $hidden, $twilio_call_sid, $status, $created_at, $updated_at,
-                $ringing_at, $answered_at, $completed_at, $duration_seconds, $prepaid_refunded_at, $billed_seconds,
+                $ringing_at, $answered_at, $completed_at, $duration_seconds, $prepaid_refunded_at, $test_mode, $engine, $billed_seconds,
                 $estimated_customer_cost, $estimated_provider_cost, $estimated_margin,
                 $twilio_voice_actual_cost, $final_provider_cost, $final_margin, $pricing_tier,
                 $billing_json, $usage_json, $error, $summary_json, $transcript_json, $suggestions_json, $agent_json
@@ -165,6 +165,8 @@ public sealed class SqliteCallRepository : ICallRepository
                 completed_at = excluded.completed_at,
                 duration_seconds = excluded.duration_seconds,
                 prepaid_refunded_at = excluded.prepaid_refunded_at,
+                test_mode = excluded.test_mode,
+                engine = excluded.engine,
                 billed_seconds = excluded.billed_seconds,
                 estimated_customer_cost = excluded.estimated_customer_cost,
                 estimated_provider_cost = excluded.estimated_provider_cost,
@@ -203,6 +205,8 @@ public sealed class SqliteCallRepository : ICallRepository
         command.Parameters.AddWithValue("$completed_at", call.CompletedAt is null ? DBNull.Value : call.CompletedAt.Value.ToString("O"));
         command.Parameters.AddWithValue("$duration_seconds", call.DurationSeconds is null ? DBNull.Value : call.DurationSeconds);
         command.Parameters.AddWithValue("$prepaid_refunded_at", call.PrepaidRefundedAt is null ? DBNull.Value : call.PrepaidRefundedAt.Value.ToString("O"));
+        command.Parameters.AddWithValue("$test_mode", (object?)call.TestMode ?? DBNull.Value);
+        command.Parameters.AddWithValue("$engine", (object?)call.Engine ?? DBNull.Value);
         command.Parameters.AddWithValue("$billed_seconds", call.Billing is null ? DBNull.Value : call.Billing.BilledSeconds);
         command.Parameters.AddWithValue("$estimated_customer_cost", call.Billing is null ? DBNull.Value : MoneyString(call.Billing.EstimatedCustomerCost));
         command.Parameters.AddWithValue("$estimated_provider_cost", call.Billing is null ? DBNull.Value : MoneyString(call.Billing.EstimatedProviderCost));
@@ -244,6 +248,8 @@ public sealed class SqliteCallRepository : ICallRepository
         AnsweredAt = ReadNullableDateTimeOffset(reader, "answered_at"),
         CompletedAt = ReadNullableDateTimeOffset(reader, "completed_at"),
         PrepaidRefundedAt = ReadNullableDateTimeOffset(reader, "prepaid_refunded_at"),
+        TestMode = ReadNullableString(reader, "test_mode"),
+        Engine = ReadNullableString(reader, "engine"),
         DurationSeconds = reader.IsDBNull(reader.GetOrdinal("duration_seconds")) ? null : reader.GetInt64(reader.GetOrdinal("duration_seconds")),
         Billing = ReadJson<CallBilling>(reader, "billing_json"),
         Usage = ReadJson<CallUsageMetrics>(reader, "usage_json") ?? new(),

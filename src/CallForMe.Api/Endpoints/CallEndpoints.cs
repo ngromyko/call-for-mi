@@ -113,6 +113,7 @@ public static class CallEndpoints
                 UserLanguage = CleanUserLanguage(request.UserLanguage),
                 AutoPilot = request.AutoPilot,
                 RecordingConsentConfirmed = request.RecordingConsentConfirmed,
+                Engine = engine.CurrentValue.EffectiveEngine(geminiOptions.CurrentValue),
                 Status = CallStatus.Queued,
                 CreatedAt = DateTimeOffset.UtcNow,
                 UpdatedAt = DateTimeOffset.UtcNow
@@ -147,7 +148,7 @@ public static class CallEndpoints
                     stored.UpdatedAt = DateTimeOffset.UtcNow;
                 }, cancellationToken))!;
                 // The opening line is written ahead only for the text engine; Gemini Live speaks for itself.
-                if (engine.CurrentValue.EffectiveEngine(geminiOptions.CurrentValue) == CallEngineOptions.ConversationRelay)
+                if (call.Engine == CallEngineOptions.ConversationRelay)
                 {
                     agents.PrepareOpening(call);
                 }
@@ -433,6 +434,7 @@ public static class CallEndpoints
             ConversationOrchestrator orchestrator,
             TwilioCallService twilio,
             TwilioCostRefreshService costRefresh,
+            TrialCalls trials,
             CancellationToken cancellationToken) =>
         {
             if (!await CanAccessCallAsync(id, context, repository, cancellationToken))
@@ -440,6 +442,8 @@ public static class CallEndpoints
                 return Results.NotFound();
             }
 
+            // A typed trial has no phone line: closing its pretend line stops the assistant.
+            await trials.EndAsync(id, cancellationToken);
             var call = await orchestrator.EndAsync(id, cancellationToken);
             if (call is null)
             {

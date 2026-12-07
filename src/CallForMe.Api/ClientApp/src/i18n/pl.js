@@ -222,6 +222,28 @@ export const pl = {
     started: "Dzwonię, rozmów: {{count}}. Wyniki pojawią się w historii.",
     startedSome: "Rozpoczęto {{started}} z {{total}} rozmów. Wyniki pojawią się w historii."
   },
+  trial: {
+    title: "Wypróbuj bez dzwonienia",
+    help: "Ty jesteś rozmówcą: zobacz, jak AI prowadzi rozmowę. Za darmo, numer nie jest wybierany.",
+    text: "Tekstem",
+    voice: "Głosem",
+    badge: "Test",
+    started: "Test rozpoczęty",
+    ended: "Test zakończony",
+    failed: "Nie udało się rozpocząć testu",
+    micDenied: "Brak dostępu do mikrofonu. Zezwól na niego w ustawieniach przeglądarki.",
+    textHint: "Ty jesteś rozmówcą. Napisz, co powie, np. „Halo, przychodnia, słucham”.",
+    linePlaceholder: "Rozmówca mówi…",
+    say: "Powiedz",
+    voiceHint: "Mów do mikrofonu jako rozmówca.",
+    voiceConnecting: "Łączymy rozmowę z przeglądarką…",
+    voiceGone: "Rozmowa w przeglądarce zakończona.",
+    mute: "Wycisz mikrofon",
+    unmute: "Włącz mikrofon",
+    engine: "Silnik testu głosowego",
+    engineDefault: "Jak w ustawieniach",
+    topUp: "Doładuj saldo"
+  },
   newCall: {
     title: "Do kogo zadzwonić?",
     help: "Opisz cel w wygodnym dla Ciebie języku. AI się przedstawi i porozmawia w języku rozmówcy.",

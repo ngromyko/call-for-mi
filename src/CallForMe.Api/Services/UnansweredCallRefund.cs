@@ -15,6 +15,7 @@ public sealed class UnansweredCallRefund(
 {
     public static bool ShouldRefund(CallSession call) =>
         call.UserId is not null &&
+        call.TestMode is null &&
         call.AnsweredAt is null &&
         call.PrepaidRefundedAt is null &&
         !IsLiveStatus(call.Status);

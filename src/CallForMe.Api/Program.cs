@@ -113,6 +113,8 @@ builder.Services.AddSignalR()
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddHttpClient<TwilioCallService>();
+builder.Services.AddHttpClient<TwilioBrowserCalls>();
+builder.Services.AddSingleton<TrialCalls>();
 builder.Services.AddHttpClient<AiConversationService>();
 builder.Services.AddHttpClient<TonApiClient>();
 // One shared instance, so its price cache is shared too.
@@ -230,6 +232,7 @@ app.MapStripeEndpoints();
 app.MapConfigEndpoints();
 app.MapVoicePreviewEndpoints();
 app.MapCallEndpoints();
+app.MapTrialCallEndpoints();
 app.MapTwilioWebhookEndpoints();
 app.MapHub<CallHub>("/hubs/calls");
 app.MapAdminPageEndpoints();

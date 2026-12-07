@@ -222,6 +222,28 @@ export const es = {
     started: "Llamando: {{count}} llamadas. Los resultados aparecerán en el historial.",
     startedSome: "Iniciadas {{started}} de {{total}} llamadas. Los resultados aparecerán en el historial."
   },
+  trial: {
+    title: "Pruébalo sin llamar",
+    help: "Tú haces de interlocutor y ves cómo la IA lleva la conversación. Gratis, no se marca ningún número.",
+    text: "Por texto",
+    voice: "Por voz",
+    badge: "Prueba",
+    started: "Prueba iniciada",
+    ended: "La prueba ha terminado",
+    failed: "No se pudo iniciar la prueba",
+    micDenied: "Sin acceso al micrófono. Permítelo en los ajustes del navegador.",
+    textHint: "Tú eres el interlocutor. Escribe lo que dice, p. ej. «Hola, clínica, dígame».",
+    linePlaceholder: "El interlocutor dice…",
+    say: "Decir",
+    voiceHint: "Habla al micrófono como el interlocutor.",
+    voiceConnecting: "Conectando la llamada al navegador…",
+    voiceGone: "La llamada en el navegador ha terminado.",
+    mute: "Silenciar micrófono",
+    unmute: "Activar micrófono",
+    engine: "Motor para la prueba de voz",
+    engineDefault: "Como en ajustes",
+    topUp: "Recargar saldo"
+  },
   newCall: {
     title: "¿A quién llamamos?",
     help: "Describe el objetivo en tu idioma. La IA se presentará y hablará en el idioma de la otra persona.",
