@@ -71,7 +71,9 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
 
     const localErrors = {};
     const phoneDigits = payload.phoneNumber.replace(/\D/g, "").length;
-    if (phoneDigits < 7 || phoneDigits > 17) {
+    if (phoneDigits === 0) {
+      localErrors.phoneNumber = [t("newCall.missingPhone")];
+    } else if (phoneDigits < 7 || phoneDigits > 17) {
       localErrors.phoneNumber = [t("newCall.invalidPhone")];
     }
     if (payload.prompt.length < 10) {
@@ -81,6 +83,15 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
       // Each message already sits under its field; a banner repeating it would only say it twice.
       setErrors(localErrors);
       setSummary("");
+      if (phoneDigits === 0 && !localErrors.prompt) {
+        // No number at all: most likely they wanted to try it first, so show the trial instead of the keyboard.
+        const trial = document.querySelector(".new-call-form .trial-card");
+        trial?.scrollIntoView({ behavior: "smooth", block: "center" });
+        trial?.classList.remove("trial-card-hint");
+        void trial?.offsetWidth;
+        trial?.classList.add("trial-card-hint");
+        return;
+      }
       document.querySelector(`.new-call-form [name="${Object.keys(localErrors)[0]}"]`)?.focus();
       return;
     }

@@ -285,6 +285,7 @@ export const es = {
     submit: "Llama por mí",
     submitting: "Marcando...",
     invalidPhone: "Esto no parece un número de teléfono.",
+    missingPhone: "Escribe el número, o pruébalo abajo sin llamar.",
     invalidPrompt: "Describe el objetivo en al menos 10 caracteres.",
     invalidFields: "Revisa los campos",
     checkFields: "Revisa el número, el objetivo y los ajustes"

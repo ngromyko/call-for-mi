@@ -285,6 +285,7 @@ export const pl = {
     submit: "Zadzwoń za mnie",
     submitting: "Wybieram numer...",
     invalidPhone: "To nie wygląda na numer telefonu.",
+    missingPhone: "Wpisz numer albo wypróbuj poniżej bez dzwonienia.",
     invalidPrompt: "Opisz cel w co najmniej 10 znakach.",
     invalidFields: "Sprawdź pola",
     checkFields: "Sprawdź numer, cel i ustawienia"

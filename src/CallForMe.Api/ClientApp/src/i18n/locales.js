@@ -295,6 +295,7 @@ export const messages = {
       submit: "Позвонить за меня",
       submitting: "Дозваниваемся...",
       invalidPhone: "Это не похоже на номер телефона.",
+      missingPhone: "Введите номер — или попробуйте ниже без звонка.",
       invalidPrompt: "Опишите цель хотя бы в 10 символов.",
       invalidFields: "Проверьте поля",
       checkFields: "Проверьте номер, цель и настройки"
@@ -935,6 +936,7 @@ export const messages = {
       submit: "Call for me",
       submitting: "Dialing...",
       invalidPhone: "This does not look like a phone number.",
+      missingPhone: "Enter the number, or try it below without a call.",
       invalidPrompt: "Describe the goal in at least 10 characters.",
       invalidFields: "Check the fields",
       checkFields: "Check the number, goal, and settings"

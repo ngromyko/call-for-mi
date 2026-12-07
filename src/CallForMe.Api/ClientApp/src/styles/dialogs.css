@@ -294,6 +294,13 @@
   border-radius: 16px;
   background: var(--surface-2);
 }
+/* Pressing "Call" with no number brings the trial into view and pulses it once. */
+.trial-card-hint { animation: trial-hint 1.2s ease-out; }
+@keyframes trial-hint {
+  0%, 100% { border-color: #cbbbe6; box-shadow: 0 0 0 0 rgba(124, 77, 255, 0); }
+  30% { border-color: var(--violet); box-shadow: 0 0 0 4px rgba(124, 77, 255, 0.18); }
+}
+@media (prefers-reduced-motion: reduce) { .trial-card-hint { animation: none; border-color: var(--violet); } }
 .trial-copy strong { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .trial-copy strong .material-symbols-rounded { font-size: 20px; color: var(--violet); }
 .trial-copy small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.4; }
