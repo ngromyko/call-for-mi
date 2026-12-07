@@ -1,0 +1,16 @@
+Subject: Your CallForMe balance is running low
+
+CallForMe
+
+Your balance is running low
+
+You have 1.20 credits left on your CallForMe balance. Top up so your next call doesn't stop halfway.
+
+That is about 3 minutes of calls.
+
+Top up: https://callforme.xyz/?action=wallet
+
+--
+You are getting this email because you signed up at CallForMe.
+Unsubscribe from these emails: https://callforme.xyz/unsubscribe-preview
+https://callforme.xyz

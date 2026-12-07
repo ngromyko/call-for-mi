@@ -55,7 +55,8 @@ public sealed record SaveStripePaymentsSettingsRequest(
 public sealed record CreateStripeCheckoutRequest(decimal Credits);
 
 // Credential: an ID token from Google's own button. AccessToken: from our button, through Google's account chooser.
-public sealed record GoogleLoginRequest(string? Credential, string? AccessToken = null);
+// Language: the site language at sign-in, for mail to this account (ru, uk, en, pl, es, de).
+public sealed record GoogleLoginRequest(string? Credential, string? AccessToken = null, string? Language = null);
 
 public sealed record SaveGoogleAuthRequest(string? ClientId);
 public sealed record SaveTelegramBotRequest(string? BotToken);

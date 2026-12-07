@@ -1,0 +1,22 @@
+Subject: Bienvenido a CallForMe: la IA llama por ti
+
+CallForMe - La IA llama por ti
+
+¡Hola, Lucía!
+
+CallForMe hace llamadas por ti: a una clínica, al casero, a una oficina o a una tienda. Escribes lo que necesitas en tu idioma, la IA llama, habla con la persona en el suyo y te envía lo acordado.
+
+1. Escribe a quién llamar y qué necesitas, con tus palabras.
+2. La IA llama y habla el idioma de quien contesta.
+3. Recibes un resumen breve y la transcripción completa de la llamada.
+
+Hacer una llamada: https://callforme.xyz/?action=new-call
+
+¿Ya usas un asistente de IA?
+Conecta CallForMe a Claude, ChatGPT o Cursor y pide a tu asistente que haga la llamada.
+Conectar con tu agente de IA: https://callforme.xyz/?action=connect-ai
+
+--
+Recibes este correo porque te registraste en CallForMe.
+Darse de baja de estos correos: https://callforme.xyz/unsubscribe-preview
+https://callforme.xyz

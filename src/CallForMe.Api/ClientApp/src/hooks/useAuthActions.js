@@ -61,7 +61,8 @@ export function useAuthActions({
     [signInWith, t]);
 
   const submitGoogleAuth = useCallback(
-    payload => signInWith(() => apiClient.googleLogin(payload), t("auth.googleDone")),
+    // The site language goes along, so mail to this account (the welcome letter) is in it.
+    payload => signInWith(() => apiClient.googleLogin({ ...payload, language: document.documentElement.lang }), t("auth.googleDone")),
     [signInWith, t]);
 
   const logout = useCallback(async () => {

@@ -1,0 +1,22 @@
+Subject: Willkommen bei CallForMe: Die KI ruft für dich an
+
+CallForMe - Die KI ruft für dich an
+
+Willkommen, Jonas!
+
+CallForMe telefoniert für dich: mit der Praxis, dem Vermieter, einem Amt oder einem Geschäft. Du schreibst in deiner Sprache, was du brauchst, die KI ruft an, spricht mit der Person in ihrer Sprache und schickt dir, was vereinbart wurde.
+
+1. Schreib, wen die KI anrufen soll und was du brauchst, in deinen eigenen Worten.
+2. Die KI ruft an und spricht die Sprache der Person am anderen Ende.
+3. Du bekommst eine kurze Zusammenfassung und das vollständige Gesprächsprotokoll.
+
+Anruf starten: https://callforme.xyz/?action=new-call
+
+Nutzt du schon einen KI-Assistenten?
+Verbinde CallForMe mit Claude, ChatGPT oder Cursor und lass deinen Assistenten anrufen.
+Mit deinem KI-Agenten verbinden: https://callforme.xyz/?action=connect-ai
+
+--
+Du bekommst diese E-Mail, weil du dich bei CallForMe registriert hast.
+Diese E-Mails abbestellen: https://callforme.xyz/unsubscribe-preview
+https://callforme.xyz

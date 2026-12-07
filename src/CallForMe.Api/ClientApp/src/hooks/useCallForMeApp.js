@@ -227,7 +227,7 @@ export function useCallForMeApp() {
           await openSettings({ fromRoute: true });
         }
 
-        // Opened from a notification ("?call=…") or from the app icon's "New call" shortcut.
+        // Opened from a notification ("?call=…"), the app icon's "New call" shortcut or a button in an email.
         const query = new URLSearchParams(window.location.search);
         const callId = query.get("call");
         const cardPayment = query.get("payment");
@@ -249,6 +249,12 @@ export function useCallForMeApp() {
           linkActionsRef.current.openNewCall();
         } else if (query.get("action") === "find") {
           linkActionsRef.current.openFindCall();
+        } else if (query.get("action") === "wallet") {
+          navigate("wallet");
+        } else if (query.get("action") === "connect-ai") {
+          // The welcome email's "Connect to your AI agent": the account page, scrolled to that card.
+          navigate("account");
+          setTimeout(() => document.getElementById("connect-ai")?.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
         }
       } catch {
         showToast(t("boot.configFailed"), "error");

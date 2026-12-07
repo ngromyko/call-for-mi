@@ -1,0 +1,21 @@
+# systemd unit for the mailer on a Linux server.
+#   sudo cp deploy/mailer.service /etc/systemd/system/mailer.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now mailer
+# Secrets live in /etc/mailer.env (chmod 600), with the variables from .env.example.
+[Unit]
+Description=Shared transactional mail service
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/mailer
+EnvironmentFile=/etc/mailer.env
+ExecStart=/usr/bin/node src/server.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/mailer/data
+
+[Install]
+WantedBy=multi-user.target

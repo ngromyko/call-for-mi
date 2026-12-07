@@ -1,0 +1,144 @@
+{
+  "id": "callforme",
+  "keyEnv": "MAILER_KEY_CALLFORME",
+  "from": "CallForMe <hello@callforme.xyz>",
+  "siteUrl": "https://callforme.xyz",
+  "defaultLanguage": "en",
+  "brand": {
+    "name": "CallForMe",
+    "logoUrl": "https://callforme.xyz/icon-192.png",
+    "accent": "#7650c4",
+    "accentText": "#ffffff",
+    "accentSoft": "#efe8fb",
+    "background": "#f4f2f9",
+    "surface": "#ffffff",
+    "text": "#1c1828",
+    "muted": "#5d586d",
+    "line": "#e0dbec"
+  },
+  "links": {
+    "makeCall": "https://callforme.xyz/?action=new-call",
+    "connectAi": "https://callforme.xyz/?action=connect-ai",
+    "topUp": "https://callforme.xyz/?action=wallet"
+  },
+  "copy": {
+    "welcome": {
+      "en": {
+        "subject": "Welcome to CallForMe: the AI makes the call for you",
+        "preheader": "Write who to call and what you need. The AI calls, talks and sends you the result.",
+        "tagline": "AI makes the call for you",
+        "intro": "CallForMe makes phone calls for you: to a clinic, a landlord, an office or a shop. You write what you need in your own language, the AI calls, talks to the person in theirs and sends you what was agreed.",
+        "steps": [
+          "Write who to call and what you need, in your own words.",
+          "The AI calls and speaks the language of the person who answers.",
+          "You get a short summary and the full transcript of the call."
+        ],
+        "primaryLabel": "Make a call",
+        "secondaryTitle": "Already use an AI assistant?",
+        "secondaryNote": "Connect CallForMe to Claude, ChatGPT or Cursor, and ask your assistant to make the call.",
+        "secondaryLabel": "Connect to your AI agent"
+      },
+      "ru": {
+        "subject": "Добро пожаловать в CallForMe: ИИ позвонит за вас",
+        "preheader": "Напишите, кому позвонить и что нужно. ИИ позвонит, поговорит и пришлёт результат.",
+        "tagline": "ИИ позвонит за вас",
+        "intro": "CallForMe звонит за вас: в клинику, арендодателю, в офис или в магазин. Вы пишете, что нужно, на своём языке, ИИ звонит, говорит с человеком на его языке и присылает, о чём договорились.",
+        "steps": [
+          "Напишите, кому позвонить и что нужно, своими словами.",
+          "ИИ звонит и говорит на языке того, кто ответил.",
+          "Вы получаете короткий итог и полную расшифровку звонка."
+        ],
+        "primaryLabel": "Сделать звонок",
+        "secondaryTitle": "Уже пользуетесь ИИ-ассистентом?",
+        "secondaryNote": "Подключите CallForMe к Claude, ChatGPT или Cursor и просите ассистента позвонить.",
+        "secondaryLabel": "Подключить к своему ИИ-агенту"
+      },
+      "uk": {
+        "subject": "Ласкаво просимо до CallForMe: ШІ зателефонує за вас",
+        "preheader": "Напишіть, кому зателефонувати і що потрібно. ШІ зателефонує, поговорить і надішле результат.",
+        "tagline": "ШІ зателефонує за вас",
+        "intro": "CallForMe телефонує за вас: до клініки, орендодавцю, в офіс чи в магазин. Ви пишете, що потрібно, своєю мовою, ШІ телефонує, говорить з людиною її мовою і надсилає, про що домовилися.",
+        "steps": [
+          "Напишіть, кому зателефонувати і що потрібно, своїми словами.",
+          "ШІ телефонує і говорить мовою того, хто відповів.",
+          "Ви отримуєте короткий підсумок і повну розшифровку дзвінка."
+        ],
+        "primaryLabel": "Зателефонувати",
+        "secondaryTitle": "Вже користуєтеся ШІ-асистентом?",
+        "secondaryNote": "Підключіть CallForMe до Claude, ChatGPT чи Cursor і просіть асистента зателефонувати.",
+        "secondaryLabel": "Підключити до свого ШІ-агента"
+      },
+      "pl": {
+        "subject": "Witamy w CallForMe: AI zadzwoni za Ciebie",
+        "preheader": "Napisz, do kogo zadzwonić i czego potrzebujesz. AI zadzwoni, porozmawia i wyśle wynik.",
+        "tagline": "AI zadzwoni za Ciebie",
+        "intro": "CallForMe dzwoni za Ciebie: do przychodni, do wynajmującego, do urzędu albo do sklepu. Piszesz, czego potrzebujesz, w swoim języku, AI dzwoni, rozmawia z człowiekiem w jego języku i wysyła Ci, co ustalono.",
+        "steps": [
+          "Napisz, do kogo zadzwonić i czego potrzebujesz, własnymi słowami.",
+          "AI dzwoni i mówi w języku osoby, która odbierze.",
+          "Dostajesz krótkie podsumowanie i pełny zapis rozmowy."
+        ],
+        "primaryLabel": "Zadzwoń",
+        "secondaryTitle": "Korzystasz już z asystenta AI?",
+        "secondaryNote": "Połącz CallForMe z Claude, ChatGPT lub Cursorem i poproś asystenta, żeby zadzwonił.",
+        "secondaryLabel": "Połącz ze swoim agentem AI"
+      },
+      "es": {
+        "subject": "Bienvenido a CallForMe: la IA llama por ti",
+        "preheader": "Escribe a quién llamar y qué necesitas. La IA llama, habla y te envía el resultado.",
+        "tagline": "La IA llama por ti",
+        "intro": "CallForMe hace llamadas por ti: a una clínica, al casero, a una oficina o a una tienda. Escribes lo que necesitas en tu idioma, la IA llama, habla con la persona en el suyo y te envía lo acordado.",
+        "steps": [
+          "Escribe a quién llamar y qué necesitas, con tus palabras.",
+          "La IA llama y habla el idioma de quien contesta.",
+          "Recibes un resumen breve y la transcripción completa de la llamada."
+        ],
+        "primaryLabel": "Hacer una llamada",
+        "secondaryTitle": "¿Ya usas un asistente de IA?",
+        "secondaryNote": "Conecta CallForMe a Claude, ChatGPT o Cursor y pide a tu asistente que haga la llamada.",
+        "secondaryLabel": "Conectar con tu agente de IA"
+      },
+      "de": {
+        "subject": "Willkommen bei CallForMe: Die KI ruft für dich an",
+        "preheader": "Schreib, wen du anrufen willst und was du brauchst. Die KI ruft an, spricht und schickt dir das Ergebnis.",
+        "tagline": "Die KI ruft für dich an",
+        "intro": "CallForMe telefoniert für dich: mit der Praxis, dem Vermieter, einem Amt oder einem Geschäft. Du schreibst in deiner Sprache, was du brauchst, die KI ruft an, spricht mit der Person in ihrer Sprache und schickt dir, was vereinbart wurde.",
+        "steps": [
+          "Schreib, wen die KI anrufen soll und was du brauchst, in deinen eigenen Worten.",
+          "Die KI ruft an und spricht die Sprache der Person am anderen Ende.",
+          "Du bekommst eine kurze Zusammenfassung und das vollständige Gesprächsprotokoll."
+        ],
+        "primaryLabel": "Anruf starten",
+        "secondaryTitle": "Nutzt du schon einen KI-Assistenten?",
+        "secondaryNote": "Verbinde CallForMe mit Claude, ChatGPT oder Cursor und lass deinen Assistenten anrufen.",
+        "secondaryLabel": "Mit deinem KI-Agenten verbinden"
+      }
+    },
+    "low-balance": {
+      "en": {
+        "body": "You have {balance} left on your CallForMe balance. Top up so your next call doesn't stop halfway.",
+        "detail": "That is about {minutes} of calls."
+      },
+      "ru": {
+        "body": "На балансе CallForMe осталось {balance}. Пополните его, чтобы следующий звонок не оборвался на середине.",
+        "detail": "Это примерно {minutes} разговора."
+      },
+      "uk": {
+        "body": "На балансі CallForMe залишилося {balance}. Поповніть його, щоб наступний дзвінок не обірвався посередині.",
+        "detail": "Це приблизно {minutes} розмови."
+      },
+      "pl": {
+        "body": "Na Twoim koncie CallForMe zostało {balance}. Doładuj je, żeby następna rozmowa nie urwała się w połowie.",
+        "detail": "To około {minutes} rozmowy."
+      },
+      "es": {
+        "body": "Te quedan {balance} en tu saldo de CallForMe. Recarga para que tu próxima llamada no se corte a mitad.",
+        "detail": "Eso son unos {minutes} de llamadas."
+      },
+      "de": {
+        "body": "Auf deinem CallForMe-Guthaben sind noch {balance}. Lade es auf, damit dein nächster Anruf nicht mittendrin abbricht.",
+        "detail": "Das sind etwa {minutes} Gesprächszeit."
+      }
+    }
+  }
+}

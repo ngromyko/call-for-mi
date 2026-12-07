@@ -1,0 +1,22 @@
+Subject: Welcome to CallForMe: the AI makes the call for you
+
+CallForMe - AI makes the call for you
+
+Welcome, Alex!
+
+CallForMe makes phone calls for you: to a clinic, a landlord, an office or a shop. You write what you need in your own language, the AI calls, talks to the person in theirs and sends you what was agreed.
+
+1. Write who to call and what you need, in your own words.
+2. The AI calls and speaks the language of the person who answers.
+3. You get a short summary and the full transcript of the call.
+
+Make a call: https://callforme.xyz/?action=new-call
+
+Already use an AI assistant?
+Connect CallForMe to Claude, ChatGPT or Cursor, and ask your assistant to make the call.
+Connect to your AI agent: https://callforme.xyz/?action=connect-ai
+
+--
+You are getting this email because you signed up at CallForMe.
+Unsubscribe from these emails: https://callforme.xyz/unsubscribe-preview
+https://callforme.xyz

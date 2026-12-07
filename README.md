@@ -207,6 +207,16 @@ balance and redeeming promo codes. The promo-code admin tools need the admin acc
 `CALLFORME_USERNAME=admin` with its password, or only `CALLFORME_ADMIN_PASSWORD`. Secret codes
 (PINs, phone-banking codes) are deliberately not available through MCP: they are entered only in the app.
 
+## Email
+
+The welcome letter goes out once per account, after the first sign-in that gives an email address
+(Google today), in the language the site was shown in. It is sent through the shared mail service in
+`mailer/` (see `mailer/README.md`) in the background, so signing in never waits for it or fails
+because of it. Settings: `Mail:ServiceUrl` / `MAILER_URL` (the mailer's address) and
+`Mail:ProjectKey` / `MAILER_KEY` (the key the mailer knows as `MAILER_KEY_CALLFORME`). Without
+both, no mail is sent and accounts keep waiting for their welcome until it is configured. A failed
+send is tried again at the next sign-in.
+
 ## Production notes
 
 - SQLite is fine for one API instance. Use PostgreSQL before running multiple API instances.

@@ -145,6 +145,7 @@ public static class AuthEndpoints
             IBillingRepository billing,
             IOptionsMonitor<WelcomeBonusOptions> welcome,
             ReferralService referrals,
+            WelcomeEmailService welcomeEmail,
             ILogger<Program> logger,
             CancellationToken cancellationToken) =>
         {
@@ -185,7 +186,10 @@ public static class AuthEndpoints
                 await referrals.AttachFromCookieAsync(context, user.Id, cancellationToken);
             }
             var welcomeCredits = created ? await GiveWelcomeBonusAsync(billing, welcome.CurrentValue, user, logger, cancellationToken) : 0m;
+            await RememberLanguageAsync(users, user.Id, request.Language, logger, cancellationToken);
             await SignInUserAsync(context, user);
+            // The welcome mail goes once, in the background: sign-in never waits for it.
+            welcomeEmail.Queue(user.Id);
             return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id), welcomeCredits });
         });
 
@@ -306,6 +310,28 @@ public static class AuthEndpoints
 
             return Results.NoContent();
         });
+    }
+
+    private static async Task RememberLanguageAsync(
+        IUserRepository users,
+        Guid userId,
+        string? language,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        if (WelcomeEmailService.NormalizeLanguage(language) is not { } code)
+        {
+            return;
+        }
+
+        try
+        {
+            await users.SetLanguageAsync(userId, code, cancellationToken);
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning(exception, "Could not save the language of user {UserId}.", userId);
+        }
     }
 
     // A failed bonus must not block the sign-in: the account is created either way.

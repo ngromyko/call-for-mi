@@ -47,7 +47,7 @@ export function McpConnectPanel({ onCopy }) {
   const connected = !!info?.exists;
 
   return (
-    <section className="acct-card mcp-card">
+    <section className="acct-card mcp-card" id="connect-ai">
       <div className="mcp-head">
         <span className="mcp-icon"><Icon>smart_toy</Icon></span>
         <div>

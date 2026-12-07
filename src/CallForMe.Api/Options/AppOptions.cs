@@ -380,3 +380,20 @@ public sealed class StripePaymentsOptions
     public long AmountMinorFor(decimal credits) =>
         decimal.ToInt64(decimal.Round(credits * PricePerCredit * 100m, 0, MidpointRounding.AwayFromZero));
 }
+
+/// <summary>
+/// The shared mail service (mailer/ at the repo root). With no address or key, no mail is sent.
+/// Key from config Mail:ProjectKey or the MAILER_KEY variable; address from Mail:ServiceUrl or MAILER_URL.
+/// </summary>
+public sealed class MailOptions
+{
+    public const string SectionName = "Mail";
+
+    public string ServiceUrl { get; set; } = "";
+    public string ProjectKey { get; set; } = "";
+
+    public bool IsConfigured =>
+        Uri.TryCreate(ServiceUrl, UriKind.Absolute, out var uri) &&
+        (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp) &&
+        !string.IsNullOrWhiteSpace(ProjectKey);
+}
