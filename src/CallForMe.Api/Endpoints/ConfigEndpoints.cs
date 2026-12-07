@@ -224,7 +224,7 @@ public static class ConfigEndpoints
             {
                 return Results.ValidationProblem(new Dictionary<string, string[]>
                 {
-                    ["geminiModel"] = ["Модель — это id вроде gemini-3.8-live, без пробелов и models/."]
+                    ["geminiModel"] = ["Модель — это id вроде gemini-4-live, без пробелов и models/."]
                 });
             }
 

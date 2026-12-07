@@ -24,8 +24,8 @@ public sealed class GeminiLiveOptions
 {
     public const string SectionName = "Gemini";
 
-    /// <summary>The stable Live model at the time of writing; the admin can type another id.</summary>
-    public const string DefaultModel = "gemini-3.8-live";
+    /// <summary>The stable Live model at the time of writing (gemini-4-live, December 2026); the admin can type another id.</summary>
+    public const string DefaultModel = "gemini-4-live";
     public const string DefaultVoice = "Kore";
     public const string DefaultEndpoint =
         "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
