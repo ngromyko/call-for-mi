@@ -40,8 +40,12 @@ export function useRealtimeCalls({
     }
   }, []);
 
+  // The server reads who the connection belongs to once, when it opens. So the hub is tied to one signed-in user:
+  // signing out or into another account closes it and opens a fresh one, or the new account's calls (the trial
+  // just started included) would get no updates and the server would refuse to stream their words.
+  const hubUserId = auth.authenticated ? auth.user?.id || "signed-in" : null;
   useEffect(() => {
-    if (!auth.authenticated || hubRef.current || !window.signalR) return;
+    if (!hubUserId || !window.signalR) return;
 
     const hub = new window.signalR.HubConnectionBuilder()
       .withUrl("/hubs/calls")
@@ -98,22 +102,24 @@ export function useRealtimeCalls({
     // The first connection (and one that closed for good, e.g. the server restarted for a release)
     // is retried here; once connected, the automatic reconnect above takes over.
     let retryTimer = null;
+    let disposed = false;
     const connect = () => {
       retryTimer = null;
-      if (!authRef.current?.authenticated || hub.state !== "Disconnected") return;
+      if (disposed || !authRef.current?.authenticated || hub.state !== "Disconnected") return;
       hub.start()
         .then(() => {
+          if (disposed) return;
           hubRef.current = hub;
           subscribedCallIdRef.current = null;
           handlersRef.current.onReconnected?.();
           if (activeCallRef.current?.id) subscribeActiveCall(activeCallRef.current.id);
         })
         .catch(() => {
-          retryTimer = setTimeout(connect, 10000);
+          if (!disposed) retryTimer = setTimeout(connect, 10000);
         });
     };
     hub.onclose(() => {
-      if (!retryTimer) retryTimer = setTimeout(connect, 5000);
+      if (!retryTimer && !disposed) retryTimer = setTimeout(connect, 5000);
     });
     // Back to the tab or back online: connect at once instead of waiting for the next try.
     const wake = () => {
@@ -126,7 +132,17 @@ export function useRealtimeCalls({
     window.addEventListener("online", wake);
     hubRef.current = hub;
     connect();
-  }, [activeCallRef, auth.authenticated, authRef, loadBalance, mergeCall, setActiveCall, subscribeActiveCall]);
+
+    return () => {
+      disposed = true;
+      clearTimeout(retryTimer);
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("online", wake);
+      if (hubRef.current === hub) hubRef.current = null;
+      subscribedCallIdRef.current = null;
+      hub.stop().catch(() => {});
+    };
+  }, [activeCallRef, hubUserId, authRef, loadBalance, mergeCall, setActiveCall, subscribeActiveCall]);
 
   useEffect(() => {
     if (activeCall?.id) {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "../Dialog.jsx";
 import { useI18n } from "../../i18n/I18nContext.jsx";
 
@@ -19,6 +19,28 @@ export function CallEngineSettings({ config, onSave }) {
     setModel(saved.geminiModel || "");
     setVoice(saved.geminiVoice || "");
   }, [saved.engine, saved.geminiModel, saved.geminiVoice]);
+
+  // Hear a voice as the other side of a call will: the server asks Gemini for one phrase and returns it at phone quality.
+  const [sampleLang, setSampleLang] = useState("ru-RU");
+  const [sampleState, setSampleState] = useState("");
+  const audioRef = useRef(null);
+  const sampleVoice = voice || "Kore";
+  async function playSample() {
+    setSampleState("loading");
+    try {
+      const response = await fetch(`/api/admin/gemini-voice-sample?voice=${encodeURIComponent(sampleVoice)}&lang=${encodeURIComponent(sampleLang)}`, { credentials: "same-origin" });
+      if (!response.ok) throw new Error(String(response.status));
+      const url = URL.createObjectURL(await response.blob());
+      audioRef.current?.pause();
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      audio.onended = () => { URL.revokeObjectURL(url); setSampleState(""); };
+      await audio.play();
+      setSampleState("playing");
+    } catch {
+      setSampleState("error");
+    }
+  }
 
   const needsKey = engine === "GeminiLive" && !saved.hasGeminiKey && !apiKey.trim();
   const status = saved.effectiveEngine === "GeminiLive" ? "admin.callEngineGeminiOn" : "admin.callEngineRelayOn";
@@ -56,6 +78,20 @@ export function CallEngineSettings({ config, onSave }) {
             {(saved.geminiVoices || []).map(name => <option key={name} value={name}>{name}</option>)}
           </select>
         </label>
+        {saved.hasGeminiKey ? (
+          <div className="gemini-voice-sample">
+            <select value={sampleLang} onChange={event => setSampleLang(event.target.value)} aria-label={t("admin.geminiSampleLanguage")}>
+              <option value="ru-RU">Русский</option>
+              <option value="pl-PL">Polski</option>
+              <option value="en-US">English</option>
+            </select>
+            <button type="button" className="secondary-button" disabled={sampleState === "loading"} onClick={playSample}>
+              <Icon>{sampleState === "loading" ? "hourglass_top" : "play_arrow"}</Icon>
+              {t("admin.geminiSample", { voice: sampleVoice })}
+            </button>
+            {sampleState === "error" ? <small className="voice-error">{t("account.voicePreviewError")}</small> : null}
+          </div>
+        ) : null}
         <button
           type="button"
           className="primary-button"

@@ -100,8 +100,12 @@ public static class GeminiCallPrompt
     {
         var language = LanguageCode(call);
         var model = options.ModelOrDefault;
-        // The older native-audio models choose the language themselves and refuse a languageCode.
-        var languageCode = model.Contains("native-audio", StringComparison.OrdinalIgnoreCase) ? null : language;
+        // The older native-audio models choose the language themselves and refuse a languageCode. On "Auto" no code is
+        // sent either: a fixed code also fixes what the model listens for, so a Russian speaker on a Polish number was
+        // heard as broken Polish. Without it the model recognises whatever the other side speaks and answers in it.
+        var languageCode = model.Contains("native-audio", StringComparison.OrdinalIgnoreCase) || !ChosenByUser(call)
+            ? null
+            : language;
         return new GeminiSessionSetup(
             model,
             Instruction(call, language),
@@ -114,9 +118,9 @@ public static class GeminiCallPrompt
 
     public static string Instruction(CallSession call, string language)
     {
-        var languageRule = call.LanguageByUser || !IsAuto(call.Language)
+        var languageRule = ChosenByUser(call)
             ? $"Speak {language} for the whole call."
-            : $"Start in {language}. If the other side speaks another language, or asks for one, switch to it and stay in it.";
+            : $"Start in {language}. Listen to which language the other side actually speaks: if it is another one, or they ask for one, switch to it at once and stay in it.";
         var manual = call.AutoPilot
             ? ""
             : """
@@ -133,6 +137,16 @@ public static class GeminiCallPrompt
             YOUR CLIENT'S GOAL FOR THIS CALL:
             {{call.Prompt}}
             {{AiConversationService.ContextBlock(call)}}
+            How to sound:
+            - Talk like a calm, friendly person on the phone, not like a reader: natural pace, short pauses between
+              thoughts, light everyday words ("yes", "I see", "one moment") in the call language. No lists, no
+              headings, no long monologues.
+            - Say numbers the way people say them aloud in the call language: dates and times as words ("on Friday at
+              half past three"), prices with the currency, phone numbers, codes and reference numbers digit by digit
+              in small groups. Spell names or letters when asked.
+            - Answer quickly; if you need a second to think, say a short filler ("one moment") instead of silence.
+            - Never interrupt a live person: let them finish, then answer.
+
             How to behave:
             - The first time you talk to a live person, say in one sentence that you are an AI assistant calling on behalf
               of a client, then state the purpose. Do it again briefly when a new person picks up after a menu or hold.
@@ -156,6 +170,9 @@ public static class GeminiCallPrompt
             {{manual}}
             """;
     }
+
+    // The language was picked by the user, not guessed from the number (the endpoint fills a guess into Language).
+    private static bool ChosenByUser(CallSession call) => call.LanguageByUser && !IsAuto(call.Language);
 
     private static bool IsAuto(string? language) =>
         string.IsNullOrWhiteSpace(language) || language.Equals("auto", StringComparison.OrdinalIgnoreCase);
