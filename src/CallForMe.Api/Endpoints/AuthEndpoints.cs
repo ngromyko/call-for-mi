@@ -273,6 +273,10 @@ public static class AuthEndpoints
                 ? Results.Ok(await referrals.GetStatsAsync(userId, cancellationToken))
                 : UserRequired());
 
+        // The invite bonuses without an account: shown to visitors as a reason to sign up.
+        app.MapGet("/api/referral/terms", (Microsoft.Extensions.Options.IOptionsMonitor<ReferralOptions> referral) =>
+            Results.Ok(new { referral.CurrentValue.ReferrerCredits, referral.CurrentValue.InviteeCredits }));
+
         // Notifications on this device while the site is closed.
         app.MapGet("/api/push/key", (PushService push) => Results.Ok(new { publicKey = push.PublicKey }));
 

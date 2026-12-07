@@ -385,6 +385,7 @@ export const messages = {
       link: "Ваша ссылка",
       share: "Поделиться",
       shareText: "Звоню через ИИ-ассистента: он сам говорит по-польски и на других языках. По моей ссылке — бонусные кредиты.",
+      loginToInvite: "Войти и получить ссылку",
       stats: "Пришли: {{invited}} · пополнили: {{paid}}"
     },
     mcp: {
@@ -1006,6 +1007,7 @@ export const messages = {
       link: "Your link",
       share: "Share",
       shareText: "I make phone calls through an AI assistant that speaks Polish and other languages for me. Bonus credits with my link.",
+      loginToInvite: "Log in to get your link",
       stats: "Joined: {{invited}} · topped up: {{paid}}"
     },
     mcp: {

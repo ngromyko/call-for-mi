@@ -12,15 +12,16 @@ function withBold(text) {
 }
 
 // "Invite a friend": a personal link. When the friend first tops up with real money, both get credits.
-export function InvitePanel({ onCopy }) {
+// A visitor without an account sees the same offer with "Log in" in place of the link: an advert for signing up.
+export function InvitePanel({ onCopy, authenticated = true, onLogin }) {
   const { t } = useI18n();
   const [stats, setStats] = useState(null);
 
   useEffect(() => {
-    apiClient.referral().then(setStats).catch(() => setStats(null));
-  }, []);
+    (authenticated ? apiClient.referral() : apiClient.referralTerms()).then(setStats).catch(() => setStats(null));
+  }, [authenticated]);
 
-  if (!stats?.code) return null;
+  if (!stats || (authenticated && !stats.code)) return null;
 
   const friend = Number(stats.inviteeCredits);
   const you = Number(stats.referrerCredits);
@@ -51,6 +52,17 @@ export function InvitePanel({ onCopy }) {
         </div>
       </div>
 
+      {!authenticated ? (
+        <div className="mcp-actions invite-actions">
+          <button type="button" className="acct-primary" onClick={() => onLogin?.()}>
+            <Icon>login</Icon>
+            {t("invite.loginToInvite")}
+          </button>
+        </div>
+      ) : null}
+
+      {authenticated ? (
+      <>
       <CopyField label={t("invite.link")} value={link} onCopy={onCopy} copyLabel={t("mcp.copy")} />
 
       <div className="mcp-actions invite-actions">
@@ -64,6 +76,8 @@ export function InvitePanel({ onCopy }) {
           <span className="invite-stats">{t("invite.stats", { invited: stats.invited, paid: stats.paid })}</span>
         ) : null}
       </div>
+      </>
+      ) : null}
     </section>
   );
 }

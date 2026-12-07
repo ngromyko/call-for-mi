@@ -47,6 +47,9 @@ export function AccountPanel({ auth, balance, config, isAdmin, onOpenAuth, onLog
         )}
       </section>
 
+      {/* Not logged in yet: the invite bonus right under "Log in", as a reason to make an account. */}
+      {!authenticated ? <InvitePanel authenticated={false} onLogin={() => onOpenAuth("login")} /> : null}
+
       {authenticated ? (
         <section className="acct-card acct-balance" aria-label={t("sidebar.credits")}>
           <div>

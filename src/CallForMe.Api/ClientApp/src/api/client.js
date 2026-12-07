@@ -70,6 +70,7 @@ export const apiClient = {
 
   accountVoice: () => api("/api/account/voice"),
   referral: () => api("/api/account/referral"),
+  referralTerms: () => api("/api/referral/terms"),
   saveAccountVoice: voice => api("/api/account/voice", { method: "POST", body: JSON.stringify({ voice }) }),
   mcpKey: () => api("/api/account/mcp-key"),
   createMcpKey: () => api("/api/account/mcp-key", { method: "POST" }),

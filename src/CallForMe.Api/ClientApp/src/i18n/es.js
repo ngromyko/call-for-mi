@@ -375,6 +375,7 @@ export const es = {
     link: "Tu enlace",
     share: "Compartir",
     shareText: "Hago llamadas con un asistente de IA que habla polaco y otros idiomas por mí. Con mi enlace tienes créditos de regalo.",
+    loginToInvite: "Inicia sesión para obtener tu enlace",
     stats: "Se unieron: {{invited}} · recargaron: {{paid}}"
   },
   mcp: {
