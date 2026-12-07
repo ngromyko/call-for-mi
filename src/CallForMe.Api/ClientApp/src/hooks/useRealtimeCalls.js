@@ -45,7 +45,10 @@ export function useRealtimeCalls({
 
     const hub = new window.signalR.HubConnectionBuilder()
       .withUrl("/hubs/calls")
-      .withAutomaticReconnect()
+      // Never give up: 0, 2, 5, 10 s, then every 15 s (the default stops after four tries).
+      .withAutomaticReconnect({
+        nextRetryDelayInMilliseconds: context => [0, 2000, 5000, 10000][context.previousRetryCount] ?? 15000
+      })
       .build();
 
     hub.on("CallUpdated", call => {
@@ -92,14 +95,37 @@ export function useRealtimeCalls({
       }
     });
 
-    hub.start()
-      .then(() => {
-        hubRef.current = hub;
-        if (activeCallRef.current?.id) subscribeActiveCall(activeCallRef.current.id);
-      })
-      .catch(() => {
-        hubRef.current = null;
-      });
+    // The first connection (and one that closed for good, e.g. the server restarted for a release)
+    // is retried here; once connected, the automatic reconnect above takes over.
+    let retryTimer = null;
+    const connect = () => {
+      retryTimer = null;
+      if (!authRef.current?.authenticated || hub.state !== "Disconnected") return;
+      hub.start()
+        .then(() => {
+          hubRef.current = hub;
+          subscribedCallIdRef.current = null;
+          handlersRef.current.onReconnected?.();
+          if (activeCallRef.current?.id) subscribeActiveCall(activeCallRef.current.id);
+        })
+        .catch(() => {
+          retryTimer = setTimeout(connect, 10000);
+        });
+    };
+    hub.onclose(() => {
+      if (!retryTimer) retryTimer = setTimeout(connect, 5000);
+    });
+    // Back to the tab or back online: connect at once instead of waiting for the next try.
+    const wake = () => {
+      if (hub.state === "Disconnected" && !document.hidden) {
+        clearTimeout(retryTimer);
+        connect();
+      }
+    };
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("online", wake);
+    hubRef.current = hub;
+    connect();
   }, [activeCallRef, auth.authenticated, authRef, loadBalance, mergeCall, setActiveCall, subscribeActiveCall]);
 
   useEffect(() => {
