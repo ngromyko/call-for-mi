@@ -23,6 +23,12 @@ builder.Services.Configure<GoogleAuthOptions>(builder.Configuration.GetSection(G
 builder.Services.Configure<TonPaymentsOptions>(builder.Configuration.GetSection(TonPaymentsOptions.SectionName));
 builder.Services.Configure<UsdtPaymentsOptions>(builder.Configuration.GetSection(UsdtPaymentsOptions.SectionName));
 builder.Services.Configure<StripePaymentsOptions>(builder.Configuration.GetSection(StripePaymentsOptions.SectionName));
+builder.Services.Configure<MailOptions>(builder.Configuration.GetSection(MailOptions.SectionName));
+builder.Services.PostConfigure<MailOptions>(options =>
+{
+    options.ServiceUrl = FirstPresent(options.ServiceUrl, "MAILER_URL", "Mail__ServiceUrl");
+    options.ProjectKey = FirstPresent(options.ProjectKey, "MAILER_KEY", "Mail__ProjectKey");
+});
 builder.Services.PostConfigure<TwilioOptions>(options =>
 {
     options.AccountSid = FirstPresent(options.AccountSid, "TWILIO_ACCOUNT_SID", "TWILIO__ACCOUNT_SID");
@@ -113,6 +119,9 @@ builder.Services.AddSingleton<ICallRepository, SqliteCallRepository>();
 builder.Services.AddSingleton<IBillingRepository, SqliteBillingRepository>();
 builder.Services.AddSingleton<IUserRepository, SqliteUserRepository>();
 builder.Services.AddSingleton<ReferralService>();
+builder.Services.AddHttpClient(nameof(HttpMailSender));
+builder.Services.AddSingleton<IMailSender, HttpMailSender>();
+builder.Services.AddSingleton<WelcomeEmailService>();
 builder.Services.AddSingleton<IStripePaymentStore, SqliteStripePaymentStore>();
 builder.Services.AddSingleton<ActiveRelayRegistry>();
 builder.Services.AddSingleton<PushService>();

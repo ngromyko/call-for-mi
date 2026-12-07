@@ -1,0 +1,15 @@
+{
+  "name": "portfolio-mailer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A tiny shared mail service: branded HTML templates in six languages, sent through Resend (or SES), with one HTTP call per mail.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "preview": "node scripts/preview.js",
+    "test": "node --test"
+  }
+}

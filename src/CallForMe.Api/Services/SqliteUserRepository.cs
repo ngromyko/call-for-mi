@@ -22,9 +22,19 @@ public interface IUserRepository
     Task<ApiKeyInfo?> GetApiKeyInfoAsync(Guid userId, CancellationToken cancellationToken);
     Task RevokeApiKeyAsync(Guid userId, CancellationToken cancellationToken);
     Task<UserAccountView?> FindByApiKeyAsync(string key, CancellationToken cancellationToken);
+    /// <summary>The language the site was shown in at the last sign-in (ru, uk, en, pl, es, de).</summary>
+    Task SetLanguageAsync(Guid userId, string language, CancellationToken cancellationToken);
+    /// <summary>
+    /// Marks the welcome mail as sent and returns where to send it, only when the account has an email
+    /// and was not marked before; otherwise null. ReleaseWelcomeEmailAsync undoes the mark after a failed send.
+    /// </summary>
+    Task<WelcomeEmailTarget?> ClaimWelcomeEmailAsync(Guid userId, CancellationToken cancellationToken);
+    Task ReleaseWelcomeEmailAsync(Guid userId, CancellationToken cancellationToken);
 }
 
 public sealed record ApiKeyInfo(string Hint, DateTimeOffset CreatedAt);
+
+public sealed record WelcomeEmailTarget(string Email, string? DisplayName, string? Language);
 
 public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonitor<AdminOptions> adminOptions) : IUserRepository
 {
@@ -48,6 +58,46 @@ public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonito
         command.Parameters.AddWithValue("$created", DateTimeOffset.UtcNow.ToString("O"));
         await command.ExecuteNonQueryAsync(cancellationToken);
         return key;
+    }
+
+    public async Task SetLanguageAsync(Guid userId, string language, CancellationToken cancellationToken)
+    {
+        await using var connection = database.OpenConnection();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE users SET language = $language WHERE id = $id";
+        command.Parameters.AddWithValue("$language", language);
+        command.Parameters.AddWithValue("$id", userId.ToString());
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public async Task<WelcomeEmailTarget?> ClaimWelcomeEmailAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var connection = database.OpenConnection();
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE users
+            SET welcome_email_sent_at = $now
+            WHERE id = $id AND welcome_email_sent_at IS NULL AND email IS NOT NULL AND email <> ''
+            RETURNING email, display_name, language
+            """;
+        command.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToString("O"));
+        command.Parameters.AddWithValue("$id", userId.ToString());
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        return await reader.ReadAsync(cancellationToken)
+            ? new WelcomeEmailTarget(
+                reader.GetString(0),
+                reader.IsDBNull(1) ? null : reader.GetString(1),
+                reader.IsDBNull(2) ? null : reader.GetString(2))
+            : null;
+    }
+
+    public async Task ReleaseWelcomeEmailAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var connection = database.OpenConnection();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE users SET welcome_email_sent_at = NULL WHERE id = $id";
+        command.Parameters.AddWithValue("$id", userId.ToString());
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     public async Task<string?> GetVoiceAsync(Guid userId, CancellationToken cancellationToken)
@@ -316,17 +366,21 @@ public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonito
             ? profile.Name.Trim()
             : !string.IsNullOrWhiteSpace(profile.Email) ? profile.Email.Trim() : "Google";
 
+        // Google only gives verified addresses; kept for the welcome mail.
+        var email = string.IsNullOrWhiteSpace(profile.Email) ? null : profile.Email.Trim().ToLowerInvariant();
+
         await using var connection = database.OpenConnection();
         await using (var find = connection.CreateCommand())
         {
             find.CommandText = """
                 UPDATE users
-                SET display_name = $display_name
+                SET display_name = $display_name, email = COALESCE($email, email)
                 WHERE google_id = $google_id
                 RETURNING id, username, display_name
                 """;
             find.Parameters.AddWithValue("$google_id", profile.Subject);
             find.Parameters.AddWithValue("$display_name", displayName);
+            find.Parameters.AddWithValue("$email", (object?)email ?? DBNull.Value);
             await using var reader = await find.ExecuteReaderAsync(cancellationToken);
             if (await reader.ReadAsync(cancellationToken))
             {
@@ -342,8 +396,8 @@ public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonito
             var id = Guid.NewGuid();
             await using var insert = connection.CreateCommand();
             insert.CommandText = """
-                INSERT INTO users (id, username, display_name, password_hash, password_salt, google_id, created_at)
-                VALUES ($id, $username, $display_name, $password_hash, $password_salt, $google_id, $created_at)
+                INSERT INTO users (id, username, display_name, password_hash, password_salt, google_id, email, created_at)
+                VALUES ($id, $username, $display_name, $password_hash, $password_salt, $google_id, $email, $created_at)
                 """;
             insert.Parameters.AddWithValue("$id", id.ToString());
             insert.Parameters.AddWithValue("$username", candidate);
@@ -351,6 +405,7 @@ public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonito
             insert.Parameters.AddWithValue("$password_hash", Convert.ToBase64String(hash));
             insert.Parameters.AddWithValue("$password_salt", Convert.ToBase64String(salt));
             insert.Parameters.AddWithValue("$google_id", profile.Subject);
+            insert.Parameters.AddWithValue("$email", (object?)email ?? DBNull.Value);
             insert.Parameters.AddWithValue("$created_at", DateTimeOffset.UtcNow.ToString("O"));
             try
             {
