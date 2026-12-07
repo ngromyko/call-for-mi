@@ -994,21 +994,23 @@ body:not(.has-active-call) .reply-area { display: none; }
 .message-bubble { position: relative; overflow: visible; }
 .message-row.remote .message-bubble { border-bottom-left-radius: 4px; }
 .message-row.assistant .message-bubble { border-bottom-right-radius: 4px; }
-.message-bubble::before,
+/* One shape per tail: filled like the bubble, outlined along its curve and bottom only. Its inner edge
+   lies over the bubble's own border, so the outline runs on from the bubble without a seam or a step. */
+.message-bubble::before { content: none; }
 .message-bubble::after {
   content: "";
   position: absolute;
+  bottom: -1px;
+  width: 15px;
+  height: 18px;
   pointer-events: none;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 18'%3E%3Cpath d='M14 0C13 9 7 15.5 0 18H14Z'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 18'%3E%3Cpath d='M14 0C13 9 7 15.5 0 18H14Z'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%;
+  background: var(--bubble-tail) no-repeat 0 0 / 100% 100%;
 }
-/* The outer shape draws the outline, the inner one the fill; the fill also hides the bubble's own border where they meet. */
-.message-bubble::before { bottom: -1px; width: 14px; height: 18px; background: var(--bubble-line); }
-.message-bubble::after { bottom: 0; width: 12.6px; height: 16.8px; background: var(--bubble-bg); }
-.message-row.remote .message-bubble::before { left: -13px; }
-.message-row.remote .message-bubble::after { left: -11.5px; }
-.message-row.assistant .message-bubble::before { right: -13px; transform: scaleX(-1); }
-.message-row.assistant .message-bubble::after { right: -11.5px; transform: scaleX(-1); }
+.message-row.remote { --bubble-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 18'%3E%3Cpath d='M14 0C13 9 7 15 .5 17.5V18H15V0Z' fill='%23f3f3f6'/%3E%3Cpath d='M14 0C13 9 7 15 .5 17.5H15' fill='none' stroke='%23dcdce4'/%3E%3C/svg%3E"); }
+.message-row.assistant { --bubble-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 18'%3E%3Cpath d='M14 0C13 9 7 15 .5 17.5V18H15V0Z' fill='%23efe8fb'/%3E%3Cpath d='M14 0C13 9 7 15 .5 17.5H15' fill='none' stroke='%23cdbcf0'/%3E%3C/svg%3E"); }
+.message-row.operator { --bubble-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 18'%3E%3Cpath d='M14 0C13 9 7 15 .5 17.5V18H15V0Z' fill='%237650c4'/%3E%3Cpath d='M14 0C13 9 7 15 .5 17.5H15' fill='none' stroke='%237650c4'/%3E%3C/svg%3E"); }
+.message-row.remote .message-bubble::after { left: -14px; }
+.message-row.assistant .message-bubble::after { right: -14px; transform: scaleX(-1); }
 .message-row.remote .speaker-avatar { margin-bottom: 0; }
 .live-partial .message-bubble::before,
 .live-partial .message-bubble::after { display: none; }
@@ -1021,7 +1023,10 @@ body:not(.has-active-call) .reply-area { display: none; }
   from { opacity: 0; transform: translateY(calc(6px * var(--motion))) scale(calc(1 - .02 * var(--motion))); }
 }
 @media (max-width: 780px) {
-  body:not(.is-live-call) .message-row.remote { --bubble-bg: var(--surface); }
+  body:not(.is-live-call) .message-row.remote {
+    --bubble-bg: var(--surface);
+    --bubble-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 18'%3E%3Cpath d='M14 0C13 9 7 15 .5 17.5V18H15V0Z' fill='%23ffffff'/%3E%3Cpath d='M14 0C13 9 7 15 .5 17.5H15' fill='none' stroke='%23dcdce4'/%3E%3C/svg%3E");
+  }
 }
 
 /* The translation's place while it is on its way: three soft dots instead of an empty line. */
@@ -1077,4 +1082,7 @@ body:not(.has-active-call) .reply-area { display: none; }
 img.user-photo { display: block; object-fit: cover; }
 .acct-avatar { overflow: hidden; }
 .acct-avatar img.user-photo { width: 100%; height: 100%; }
-.message-row.operator img.speaker-avatar { margin-left: 8px; align-self: flex-start; }
+.message-row.operator { align-items: flex-end; }
+.message-row.operator img.speaker-avatar { margin-left: 0; }
+/* Room for the 14px tail between the bubble and the photo, so the tail points at it without touching it. */
+.message-row.remote, .message-row.operator { gap: 17px; }

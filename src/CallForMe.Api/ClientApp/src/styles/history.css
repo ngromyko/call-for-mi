@@ -13,7 +13,7 @@
 .history-main {
   width: 100%;
   display: grid;
-  grid-template-columns: 38px 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 10px;
   padding: 14px 34px 14px 12px;
   border: 0;
@@ -105,6 +105,17 @@ body.is-live-call .history-item.active .history-duration {
   background: transparent;
 }
 .history-status { display: flex !important; align-items: center; gap: 5px; color: var(--amber) !important; }
+/* Icon and status in one column on the left: the status under its round icon. */
+.history-lead { display: grid; justify-items: center; align-content: start; gap: 5px; width: 52px; }
+.history-lead .history-status {
+  display: block !important;
+  max-width: 100%;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 .history-status.live, .history-status.warning { color: var(--amber) !important; }
 .history-status.ringing { color: #85550a !important; }
 .history-status.complete { color: var(--green) !important; }
@@ -243,8 +254,8 @@ body.is-live-call .history-item.active .history-duration {
     background: var(--surface);
   }
   .history-main {
-    grid-template-columns: 40px minmax(0, 1fr) auto;
-    gap: 12px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 10px;
     align-items: start;
     padding: 14px 40px 14px 14px;
   }
@@ -258,9 +269,8 @@ body.is-live-call .history-item.active .history-duration {
     -webkit-box-orient: vertical;
     white-space: normal;
   }
-  .history-details .history-status { margin-top: 7px; font-size: 12px; font-weight: 700; }
-  /* The round icon on the left already carries the verdict. */
-  .history-details .history-status .material-symbols-rounded { display: none; }
+  .history-lead { width: 58px; gap: 6px; }
+  .history-lead .history-status { font-size: 11px; }
   .history-time { font-size: 12px; }
   .history-menu-button { top: auto; bottom: 8px; right: 8px; width: 32px; height: 32px; opacity: 1; }
   .history-group-label { display: block; margin: 10px 2px 0; font-size: 13px; color: var(--muted); }

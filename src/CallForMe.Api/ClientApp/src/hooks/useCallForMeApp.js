@@ -88,7 +88,11 @@ export function useCallForMeApp() {
 
   const openAuth = useCallback((mode = "login") => {
     setAuthDialog({ open: true, mode });
-  }, []);
+    // Without the settings the Google and Telegram buttons have nothing to start: fetch them now.
+    if (!data.config?.googleAuth?.clientId && !data.config?.telegramAuth?.clientId) {
+      data.loadConfig().catch(() => {});
+    }
+  }, [data]);
 
   const closeAuth = useCallback(() => {
     setAuthDialog(current => ({ ...current, open: false }));
@@ -207,9 +211,26 @@ export function useCallForMeApp() {
     if (bootedRef.current) return;
     bootedRef.current = true;
 
+    // The settings decide what the page offers (sign-in with Google and Telegram among them). Right after a
+    // release the server restarts for a few seconds: try again instead of giving up on the whole start.
+    async function loadConfigPatiently() {
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        try {
+          return await data.loadConfig();
+        } catch {
+          await new Promise(resolve => setTimeout(resolve, 1000 + attempt * 1500));
+        }
+      }
+      return null;
+    }
+
     async function boot() {
       try {
-        await data.loadConfig();
+        if (!await loadConfigPatiently()) {
+          showToast(t("boot.configFailed"), "error");
+          // Keep trying quietly; everything else still loads.
+          const retry = setInterval(() => data.loadConfig().then(() => clearInterval(retry)).catch(() => {}), 5000);
+        }
         const nextAuth = await apiClient.currentUser().catch(() => defaultAuth);
         data.setAuth(nextAuth);
         data.authRef.current = nextAuth;
