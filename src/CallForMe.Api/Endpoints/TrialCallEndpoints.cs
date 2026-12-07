@@ -44,9 +44,23 @@ public static class TrialCallEndpoints
                 loggerFactory.CreateLogger("TrialCalls").LogWarning(exception, "Could not create a browser call token.");
                 return Results.Problem(
                     title: "Voice trial unavailable",
-                    detail: "Не удалось подготовить звонок в браузер. Попробуйте текстовую проверку.",
+                    detail: "Не удалось подготовить звонок в браузер. Попробуйте позже.",
                     statusCode: StatusCodes.Status503ServiceUnavailable);
             }
+        });
+
+        // What the next voice trial costs this user: the first one is free.
+        app.MapGet("/api/calls/trial/terms", async (
+            HttpContext context,
+            ICallRepository repository,
+            IOptionsMonitor<AdminOptions> admin,
+            CancellationToken cancellationToken) =>
+        {
+            var userId = CurrentUserId(context);
+            var isAdmin = IsAdmin(context.Request, admin.CurrentValue);
+            var free = isAdmin || userId is null ||
+                TrialCalls.HasFreeVoice(await repository.ListForUserAsync(userId.Value, cancellationToken));
+            return Results.Ok(new { freeVoice = free, voicePrice = TrialCalls.VoicePrice, text = isAdmin });
         });
 
         app.MapPost("/api/calls/trial", async (
@@ -60,6 +74,7 @@ public static class TrialCallEndpoints
             IOptionsMonitor<AdminOptions> admin,
             IOptionsMonitor<CallEngineOptions> engine,
             IOptionsMonitor<GeminiLiveOptions> gemini,
+            IBillingRepository billing,
             CancellationToken cancellationToken) =>
         {
             var userId = CurrentUserId(context);
@@ -69,6 +84,13 @@ public static class TrialCallEndpoints
             }
 
             var mode = TrialCalls.NormalizeMode(request.Mode);
+            var isAdmin = IsAdmin(context.Request, admin.CurrentValue);
+            if (mode == TrialCalls.Text && !isAdmin)
+            {
+                // Typing the other side's lines told people little about the product: it is kept for testing only.
+                return Results.Problem(title: "Text trial is for admins", statusCode: StatusCodes.Status403Forbidden);
+            }
+
             var errors = new Dictionary<string, string[]>();
             if (mode is null)
             {
@@ -95,7 +117,6 @@ public static class TrialCallEndpoints
                 return Results.Problem(title: "AI is not configured", statusCode: StatusCodes.Status503ServiceUnavailable);
             }
 
-            var isAdmin = IsAdmin(context.Request, admin.CurrentValue);
             if (!isAdmin && TrialCalls.CountToday(calls, DateTimeOffset.UtcNow) >= TrialCalls.DailyLimit)
             {
                 return Results.Problem(
@@ -141,6 +162,21 @@ public static class TrialCallEndpoints
                 CreatedAt = DateTimeOffset.UtcNow,
                 UpdatedAt = DateTimeOffset.UtcNow
             };
+            // The free voice trial is used up: this one is paid for up front, at about what it costs us.
+            var paid = mode == TrialCalls.Voice && !isAdmin && !TrialCalls.HasFreeVoice(calls);
+            var balanceClientId = BalanceClientId(userId.Value);
+            if (paid)
+            {
+                var (balance, _) = await billing.DebitBalanceAsync(balanceClientId, TrialCalls.VoicePrice, cancellationToken);
+                if (balance is null)
+                {
+                    return Results.Problem(
+                        title: "Insufficient balance",
+                        detail: "Бесплатная проверка уже использована, а на балансе не хватает на следующую.",
+                        statusCode: StatusCodes.Status402PaymentRequired);
+                }
+            }
+
             await repository.CreateAsync(call, cancellationToken);
 
             if (mode == TrialCalls.Text)
@@ -173,6 +209,11 @@ public static class TrialCallEndpoints
             }
             catch (TwilioApiException exception)
             {
+                if (paid)
+                {
+                    await billing.CreditBalanceAsync(balanceClientId, TrialCalls.VoicePrice, CancellationToken.None);
+                }
+
                 await repository.MutateAsync(call.Id, stored =>
                 {
                     stored.Status = CallStatus.Failed;

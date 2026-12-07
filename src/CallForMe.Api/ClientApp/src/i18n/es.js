@@ -233,7 +233,10 @@ export const es = {
   },
   trial: {
     title: "Pruébalo sin llamar",
-    help: "Tú haces de interlocutor y ves cómo la IA lleva la conversación. Gratis, no se marca ningún número.",
+    help: "Tú haces de interlocutor: habla al micrófono y escucha cómo la IA lleva la conversación. No se marca ningún número.",
+    voiceFree: "Por voz — gratis",
+    voicePaid: "Por voz · {{price}} créditos",
+    textAdmin: "Por texto (admin)",
     text: "Por texto",
     voice: "Por voz",
     badge: "Prueba",

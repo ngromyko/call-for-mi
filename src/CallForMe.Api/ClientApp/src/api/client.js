@@ -56,6 +56,7 @@ export const apiClient = {
   // Free trial runs: typed ("text") or a call into this browser ("voice").
   createTrialCall: payload => api("/api/calls/trial", { method: "POST", body: JSON.stringify(payload) }),
   trialLine: (id, payload) => api(`/api/calls/${id}/trial-line`, { method: "POST", body: JSON.stringify(payload) }),
+  trialTerms: () => api("/api/calls/trial/terms"),
   trialVoiceToken: () => api("/api/calls/trial/voice-token", { method: "POST" }),
   sendMessage: (id, payload) => api(`/api/calls/${id}/messages`, { method: "POST", body: JSON.stringify(payload) }),
   sendSecretDigits: (id, digits) => api(`/api/calls/${id}/secret-digits`, { method: "POST", body: JSON.stringify({ digits }) }),

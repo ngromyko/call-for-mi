@@ -61,6 +61,19 @@ public class TrialCallTests
     }
 
     [Fact]
+    public void Only_a_voice_trial_that_got_through_uses_up_the_free_one()
+    {
+        var unanswered = Call("voice", Now);
+        var typed = Call("text", Now);
+        typed.AnsweredAt = Now;
+        Assert.True(TrialCalls.HasFreeVoice([unanswered, typed]));
+
+        var answered = Call("voice", Now);
+        answered.AnsweredAt = Now;
+        Assert.False(TrialCalls.HasFreeVoice([unanswered, answered]));
+    }
+
+    [Fact]
     public void A_trial_is_never_charged_or_refunded()
     {
         var trial = Call("voice", Now);

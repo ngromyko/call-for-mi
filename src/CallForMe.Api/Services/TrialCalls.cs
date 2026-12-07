@@ -24,6 +24,11 @@ public sealed class TrialCalls(
     /// <summary>A voice trial is hung up by Twilio after this long (admins get <see cref="AdminVoiceSeconds"/>).</summary>
     public const int VoiceSeconds = 180;
     public const int AdminVoiceSeconds = 600;
+    /// <summary>
+    /// A voice trial after the free one, at about our cost: up to 3 minutes of a browser call through
+    /// ConversationRelay (~$0.075 a minute) or Gemini (~$0.03). One credit is one dollar.
+    /// </summary>
+    public const decimal VoicePrice = 0.25m;
     /// <summary>Typed lines one trial run accepts: every line is an AI request.</summary>
     public const int MaxTypedLines = 60;
 
@@ -39,6 +44,13 @@ public sealed class TrialCalls(
 
     public static int CountToday(IEnumerable<CallSession> calls, DateTimeOffset now) =>
         calls.Count(call => call.TestMode is not null && call.CreatedAt.UtcDateTime.Date == now.UtcDateTime.Date);
+
+    /// <summary>
+    /// The first voice trial that actually connected is the free one; one that never got through
+    /// (microphone refused, page closed) does not use it up.
+    /// </summary>
+    public static bool HasFreeVoice(IEnumerable<CallSession> calls) =>
+        !calls.Any(call => call.TestMode == Voice && call.AnsweredAt is not null);
 
     /// <summary>Starts a typed trial: the "line" is the user's keyboard, so the call is picked up at once.</summary>
     public async Task StartTextAsync(CallSession call, CancellationToken cancellationToken)

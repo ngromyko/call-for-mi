@@ -7,6 +7,7 @@ import { callErrorText } from "../utils/callState.js";
 import { callPrice, pricierDestination } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
 import { takeRedial } from "../utils/redial.js";
+import { apiClient } from "../api/client.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
 const initialForm = {
@@ -31,6 +32,15 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
   const lowBalance = Number(balance?.balance || 0) < pricePerMinute;
   const [trialEngine, setTrialEngine] = useState("");
   const geminiReady = !!config?.callEngine?.hasGeminiKey;
+  // The first voice trial is free, later ones cost about what they cost us (the server decides and charges).
+  const [trialTerms, setTrialTerms] = useState({ freeVoice: true, voicePrice: 0.25, text: false });
+
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    apiClient.trialTerms().then(terms => { if (alive && terms) setTrialTerms(terms); }).catch(() => {});
+    return () => { alive = false; };
+  }, [open]);
 
   useEffect(() => {
     if (open) {
@@ -89,7 +99,7 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
     }
   }
 
-  // A free trial run: the number is optional (it is never dialled), the goal is what matters.
+  // A trial run: the number is optional (it is never dialled), the goal is what matters.
   async function startTrial(trialMode) {
     const payload = {
       phoneNumber: form.phoneNumber.trim() || null,
@@ -264,14 +274,19 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
             </label>
           ) : null}
           <div className="trial-buttons">
-            <button type="button" className="secondary-button" disabled={submitting || reading} onClick={() => startTrial("text")}>
-              <Icon>chat</Icon>
-              <span>{t("trial.text")}</span>
-            </button>
             <button type="button" className="secondary-button" disabled={submitting || reading} onClick={() => startTrial("voice")}>
               <Icon>mic</Icon>
-              <span>{t("trial.voice")}</span>
+              <span>{trialTerms.freeVoice
+                ? t("trial.voiceFree")
+                : t("trial.voicePaid", { price: formatBalance(trialTerms.voicePrice) })}</span>
             </button>
+            {/* Typing the other side's lines is kept for testing the assistant without a Twilio call. */}
+            {isAdmin || trialTerms.text ? (
+              <button type="button" className="secondary-button" disabled={submitting || reading} onClick={() => startTrial("text")}>
+                <Icon>chat</Icon>
+                <span>{t("trial.textAdmin")}</span>
+              </button>
+            ) : null}
           </div>
         </div>
         </form>

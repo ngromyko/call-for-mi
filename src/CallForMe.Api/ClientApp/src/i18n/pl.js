@@ -233,7 +233,10 @@ export const pl = {
   },
   trial: {
     title: "Wypróbuj bez dzwonienia",
-    help: "Ty jesteś rozmówcą: zobacz, jak AI prowadzi rozmowę. Za darmo, numer nie jest wybierany.",
+    help: "Ty jesteś rozmówcą: mów do mikrofonu i posłuchaj, jak AI prowadzi rozmowę. Numer nie jest wybierany.",
+    voiceFree: "Głosem — za darmo",
+    voicePaid: "Głosem · {{price}} kredytu",
+    textAdmin: "Tekstem (admin)",
     text: "Tekstem",
     voice: "Głosem",
     badge: "Test",
