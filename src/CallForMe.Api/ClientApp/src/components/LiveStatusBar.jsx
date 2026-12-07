@@ -30,7 +30,7 @@ export function LiveStatusBar({ call, elapsedSeconds }) {
   const latest = transcript.length ? transcript[transcript.length - 1] : null;
   // elapsedSeconds ticks every second and keeps the hold timer current.
   const holdSeconds = phase === "OnHold" && call.agent?.phaseSince && elapsedSeconds >= 0
-    ? Math.max(0, (Date.now() - new Date(call.agent.phaseSince).getTime()) / 1000)
+    ? Math.max(0, Math.floor((Date.now() - new Date(call.agent.phaseSince).getTime()) / 1000))
     : null;
 
   let tone = "talk";

@@ -104,6 +104,7 @@ body.remote-speaking .contact-avatar {
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 body.call-status-complete .live-label { background: rgba(28,149,88,.1); color: #17734a; }
 body.call-status-failed .live-label { background: rgba(214,69,74,.1); color: var(--red-dark); }
@@ -138,6 +139,7 @@ body.call-status-failed .live-label i { background: var(--red); box-shadow: 0 0 
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .call-cost .material-symbols-rounded { font-size: 15px; }
 body:not(.has-active-call) .call-state strong { display: none; }
@@ -231,7 +233,8 @@ body.call-status-ringing.is-live-call .contact-avatar {
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .call-header .call-timer { grid-area: timer; font-size: 21px; }
+  /* Room for "10:00" from the start, so the title next to it does not move when the minutes gain a digit. */
+  .call-header .call-timer { grid-area: timer; font-size: 21px; min-width: 4.6ch; justify-content: flex-end; }
   .call-header .call-timer .material-symbols-rounded { display: none; }
   .call-header .call-cost {
     grid-area: cost;
@@ -1017,6 +1020,8 @@ body:not(.has-active-call) .reply-area { display: none; }
 
 /* New lines ease in instead of popping up. */
 .message-row, .system-message { animation: messageIn var(--dur-enter) var(--ease-out) backwards; }
+/* Lines that were already there when the call was opened come in with the screen, not one by one. */
+.message-row.settled, .system-message.settled { animation: none; }
 .message-row.remote { transform-origin: bottom left; }
 .message-row.assistant { transform-origin: bottom right; }
 @keyframes messageIn {

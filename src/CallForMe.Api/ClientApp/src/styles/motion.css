@@ -8,7 +8,7 @@
 @keyframes m-fade-in { from { opacity: 0; } }
 @keyframes m-rise-in { from { opacity: 0; transform: translateY(calc(8px * var(--motion))); } }
 @keyframes m-drop-in { from { opacity: 0; transform: translateY(calc(-6px * var(--motion))); } }
-@keyframes m-push-in { from { opacity: 0; transform: translateX(calc(22px * var(--motion))); } }
+@keyframes m-push-in { from { opacity: 0; transform: translateX(calc(12px * var(--motion))); } }
 @keyframes m-pop-in { from { opacity: 0; transform: scale(calc(1 - .4 * var(--motion))); } }
 @keyframes m-sheen { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 
@@ -133,8 +133,10 @@
 .call-history > :nth-child(9) { animation-delay: 192ms; }
 
 @media (max-width: 780px) {
-  /* Phone: a call opens over the list from the right, like a pushed screen. */
-  body.mobile-view-call .main { animation: m-push-in var(--dur-enter) var(--ease-out); }
+  /* Phone: a call opens over the list from the right, like a pushed screen: one short fade and glide of the
+     whole screen. What was already on the call (its lines, its result) arrives with it and does not animate
+     on its own (the .settled rules), so nothing moves in a second direction at the same time. */
+  body.mobile-view-call .main { animation: m-push-in var(--dur-base) var(--ease-out); }
 }
 @media (min-width: 781px) {
   /* Desktop: the call column fades back in after Account or Wallet. */
@@ -223,6 +225,8 @@ details[open] > :not(summary),
 /* The result of a call: the card rises in, the verdict icon lands with a small pop. */
 .result-card { animation: m-rise-in var(--dur-sheet) var(--ease-out) backwards; }
 .result-card:not(.loading) .result-verdict .material-symbols-rounded { animation: m-pop-in var(--dur-sheet) var(--ease-spring) 80ms backwards; }
+/* A result that was there before the call was opened comes in with the screen instead. */
+.result-card.settled, .result-card.settled .result-verdict .material-symbols-rounded { animation: none; }
 /* While the summary is being written a faint sheen crosses the card. */
 .result-card.loading { position: relative; overflow: hidden; }
 .result-card.loading::after {

@@ -25,7 +25,7 @@ export function CallHeader({ call, config, elapsedSeconds, onBack }) {
   const cost = callCostCredits(call, config, duration);
   // elapsedSeconds ticks every second, so the hold timer below stays current.
   const holdSince = live && agentPhase(call) === "OnHold" && call?.agent?.phaseSince
-    ? Math.max(0, (Date.now() - new Date(call.agent.phaseSince).getTime()) / 1000)
+    ? Math.max(0, Math.floor((Date.now() - new Date(call.agent.phaseSince).getTime()) / 1000))
     : null;
   const statusText = holdSince !== null ? `${status.text} · ${formatDuration(holdSince) || "0:00"}` : status.text;
   const goal = isFailedCall(call)

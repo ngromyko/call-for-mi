@@ -134,6 +134,9 @@ export function useRealtimeCalls({
     }
   }, [activeCall?.id, subscribeActiveCall]);
 
+  // Whole seconds, checked four times a second: the value (and with it the app) changes exactly once per second,
+  // on time. A fractional value set by a drifting 1 s timer and then rounded made the clock skip or repeat
+  // a second, and re-rendered everything on every tick even when the shown time did not change.
   useEffect(() => {
     const interval = setInterval(() => {
       const current = activeCallRef.current;
@@ -141,8 +144,8 @@ export function useRealtimeCalls({
         setElapsedSeconds(current?.durationSeconds || 0);
         return;
       }
-      setElapsedSeconds(Math.max(0, (Date.now() - new Date(current.createdAt).getTime()) / 1000));
-    }, 1000);
+      setElapsedSeconds(Math.max(0, Math.floor((Date.now() - new Date(current.createdAt).getTime()) / 1000)));
+    }, 250);
 
     return () => clearInterval(interval);
   }, [activeCallRef]);

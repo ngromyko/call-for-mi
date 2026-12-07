@@ -26,7 +26,9 @@
   box-shadow: 0 12px 34px rgba(91,47,214,.26);
 }
 .brand strong { display: block; font-size: 22px; line-height: 1.25; }
-.brand span:last-child { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; }
+.brand-label { min-width: 0; }
+/* The tagline under the name: one quiet line on every screen size; a long translation ends in an ellipsis instead of wrapping. */
+.brand span:last-child { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .new-call-button {
   border: 1px solid #6a45b8;
   background: var(--violet);
@@ -206,7 +208,6 @@ body.mobile-view-admin .main { display: none; }
 
 @media (max-width: 420px) {
   .main { padding-inline: 10px; padding-bottom: 90px; }
-  .brand span:last-child { display: none; }
   .new-call-button { min-height: 46px; }
 }
 

@@ -9,10 +9,20 @@ const verdicts = {
   failed: { icon: "cancel", key: "summary.failed" }
 };
 
+// Which card a finished call shows: its status (nothing was said), the summary on its way, or the result.
+export function resultKind(call) {
+  if (!call || isLive(call)) return null;
+  if (!(call.transcript || []).length) return statusName(call.status) !== "Completed" ? "status" : null;
+  return call.summary ? "result" : "loading";
+}
+
 // The result of a finished call: did it work, what was learned, what to do next.
-export function CallSummary({ call, onRedial }) {
+// openedWith is the card the call already had when it was opened: that one comes in with the screen
+// instead of rising in on its own.
+export function CallSummary({ call, onRedial, openedWith = null }) {
   const { t } = useI18n();
   if (!call || isLive(call)) return null;
+  const settled = openedWith && openedWith === resultKind(call) ? " settled" : "";
 
   const transcript = call.transcript || [];
   const normalizedStatus = statusName(call.status);
@@ -26,7 +36,7 @@ export function CallSummary({ call, onRedial }) {
   if (!transcript.length && normalizedStatus !== "Completed") {
     const status = callStatusMeta(call, t);
     return (
-      <section className="result-card verdict-failed">
+      <section className={`result-card verdict-failed${settled}`}>
         <div className="result-verdict">
           <Icon>{status.icon}</Icon>
           <span>{status.text}</span>
@@ -44,7 +54,7 @@ export function CallSummary({ call, onRedial }) {
   const summary = call.summary;
   if (!summary) {
     return (
-      <section key="loading" className="result-card loading">
+      <section key="loading" className={`result-card loading${settled}`}>
         <div className="result-verdict">
           <Icon>auto_awesome</Icon>
           <span>{t("conversation.summaryLoadingTitle")}</span>
@@ -57,7 +67,7 @@ export function CallSummary({ call, onRedial }) {
   const verdict = verdicts[summary.result];
   const duration = callDurationSeconds(call);
   return (
-    <section key="result" className={`result-card verdict-${verdict ? summary.result : "neutral"}`}>
+    <section key="result" className={`result-card verdict-${verdict ? summary.result : "neutral"}${settled}`}>
       <div className="result-verdict">
         <Icon>{verdict ? verdict.icon : "summarize"}</Icon>
         <span>{verdict ? t(verdict.key) : t("conversation.summaryTitle")}</span>

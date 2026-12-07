@@ -1,8 +1,10 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { isFailedCall, isLive, speakerName, statusName } from "../utils/callState.js";
 
 export function useBodyClasses({ activeCall, mobileView }) {
-  useEffect(() => {
+  // Before paint: the header and the call screen are styled by these classes, so applying them after paint
+  // showed one frame of the new call in the old state's styles (a visible jump whenever the status changed).
+  useLayoutEffect(() => {
     function applyClasses() {
       const transcript = activeCall?.transcript || [];
       const latest = transcript.length ? transcript[transcript.length - 1] : null;

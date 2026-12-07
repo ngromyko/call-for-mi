@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { CallSummary } from "./CallSummary.jsx";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { CallSummary, resultKind } from "./CallSummary.jsx";
 import { callErrorText, callStatusMeta, isLive, shouldShowTranslation, speakerName, statusName, systemMessage, TRANSLATION_WAIT_MS, translationPending } from "../utils/callState.js";
 import { formatTime } from "../utils/format.js";
 import { useLivePartial } from "../utils/livePartial.js";
@@ -35,8 +35,15 @@ export function Conversation({ call, config, isAdmin, onEnsureSummary, onRedial 
   const transcript = useMemo(() => groupRemoteLines(rawTranscript), [rawTranscript]);
   const livePartial = useLivePartial(isLive(call) ? call?.id : null);
   const terminalStatus = call && !isLive(call) ? callStatusMeta(call, t) : null;
+  // What the call already had when it was opened arrives with the screen; only what comes in while it is watched
+  // eases in on its own. Otherwise every line and the result card would animate at once, against the screen's own move.
+  const opened = useRef(null);
+  if (opened.current?.id !== (call?.id ?? null)) {
+    opened.current = { id: call?.id ?? null, lines: transcript.length, result: resultKind(call) };
+  }
 
-  useEffect(() => {
+  // Before paint, so an opened call does not flash its first lines and then jump to the newest.
+  useLayoutEffect(() => {
     if (ref.current) {
       ref.current.scrollTop = ref.current.scrollHeight;
     }
@@ -63,6 +70,7 @@ export function Conversation({ call, config, isAdmin, onEnsureSummary, onRedial 
         <CallSummary
           call={call}
           onRedial={onRedial}
+          openedWith={opened.current.result}
         />
       </div>
       <div
@@ -70,8 +78,8 @@ export function Conversation({ call, config, isAdmin, onEnsureSummary, onRedial 
         ref={ref}
         aria-live="polite"
       >
-        {transcript.length ? transcript.map(entry => (
-          <Message key={entry.id || `${entry.timestamp}-${entry.text}`} entry={entry} call={call} />
+        {transcript.length ? transcript.map((entry, index) => (
+          <Message key={entry.id || `${entry.timestamp}-${entry.text}`} entry={entry} call={call} settled={index < opened.current.lines} />
         )) : livePartial ? null : (
           <div className="empty-state">
             <div>
@@ -107,13 +115,13 @@ export function Conversation({ call, config, isAdmin, onEnsureSummary, onRedial 
   );
 }
 
-function Message({ entry, call }) {
+function Message({ entry, call, settled }) {
   const { t } = useI18n();
   const speaker = speakerName(entry);
   if (speaker === "System") {
     const system = systemMessage(entry, t);
     return (
-      <div className={`system-message source-${entry.source || "info"}`}>
+      <div className={`system-message source-${entry.source || "info"}${settled ? " settled" : ""}`}>
         <span className="material-symbols-rounded" aria-hidden="true">{system.icon}</span>
         <span>{system.text}</span>
       </div>
@@ -122,14 +130,14 @@ function Message({ entry, call }) {
 
   const assistant = speaker === "Assistant";
   return (
-    <SpokenMessage entry={entry} call={call} assistant={assistant} t={t} />
+    <SpokenMessage entry={entry} call={call} assistant={assistant} settled={settled} t={t} />
   );
 }
 
-function SpokenMessage({ entry, call, assistant, t }) {
+function SpokenMessage({ entry, call, assistant, settled, t }) {
   const pending = useTranslationPending(entry, call);
   return (
-    <div className={`message-row ${assistant ? "assistant" : "remote"} ${entry.source === "operator" ? "operator" : ""}`}>
+    <div className={`message-row ${assistant ? "assistant" : "remote"} ${entry.source === "operator" ? "operator" : ""} ${settled ? "settled" : ""}`}>
       {!assistant ? <span className="speaker-avatar material-symbols-rounded">person</span> : null}
       <div className="message-wrap">
         <div className="message-meta">
