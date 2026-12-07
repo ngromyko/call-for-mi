@@ -102,6 +102,19 @@ export function useAdminActions({
     }
   }, [loadConfig, showToast, t]);
 
+  const saveCallEngine = useCallback(async payload => {
+    try {
+      await apiClient.saveCallEngine(payload);
+      await loadConfig();
+      showToast(t("admin.callEngineSaved"), "success");
+      return true;
+    } catch (error) {
+      const fieldError = Object.values(error.errors || {})[0]?.[0];
+      showToast(fieldError || error.message || t("admin.callEngineSaveFailed"), "error");
+      return false;
+    }
+  }, [loadConfig, showToast, t]);
+
   const saveTelegramBot = useCallback(async payload => {
     try {
       await apiClient.saveTelegramBot(payload);
@@ -191,6 +204,7 @@ export function useAdminActions({
     saveVoice,
     saveGoogle,
     saveTelegramBot,
+    saveCallEngine,
     togglePromo
   };
 }

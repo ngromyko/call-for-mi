@@ -2,6 +2,7 @@ using CallForMe.Api.Contracts;
 using CallForMe.Api.Models;
 using CallForMe.Api.Options;
 using CallForMe.Api.Services;
+using CallForMe.Api.Services.GeminiLive;
 using Microsoft.Extensions.Options;
 using static CallForMe.Api.Endpoints.CallHelpers;
 using static CallForMe.Api.Endpoints.EndpointHelpers;
@@ -46,6 +47,8 @@ public static class CallEndpoints
             ILoggerFactory loggerFactory,
             IOptionsMonitor<AiOptions> ai,
             CallMinuteBillingService minuteBilling,
+            IOptionsMonitor<CallEngineOptions> engine,
+            IOptionsMonitor<GeminiLiveOptions> geminiOptions,
             CancellationToken cancellationToken) =>
         {
             var userId = CurrentUserId(context);
@@ -143,7 +146,11 @@ public static class CallEndpoints
                     stored.Error = null;
                     stored.UpdatedAt = DateTimeOffset.UtcNow;
                 }, cancellationToken))!;
-                agents.PrepareOpening(call);
+                // The opening line is written ahead only for the text engine; Gemini Live speaks for itself.
+                if (engine.CurrentValue.EffectiveEngine(geminiOptions.CurrentValue) == CallEngineOptions.ConversationRelay)
+                {
+                    agents.PrepareOpening(call);
+                }
             }
             catch (TwilioApiException exception)
             {
@@ -312,6 +319,7 @@ public static class CallEndpoints
             ICallRepository repository,
             ConversationOrchestrator orchestrator,
             CallAgentManager agents,
+            GeminiBridgeRegistry gemini,
             CancellationToken cancellationToken) =>
         {
             if (string.IsNullOrWhiteSpace(request.Text))
@@ -325,6 +333,19 @@ public static class CallEndpoints
             if (!await CanAccessCallAsync(id, context, repository, cancellationToken))
             {
                 return Results.NotFound();
+            }
+
+            if (gemini.TryGet(id, out var bridge))
+            {
+                // Gemini Live speaks for itself: the typed text goes to the model, which says it on the line.
+                var live = await repository.GetAsync(id, cancellationToken);
+                if (live is null)
+                {
+                    return Results.NotFound();
+                }
+
+                await bridge.SendUserMessageAsync(request.Text.Trim(), request.SpokenText?.Trim(), live.AutoPilot, cancellationToken);
+                return Results.Ok(live);
             }
 
             var call = await orchestrator.SendOperatorMessageAsync(
@@ -350,6 +371,7 @@ public static class CallEndpoints
             ICallRepository repository,
             ActiveRelayRegistry line,
             CallAgentManager agents,
+            GeminiBridgeRegistry gemini,
             CancellationToken cancellationToken) =>
         {
             var digits = new string((request.Digits ?? "").Where(ch => !char.IsWhiteSpace(ch) && ch != '-').ToArray());
@@ -364,6 +386,12 @@ public static class CallEndpoints
             if (!await CanAccessCallAsync(id, context, repository, cancellationToken))
             {
                 return Results.NotFound();
+            }
+
+            if (gemini.TryGet(id, out var bridge))
+            {
+                await bridge.SendSecretDigitsAsync(digits, cancellationToken);
+                return Results.Ok(new { sent = true });
             }
 
             if (!line.IsConnected(id))
@@ -381,6 +409,7 @@ public static class CallEndpoints
             SetAutoPilotRequest request,
             ICallRepository repository,
             ConversationOrchestrator orchestrator,
+            GeminiBridgeRegistry gemini,
             CancellationToken cancellationToken) =>
         {
             if (!await CanAccessCallAsync(id, context, repository, cancellationToken))
@@ -389,6 +418,11 @@ public static class CallEndpoints
             }
 
             var call = await orchestrator.SetAutoPilotAsync(id, request.Enabled, cancellationToken);
+            if (call is not null && gemini.TryGet(id, out var bridge))
+            {
+                await bridge.AutoPilotChangedAsync(request.Enabled, cancellationToken);
+            }
+
             return call is null ? Results.NotFound() : Results.Ok(call);
         });
 

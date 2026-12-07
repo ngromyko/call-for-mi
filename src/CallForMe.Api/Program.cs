@@ -1,3 +1,4 @@
+using CallForMe.Api.Services.GeminiLive;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
 using CallForMe.Api.Hubs;
@@ -24,6 +25,12 @@ builder.Services.Configure<TonPaymentsOptions>(builder.Configuration.GetSection(
 builder.Services.Configure<UsdtPaymentsOptions>(builder.Configuration.GetSection(UsdtPaymentsOptions.SectionName));
 builder.Services.Configure<StripePaymentsOptions>(builder.Configuration.GetSection(StripePaymentsOptions.SectionName));
 builder.Services.Configure<MailOptions>(builder.Configuration.GetSection(MailOptions.SectionName));
+builder.Services.Configure<CallEngineOptions>(builder.Configuration.GetSection(CallEngineOptions.SectionName));
+builder.Services.Configure<GeminiLiveOptions>(builder.Configuration.GetSection(GeminiLiveOptions.SectionName));
+builder.Services.PostConfigure<GeminiLiveOptions>(options =>
+{
+    options.ApiKey = FirstPresent(options.ApiKey, "GEMINI_API_KEY", "GEMINI__APIKEY");
+});
 builder.Services.PostConfigure<MailOptions>(options =>
 {
     options.ServiceUrl = FirstPresent(options.ServiceUrl, "MAILER_URL", "Mail__ServiceUrl");
@@ -143,6 +150,8 @@ builder.Services.AddHostedService(provider => provider.GetRequiredService<TonDep
 builder.Services.AddSingleton<CallMinuteBillingService>();
 builder.Services.AddHostedService(provider => provider.GetRequiredService<CallMinuteBillingService>());
 builder.Services.AddSingleton<LocalSettingsWriter>();
+builder.Services.AddSingleton<GeminiBridgeRegistry>();
+builder.Services.AddSingleton<IGeminiLiveConnector, GeminiLiveConnector>();
 
 // Text (JS, CSS, HTML, JSON, SVG) goes out compressed: the app bundle shrinks to about a third.
 builder.Services.AddResponseCompression(options =>
