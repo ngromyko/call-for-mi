@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Icon } from "../Dialog.jsx";
 import { useI18n } from "../../i18n/I18nContext.jsx";
+import { AdminCard } from "./AdminCard.jsx";
 
 // The Telegram bot that takes call requests in chat. The token is never sent back to the page:
 // the field only replaces it (or, sent empty, switches the bot off).
@@ -10,11 +11,15 @@ export function TelegramBotSettings({ config, onSave }) {
   const [token, setToken] = useState("");
 
   return (
-    <div className="settings-section">
-      <h3>{t("admin.telegramBotTitle")}</h3>
-      <p className="settings-help-text">{t(hasToken ? "admin.telegramBotOn" : "admin.telegramBotOff")}</p>
-      <div className="settings-form">
-        <label>
+    <AdminCard
+      icon="smart_toy"
+      title={t("admin.telegramBotTitle")}
+      status={t(hasToken ? "admin.telegramBotOn" : "admin.telegramBotOff")}
+      tone={hasToken ? "ok" : ""}
+      help={t("admin.telegramBotHelp")}
+    >
+      <div className="admin-fields">
+        <label className="admin-field-wide">
           <span>{t("admin.telegramBotToken")}</span>
           <input
             type="password"
@@ -25,6 +30,8 @@ export function TelegramBotSettings({ config, onSave }) {
             onChange={event => setToken(event.target.value)}
           />
         </label>
+      </div>
+      <div className="admin-actions">
         <button
           type="button"
           className="primary-button"
@@ -35,7 +42,6 @@ export function TelegramBotSettings({ config, onSave }) {
           {t("admin.saveGoogle")}
         </button>
       </div>
-      <p>{t("admin.telegramBotHelp")}</p>
-    </div>
+    </AdminCard>
   );
 }

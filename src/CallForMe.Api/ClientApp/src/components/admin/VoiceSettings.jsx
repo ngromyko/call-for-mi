@@ -27,7 +27,9 @@ function listText(voices) {
   return (voices || []).map(item => `${item.name} = ${item.id}`).join("\n");
 }
 
-export function VoiceSettings({ config, onSave }) {
+// The text-to-speech voice Twilio speaks with. Used only by the ConversationRelay engine;
+// it sits inside the call engine card (CallVoiceSettings), not as a card of its own.
+export function TtsVoicePanel({ config, onSave }) {
   const { t } = useI18n();
   const savedProvider = PROVIDERS[config.ttsProvider] ? config.ttsProvider || "" : "";
   const [provider, setProvider] = useState(savedProvider);
@@ -47,9 +49,8 @@ export function VoiceSettings({ config, onSave }) {
   };
 
   return (
-    <div className="settings-section">
-      <h3>{t("admin.voiceTitle")}</h3>
-      <div className="settings-form">
+    <div className="engine-panel-body">
+      <div className="admin-fields">
         <label>
           <span>{t("admin.voiceProvider")}</span>
           <select value={provider} onChange={event => changeProvider(event.target.value)}>
@@ -72,7 +73,7 @@ export function VoiceSettings({ config, onSave }) {
           </label>
         ) : null}
         {provider === "ElevenLabs" ? (
-          <label>
+          <label className="admin-field-wide">
             <span>{t("admin.userVoices")}</span>
             <textarea
               rows={4}
@@ -84,6 +85,11 @@ export function VoiceSettings({ config, onSave }) {
             <small>{t("admin.userVoicesHint")}</small>
           </label>
         ) : null}
+      </div>
+      <p className="admin-card-note">
+        {provider === "ElevenLabs" ? t("admin.voiceHelpElevenLabs") : provider ? t("admin.voiceHelpOther") : t("admin.voiceHelpDefault")}
+      </p>
+      <div className="admin-actions">
         <button
           type="button"
           className="primary-button"
@@ -93,7 +99,6 @@ export function VoiceSettings({ config, onSave }) {
           {t("admin.saveVoice")}
         </button>
       </div>
-      <p>{provider === "ElevenLabs" ? t("admin.voiceHelpElevenLabs") : provider ? t("admin.voiceHelpOther") : t("admin.voiceHelpDefault")}</p>
     </div>
   );
 }

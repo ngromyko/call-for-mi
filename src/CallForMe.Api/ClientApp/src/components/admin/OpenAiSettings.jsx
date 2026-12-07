@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "../Dialog.jsx";
 import { useI18n } from "../../i18n/I18nContext.jsx";
+import { AdminCard } from "./AdminCard.jsx";
 
 const PROVIDERS = {
   openai: { label: "OpenAI", keyHint: "sk-...", model: "gpt-6-luna" },
@@ -26,9 +27,14 @@ export function OpenAiSettings({ config, onSave }) {
   };
 
   return (
-    <div className="settings-section">
-      <h3>{t("admin.aiTitle")}</h3>
-      <div className="settings-form">
+    <AdminCard
+      icon="psychology"
+      title={t("admin.aiTitle")}
+      status={config.hasAiKey ? t("admin.aiReady", { model: config.aiModel || t("admin.aiDefault") }) : t("admin.aiMissing")}
+      tone={config.hasAiKey ? "ok" : "warn"}
+      help={t("admin.openAiHelp")}
+    >
+      <div className="admin-fields">
         <label>
           <span>{t("admin.aiProvider")}</span>
           <select value={provider} onChange={event => changeProvider(event.target.value)}>
@@ -43,12 +49,13 @@ export function OpenAiSettings({ config, onSave }) {
           <span>{t("admin.model")}</span>
           <input type="text" autoComplete="off" value={model} onChange={event => setModel(event.target.value)} />
         </label>
+      </div>
+      <div className="admin-actions">
         <button type="button" className="primary-button" onClick={() => onSave({ provider, apiKey, model }, () => setApiKey(""))}>
           <Icon>key</Icon>
           {t("admin.saveOpenAi")}
         </button>
       </div>
-      <p>{t("admin.openAiHelp")}</p>
-    </div>
+    </AdminCard>
   );
 }

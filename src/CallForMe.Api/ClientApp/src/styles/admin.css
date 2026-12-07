@@ -471,6 +471,331 @@
   }
 }
 
-/* Gemini voice sample: language, play button and an error line in one row. */
-.gemini-voice-sample { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.gemini-voice-sample select { width: auto; }
+/* Settings tab: titled groups of cards. Each card has a head (icon, title, status), fields, actions and a note. */
+.admin-group + .admin-group { margin-top: 26px; }
+.admin-group-title {
+  margin: 0 0 10px 2px;
+  color: var(--subtle);
+  font-size: 13px;
+  font-weight: 700;
+}
+.admin-card {
+  min-width: 0;
+  margin-top: 12px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.admin-group-title + .admin-card { margin-top: 0; }
+.admin-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.admin-card-icon {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--violet-soft);
+  color: var(--violet);
+}
+.admin-card-icon .material-symbols-rounded { font-size: 20px; }
+.admin-card-head h3 { margin: 1px 0 3px; font-size: 15px; }
+.admin-card-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.admin-card-status::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: #b9b3c9;
+  vertical-align: 1px;
+}
+.admin-card-status.ok::before { background: var(--green); }
+.admin-card-status.warn::before { background: #d99a2b; }
+.admin-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+.admin-fields > label { min-width: 0; }
+.admin-page .admin-fields input,
+.admin-page .admin-fields select,
+.admin-page .admin-fields textarea { margin-bottom: 0; }
+.admin-fields small { display: block; margin-top: 6px; color: var(--subtle); font-size: 11px; line-height: 1.45; }
+.admin-field-wide { grid-column: 1 / -1; }
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+.admin-actions .primary-button,
+.admin-actions .secondary-button { white-space: nowrap; }
+.admin-unsaved { margin-right: auto; color: var(--amber); font-size: 12px; font-weight: 600; }
+.admin-card-note {
+  max-width: 72ch;
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.admin-card-note code {
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: #e6e2f0;
+  color: #85550a;
+}
+.admin-card-help { margin-top: 14px; border-top: 1px solid var(--line-soft); }
+.admin-card-help summary {
+  padding-top: 12px;
+  color: var(--violet);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.admin-card-help p { max-width: 72ch; margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.admin-page .text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--violet);
+  font-size: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.admin-page .voice-error { color: var(--red); }
+
+/* Call engine: two choices as cards, then the chosen engine's settings, the other one folded away. */
+.engine-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.engine-option {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+.engine-option:hover { border-color: #cbbbe6; }
+.engine-option.selected { border-color: var(--violet); background: var(--violet-soft); }
+.engine-option:has(input:focus-visible) { outline: 2px solid var(--violet); outline-offset: 2px; }
+.admin-page .engine-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+}
+.engine-option-icon {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+}
+.engine-option.selected .engine-option-icon { color: var(--violet); }
+.engine-option-body { min-width: 0; display: grid; gap: 4px; }
+.admin-page .engine-option-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 800;
+}
+.engine-live {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dff3e8;
+  color: var(--green);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+}
+.engine-option-text { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.engine-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid #e9c583;
+  border-radius: 12px;
+  background: var(--amber-soft);
+}
+.engine-switch p { margin: 0; color: var(--amber); font-size: 12px; font-weight: 600; line-height: 1.5; }
+.engine-panel { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
+.engine-panel h4 { margin: 0 0 12px; font-size: 14px; }
+.engine-subtitle { margin: 20px 0 10px; font-size: 13px; }
+.engine-other {
+  margin-top: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.engine-other summary {
+  padding: 12px 14px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.engine-other[open] summary { border-bottom: 1px solid var(--line); }
+.engine-other > .admin-card-note { margin: 12px 14px 0; }
+.engine-other > .engine-panel-body { padding: 12px 14px 14px; }
+
+/* Gemini voices: who the choice is for, a gender filter, and the gallery of Google's samples. */
+.gemini-targets-label { display: block; margin-bottom: 7px; color: #454154; font-size: 11px; font-weight: 600; }
+.gemini-target-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 6px;
+}
+.gemini-target {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+}
+.gemini-target span { color: var(--muted); font-size: 11px; }
+.gemini-target strong {
+  overflow: hidden;
+  color: var(--subtle);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gemini-target.set strong { color: var(--text); font-weight: 800; }
+.gemini-target.active { border-color: var(--violet); background: var(--violet-soft); box-shadow: inset 0 0 0 1px var(--violet); }
+.gemini-target-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.gemini-filter { width: min(320px, 100%); margin: 14px 0 10px; }
+.gemini-filter button.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(38,26,80,.12); }
+.gemini-voice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gemini-voice-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.gemini-voice-card.selected { border-color: var(--violet); box-shadow: inset 0 0 0 1px var(--violet); }
+.gemini-voice-info { min-width: 0; display: grid; gap: 2px; }
+.gemini-voice-info strong { overflow: hidden; font-size: 14px; text-overflow: ellipsis; }
+.gemini-voice-info span { color: var(--muted); font-size: 12px; }
+.gemini-voice-info abbr { font-weight: 700; text-decoration: none; }
+.gemini-voice-info small { color: var(--violet); font-size: 10px; font-weight: 800; letter-spacing: .04em; }
+.gemini-voice-info small.voice-error { color: var(--red); letter-spacing: 0; }
+.gemini-voice-actions { display: flex; align-items: center; gap: 8px; }
+.gemini-play {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--violet);
+  cursor: pointer;
+}
+.gemini-play:hover { border-color: var(--violet); }
+.gemini-play.playing { border-color: var(--violet); background: var(--violet); color: white; }
+.gemini-choose {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gemini-choose:hover { border-color: var(--violet); }
+.gemini-choose.chosen { border-color: var(--violet); background: var(--violet-soft); color: #5a3a9e; }
+.gemini-choose .material-symbols-rounded { font-size: 17px; }
+.gemini-play:focus-visible,
+.gemini-choose:focus-visible,
+.gemini-target:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.gemini-more { margin: 10px auto 0; }
+
+@media (max-width: 780px) {
+  .admin-card { padding: 14px; border-radius: 16px; }
+  .admin-card-head { margin-bottom: 14px; }
+  .admin-fields { grid-template-columns: 1fr; gap: 12px; }
+  .admin-actions { flex-direction: column-reverse; align-items: stretch; }
+  .admin-actions .primary-button,
+  .admin-actions .secondary-button { width: 100%; }
+  .admin-unsaved { margin: 0; text-align: center; }
+  .engine-choice { grid-template-columns: 1fr; }
+  .engine-switch { flex-direction: column; align-items: stretch; }
+  .engine-switch .primary-button { width: 100%; }
+  .gemini-voice-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gemini-voice-actions { gap: 6px; }
+  .gemini-choose { padding: 0 6px; }
+  .gemini-filter { width: 100%; }
+  .gemini-more { width: 100%; }
+}

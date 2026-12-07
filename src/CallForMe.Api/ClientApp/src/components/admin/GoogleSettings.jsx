@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "../Dialog.jsx";
 import { useI18n } from "../../i18n/I18nContext.jsx";
+import { AdminCard } from "./AdminCard.jsx";
 
 // The Google OAuth client ID for "Sign in with Google". It is public, so it is shown in full.
 export function GoogleSettings({ config, onSave }) {
@@ -11,10 +12,15 @@ export function GoogleSettings({ config, onSave }) {
   useEffect(() => setClientId(saved), [saved]);
 
   return (
-    <div className="settings-section">
-      <h3>{t("admin.googleTitle")}</h3>
-      <div className="settings-form">
-        <label>
+    <AdminCard
+      icon="login"
+      title={t("admin.googleTitle")}
+      status={saved ? t("admin.googleOn") : t("admin.googleOff")}
+      tone={saved ? "ok" : ""}
+      help={t("admin.googleHelp", { origin: window.location.origin })}
+    >
+      <div className="admin-fields">
+        <label className="admin-field-wide">
           <span>{t("admin.googleClientId")}</span>
           <input
             type="text"
@@ -25,12 +31,13 @@ export function GoogleSettings({ config, onSave }) {
             onChange={event => setClientId(event.target.value)}
           />
         </label>
+      </div>
+      <div className="admin-actions">
         <button type="button" className="primary-button" onClick={() => onSave({ clientId: clientId.trim() })}>
           <Icon>login</Icon>
           {t("admin.saveGoogle")}
         </button>
       </div>
-      <p>{t("admin.googleHelp", { origin: window.location.origin })}</p>
-    </div>
+    </AdminCard>
   );
 }

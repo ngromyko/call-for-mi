@@ -6,9 +6,9 @@ import { SettingsStatus } from "./admin/SettingsStatus.jsx";
 import { StripeSettings } from "./admin/StripeSettings.jsx";
 import { TonSettings } from "./admin/TonSettings.jsx";
 import { TwilioSettings } from "./admin/TwilioSettings.jsx";
-import { VoiceSettings } from "./admin/VoiceSettings.jsx";
 import { TelegramBotSettings } from "./admin/TelegramBotSettings.jsx";
-import { CallEngineSettings } from "./admin/CallEngineSettings.jsx";
+import { CallVoiceSettings } from "./admin/CallVoiceSettings.jsx";
+import { AdminGroup } from "./admin/AdminCard.jsx";
 import { GoogleSettings } from "./admin/GoogleSettings.jsx";
 import { UsdtSettings } from "./admin/UsdtSettings.jsx";
 import { Brand } from "./Brand.jsx";
@@ -113,12 +113,17 @@ export function AdminPage({
               aria-labelledby="admin-tab-settings"
               hidden={activeTab !== "settings"}
             >
-              <OpenAiSettings config={config} onSave={onSaveOpenAi} />
-              <TwilioSettings config={config} onSave={onSaveTwilio} onCheck={onCheckTwilio} />
-              <VoiceSettings config={config} onSave={onSaveVoice} />
-              <CallEngineSettings config={config} onSave={onSaveCallEngine} />
-              <GoogleSettings config={config} onSave={onSaveGoogle} />
-              <TelegramBotSettings config={config} onSave={onSaveTelegramBot} />
+              <AdminGroup title={t("admin.groupCalls")}>
+                <CallVoiceSettings config={config} onSaveVoice={onSaveVoice} onSaveCallEngine={onSaveCallEngine} />
+              </AdminGroup>
+              <AdminGroup title={t("admin.groupConnections")}>
+                <TwilioSettings config={config} onSave={onSaveTwilio} onCheck={onCheckTwilio} />
+                <OpenAiSettings config={config} onSave={onSaveOpenAi} />
+              </AdminGroup>
+              <AdminGroup title={t("admin.groupSignIn")}>
+                <GoogleSettings config={config} onSave={onSaveGoogle} />
+                <TelegramBotSettings config={config} onSave={onSaveTelegramBot} />
+              </AdminGroup>
             </div>
 
             <div
