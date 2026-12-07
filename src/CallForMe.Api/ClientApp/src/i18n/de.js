@@ -347,6 +347,9 @@ export const de = {
   invite: {
     title: "Freunde einladen",
     about: "Sobald dein Freund zum ersten Mal auflädt, bekommt er +{{friend}} Credits extra und du {{you}} Credits.",
+    friendGets: "Dein Freund bekommt",
+    youGet: "Du bekommst",
+    creditsUnit: "Credits",
     link: "Dein Link",
     share: "Teilen",
     shareText: "Ich telefoniere über einen KI-Assistenten, der für mich Polnisch und andere Sprachen spricht. Mit meinem Link gibt es Bonus-Credits.",

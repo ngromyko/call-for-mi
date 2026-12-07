@@ -347,6 +347,9 @@ export const pl = {
   invite: {
     title: "Zaproś znajomego",
     about: "Gdy znajomy pierwszy raz doładuje konto, dostanie +{{friend}} kredyty ekstra, a Ty — {{you}} kredyty.",
+    friendGets: "Znajomy dostanie",
+    youGet: "Ty dostaniesz",
+    creditsUnit: "kredyty",
     link: "Twój link",
     share: "Udostępnij",
     shareText: "Dzwonię przez asystenta AI, który rozmawia za mnie po polsku i w innych językach. Z moim linkiem dostaniesz bonusowe kredyty.",

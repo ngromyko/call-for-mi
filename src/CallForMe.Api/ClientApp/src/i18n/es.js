@@ -347,6 +347,9 @@ export const es = {
   invite: {
     title: "Invita a un amigo",
     about: "Cuando tu amigo recargue por primera vez, recibirá +{{friend}} créditos extra y tú {{you}} créditos.",
+    friendGets: "Tu amigo recibe",
+    youGet: "Tú recibes",
+    creditsUnit: "créditos",
     link: "Tu enlace",
     share: "Compartir",
     shareText: "Hago llamadas con un asistente de IA que habla polaco y otros idiomas por mí. Con mi enlace tienes créditos de regalo.",

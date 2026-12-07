@@ -229,6 +229,23 @@
 .invite-icon { background: #fff3dc; color: #a26200; }
 .invite-actions { align-items: center; }
 .invite-stats { color: var(--muted); font-size: 13px; font-weight: 600; }
+.invite-card .mcp-head .invite-amount { display: inline; color: #8a5300; font-weight: 800; font-size: inherit; }
+.invite-bonuses { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 4px; }
+.invite-bonus {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fff6e3, #ffe9c2);
+  border: 1px solid #f6d79c;
+}
+.invite-bonus span { color: #7a4a00; font-size: 12px; font-weight: 700; }
+.invite-bonus strong { color: #8a5300; font-size: 28px; line-height: 1.1; font-weight: 800; }
+.invite-bonus small { color: #7a4a00; font-size: 12px; font-weight: 600; }
+.invite-bonus.you { background: linear-gradient(135deg, #f1ebff, #e4d9ff); border-color: #d6c7fb; }
+.invite-bonus.you span, .invite-bonus.you small { color: #5a3aa8; }
+.invite-bonus.you strong { color: #5b34c4; }
 
 
 @media (max-width: 780px) {

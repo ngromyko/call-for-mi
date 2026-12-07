@@ -357,6 +357,9 @@ export const messages = {
     invite: {
       title: "Пригласите друга",
       about: "Когда друг впервые пополнит баланс, он получит +{{friend}} кредита сверху, а вы — {{you}} кредита.",
+      friendGets: "Друг получит",
+      youGet: "Вы получите",
+      creditsUnit: "кредита",
       link: "Ваша ссылка",
       share: "Поделиться",
       shareText: "Звоню через ИИ-ассистента: он сам говорит по-польски и на других языках. По моей ссылке — бонусные кредиты.",
@@ -940,6 +943,9 @@ export const messages = {
     invite: {
       title: "Invite a friend",
       about: "When your friend tops up for the first time, they get +{{friend}} credits on top and you get {{you}} credits.",
+      friendGets: "Your friend gets",
+      youGet: "You get",
+      creditsUnit: "credits",
       link: "Your link",
       share: "Share",
       shareText: "I make phone calls through an AI assistant that speaks Polish and other languages for me. Bonus credits with my link.",
