@@ -243,9 +243,41 @@ body.is-live-call .history-item.active .history-duration {
   }
   .start-card h2 { margin: 0; font-size: 22px; line-height: 1.2; text-wrap: balance; }
   .start-card p { margin: 8px 0 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
-  .start-card ul { margin: 14px 0 18px; padding: 0; list-style: none; display: grid; gap: 8px; }
-  .start-card li { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
-  .start-card li .material-symbols-rounded { font-size: 20px; color: var(--violet); flex: none; }
+  .start-card ul { margin: 16px 0 16px; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .start-card li { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; }
+  .start-card li .material-symbols-rounded {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    background: rgba(118,80,196,.12);
+    color: var(--violet);
+    font-size: 21px;
+  }
+  /* Example calls: icon tiles with a short label; a tap starts a call with that goal. */
+  .start-examples { margin: 0 0 18px; }
+  .start-examples-title { display: block; margin-bottom: 8px; color: var(--muted); font-size: 13px; font-weight: 700; }
+  .start-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .start-chip {
+    display: grid;
+    justify-items: center;
+    gap: 5px;
+    min-width: 0;
+    padding: 10px 4px 9px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: rgba(255,255,255,.75);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .start-chip .material-symbols-rounded { font-size: 24px; color: var(--violet); }
+  .start-chip span:last-child { max-width: 100%; overflow-wrap: anywhere; }
+  .start-chip:active { background: var(--violet-soft); }
   .start-card .primary-button { width: 100%; min-height: 52px; justify-content: center; font-size: 16px; }
   .history-item,
   .mobile-home-history .history-item {

@@ -120,6 +120,15 @@ export const es = {
   start: {
     title: "¿A quién llamamos por ti?",
     text: "Escribe un número y qué necesitas averiguar o resolver. El asistente llama, habla el idioma de la otra persona y te muestra toda la conversación traducida.",
+    examplesTitle: "Por ejemplo, puede llamar:",
+    examples: {
+      bank: { label: "Al banco", prompt: "Llamar al banco y saber por qué bloquearon mi tarjeta y cómo desbloquearla" },
+      salon: { label: "A la peluquería", prompt: "Pedir cita para cortarme el pelo el sábado por la mañana" },
+      doctor: { label: "Al médico", prompt: "Pedir cita con el médico de cabecera en los próximos días, mejor por la tarde" },
+      restaurant: { label: "A un restaurante", prompt: "Reservar mesa para dos el viernes a las 19:00" },
+      parcel: { label: "Por un paquete", prompt: "Saber dónde está mi paquete y cuándo lo entregarán" },
+      repair: { label: "A un técnico", prompt: "Pedir un técnico para arreglar la lavadora esta semana" }
+    },
     pointMenu: "Se mueve solo por los menús telefónicos",
     pointHold: "Espera en línea hasta que conteste una persona",
     pointTranslate: "Traduce la llamada y te pregunta si tiene dudas"

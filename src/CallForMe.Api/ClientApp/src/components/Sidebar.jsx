@@ -2,6 +2,16 @@ import { Brand } from "./Brand.jsx";
 import { Icon } from "./Dialog.jsx";
 import { HistoryPanel } from "./HistoryPanel.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
+import { setPrefill } from "../utils/redial.js";
+
+const startExamples = [
+  { key: "bank", icon: "account_balance" },
+  { key: "salon", icon: "content_cut" },
+  { key: "doctor", icon: "stethoscope" },
+  { key: "restaurant", icon: "restaurant" },
+  { key: "parcel", icon: "package_2" },
+  { key: "repair", icon: "handyman" }
+];
 
 export function Sidebar({
   calls,
@@ -39,6 +49,26 @@ export function Sidebar({
             <li><Icon>hourglass_top</Icon>{t("start.pointHold")}</li>
             <li><Icon>translate</Icon>{t("start.pointTranslate")}</li>
           </ul>
+          {/* What people call about: a tap opens a new call with that goal written in. */}
+          <div className="start-examples">
+            <span className="start-examples-title">{t("start.examplesTitle")}</span>
+            <div className="start-chips">
+              {startExamples.map(example => (
+                <button
+                  key={example.key}
+                  type="button"
+                  className="start-chip"
+                  onClick={() => {
+                    setPrefill(t(`start.examples.${example.key}.prompt`));
+                    onNewCall();
+                  }}
+                >
+                  <Icon>{example.icon}</Icon>
+                  <span>{t(`start.examples.${example.key}.label`)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
           <button type="button" className="primary-button" onClick={onNewCall}>
             <Icon>add_call</Icon>
             <span>{t("sidebar.newCall")}</span>

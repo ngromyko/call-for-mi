@@ -8,11 +8,16 @@ export function useToast() {
   const timerRef = useRef(null);
 
   const showToast = useCallback((message, type = "info") => {
-    pickToastHost();
-    setToast(message);
-    setToastType(type);
     clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => setToast(""), type === "error" ? 6000 : 3600);
+    // A moment's wait: the action that shows a notification often closes a window too (signing in),
+    // and the window is still open until React has drawn that. Then the notification slides out next to
+    // the logo instead of dropping over the page.
+    timerRef.current = setTimeout(() => {
+      pickToastHost();
+      setToast(message);
+      setToastType(type);
+      timerRef.current = setTimeout(() => setToast(""), type === "error" ? 6000 : 3600);
+    }, 60);
   }, []);
 
   useEffect(() => () => clearTimeout(timerRef.current), []);

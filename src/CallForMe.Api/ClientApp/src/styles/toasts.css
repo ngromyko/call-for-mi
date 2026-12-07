@@ -1,22 +1,23 @@
 /* Toasts: short notifications. */
 
-/* Notifications: a dark pill that drops in at the top centre */
+/* Notifications with no logo row on screen (a window is open): the same dark note, top left where the
+   logo sits, sliding out left to right like the one in the logo row. */
 .toast {
   position: fixed;
   pointer-events: none;
-  top: 20px;
+  top: calc(16px + env(safe-area-inset-top));
   right: auto;
   bottom: auto;
-  left: 50%;
+  left: 16px;
   z-index: 120;
   display: flex;
   align-items: center;
   gap: 10px;
   width: max-content;
-  max-width: min(440px, calc(100vw - 24px));
+  max-width: min(440px, calc(100vw - 32px));
   padding: 11px 16px 11px 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 16px;
   background: #1c1828;
   color: #fff;
   font-size: 14px;
@@ -25,34 +26,23 @@
   text-align: left;
   box-shadow: 0 10px 30px rgba(28,24,40,.28);
   opacity: 0;
-  transform: translate(-50%, -14px) scale(.98);
-  transition: opacity var(--dur-fast) ease, transform var(--dur-enter) var(--ease-spring);
+  clip-path: inset(0 100% 0 0 round 16px);
+  transform: translateX(-12px);
+  transition: opacity var(--dur-fast) ease, clip-path var(--dur-sheet) var(--ease-out), transform var(--dur-sheet) var(--ease-spring);
 }
-.toast.visible { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.toast.visible { opacity: 1; clip-path: inset(0 0 0 0 round 16px); transform: none; }
 .toast .material-symbols-rounded { flex: none; font-size: 20px; color: #b9a6ee; }
 .toast-success .material-symbols-rounded { color: #5fd39a; }
 .toast-error .material-symbols-rounded { color: #ff8a8f; }
 
-@media (max-width: 760px) {
-  .toast {
-    top: calc(10px + env(safe-area-inset-top));
-    left: 50%;
-    right: auto;
-    bottom: auto;
-    max-width: calc(100vw - 24px);
-    text-align: left;
-    border-radius: 18px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .toast { transition: opacity var(--dur-fast) ease; transform: translate(-50%, 0); }
+  .toast { transition: opacity var(--dur-fast) ease; clip-path: none; transform: none; }
 }
 
 /* Notifications in the brand row: the name slides up and out, the message slides in next to the logo. */
 .brand-text { position: relative; flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; }
 .brand-label { transition: opacity var(--dur-fast) ease, transform var(--dur-enter) var(--ease-out); }
-.brand.notifying .brand-label { opacity: 0; transform: translateY(-60%); }
+.brand.notifying .brand-label { opacity: 0; transform: translateX(14px); }
 .brand-note {
   position: absolute;
   top: 50%;
@@ -73,10 +63,12 @@
   opacity: 0;
   pointer-events: none;
   box-shadow: 0 8px 22px rgba(28,24,40,.22);
-  transform: translateY(-20%);
-  transition: opacity var(--dur-fast) ease, transform var(--dur-sheet) var(--ease-spring);
+  /* Slides out of the logo, left to right: revealed from its left edge while it moves into place. */
+  clip-path: inset(0 100% 0 0 round 14px);
+  transform: translate(-16px, -50%);
+  transition: opacity var(--dur-fast) ease, clip-path var(--dur-sheet) var(--ease-out), transform var(--dur-sheet) var(--ease-spring);
 }
-.brand.notifying .brand-note { opacity: 1; transform: translateY(-50%); }
+.brand.notifying .brand-note { opacity: 1; clip-path: inset(0 0 0 0 round 14px); transform: translate(0, -50%); }
 .brand-note > .material-symbols-rounded { flex: none; color: #b9a6ee; font-size: 19px; font-style: normal; }
 .brand-note.toast-success > .material-symbols-rounded { color: #5fd39a; }
 .brand-note.toast-error > .material-symbols-rounded { color: #ff8a8f; }
@@ -84,5 +76,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .brand-label { transition: opacity var(--dur-fast) ease; transform: none !important; }
-  .brand-note { transition: opacity var(--dur-fast) ease; transform: translateY(-50%) !important; }
+  .brand-note { transition: opacity var(--dur-fast) ease; transform: translateY(-50%) !important; clip-path: none !important; }
 }

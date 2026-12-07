@@ -74,8 +74,7 @@ export function useAuthActions({
       authRef.current = defaultAuth;
       clearCallState();
       resetRealtime();
-      // The call list has the logo on top, where the "logged out" notice slides in.
-      setMobileView("history");
+      // Stay where the person was (the account tab): it has the logo row too, where the notice slides in.
       await loadConfig().catch(() => {});
       await loadBalance(defaultAuth).catch(() => {});
       showToast(t("auth.logoutDone"));

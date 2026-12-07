@@ -19,3 +19,8 @@ export function takeRedial() {
   pending = null;
   return value;
 }
+
+// An example from the home screen ("Call the bank"): only the goal is filled in, the number is the user's.
+export function setPrefill(prompt) {
+  pending = { phoneNumber: "", prompt, language: "auto", autoPilot: true };
+}
