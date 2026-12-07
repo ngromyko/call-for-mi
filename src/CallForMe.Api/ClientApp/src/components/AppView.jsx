@@ -15,10 +15,17 @@ import { useIsDesktop } from "../hooks/useIsDesktop.js";
 import { useProcessingPayments } from "../hooks/useProcessingPayments.js";
 import { localizeDemoCall } from "../data/demoCall.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
+import { setUserAvatar } from "../utils/userAvatar.js";
+import { useEffect } from "react";
 
 export function AppView({ app }) {
   const desktop = useIsDesktop();
   const { locale } = useI18n();
+  // The profile photo from Google or Telegram sign-in, if the server saved one.
+  const userId = app.auth?.authenticated ? app.auth.user?.id : null;
+  useEffect(() => {
+    setUserAvatar(userId ? `/api/account/avatar?u=${userId}` : null);
+  }, [userId]);
   // The sample call speaks the site language, like the rest of the interface.
   const activeCall = localizeDemoCall(app.activeCall, locale);
   const visibleCalls = app.visibleCalls.map(call => localizeDemoCall(call, locale));

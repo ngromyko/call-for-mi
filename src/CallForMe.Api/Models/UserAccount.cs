@@ -23,7 +23,8 @@ public sealed record TelegramUserProfile(
 public sealed record GoogleUserProfile(
     string Subject,
     string? Email,
-    string? Name);
+    string? Name,
+    string? Picture = null);
 
 public sealed record AdminUserStatsView(
     Guid Id,

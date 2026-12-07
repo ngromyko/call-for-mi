@@ -78,6 +78,7 @@ public static class AuthEndpoints
             IBillingRepository billing,
             IOptionsMonitor<WelcomeBonusOptions> welcome,
             ReferralService referrals,
+            UserAvatars avatars,
             ILogger<Program> logger,
             CancellationToken cancellationToken) =>
         {
@@ -119,6 +120,7 @@ public static class AuthEndpoints
             try
             {
                 var (user, created) = await users.GetOrCreateTelegramAsync(profile, cancellationToken);
+                await avatars.TrySaveAsync(user.Id, profile.PhotoUrl, cancellationToken);
                 if (created)
                 {
                     await referrals.AttachFromCookieAsync(context, user.Id, cancellationToken);
@@ -146,6 +148,7 @@ public static class AuthEndpoints
             IOptionsMonitor<WelcomeBonusOptions> welcome,
             ReferralService referrals,
             WelcomeEmailService welcomeEmail,
+            UserAvatars avatars,
             ILogger<Program> logger,
             CancellationToken cancellationToken) =>
         {
@@ -181,6 +184,7 @@ public static class AuthEndpoints
             }
 
             var (user, created) = await users.GetOrCreateGoogleAsync(profile, cancellationToken);
+            await avatars.TrySaveAsync(user.Id, profile.Picture, cancellationToken);
             if (created)
             {
                 await referrals.AttachFromCookieAsync(context, user.Id, cancellationToken);
@@ -272,6 +276,19 @@ public static class AuthEndpoints
             SiteSessionUserId(context) is { } userId
                 ? Results.Ok(await referrals.GetStatsAsync(userId, cancellationToken))
                 : UserRequired());
+
+        // The signed-in user's profile photo (from Google or Telegram sign-in), kept on our server.
+        app.MapGet("/api/account/avatar", async (HttpContext context, UserAvatars avatars, CancellationToken cancellationToken) =>
+        {
+            if (CurrentUserId(context) is not { } userId ||
+                await avatars.GetAsync(userId, cancellationToken) is not { } avatar)
+            {
+                return Results.NotFound();
+            }
+
+            context.Response.Headers.CacheControl = "private, max-age=86400";
+            return Results.File(avatar.Data, avatar.ContentType, lastModified: avatar.UpdatedAt);
+        });
 
         // The invite bonuses without an account: shown to visitors as a reason to sign up.
         app.MapGet("/api/referral/terms", (Microsoft.Extensions.Options.IOptionsMonitor<ReferralOptions> referral) =>

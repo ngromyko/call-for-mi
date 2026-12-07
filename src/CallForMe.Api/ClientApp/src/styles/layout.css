@@ -119,27 +119,26 @@ body.mobile-view-admin .main { display: none; }
   .sidebar {
     position: static;
     width: auto;
-    height: 100dvh;
+    /* The page itself scrolls, like any website: no box of screen height scrolling inside it.
+       Safari with its floating toolbar and Telegram's browser each measure "screen height" (dvh)
+       their own way, and a box sized by it ended under the menu bar with nothing to swipe. */
+    height: auto;
     min-height: 100dvh;
     max-height: none;
     margin: 0;
-    padding: calc(18px + env(safe-area-inset-top)) 16px calc(112px + env(safe-area-inset-bottom));
+    padding: calc(18px + env(safe-area-inset-top)) 16px calc(120px + env(safe-area-inset-bottom));
     border: 0;
     border-radius: 0;
     background: transparent;
-    overflow-y: auto;
-    overscroll-behavior-y: auto;
-    -webkit-overflow-scrolling: touch;
+    overflow: visible;
   }
-  /* On a phone the whole screen scrolls as one page. Squeezed into the column, the history list
-     became a box of its own, only a row tall on short screens and half under the menu bar,
-     and a swipe on the rest of the screen moved nothing. */
+  /* The history list is part of that page too, not a box of its own. */
   .sidebar > * { flex-shrink: 0; }
   .sidebar .call-history { overflow: visible; min-height: auto; }
   body.mobile-view-history .sidebar,
   body.mobile-view-account .sidebar,
   body.mobile-view-wallet .sidebar {
-    height: 100dvh;
+    height: auto;
     max-height: none;
     margin: 0;
     border: 0;

@@ -57,6 +57,7 @@ internal static class GoogleLoginValidator
         var email = GetJsonString(root, "email_verified") == "true" ? GetJsonString(root, "email") : null;
 
         string? name = null;
+        string? picture = null;
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, UserInfoUrl);
@@ -68,6 +69,7 @@ internal static class GoogleLoginValidator
                 if (GetJsonString(user.RootElement, "sub") == subject)
                 {
                     name = GetJsonString(user.RootElement, "name");
+                    picture = GetJsonString(user.RootElement, "picture");
                 }
             }
         }
@@ -76,7 +78,7 @@ internal static class GoogleLoginValidator
             // The name is only for display; the account is found by its subject.
         }
 
-        return (new GoogleUserProfile(subject, email, name), "");
+        return (new GoogleUserProfile(subject, email, name, picture), "");
     }
 
     internal static async Task<(GoogleUserProfile? Profile, string Error)> ValidateGoogleIdTokenAsync(
@@ -148,7 +150,7 @@ internal static class GoogleLoginValidator
             }
 
             var email = GetJsonString(root, "email_verified") == "true" ? GetJsonString(root, "email") : null;
-            return (new GoogleUserProfile(subject, email, GetJsonString(root, "name")), "");
+            return (new GoogleUserProfile(subject, email, GetJsonString(root, "name"), GetJsonString(root, "picture")), "");
         }
     }
 }

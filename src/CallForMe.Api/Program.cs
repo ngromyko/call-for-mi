@@ -114,6 +114,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddHttpClient<TwilioCallService>();
 builder.Services.AddHttpClient<TwilioBrowserCalls>();
+builder.Services.AddHttpClient<UserAvatars>();
 builder.Services.AddSingleton<TrialCalls>();
 builder.Services.AddHttpClient<AiConversationService>();
 builder.Services.AddHttpClient<TonApiClient>();

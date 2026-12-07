@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Dialog, Icon } from "./Dialog.jsx";
 import { InvitePanel } from "./InvitePanel.jsx";
+import { UserPhoto } from "../utils/userAvatar.js";
 import { McpConnectPanel } from "./McpConnectPanel.jsx";
 import { VoicePicker } from "./VoicePicker.jsx";
 import { callPrice } from "../utils/callMetrics.js";
@@ -29,7 +30,9 @@ export function AccountPanel({ auth, balance, config, isAdmin, onOpenAuth, onLog
   return (
     <div className="acct">
       <section className="acct-card acct-profile">
-        <span className="acct-avatar" aria-hidden="true">{authenticated ? name.slice(0, 1).toUpperCase() : <Icon>person</Icon>}</span>
+        <span className="acct-avatar" aria-hidden="true">
+          {authenticated ? <UserPhoto className="user-photo" fallback={name.slice(0, 1).toUpperCase()} /> : <Icon>person</Icon>}
+        </span>
         <div className="acct-who">
           <strong>{name}</strong>
           <span>{t("sidebar.account")}</span>

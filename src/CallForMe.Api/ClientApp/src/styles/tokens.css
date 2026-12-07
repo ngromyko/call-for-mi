@@ -74,9 +74,11 @@ button { color: inherit; cursor: pointer; }
     min-height: 100dvh;
     background: var(--bg);
   }
+  /* The document scrolls (the browser's own scrolling, which Safari and Telegram handle best);
+     clip only stops a sideways wobble and, unlike hidden, makes no scroll box of its own. */
   body {
-    overflow-y: auto;
-    overflow-x: hidden;
+    overflow-x: clip;
+    overflow-y: visible;
     min-height: 100dvh;
     background: var(--bg);
     overscroll-behavior-y: auto;

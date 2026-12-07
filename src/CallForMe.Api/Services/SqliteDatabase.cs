@@ -153,6 +153,13 @@ public sealed class SqliteDatabase
                 created_at TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS user_avatars (
+                user_id TEXT PRIMARY KEY,
+                content_type TEXT NOT NULL,
+                data BLOB NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS app_settings (
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL

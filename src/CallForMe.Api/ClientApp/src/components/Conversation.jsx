@@ -4,6 +4,7 @@ import { callErrorText, callStatusMeta, isLive, shouldShowTranslation, speakerNa
 import { formatTime } from "../utils/format.js";
 import { useLivePartial } from "../utils/livePartial.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
+import { UserPhoto } from "../utils/userAvatar.js";
 
 // Speech-to-text delivers the other side one sentence at a time; shown as separate bubbles it reads like a chat
 // flood. Consecutive lines of the other side (nothing said or done in between) are shown as one bubble.
@@ -163,6 +164,8 @@ function SpokenMessage({ entry, call, assistant, t }) {
           </div>
         ) : null}
       </div>
+      {/* The user's own words (sent through the assistant) carry their photo, when there is one. */}
+      {assistant && entry.source === "operator" ? <UserPhoto className="speaker-avatar user-photo" /> : null}
     </div>
   );
 }

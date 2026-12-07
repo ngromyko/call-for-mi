@@ -1072,3 +1072,9 @@ body:not(.has-active-call) .reply-area { display: none; }
 @media (max-width: 780px) {
   .trial-bar { margin: 0 10px 8px; }
 }
+
+/* Profile photo from Google or Telegram sign-in (account card, the user's own lines in a call). */
+img.user-photo { display: block; object-fit: cover; }
+.acct-avatar { overflow: hidden; }
+.acct-avatar img.user-photo { width: 100%; height: 100%; }
+.message-row.operator img.speaker-avatar { margin-left: 8px; align-self: flex-start; }
