@@ -1,4 +1,5 @@
 import { AdminUsers } from "./admin/AdminUsers.jsx";
+import { AdminPayments } from "./admin/AdminPayments.jsx";
 import { MissingBox } from "./admin/MissingBox.jsx";
 import { OpenAiSettings } from "./admin/OpenAiSettings.jsx";
 import { PromoSettings } from "./admin/PromoSettings.jsx";
@@ -51,13 +52,19 @@ export function AdminPage({
 }) {
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState("overview");
+  const [unlocked, setUnlocked] = useState(false);
   const tabs = [
     ["overview", "dashboard", t("admin.tabOverview")],
-    ["settings", "tune", t("admin.tabSettings")],
     ["payments", "account_balance_wallet", t("admin.tabPayments")],
     ["promo", "sell", t("admin.tabPromo")],
-    ["commands", "terminal", t("admin.tabCommands")]
+    ["system", unlocked ? "lock_open" : "lock", t("admin.tabSystem")]
   ];
+  // The system tab holds what the whole service runs on (keys, engines, sign-in, payment connectors).
+  // It opens locked every time, so nothing there gets changed by a stray tap.
+  const selectTab = id => {
+    setActiveTab(id);
+    if (id !== "system") setUnlocked(false);
+  };
 
   return (
     <section className="admin-page" hidden={!open}>
@@ -86,7 +93,7 @@ export function AdminPage({
                   aria-selected={activeTab === id}
                   aria-controls={`admin-panel-${id}`}
                   id={`admin-tab-${id}`}
-                  onClick={() => setActiveTab(id)}
+                  onClick={() => selectTab(id)}
                 >
                   <Icon>{icon}</Icon>
                   <span>{label}</span>
@@ -107,35 +114,13 @@ export function AdminPage({
             </div>
 
             <div
-              id="admin-panel-settings"
-              className="admin-tab-panel"
-              role="tabpanel"
-              aria-labelledby="admin-tab-settings"
-              hidden={activeTab !== "settings"}
-            >
-              <AdminGroup title={t("admin.groupCalls")}>
-                <CallVoiceSettings config={config} onSaveVoice={onSaveVoice} onSaveCallEngine={onSaveCallEngine} />
-              </AdminGroup>
-              <AdminGroup title={t("admin.groupConnections")}>
-                <TwilioSettings config={config} onSave={onSaveTwilio} onCheck={onCheckTwilio} />
-                <OpenAiSettings config={config} onSave={onSaveOpenAi} />
-              </AdminGroup>
-              <AdminGroup title={t("admin.groupSignIn")}>
-                <GoogleSettings config={config} onSave={onSaveGoogle} />
-                <TelegramBotSettings config={config} onSave={onSaveTelegramBot} />
-              </AdminGroup>
-            </div>
-
-            <div
               id="admin-panel-payments"
               className="admin-tab-panel"
               role="tabpanel"
               aria-labelledby="admin-tab-payments"
               hidden={activeTab !== "payments"}
             >
-              <StripeSettings config={config} onSave={onSaveStripe} />
-              <TonSettings config={config} payments={tonPayments} onSave={onSaveTon} />
-              <UsdtSettings config={config} onSave={onSaveUsdt} />
+              <AdminPayments payments={tonPayments} />
             </div>
 
             <div
@@ -149,18 +134,56 @@ export function AdminPage({
             </div>
 
             <div
-              id="admin-panel-commands"
+              id="admin-panel-system"
               className="admin-tab-panel"
               role="tabpanel"
-              aria-labelledby="admin-tab-commands"
-              hidden={activeTab !== "commands"}
+              aria-labelledby="admin-tab-system"
+              hidden={activeTab !== "system"}
             >
-              <div className="settings-section collapsed-help admin-commands-panel">
-                <details open>
-                  <summary>{t("admin.commands")}</summary>
-                  <pre>{setupCommandTemplate}</pre>
-                </details>
-              </div>
+              {unlocked ? (
+                <>
+                  <div className="admin-lock-bar">
+                    <Icon>warning</Icon>
+                    <span>{t("admin.systemUnlocked")}</span>
+                    <button type="button" className="secondary-button" onClick={() => setUnlocked(false)}>
+                      <Icon>lock</Icon>
+                      {t("admin.systemLock")}
+                    </button>
+                  </div>
+                  <AdminGroup title={t("admin.groupCalls")}>
+                    <CallVoiceSettings config={config} onSaveVoice={onSaveVoice} onSaveCallEngine={onSaveCallEngine} />
+                  </AdminGroup>
+                  <AdminGroup title={t("admin.groupConnections")}>
+                    <TwilioSettings config={config} onSave={onSaveTwilio} onCheck={onCheckTwilio} />
+                    <OpenAiSettings config={config} onSave={onSaveOpenAi} />
+                  </AdminGroup>
+                  <AdminGroup title={t("admin.groupSignIn")}>
+                    <GoogleSettings config={config} onSave={onSaveGoogle} />
+                    <TelegramBotSettings config={config} onSave={onSaveTelegramBot} />
+                  </AdminGroup>
+                  <AdminGroup title={t("admin.groupPaymentConnectors")}>
+                    <StripeSettings config={config} onSave={onSaveStripe} />
+                    <TonSettings config={config} onSave={onSaveTon} />
+                    <UsdtSettings config={config} onSave={onSaveUsdt} />
+                  </AdminGroup>
+                  <div className="settings-section collapsed-help admin-commands-panel">
+                    <details>
+                      <summary>{t("admin.commands")}</summary>
+                      <pre>{setupCommandTemplate}</pre>
+                    </details>
+                  </div>
+                </>
+              ) : (
+                <div className="settings-section admin-lock-card">
+                  <Icon>lock</Icon>
+                  <h3>{t("admin.systemTitle")}</h3>
+                  <p>{t("admin.systemHelp")}</p>
+                  <button type="button" className="primary-button" onClick={() => setUnlocked(true)}>
+                    <Icon>lock_open</Icon>
+                    {t("admin.systemUnlock")}
+                  </button>
+                </div>
+              )}
             </div>
           </>
         ) : (

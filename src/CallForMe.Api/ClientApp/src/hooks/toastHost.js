@@ -32,6 +32,14 @@ export function pickToastHost() {
   setHost(dialogOpen ? null : [...brands].find(visible) || null);
 }
 
+// A window that closes while a notification is up (signing in closes the sign-in window only after the
+// "signed in" note is shown) hands the note over to the logo row instead of leaving it floating.
+if (typeof document !== "undefined") {
+  document.addEventListener("close", event => {
+    if (event.target instanceof HTMLDialogElement) requestAnimationFrame(pickToastHost);
+  }, true);
+}
+
 export function useToastHost() {
   return useSyncExternalStore(
     listener => {

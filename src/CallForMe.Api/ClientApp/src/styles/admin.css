@@ -799,3 +799,24 @@
   .gemini-filter { width: 100%; }
   .gemini-more { width: 100%; }
 }
+
+/* The System tab: locked until the admin opens it on purpose. */
+.admin-lock-card { display: grid; justify-items: center; gap: 10px; padding: 28px 20px; text-align: center; }
+.admin-lock-card > .material-symbols-rounded { font-size: 34px; color: var(--violet, #6542ad); }
+.admin-lock-card h3 { margin: 0; }
+.admin-lock-card p { margin: 0; max-width: 440px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.admin-lock-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--amber-soft);
+  color: var(--text, inherit);
+  font-size: 13px;
+  font-weight: 600;
+}
+.admin-lock-bar > .material-symbols-rounded { flex: none; color: var(--amber); }
+.admin-lock-bar > span { flex: 1; min-width: 0; }
+.admin-lock-bar > button { flex: none; }

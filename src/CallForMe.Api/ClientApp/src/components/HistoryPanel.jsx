@@ -66,14 +66,14 @@ export function HistoryPanel({ calls, activeCall, realCallsCount, onRefresh, onS
             {heading ? <div className="history-group-label">{heading}</div> : null}
             <article className={`history-item ${active ? "active" : ""}`} data-call-id={call.id}>
               <button className="history-main" type="button" onClick={() => onSelect(call.id)}>
-                {/* The status sits under its icon, one column: the eye reads them together. */}
-                <span className="history-lead">
-                  <span className={`history-icon tone-${row.tone} material-symbols-rounded`}>{row.icon}</span>
-                  <span className={`history-status tone-${row.tone} ${status.className}`}>{row.label}</span>
-                </span>
+                <span className={`history-icon tone-${row.tone} material-symbols-rounded`}>{row.icon}</span>
                 <span className="history-details">
                   <strong>{contactName(call, t)}</strong>
-                  <span className="history-phone">{callLine(call, t)}</span>
+                  {/* The result as a small coloured chip on its own line, next to the number: it never wraps. */}
+                  <span className="history-sub">
+                    <span className={`history-status tone-${row.tone} ${status.className}`}>{row.label}</span>
+                    <span className="history-phone">{callLine(call, t)}</span>
+                  </span>
                   <span className="history-outcome">{row.text}</span>
                 </span>
                 <span className="history-meta">

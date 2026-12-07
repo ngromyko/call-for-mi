@@ -1,16 +1,9 @@
 import { useEffect, useState } from "react";
 import { Icon } from "../Dialog.jsx";
 import { useI18n } from "../../i18n/I18nContext.jsx";
-import { formatBalance, formatTon, formatUsdt } from "../../utils/format.js";
 
-function paymentAmountText(payment) {
-  const currency = String(payment.currency || "TON").toUpperCase();
-  return currency === "USDT"
-    ? `${formatUsdt(payment.tonAmount)} USDT`
-    : `${formatTon(payment.tonAmount)} GRAM`;
-}
 
-export function TonSettings({ config, payments, onSave }) {
+export function TonSettings({ config, onSave }) {
   const { t } = useI18n();
   const ton = config.tonPayments || {};
   const [walletAddress, setWalletAddress] = useState(ton.walletAddress || "");
@@ -45,17 +38,6 @@ export function TonSettings({ config, payments, onSave }) {
         </button>
       </div>
       <p className="settings-help-text">{t("admin.tonWalletHelp")}</p>
-      <div className="ton-admin-list">
-        {(payments || []).length ? payments.slice(0, 10).map(payment => (
-          <article key={payment.id} className="ton-admin-item confirmed">
-            <div>
-              <strong>{paymentAmountText(payment)} {"->"} {formatBalance(payment.creditsAmount)}</strong>
-              <span>{t("admin.credited")} · {payment.comment}</span>
-              <small>{payment.clientId}</small>
-            </div>
-          </article>
-        )) : <div className="empty-history">{t("admin.emptyTonPayments")}</div>}
-      </div>
     </div>
   );
 }

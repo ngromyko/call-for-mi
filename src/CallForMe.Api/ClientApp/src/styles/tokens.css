@@ -36,6 +36,9 @@
   --dur-exit: 170ms;
   --ease-out: cubic-bezier(.22,.8,.24,1);
   --ease-spring: cubic-bezier(.2,.9,.3,1.15);
+  /* Overshoots a little and settles: a notification lands with a small bump. */
+  --ease-bounce: cubic-bezier(.3,1.55,.5,1);
+  --dur-note: 560ms;
   --ease-in-out: cubic-bezier(.4,0,.2,1);
   --ease-in: cubic-bezier(.4,0,1,1);
   font-family: "Manrope", "Segoe UI", sans-serif;
@@ -95,6 +98,8 @@ button { color: inherit; cursor: pointer; }
     --dur-enter: 160ms;
     --dur-sheet: 160ms;
     --ease-spring: ease-out;
+    --ease-bounce: ease-out;
+    --dur-note: 160ms;
   }
   .spinning-icon {
     animation: none !important;

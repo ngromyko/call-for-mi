@@ -1,7 +1,7 @@
 /* Toasts: short notifications. */
 
-/* Notifications with no logo row on screen (a window is open): the same dark note, top left where the
-   logo sits, sliding out left to right like the one in the logo row. */
+/* Every notification is the same dark note sliding in from the right with a small bump. With no logo
+   row on screen (a window is open, the call screen on a phone) it floats top left, where the logo sits. */
 .toast {
   position: fixed;
   pointer-events: none;
@@ -26,9 +26,9 @@
   text-align: left;
   box-shadow: 0 10px 30px rgba(28,24,40,.28);
   opacity: 0;
-  clip-path: inset(0 100% 0 0 round 16px);
-  transform: translateX(-12px);
-  transition: opacity var(--dur-fast) ease, clip-path var(--dur-sheet) var(--ease-out), transform var(--dur-sheet) var(--ease-spring);
+  clip-path: inset(0 0 0 100% round 16px);
+  transform: translateX(28px);
+  transition: opacity var(--dur-fast) ease, clip-path var(--dur-sheet) var(--ease-out), transform var(--dur-note) var(--ease-bounce);
 }
 .toast.visible { opacity: 1; clip-path: inset(0 0 0 0 round 16px); transform: none; }
 .toast .material-symbols-rounded { flex: none; font-size: 20px; color: #b9a6ee; }
@@ -42,7 +42,7 @@
 /* Notifications in the brand row: the name slides up and out, the message slides in next to the logo. */
 .brand-text { position: relative; flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; }
 .brand-label { transition: opacity var(--dur-fast) ease, transform var(--dur-enter) var(--ease-out); }
-.brand.notifying .brand-label { opacity: 0; transform: translateX(14px); }
+.brand.notifying .brand-label { opacity: 0; transform: translateX(-12px); }
 .brand-note {
   position: absolute;
   top: 50%;
@@ -63,10 +63,11 @@
   opacity: 0;
   pointer-events: none;
   box-shadow: 0 8px 22px rgba(28,24,40,.22);
-  /* Slides out of the logo, left to right: revealed from its left edge while it moves into place. */
-  clip-path: inset(0 100% 0 0 round 14px);
-  transform: translate(-16px, -50%);
-  transition: opacity var(--dur-fast) ease, clip-path var(--dur-sheet) var(--ease-out), transform var(--dur-sheet) var(--ease-spring);
+  /* Slides in from the right, over the name, up to the logo: revealed from its right edge while it moves
+     into place, overshooting a touch and settling. */
+  clip-path: inset(0 0 0 100% round 14px);
+  transform: translate(28px, -50%);
+  transition: opacity var(--dur-fast) ease, clip-path var(--dur-sheet) var(--ease-out), transform var(--dur-note) var(--ease-bounce);
 }
 .brand.notifying .brand-note { opacity: 1; clip-path: inset(0 0 0 0 round 14px); transform: translate(0, -50%); }
 .brand-note > .material-symbols-rounded { flex: none; color: #b9a6ee; font-size: 19px; font-style: normal; }

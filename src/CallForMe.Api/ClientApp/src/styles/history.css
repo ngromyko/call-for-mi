@@ -104,18 +104,24 @@ body.is-live-call .history-item.active .history-duration {
   color: #17734a;
   background: transparent;
 }
-.history-status { display: flex !important; align-items: center; gap: 5px; color: var(--amber) !important; }
-/* Icon and status in one column on the left: the status under its round icon. */
-.history-lead { display: grid; justify-items: center; align-content: start; gap: 5px; width: 52px; }
-.history-lead .history-status {
-  display: block !important;
-  max-width: 100%;
+/* The result: a small chip in the status colour, then the number, on one line under the name. */
+.history-details .history-sub { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.history-details .history-sub > .history-phone { flex: 1 1 auto; min-width: 0; margin-top: 0; }
+.history-details .history-status {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--amber-soft);
   font-size: 10px;
   font-weight: 700;
-  line-height: 1.15;
-  text-align: center;
-  overflow-wrap: anywhere;
+  line-height: 1.5;
+  white-space: nowrap;
 }
+.history-status.tone-achieved, .history-status.complete { background: #e6f5ed; }
+.history-status.tone-failed, .history-status.failed { background: #fdecec; }
 .history-status.live, .history-status.warning { color: var(--amber) !important; }
 .history-status.ringing { color: #85550a !important; }
 .history-status.complete { color: var(--green) !important; }
@@ -301,8 +307,8 @@ body.is-live-call .history-item.active .history-duration {
     -webkit-box-orient: vertical;
     white-space: normal;
   }
-  .history-lead { width: 58px; gap: 6px; }
-  .history-lead .history-status { font-size: 11px; }
+  .history-details .history-sub { margin-top: 4px; }
+  .history-details .history-status { font-size: 12px; padding: 1px 9px; }
   .history-time { font-size: 12px; }
   .history-menu-button { top: auto; bottom: 8px; right: 8px; width: 32px; height: 32px; opacity: 1; }
   .history-group-label { display: block; margin: 10px 2px 0; font-size: 13px; color: var(--muted); }
