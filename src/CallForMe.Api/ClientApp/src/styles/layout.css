@@ -123,13 +123,19 @@ body.mobile-view-admin .main { display: none; }
     min-height: 100dvh;
     max-height: none;
     margin: 0;
-    padding: calc(18px + env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom));
+    padding: calc(18px + env(safe-area-inset-top)) 16px calc(112px + env(safe-area-inset-bottom));
     border: 0;
     border-radius: 0;
     background: transparent;
     overflow-y: auto;
     overscroll-behavior-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
+  /* On a phone the whole screen scrolls as one page. Squeezed into the column, the history list
+     became a box of its own, only a row tall on short screens and half under the menu bar,
+     and a swipe on the rest of the screen moved nothing. */
+  .sidebar > * { flex-shrink: 0; }
+  .sidebar .call-history { overflow: visible; min-height: auto; }
   body.mobile-view-history .sidebar,
   body.mobile-view-account .sidebar,
   body.mobile-view-wallet .sidebar {
