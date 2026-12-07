@@ -54,6 +54,7 @@ public static class TwilioWebhookEndpoints
             ConversationOrchestrator orchestrator,
             CallBillingService billing,
             TwilioCostRefreshService costRefresh,
+            UnansweredCallRefund refund,
             PushService push,
             Microsoft.AspNetCore.SignalR.IHubContext<CallHub> hub,
             CancellationToken cancellationToken) =>
@@ -134,6 +135,12 @@ public static class TwilioWebhookEndpoints
             if (justEnded)
             {
                 push.NotConnected(call);
+            }
+
+            if (UnansweredCallRefund.ShouldRefund(call))
+            {
+                // Nobody picked up: the prepaid first minute goes back.
+                await refund.RefundIfUnansweredAsync(call.Id, cancellationToken);
             }
 
             if (call.UserId is { } ownerId)

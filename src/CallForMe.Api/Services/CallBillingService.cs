@@ -18,7 +18,8 @@ public sealed class CallBillingService
         var destination = DestinationPricing.FromPhoneNumber(
             call.PhoneNumber,
             CallerNumbers.IsEuropean(CallerNumbers.PickFor(_twilio.CurrentValue.FromNumber, call.PhoneNumber)));
-        var durationSeconds = call.DurationSeconds ?? EstimateDurationSeconds(call);
+        // A call nobody answered costs the user nothing (its prepaid minute is refunded), and Twilio does not bill it either.
+        var durationSeconds = call.AnsweredAt is null ? 0 : call.DurationSeconds ?? EstimateDurationSeconds(call);
         var billedSeconds = durationSeconds <= 0 ? 0 : Math.Max(60, durationSeconds);
         var billedMinutes = Math.Round(billedSeconds / 60m, 2, MidpointRounding.AwayFromZero);
         var providerRate = destination.TwilioVoiceRatePerMinute +

@@ -27,6 +27,8 @@ public sealed class CallSession
     public DateTimeOffset? AnsweredAt { get; set; }
     public DateTimeOffset? CompletedAt { get; set; }
     public long? DurationSeconds { get; set; }
+    /// <summary>When the prepaid first minute went back to the user because nobody answered (set once, so it is never refunded twice).</summary>
+    public DateTimeOffset? PrepaidRefundedAt { get; set; }
     public CallBilling? Billing { get; set; }
     public CallUsageMetrics Usage { get; set; } = new();
     public string? Error { get; set; }

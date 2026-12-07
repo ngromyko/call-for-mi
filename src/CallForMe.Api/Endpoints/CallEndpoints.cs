@@ -150,6 +150,7 @@ public static class CallEndpoints
                 await billing.CreditBalanceAsync(balanceClientId, minutePrice, CancellationToken.None);
                 await repository.MutateAsync(call.Id, stored =>
                 {
+                    stored.PrepaidRefundedAt ??= DateTimeOffset.UtcNow;
                     stored.Status = CallStatus.Failed;
                     stored.Error = exception.Message;
                     stored.UpdatedAt = DateTimeOffset.UtcNow;
@@ -165,6 +166,7 @@ public static class CallEndpoints
                 await billing.CreditBalanceAsync(balanceClientId, minutePrice, CancellationToken.None);
                 await repository.MutateAsync(call.Id, stored =>
                 {
+                    stored.PrepaidRefundedAt ??= DateTimeOffset.UtcNow;
                     stored.Status = CallStatus.Failed;
                     stored.Error = exception.Message;
                     stored.UpdatedAt = DateTimeOffset.UtcNow;

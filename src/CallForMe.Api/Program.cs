@@ -136,6 +136,7 @@ builder.Services.AddSingleton<ICallBrain>(provider => provider.GetRequiredServic
 builder.Services.AddSingleton<ICallHangup, CallHangupService>();
 builder.Services.AddSingleton<CallAgentManager>();
 builder.Services.AddSingleton<CallBillingService>();
+builder.Services.AddSingleton<UnansweredCallRefund>();
 builder.Services.AddSingleton<TwilioCostRefreshService>();
 builder.Services.AddSingleton<TonDepositMonitor>();
 builder.Services.AddHostedService(provider => provider.GetRequiredService<TonDepositMonitor>());

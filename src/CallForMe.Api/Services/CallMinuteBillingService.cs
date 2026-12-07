@@ -80,8 +80,16 @@ public sealed class CallMinuteBillingService(
                 using var scope = scopeFactory.CreateScope();
                 var repository = scope.ServiceProvider.GetRequiredService<ICallRepository>();
                 var call = await repository.GetAsync(callId, cancellationToken);
-                if (call is null || call.UserId is null || !IsLiveStatus(call.Status))
+                if (call is null || call.UserId is null)
                 {
+                    return;
+                }
+
+                if (!IsLiveStatus(call.Status))
+                {
+                    // Safety net for a missed status webhook: an ended call nobody answered gets its minute back.
+                    await scope.ServiceProvider.GetRequiredService<UnansweredCallRefund>()
+                        .RefundIfUnansweredAsync(call.Id, cancellationToken);
                     return;
                 }
 
@@ -115,12 +123,17 @@ public sealed class CallMinuteBillingService(
     }
 
     /// <summary>
-    /// Time until the next paid minute begins. Capped at 20 seconds so the call's end and the moment it is
-    /// answered (which moves the start of billing) are noticed soon; never shorter than half a second.
+    /// Time until the next paid minute begins. Capped at 20 seconds so the call's end is noticed soon;
+    /// never shorter than half a second. While the call is still ringing nothing is charged, so the
+    /// check simply comes back every 10 seconds to see whether it was answered or ended.
     /// </summary>
     public static TimeSpan UntilNextMinute(CallSession call, decimal chargedMinutes, DateTimeOffset now)
     {
-        var start = call.AnsweredAt ?? call.CreatedAt;
+        if (call.AnsweredAt is not { } start)
+        {
+            return TimeSpan.FromSeconds(10);
+        }
+
         var due = start + TimeSpan.FromMinutes((double)chargedMinutes) + TimeSpan.FromMilliseconds(200);
         var wait = due - now;
         if (wait < TimeSpan.FromMilliseconds(500))
@@ -146,7 +159,7 @@ public sealed class CallMinuteBillingService(
         }
 
         var chargedMinutes = _chargedMinutesByCall.GetOrAdd(call.Id, 1m);
-        var requiredMinutes = EstimateRequiredMinutes(call);
+        var requiredMinutes = RequiredMinutes(call, DateTimeOffset.UtcNow);
         if (requiredMinutes <= chargedMinutes)
         {
             return false;
@@ -198,10 +211,18 @@ public sealed class CallMinuteBillingService(
         return true;
     }
 
-    private static decimal EstimateRequiredMinutes(CallSession call)
+    /// <summary>
+    /// Minutes the call has to be paid for so far. Ringing is free: time counts only from the answer,
+    /// so a call that is still ringing needs nothing beyond the prepaid first minute.
+    /// </summary>
+    public static decimal RequiredMinutes(CallSession call, DateTimeOffset now)
     {
-        var start = call.AnsweredAt ?? call.CreatedAt;
-        var elapsed = Math.Max(0, (DateTimeOffset.UtcNow - start).TotalSeconds);
+        if (call.AnsweredAt is not { } start)
+        {
+            return 0m;
+        }
+
+        var elapsed = Math.Max(0, (now - start).TotalSeconds);
         if (elapsed <= 0)
         {
             return 0m;
