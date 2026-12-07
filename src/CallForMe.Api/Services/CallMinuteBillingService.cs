@@ -5,65 +5,133 @@ using Microsoft.Extensions.Hosting;
 
 namespace CallForMe.Api.Services;
 
+/// <summary>
+/// Charges a call minute by minute and hangs up when the credits run out.
+/// Each live call gets its own timer that wakes exactly when the next paid minute starts
+/// (no polling of the database every few seconds). A call is tracked from the moment it is created
+/// (<see cref="Track"/>); after a restart the calls still live are picked up once.
+/// </summary>
 public sealed class CallMinuteBillingService(
     IServiceScopeFactory scopeFactory,
     ILogger<CallMinuteBillingService> logger) : BackgroundService
 {
     private readonly ConcurrentDictionary<Guid, decimal> _chargedMinutesByCall = new();
+    private readonly ConcurrentDictionary<Guid, Task> _tracked = new();
+    private CancellationToken _stopping = CancellationToken.None;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        while (!stoppingToken.IsCancellationRequested)
+        _stopping = stoppingToken;
+        try
         {
+            using var scope = scopeFactory.CreateScope();
+            var repository = scope.ServiceProvider.GetRequiredService<ICallRepository>();
+            foreach (var call in await repository.ListLiveAsync(stoppingToken))
+            {
+                Track(call.Id);
+            }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Failed to resume billing of live calls.");
+        }
+
+        await Task.Delay(Timeout.Infinite, stoppingToken).ContinueWith(_ => { }, TaskScheduler.Default);
+    }
+
+    /// <summary>Starts billing a call (does nothing if it is already being billed).</summary>
+    public void Track(Guid callId)
+    {
+        if (_tracked.ContainsKey(callId))
+        {
+            return;
+        }
+
+        var run = new TaskCompletionSource();
+        if (_tracked.TryAdd(callId, run.Task))
+        {
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await RunAsync(callId, _stopping);
+                }
+                finally
+                {
+                    _tracked.TryRemove(callId, out _);
+                    _chargedMinutesByCall.TryRemove(callId, out _);
+                    run.TrySetResult();
+                }
+            });
+        }
+    }
+
+    private async Task RunAsync(Guid callId, CancellationToken cancellationToken)
+    {
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            TimeSpan wait;
             try
             {
-                await EnforceAsync(stoppingToken);
+                using var scope = scopeFactory.CreateScope();
+                var repository = scope.ServiceProvider.GetRequiredService<ICallRepository>();
+                var call = await repository.GetAsync(callId, cancellationToken);
+                if (call is null || call.UserId is null || !IsLiveStatus(call.Status))
+                {
+                    return;
+                }
+
+                var ended = await EnsureBalanceOrEndCallAsync(
+                    call,
+                    scope.ServiceProvider.GetRequiredService<IBillingRepository>(),
+                    repository,
+                    scope.ServiceProvider.GetRequiredService<ConversationOrchestrator>(),
+                    scope.ServiceProvider.GetRequiredService<TwilioCallService>(),
+                    scope.ServiceProvider.GetRequiredService<TwilioCostRefreshService>(),
+                    cancellationToken);
+                if (ended)
+                {
+                    return;
+                }
+
+                wait = UntilNextMinute(call, _chargedMinutesByCall.GetValueOrDefault(call.Id, 1m), DateTimeOffset.UtcNow);
             }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 return;
             }
             catch (Exception exception)
             {
-                logger.LogWarning(exception, "Failed to auto-process active call balances.");
+                logger.LogWarning(exception, "Failed to bill call {CallId}.", callId);
+                wait = TimeSpan.FromSeconds(5);
             }
 
-            await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+            await Task.Delay(wait, cancellationToken).ContinueWith(_ => { }, TaskScheduler.Default);
         }
     }
 
-    private async Task EnforceAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Time until the next paid minute begins. Capped at 20 seconds so the call's end and the moment it is
+    /// answered (which moves the start of billing) are noticed soon; never shorter than half a second.
+    /// </summary>
+    public static TimeSpan UntilNextMinute(CallSession call, decimal chargedMinutes, DateTimeOffset now)
     {
-        using var scope = scopeFactory.CreateScope();
-        var repository = scope.ServiceProvider.GetRequiredService<ICallRepository>();
-        var billing = scope.ServiceProvider.GetRequiredService<IBillingRepository>();
-        var orchestrator = scope.ServiceProvider.GetRequiredService<ConversationOrchestrator>();
-        var twilio = scope.ServiceProvider.GetRequiredService<TwilioCallService>();
-        var costRefresh = scope.ServiceProvider.GetRequiredService<TwilioCostRefreshService>();
-
-        // Only live calls, not the whole history with every transcript: this runs every 5 seconds.
-        var calls = await repository.ListLiveAsync(cancellationToken);
-        var activeCalls = calls.Where(call =>
-            call.UserId is not null &&
-            IsLiveStatus(call.Status))
-            .ToList();
-
-        var activeCallIds = activeCalls.Select(call => call.Id).ToHashSet();
-        foreach (var callId in _chargedMinutesByCall.Keys)
+        var start = call.AnsweredAt ?? call.CreatedAt;
+        var due = start + TimeSpan.FromMinutes((double)chargedMinutes) + TimeSpan.FromMilliseconds(200);
+        var wait = due - now;
+        if (wait < TimeSpan.FromMilliseconds(500))
         {
-            if (!activeCallIds.Contains(callId))
-            {
-                _chargedMinutesByCall.TryRemove(callId, out _);
-            }
+            return TimeSpan.FromMilliseconds(500);
         }
 
-        foreach (var call in activeCalls)
-        {
-            await EnsureBalanceOrEndCallAsync(call, billing, repository, orchestrator, twilio, costRefresh, cancellationToken);
-        }
+        return wait > TimeSpan.FromSeconds(20) ? TimeSpan.FromSeconds(20) : wait;
     }
 
-    private async Task EnsureBalanceOrEndCallAsync(
+    private async Task<bool> EnsureBalanceOrEndCallAsync(
         CallSession call,
         IBillingRepository billing,
         ICallRepository repository,
@@ -74,21 +142,21 @@ public sealed class CallMinuteBillingService(
     {
         if (call.UserId is null)
         {
-            return;
+            return true;
         }
 
         var chargedMinutes = _chargedMinutesByCall.GetOrAdd(call.Id, 1m);
         var requiredMinutes = EstimateRequiredMinutes(call);
         if (requiredMinutes <= chargedMinutes)
         {
-            return;
+            return false;
         }
 
         var extraMinutes = requiredMinutes - chargedMinutes;
         var amountToDebit = Math.Round(extraMinutes * CallPricing.PerMinuteFor(call.PhoneNumber), 2, MidpointRounding.AwayFromZero);
         if (amountToDebit <= 0)
         {
-            return;
+            return false;
         }
 
         var clientId = BalanceClientId(call.UserId.Value);
@@ -100,7 +168,7 @@ public sealed class CallMinuteBillingService(
             {
                 stored.UpdatedAt = DateTimeOffset.UtcNow;
             }, cancellationToken);
-            return;
+            return false;
         }
 
         logger.LogInformation("Auto-ending call {CallId} due to insufficient balance. Error: {Error}.", call.Id, error);
@@ -109,7 +177,7 @@ public sealed class CallMinuteBillingService(
         if (ended is null)
         {
             _chargedMinutesByCall.TryRemove(call.Id, out _);
-            return;
+            return true;
         }
 
         _chargedMinutesByCall.TryRemove(ended.Id, out _);
@@ -126,6 +194,8 @@ public sealed class CallMinuteBillingService(
         {
             // Ignore end-call transport issues while keeping local state coherent.
         }
+
+        return true;
     }
 
     private static decimal EstimateRequiredMinutes(CallSession call)

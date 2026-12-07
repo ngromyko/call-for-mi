@@ -138,7 +138,8 @@ builder.Services.AddSingleton<CallBillingService>();
 builder.Services.AddSingleton<TwilioCostRefreshService>();
 builder.Services.AddSingleton<TonDepositMonitor>();
 builder.Services.AddHostedService(provider => provider.GetRequiredService<TonDepositMonitor>());
-builder.Services.AddHostedService<CallMinuteBillingService>();
+builder.Services.AddSingleton<CallMinuteBillingService>();
+builder.Services.AddHostedService(provider => provider.GetRequiredService<CallMinuteBillingService>());
 builder.Services.AddSingleton<LocalSettingsWriter>();
 
 // Text (JS, CSS, HTML, JSON, SVG) goes out compressed: the app bundle shrinks to about a third.

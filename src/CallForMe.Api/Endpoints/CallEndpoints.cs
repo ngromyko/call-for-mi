@@ -45,6 +45,7 @@ public static class CallEndpoints
             ConversationOrchestrator orchestrator,
             ILoggerFactory loggerFactory,
             IOptionsMonitor<AiOptions> ai,
+            CallMinuteBillingService minuteBilling,
             CancellationToken cancellationToken) =>
         {
             var userId = CurrentUserId(context);
@@ -124,6 +125,8 @@ public static class CallEndpoints
             }
 
             await repository.CreateAsync(call, cancellationToken);
+            // The first minute is paid above; from here the call is charged minute by minute.
+            minuteBilling.Track(call.Id);
 
             try
             {
