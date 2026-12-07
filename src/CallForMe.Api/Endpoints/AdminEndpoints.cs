@@ -103,5 +103,115 @@ public static class AdminEndpoints
 
             return Results.Ok(await billing.ListTonPaymentsAsync(null, cancellationToken));
         });
+
+        // Opens one Gemini Live session with the saved key and model, asks for a short spoken reply and reports what
+        // came back and how fast, so the engine can be checked without placing a phone call. The key is never returned.
+        app.MapPost("/api/admin/gemini-selftest", async (
+            HttpRequest request,
+            IOptionsMonitor<AdminOptions> admin,
+            IOptionsMonitor<GeminiLiveOptions> gemini,
+            Services.GeminiLive.IGeminiLiveConnector connector,
+            CancellationToken cancellationToken) =>
+        {
+            if (!IsAdmin(request, admin.CurrentValue))
+            {
+                return AdminRequired();
+            }
+
+            var options = gemini.CurrentValue;
+            if (!options.IsConfigured)
+            {
+                return Results.Ok(new { ok = false, stage = "key", error = "Gemini API key is not set." });
+            }
+
+            var language = (request.Query["lang"].ToString() is { Length: > 0 } lang ? lang : "ru-RU").Trim();
+            var voice = string.IsNullOrWhiteSpace(options.Voice) ? GeminiLiveOptions.DefaultVoice : options.Voice.Trim();
+            var setup = new Services.GeminiLive.GeminiSessionSetup(
+                options.ModelOrDefault,
+                "You are a phone assistant being health-checked. Answer in one short sentence in the requested language.",
+                voice,
+                language,
+                [],
+                ThinkingLevel: string.IsNullOrWhiteSpace(options.ThinkingLevel) ? null : options.ThinkingLevel);
+
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            long? setupMs = null, firstAudioMs = null, doneMs = null;
+            var audioBytes = 0;
+            var transcript = new System.Text.StringBuilder();
+            string? error = null;
+            var stage = "connect";
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(25));
+            try
+            {
+                await using var session = await connector.ConnectAsync(setup, timeout.Token);
+                stage = "setup";
+                while (true)
+                {
+                    var message = await session.ReceiveAsync(timeout.Token);
+                    if (message is null)
+                    {
+                        error ??= "Gemini closed the session.";
+                        break;
+                    }
+
+                    if (message.Error is not null)
+                    {
+                        error = message.Error;
+                        break;
+                    }
+
+                    if (message.SetupComplete && setupMs is null)
+                    {
+                        setupMs = clock.ElapsedMilliseconds;
+                        stage = "reply";
+                        await session.SendAsync(
+                            Services.GeminiLive.GeminiLiveProtocol.Text("Поздоровайся и скажи, что связь работает."),
+                            timeout.Token);
+                    }
+
+                    foreach (var chunk in message.Audio)
+                    {
+                        firstAudioMs ??= clock.ElapsedMilliseconds;
+                        audioBytes += chunk.Length;
+                    }
+
+                    if (!string.IsNullOrEmpty(message.OutputTranscription))
+                    {
+                        transcript.Append(message.OutputTranscription);
+                    }
+
+                    if (message.TurnComplete && setupMs is not null)
+                    {
+                        doneMs = clock.ElapsedMilliseconds;
+                        stage = "done";
+                        break;
+                    }
+                }
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                error = $"Timed out at stage '{stage}' after {clock.ElapsedMilliseconds} ms.";
+            }
+            catch (Services.GeminiLive.GeminiLiveException exception)
+            {
+                error = exception.Message;
+            }
+
+            return Results.Ok(new
+            {
+                ok = error is null && audioBytes > 0,
+                stage,
+                error,
+                model = options.ModelOrDefault,
+                voice,
+                language,
+                setupMs,
+                firstAudioMs = firstAudioMs is null || setupMs is null ? null : firstAudioMs - setupMs,
+                replyMs = doneMs is null || setupMs is null ? null : doneMs - setupMs,
+                audioSeconds = Math.Round(audioBytes / 2.0 / Services.GeminiLive.GeminiLiveProtocol.OutputSampleRate, 2),
+                transcript = transcript.ToString().Trim()
+            });
+        });
     }
 }
