@@ -1,4 +1,4 @@
-const CACHE_NAME = "callforme-light-shell-v44";
+const CACHE_NAME = "callforme-light-shell-v45";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -42,8 +42,20 @@ self.addEventListener("fetch", event => {
     return;
   }
 
+  // The page comes from the network so a new release shows at once; the fresh copy is kept for offline use.
+  // On a slow connection the saved copy is shown after 3 seconds instead of a blank screen.
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(() => caches.match("/index.html")));
+    const network = fetch(request).then(response => {
+      if (response && response.ok && url.pathname === "/") {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then(cache => cache.put("/index.html", copy));
+      }
+      return response;
+    });
+    const fallback = new Promise(resolve => setTimeout(resolve, 3000))
+      .then(() => caches.match("/index.html"))
+      .then(cached => cached || network);
+    event.respondWith(Promise.race([network.catch(() => caches.match("/index.html")), fallback]));
     return;
   }
 
@@ -81,7 +93,7 @@ self.addEventListener("push", event => {
         return undefined;
       }
 
-      return self.registration.showNotification(data.title || "Call for me", {
+      return self.registration.showNotification(data.title || "CallForMe", {
         body: data.body || "",
         icon: "/icon-192.png?v=3",
         badge: "/icon-192.png?v=3",

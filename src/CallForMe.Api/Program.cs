@@ -129,7 +129,25 @@ builder.Services.AddHostedService(provider => provider.GetRequiredService<TonDep
 builder.Services.AddHostedService<CallMinuteBillingService>();
 builder.Services.AddSingleton<LocalSettingsWriter>();
 
+// Text (JS, CSS, HTML, JSON, SVG) goes out compressed: the app bundle shrinks to about a third.
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProvider>();
+    options.Providers.Add<Microsoft.AspNetCore.ResponseCompression.GzipCompressionProvider>();
+    options.MimeTypes = Microsoft.AspNetCore.ResponseCompression.ResponseCompressionDefaults.MimeTypes
+        .Concat(["image/svg+xml", "application/manifest+json"]);
+});
+builder.Services.Configure<Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProviderOptions>(options =>
+    options.Level = System.IO.Compression.CompressionLevel.Fastest);
+builder.Services.Configure<Microsoft.AspNetCore.ResponseCompression.GzipCompressionProviderOptions>(options =>
+    options.Level = System.IO.Compression.CompressionLevel.Fastest);
+
 var app = builder.Build();
+
+// API answers carry session data, so they stay uncompressed (no BREACH-style guessing); pages and files are compressed.
+app.UseWhen(context => !context.Request.Path.StartsWithSegments("/api") && !context.Request.Path.StartsWithSegments("/hubs"),
+    branch => branch.UseResponseCompression());
 
 app.UseCors();
 app.UseAuthentication();
@@ -159,11 +177,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles(new StaticFileOptions
 {
     OnPrepareResponse = context =>
-    {
-        context.Context.Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
-        context.Context.Response.Headers.Pragma = "no-cache";
-        context.Context.Response.Headers.Expires = "0";
-    }
+        context.Context.Response.Headers.CacheControl = StaticCachePolicy.For(context.Context.Request.Path)
 });
 
 app.MapSystemEndpoints();

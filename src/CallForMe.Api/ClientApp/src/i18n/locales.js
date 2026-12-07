@@ -1,8 +1,3 @@
-import { uk } from "./uk.js";
-import { pl } from "./pl.js";
-import { es } from "./es.js";
-import { de } from "./de.js";
-
 export const availableLocales = [
   { code: "ru", name: "Русский" },
   { code: "uk", name: "Українська" },
@@ -1166,9 +1161,28 @@ export const messages = {
     boot: {
       configFailed: "Could not load configuration"
     }
-  },
-  uk,
-  pl,
-  es,
-  de
+  }
 };
+
+// Russian and English are built in; the other languages are fetched only when someone picks them.
+const loaders = {
+  uk: () => import("./uk.js").then(module => module.uk),
+  pl: () => import("./pl.js").then(module => module.pl),
+  es: () => import("./es.js").then(module => module.es),
+  de: () => import("./de.js").then(module => module.de)
+};
+
+export function isKnownLocale(code) {
+  return Boolean(messages[code] || loaders[code]);
+}
+
+export function isLocaleLoaded(code) {
+  return Boolean(messages[code]);
+}
+
+export async function loadLocale(code) {
+  if (!messages[code] && loaders[code]) {
+    messages[code] = await loaders[code]();
+  }
+  return messages[code];
+}

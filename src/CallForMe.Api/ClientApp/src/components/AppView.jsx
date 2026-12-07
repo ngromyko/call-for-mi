@@ -1,6 +1,9 @@
+import { lazy, Suspense } from "react";
 import { Toast } from "./Toast.jsx";
+
+// Only admins open it, so it is not part of everyone's download.
+const AdminPage = lazy(() => import("./AdminPage.jsx").then(module => ({ default: module.AdminPage })));
 import { setRedial } from "../utils/redial.js";
-import { AdminPage } from "./AdminPage.jsx";
 import { AuthDialog } from "./AuthDialog.jsx";
 import { CallWorkspace } from "./CallWorkspace.jsx";
 import { HelpDialog } from "./HelpDialog.jsx";
@@ -45,6 +48,7 @@ export function AppView({ app }) {
   if (app.mobileView === "admin") {
     return (
       <>
+        <Suspense fallback={null}>
         <AdminPage
           open
           auth={app.auth}
@@ -68,6 +72,7 @@ export function AppView({ app }) {
           onCreatePromo={app.admin.actions.createPromo}
           onTogglePromo={app.admin.actions.togglePromo}
         />
+        </Suspense>
         <AuthDialog
           open={app.authDialog.open}
           mode={app.authDialog.mode}

@@ -41,7 +41,8 @@ public sealed class CallMinuteBillingService(
         var twilio = scope.ServiceProvider.GetRequiredService<TwilioCallService>();
         var costRefresh = scope.ServiceProvider.GetRequiredService<TwilioCostRefreshService>();
 
-        var calls = await repository.ListAsync(cancellationToken);
+        // Only live calls, not the whole history with every transcript: this runs every 5 seconds.
+        var calls = await repository.ListLiveAsync(cancellationToken);
         var activeCalls = calls.Where(call =>
             call.UserId is not null &&
             IsLiveStatus(call.Status))

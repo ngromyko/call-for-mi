@@ -1,5 +1,5 @@
-import { createContext, useContext, useMemo, useState } from "react";
-import { availableLocales, messages } from "./locales.js";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { availableLocales, isKnownLocale, isLocaleLoaded, loadLocale, messages } from "./locales.js";
 import { setDisplayLocale } from "../utils/format.js";
 
 const STORAGE_KEY = "callforme_locale";
@@ -11,12 +11,12 @@ const I18nContext = createContext(null);
 
 function getInitialLocale() {
   const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved && messages[saved]) return saved;
+  if (saved && isKnownLocale(saved)) return saved;
 
   const browserLanguages = navigator.languages?.length ? navigator.languages : [navigator.language];
   for (const language of browserLanguages) {
     const match = browserLocaleMap[String(language || "").slice(0, 2).toLowerCase()];
-    if (match && messages[match]) return match;
+    if (match && isKnownLocale(match)) return match;
   }
   return fallbackLocale;
 }
@@ -39,13 +39,29 @@ function interpolate(template, values = {}) {
 
 export function I18nProvider({ children }) {
   const [locale, setLocaleState] = useState(getInitialLocale);
+  const [, setLoadedCount] = useState(0);
+  const ready = isLocaleLoaded(locale);
+
+  useEffect(() => {
+    if (ready) return;
+    let cancelled = false;
+    loadLocale(locale)
+      .then(() => { if (!cancelled) setLoadedCount(count => count + 1); })
+      .catch(() => { if (!cancelled) setLocaleState(fallbackLocale); });
+    return () => { cancelled = true; };
+  }, [locale, ready]);
 
   const value = useMemo(() => {
     const setLocale = nextLocale => {
-      const safeLocale = messages[nextLocale] ? nextLocale : fallbackLocale;
-      localStorage.setItem(STORAGE_KEY, safeLocale);
-      document.documentElement.lang = safeLocale;
-      setLocaleState(safeLocale);
+      const safeLocale = isKnownLocale(nextLocale) ? nextLocale : fallbackLocale;
+      // Fetch the language first, so the app never blanks out while switching.
+      loadLocale(safeLocale)
+        .then(() => {
+          localStorage.setItem(STORAGE_KEY, safeLocale);
+          document.documentElement.lang = safeLocale;
+          setLocaleState(safeLocale);
+        })
+        .catch(() => {});
     };
 
     return {
@@ -54,7 +70,10 @@ export function I18nProvider({ children }) {
       setLocale,
       t: (key, values) => interpolate(resolveMessage(locale, key), values)
     };
-  }, [locale]);
+  }, [locale, ready]);
+
+  // Until the chosen language arrives the start-up splash stays up (a moment, and only the first time).
+  if (!ready && isKnownLocale(locale)) return null;
 
   document.documentElement.lang = locale;
   setDisplayLocale(locale);

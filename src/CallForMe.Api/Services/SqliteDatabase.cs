@@ -20,7 +20,7 @@ public sealed class SqliteDatabase
         _connectionString = new SqliteConnectionStringBuilder
         {
             DataSource = path,
-            Cache = SqliteCacheMode.Shared
+            Pooling = true
         }.ToString();
         Initialize();
     }
@@ -30,7 +30,8 @@ public sealed class SqliteDatabase
         var connection = new SqliteConnection(_connectionString);
         connection.Open();
         using var pragma = connection.CreateCommand();
-        pragma.CommandText = "PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;";
+        // WAL is a property of the database file (set once in Initialize); these are per connection.
+        pragma.CommandText = "PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;";
         pragma.ExecuteNonQuery();
         return connection;
     }
@@ -38,6 +39,12 @@ public sealed class SqliteDatabase
     private void Initialize()
     {
         using var connection = OpenConnection();
+        using (var wal = connection.CreateCommand())
+        {
+            wal.CommandText = "PRAGMA journal_mode = WAL;";
+            wal.ExecuteNonQuery();
+        }
+
         using var command = connection.CreateCommand();
         command.CommandText = """
             CREATE TABLE IF NOT EXISTS calls (
@@ -203,6 +210,9 @@ public sealed class SqliteDatabase
         referralIndex.CommandText = """
             CREATE UNIQUE INDEX IF NOT EXISTS ux_users_referral_code ON users(referral_code) WHERE referral_code IS NOT NULL;
             CREATE INDEX IF NOT EXISTS ix_users_referred_by ON users(referred_by) WHERE referred_by IS NOT NULL;
+            CREATE INDEX IF NOT EXISTS ix_calls_user_created ON calls(user_id, created_at);
+            CREATE INDEX IF NOT EXISTS ix_calls_status ON calls(status);
+            CREATE INDEX IF NOT EXISTS ix_ton_payments_client ON ton_payments(client_id);
             """;
         referralIndex.ExecuteNonQuery();
 

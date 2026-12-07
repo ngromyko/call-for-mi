@@ -46,11 +46,30 @@ public sealed class SqliteCallRepository : ICallRepository
         return IsRealCall(call) ? call : null;
     }
 
-    public async Task<IReadOnlyList<CallSession>> ListAsync(CancellationToken cancellationToken)
+    public Task<IReadOnlyList<CallSession>> ListAsync(CancellationToken cancellationToken) =>
+        QueryAsync("SELECT * FROM calls WHERE hidden = 0 ORDER BY created_at DESC", null, cancellationToken);
+
+    public Task<IReadOnlyList<CallSession>> ListForUserAsync(Guid userId, CancellationToken cancellationToken) =>
+        QueryAsync(
+            "SELECT * FROM calls WHERE user_id = $user AND hidden = 0 ORDER BY created_at DESC",
+            command => command.Parameters.AddWithValue("$user", userId.ToString()),
+            cancellationToken);
+
+    public Task<IReadOnlyList<CallSession>> ListLiveAsync(CancellationToken cancellationToken) =>
+        QueryAsync(
+            "SELECT * FROM calls WHERE hidden = 0 AND status IN ('Created', 'Queued', 'Calling', 'Ringing', 'InProgress') ORDER BY created_at DESC",
+            null,
+            cancellationToken);
+
+    private async Task<IReadOnlyList<CallSession>> QueryAsync(
+        string sql,
+        Action<Microsoft.Data.Sqlite.SqliteCommand>? bind,
+        CancellationToken cancellationToken)
     {
         await using var connection = _database.OpenConnection();
         await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT * FROM calls WHERE hidden = 0 ORDER BY created_at DESC";
+        command.CommandText = sql;
+        bind?.Invoke(command);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var calls = new List<CallSession>();
         while (await reader.ReadAsync(cancellationToken))

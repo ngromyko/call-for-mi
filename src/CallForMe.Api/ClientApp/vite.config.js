@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { iconSubsetPlugin } from "./build/iconSubset.js";
 import { homeJsonLd, renderPrerenderedHome, renderSitemap, renderStaticPages } from "./seo/render.js";
 
 const defaultSiteUrl = "https://callforme.xyz";
@@ -94,7 +95,7 @@ function seoFilesPlugin() {
 
 export default defineConfig({
   base: "/",
-  plugins: [react(), seoFilesPlugin()],
+  plugins: [react(), iconSubsetPlugin(), seoFilesPlugin()],
   build: {
     outDir: "../wwwroot",
     emptyOutDir: false,

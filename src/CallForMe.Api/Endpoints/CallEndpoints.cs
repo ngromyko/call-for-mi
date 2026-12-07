@@ -20,8 +20,7 @@ public static class CallEndpoints
                 return UserRequired();
             }
 
-            var calls = await repository.ListAsync(cancellationToken);
-            return Results.Ok(calls.Where(call => CanAccessCall(call, userId)));
+            return Results.Ok(await repository.ListForUserAsync(userId.Value, cancellationToken));
         });
 
         app.MapGet("/api/calls/{id:guid}", async (Guid id, HttpContext context, ICallRepository repository, CancellationToken cancellationToken) =>
@@ -56,10 +55,7 @@ public static class CallEndpoints
 
             // People type numbers as they see them: with spaces, without "+", without the country code.
             // A number with no country code is taken to be in the country this user called last.
-            var lastCall = (await repository.ListAsync(cancellationToken))
-                .Where(item => item.UserId == userId)
-                .OrderByDescending(item => item.CreatedAt)
-                .FirstOrDefault();
+            var lastCall = (await repository.ListForUserAsync(userId.Value, cancellationToken)).FirstOrDefault();
             if (PhoneNumbers.Normalize(request.PhoneNumber, CallLanguages.CountryCode(lastCall?.PhoneNumber)) is { } phoneNumber)
             {
                 request = request with { PhoneNumber = phoneNumber };
