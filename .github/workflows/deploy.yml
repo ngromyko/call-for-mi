@@ -28,6 +28,8 @@ jobs:
       STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
       STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
       ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      # Optional: Gemini Live voice engine. A key saved on the admin page takes precedence.
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
 
     steps:
       - name: Checkout
@@ -89,10 +91,10 @@ jobs:
 
       - name: Restart server
         run: |
-          # The Stripe and ElevenLabs keys travel inside the script on stdin, not on the command line, so they do not
+          # The Stripe, ElevenLabs and Gemini keys travel inside the script on stdin, not on the command line, so they do not
           # show up in the server's process list; the started app inherits them as environment variables.
           {
-            printf 'export STRIPE_SECRET_KEY=%q STRIPE_WEBHOOK_SECRET=%q ELEVENLABS_API_KEY=%q\n' "$STRIPE_SECRET_KEY" "$STRIPE_WEBHOOK_SECRET" "$ELEVENLABS_API_KEY"
+            printf 'export STRIPE_SECRET_KEY=%q STRIPE_WEBHOOK_SECRET=%q ELEVENLABS_API_KEY=%q GEMINI_API_KEY=%q\n' "$STRIPE_SECRET_KEY" "$STRIPE_WEBHOOK_SECRET" "$ELEVENLABS_API_KEY" "$GEMINI_API_KEY"
             cat <<'EOF'
           set -euo pipefail
           PIDFILE="$APP/api/call-for-mi.pid"
