@@ -87,6 +87,13 @@ public sealed class LocalSettingsWriter
         await SaveAsync(root, cancellationToken);
     }
 
+    public async Task SaveTelegramBotTokenAsync(string botToken, CancellationToken cancellationToken)
+    {
+        var root = await LoadAsync(cancellationToken);
+        GetSection(root, TelegramAuthOptions.SectionName)["BotToken"] = botToken;
+        await SaveAsync(root, cancellationToken);
+    }
+
     public async Task SaveVoiceAsync(string ttsProvider, string voice, IReadOnlyList<VoiceChoice> voices, CancellationToken cancellationToken)
     {
         var root = await LoadAsync(cancellationToken);

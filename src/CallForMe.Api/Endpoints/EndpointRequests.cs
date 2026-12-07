@@ -58,3 +58,4 @@ public sealed record CreateStripeCheckoutRequest(decimal Credits);
 public sealed record GoogleLoginRequest(string? Credential, string? AccessToken = null);
 
 public sealed record SaveGoogleAuthRequest(string? ClientId);
+public sealed record SaveTelegramBotRequest(string? BotToken);

@@ -83,9 +83,21 @@ public sealed class PushService(SqliteDatabase database, ILogger<PushService> lo
         call.UserLanguage.StartsWith("uk", StringComparison.OrdinalIgnoreCase) ||
         call.UserLanguage.StartsWith("be", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Raised with every notification, so other channels (the Telegram bot) can pass it on.</summary>
+    public event Action<CallSession, string>? Notified;
+
     // Sent in the background: a slow push service must never hold up the call.
     private void Notify(CallSession call, string body)
     {
+        try
+        {
+            Notified?.Invoke(call, body);
+        }
+        catch (Exception error)
+        {
+            logger.LogWarning(error, "A notification listener failed.");
+        }
+
         if (call.UserId is not { } userId)
         {
             return;

@@ -116,6 +116,9 @@ builder.Services.AddSingleton<ReferralService>();
 builder.Services.AddSingleton<IStripePaymentStore, SqliteStripePaymentStore>();
 builder.Services.AddSingleton<ActiveRelayRegistry>();
 builder.Services.AddSingleton<PushService>();
+builder.Services.AddHttpClient(nameof(TelegramBotService));
+builder.Services.AddSingleton<TelegramBotService>();
+builder.Services.AddHostedService(provider => provider.GetRequiredService<TelegramBotService>());
 builder.Services.AddSingleton<ConversationOrchestrator>();
 builder.Services.AddSingleton<ICallJournal>(provider => provider.GetRequiredService<ConversationOrchestrator>());
 builder.Services.AddSingleton<ICallLine>(provider => provider.GetRequiredService<ActiveRelayRegistry>());
@@ -156,7 +159,23 @@ app.UseAuthentication();
 // even the admin's own key: those need a browser session (see IsAdmin).
 app.Use(async (context, next) =>
 {
-    if (context.User.Identity?.IsAuthenticated != true && McpEndpoint.BearerKey(context.Request) is { } key)
+    // The Telegram bot calls the API as the person writing to it, with a two-minute key only this server can make.
+    if (context.User.Identity?.IsAuthenticated != true &&
+        context.Request.Headers.Authorization.ToString() is { } botHeader &&
+        botHeader.StartsWith("Bearer " + TelegramBotService.InternalKeyPrefix, StringComparison.Ordinal) &&
+        botHeader["Bearer ".Length..].Trim() is { } botKey)
+    {
+        if (context.RequestServices.GetRequiredService<TelegramBotService>().ReadInternalKey(botKey) is { } botUserId &&
+            await context.RequestServices.GetRequiredService<IUserRepository>().GetAsync(botUserId, context.RequestAborted) is { } botUser)
+        {
+            context.User = new ClaimsPrincipal(new ClaimsIdentity(
+            [
+                new Claim(ClaimTypes.NameIdentifier, botUser.Id.ToString()),
+                new Claim(ClaimTypes.Name, botUser.Username)
+            ], McpEndpoint.KeyAuthenticationType));
+        }
+    }
+    else if (context.User.Identity?.IsAuthenticated != true && McpEndpoint.BearerKey(context.Request) is { } key)
     {
         var keyUser = await context.RequestServices.GetRequiredService<IUserRepository>()
             .FindByApiKeyAsync(key, context.RequestAborted);
@@ -183,6 +202,7 @@ app.UseStaticFiles(new StaticFileOptions
 app.MapSystemEndpoints();
 app.MapAuthEndpoints();
 app.MapMcp();
+app.MapTelegramBotEndpoints();
 app.MapAdminEndpoints();
 app.MapPaymentEndpoints();
 app.MapStripeEndpoints();

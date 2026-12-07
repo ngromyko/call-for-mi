@@ -7,6 +7,7 @@ import { StripeSettings } from "./admin/StripeSettings.jsx";
 import { TonSettings } from "./admin/TonSettings.jsx";
 import { TwilioSettings } from "./admin/TwilioSettings.jsx";
 import { VoiceSettings } from "./admin/VoiceSettings.jsx";
+import { TelegramBotSettings } from "./admin/TelegramBotSettings.jsx";
 import { GoogleSettings } from "./admin/GoogleSettings.jsx";
 import { UsdtSettings } from "./admin/UsdtSettings.jsx";
 import { Brand } from "./Brand.jsx";
@@ -42,6 +43,7 @@ export function AdminPage({
   onSaveStripe,
   onSaveVoice,
   onSaveGoogle,
+  onSaveTelegramBot,
   onCreatePromo,
   onTogglePromo
 }) {
@@ -113,6 +115,7 @@ export function AdminPage({
               <TwilioSettings config={config} onSave={onSaveTwilio} onCheck={onCheckTwilio} />
               <VoiceSettings config={config} onSave={onSaveVoice} />
               <GoogleSettings config={config} onSave={onSaveGoogle} />
+              <TelegramBotSettings config={config} onSave={onSaveTelegramBot} />
             </div>
 
             <div

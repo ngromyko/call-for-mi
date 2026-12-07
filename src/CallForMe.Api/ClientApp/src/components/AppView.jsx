@@ -69,6 +69,7 @@ export function AppView({ app }) {
           onSaveStripe={app.admin.actions.saveStripe}
           onSaveVoice={app.admin.actions.saveVoice}
           onSaveGoogle={app.admin.actions.saveGoogle}
+          onSaveTelegramBot={app.admin.actions.saveTelegramBot}
           onCreatePromo={app.admin.actions.createPromo}
           onTogglePromo={app.admin.actions.togglePromo}
         />

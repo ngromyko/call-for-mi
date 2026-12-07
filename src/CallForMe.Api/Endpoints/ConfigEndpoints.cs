@@ -52,6 +52,7 @@ public static class ConfigEndpoints
                 hasAiKey = !string.IsNullOrWhiteSpace(aiOptions.ApiKey),
                 adminConfigured = admin.CurrentValue.IsConfigured,
                 adminAuthenticated = IsAdmin(request, admin.CurrentValue),
+                telegramBot = new { hasToken = !string.IsNullOrWhiteSpace(telegramOptions.BotToken) },
                 telegramAuth = new
                 {
                     enabled = telegramOptions.IsConfigured || telegramOptions.IsLegacyConfigured,

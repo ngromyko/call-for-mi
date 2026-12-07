@@ -88,6 +88,7 @@ export const apiClient = {
   saveTwilio: payload => api("/api/config/twilio", { method: "POST", body: JSON.stringify(payload) }),
   saveVoice: payload => api("/api/config/voice", { method: "POST", body: JSON.stringify(payload) }),
   saveGoogle: payload => api("/api/config/google", { method: "POST", body: JSON.stringify(payload) }),
+  saveTelegramBot: payload => api("/api/config/telegram-bot", { method: "POST", body: JSON.stringify(payload) }),
   checkTwilio: () => api("/api/config/twilio/check", { method: "POST" }),
   saveTon: payload => api("/api/config/ton", { method: "POST", body: JSON.stringify(payload) }),
   saveUsdt: payload => api("/api/config/usdt", { method: "POST", body: JSON.stringify(payload) }),
