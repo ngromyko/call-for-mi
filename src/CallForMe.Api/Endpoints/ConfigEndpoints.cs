@@ -62,6 +62,7 @@ public static class ConfigEndpoints
                     hasGeminiKey = gemini.CurrentValue.IsConfigured,
                     geminiModel = gemini.CurrentValue.ModelOrDefault,
                     geminiVoice = gemini.CurrentValue.Voice,
+                    geminiVoicesByLanguage = gemini.CurrentValue.VoicesByLanguage,
                     geminiVoices = GeminiVoices.Prebuilt
                 },
                 telegramAuth = new
@@ -236,6 +237,31 @@ public static class ConfigEndpoints
                 });
             }
 
+            Dictionary<string, string>? byLanguage = null;
+            if (request.GeminiVoicesByLanguage is { } requested)
+            {
+                byLanguage = [];
+                foreach (var (language, name) in requested)
+                {
+                    var code = language.Trim();
+                    var chosen = GeminiVoices.Prebuilt.FirstOrDefault(item => string.Equals(item, name?.Trim(), StringComparison.OrdinalIgnoreCase));
+                    if (chosen is null || string.IsNullOrEmpty(code))
+                    {
+                        continue;
+                    }
+
+                    if (!System.Text.RegularExpressions.Regex.IsMatch(code, @"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$"))
+                    {
+                        return Results.ValidationProblem(new Dictionary<string, string[]>
+                        {
+                            ["geminiVoicesByLanguage"] = ["Язык — это код вроде ru или pl-PL."]
+                        });
+                    }
+
+                    byLanguage[code] = chosen;
+                }
+            }
+
             if (engine == CallEngineOptions.GeminiLive && key.Length == 0 && !gemini.CurrentValue.IsConfigured)
             {
                 return Results.ValidationProblem(new Dictionary<string, string[]>
@@ -244,7 +270,7 @@ public static class ConfigEndpoints
                 });
             }
 
-            await writer.SaveCallEngineAsync(engine, key, model, voice, cancellationToken);
+            await writer.SaveCallEngineAsync(engine, key, model, voice, cancellationToken, byLanguage);
             return Results.Ok(new { saved = true, engine });
         });
 

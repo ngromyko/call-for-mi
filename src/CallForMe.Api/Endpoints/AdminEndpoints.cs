@@ -139,91 +139,10 @@ public static class AdminEndpoints
             });
         });
 
-        // A sample of one Gemini voice as the other side of a phone call hears it (8 kHz, through the same filter and
-        // mu-law as a real call), so the admin can pick a voice by ear. One short line, made once per model, voice and
-        // language and then kept on disk, so a voice heard before plays at once and costs nothing.
-        app.MapGet("/api/admin/gemini-voice-sample", async (
-            HttpRequest request,
-            IOptionsMonitor<AdminOptions> admin,
-            IOptionsMonitor<GeminiLiveOptions> gemini,
-            IGeminiLiveConnector connector,
-            IWebHostEnvironment environment,
-            CancellationToken cancellationToken) =>
-        {
-            if (!IsAdmin(request, admin.CurrentValue))
-            {
-                return AdminRequired();
-            }
-
-            var voice = GeminiVoices.Prebuilt.FirstOrDefault(name =>
-                string.Equals(name, Query(request, "voice", ""), StringComparison.OrdinalIgnoreCase));
-            var language = Query(request, "lang", "ru-RU");
-            if (voice is null || !SampleLines.TryGetValue(language, out var line))
-            {
-                return Results.BadRequest(new { detail = "Unknown voice or language." });
-            }
-
-            var options = gemini.CurrentValue;
-            var model = new string(options.ModelOrDefault.Where(character => char.IsLetterOrDigit(character) || character is '-' or '.').ToArray());
-            var folder = Path.Combine(environment.ContentRootPath, "data", "voice-samples");
-            var file = Path.Combine(folder, $"{model}_{voice}_{language}.wav");
-            if (File.Exists(file))
-            {
-                return Results.File(await File.ReadAllBytesAsync(file, cancellationToken), "audio/wav");
-            }
-
-            var probe = await GeminiProbe.RunAsync(
-                connector,
-                options,
-                voice,
-                language,
-                $"Say exactly this, warmly and naturally, as the opening of a phone call, and nothing else: {line}",
-                cancellationToken);
-            if (probe.Audio.Length == 0)
-            {
-                return Results.Problem(title: "No audio", detail: probe.Error ?? "Gemini returned no audio.", statusCode: StatusCodes.Status502BadGateway);
-            }
-
-            var phone = new Downsampler24To8().ProcessBytes(probe.Audio);
-            var wav = Wav(Pcm16.ToBytes(MuLaw.Decode(MuLaw.Encode(phone))), 8000);
-            Directory.CreateDirectory(folder);
-            await File.WriteAllBytesAsync(file, wav, cancellationToken);
-            return Results.File(wav, "audio/wav");
-        });
     }
-
-    private static readonly Dictionary<string, string> SampleLines = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["ru-RU"] = "Здравствуйте! Я ИИ-ассистент, звоню по поручению клиента.",
-        ["pl-PL"] = "Dzień dobry! Jestem asystentem AI, dzwonię w imieniu klienta.",
-        ["uk-UA"] = "Добрий день! Я ШІ-асистент, телефоную від імені клієнта.",
-        ["de-DE"] = "Guten Tag! Ich bin ein KI-Assistent und rufe im Auftrag eines Kunden an.",
-        ["en-US"] = "Hello! I'm an AI assistant calling on behalf of a client."
-    };
 
     private static string Query(HttpRequest request, string name, string fallback) =>
         request.Query[name].ToString().Trim() is { Length: > 0 and <= 40 } value ? value : fallback;
-
-    private static byte[] Wav(byte[] pcm16, int sampleRate)
-    {
-        using var stream = new MemoryStream(44 + pcm16.Length);
-        using var writer = new BinaryWriter(stream);
-        writer.Write("RIFF"u8);
-        writer.Write(36 + pcm16.Length);
-        writer.Write("WAVEfmt "u8);
-        writer.Write(16);
-        writer.Write((short)1);
-        writer.Write((short)1);
-        writer.Write(sampleRate);
-        writer.Write(sampleRate * 2);
-        writer.Write((short)2);
-        writer.Write((short)16);
-        writer.Write("data"u8);
-        writer.Write(pcm16.Length);
-        writer.Write(pcm16);
-        writer.Flush();
-        return stream.ToArray();
-    }
 }
 
 /// <summary>One short Gemini Live turn outside a call: for the admin's self-test and voice samples.</summary>

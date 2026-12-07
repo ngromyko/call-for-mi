@@ -113,7 +113,8 @@ public sealed class LocalSettingsWriter
         string? geminiApiKey,
         string? geminiModel,
         string? geminiVoice,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, string>? geminiVoicesByLanguage = null)
     {
         var root = await LoadAsync(cancellationToken);
         GetSection(root, CallEngineOptions.SectionName)["Engine"] = CallEngineOptions.Normalize(engine);
@@ -131,6 +132,17 @@ public sealed class LocalSettingsWriter
         if (geminiVoice is not null)
         {
             gemini["Voice"] = geminiVoice.Trim();
+        }
+
+        if (geminiVoicesByLanguage is not null)
+        {
+            var voices = new System.Text.Json.Nodes.JsonObject();
+            foreach (var (language, voice) in geminiVoicesByLanguage)
+            {
+                voices[language] = voice;
+            }
+
+            gemini["VoicesByLanguage"] = voices;
         }
 
         await SaveAsync(root, cancellationToken);

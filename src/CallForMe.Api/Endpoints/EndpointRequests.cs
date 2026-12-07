@@ -61,4 +61,10 @@ public sealed record GoogleLoginRequest(string? Credential, string? AccessToken 
 public sealed record SaveGoogleAuthRequest(string? ClientId);
 public sealed record SaveTelegramBotRequest(string? BotToken);
 // Engine: "ConversationRelay" or "GeminiLive". An empty GeminiApiKey keeps the saved key.
-public sealed record SaveCallEngineRequest(string? Engine, string? GeminiApiKey, string? GeminiModel, string? GeminiVoice);
+// GeminiVoicesByLanguage: optional voice per language ("ru", "pl"…); null keeps the saved ones, an empty map clears them.
+public sealed record SaveCallEngineRequest(
+    string? Engine,
+    string? GeminiApiKey,
+    string? GeminiModel,
+    string? GeminiVoice,
+    Dictionary<string, string>? GeminiVoicesByLanguage = null);
