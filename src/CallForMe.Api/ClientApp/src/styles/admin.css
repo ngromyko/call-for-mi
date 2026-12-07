@@ -472,5 +472,5 @@
 }
 
 /* Gemini voice sample: language, play button and an error line in one row. */
-.gemini-voice-sample { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gemini-voice-sample { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .gemini-voice-sample select { width: auto; }

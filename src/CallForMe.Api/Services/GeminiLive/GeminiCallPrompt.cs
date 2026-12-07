@@ -100,12 +100,11 @@ public static class GeminiCallPrompt
     {
         var language = LanguageCode(call);
         var model = options.ModelOrDefault;
-        // The older native-audio models choose the language themselves and refuse a languageCode. On "Auto" no code is
-        // sent either: a fixed code also fixes what the model listens for, so a Russian speaker on a Polish number was
-        // heard as broken Polish. Without it the model recognises whatever the other side speaks and answers in it.
-        var languageCode = model.Contains("native-audio", StringComparison.OrdinalIgnoreCase) || !ChosenByUser(call)
-            ? null
-            : language;
+        // The older native-audio models choose the language themselves and refuse a languageCode. Every newer model
+        // gets one, "Auto" included: per the Live API docs the code conditions the voice's language and accent, and
+        // without it prebuilt voices fall back to an en-US accent. It does not limit what the model understands; the
+        // instruction below lets it switch when the other side speaks another language.
+        var languageCode = model.Contains("native-audio", StringComparison.OrdinalIgnoreCase) ? null : language;
         return new GeminiSessionSetup(
             model,
             Instruction(call, language),

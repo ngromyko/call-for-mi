@@ -4,6 +4,17 @@ import { useI18n } from "../../i18n/I18nContext.jsx";
 
 const ENGINES = ["ConversationRelay", "GeminiLive"];
 
+// How Google describes each prebuilt Gemini voice (speech-generation docs), shown next to the name.
+const VOICE_STYLES = {
+  Zephyr: "Bright", Puck: "Upbeat", Charon: "Informative", Kore: "Firm", Fenrir: "Excitable", Leda: "Youthful",
+  Orus: "Firm", Aoede: "Breezy", Callirrhoe: "Easy-going", Autonoe: "Bright", Enceladus: "Breathy", Iapetus: "Clear",
+  Umbriel: "Easy-going", Algieba: "Smooth", Despina: "Smooth", Erinome: "Clear", Algenib: "Gravelly",
+  Rasalgethi: "Informative", Laomedeia: "Upbeat", Achernar: "Soft", Alnilam: "Firm", Schedar: "Even", Gacrux: "Mature",
+  Pulcherrima: "Forward", Achird: "Friendly", Zubenelgenubi: "Casual", Vindemiatrix: "Gentle", Sadachbia: "Lively",
+  Sadaltager: "Knowledgeable", Sulafat: "Warm"
+};
+const SAMPLE_LANGUAGES = [["ru-RU", "Русский"], ["pl-PL", "Polski"], ["uk-UA", "Українська"], ["de-DE", "Deutsch"], ["en-US", "English"]];
+
 // Which engine carries the voice of new calls. The Gemini key is never sent back to the page:
 // the field only replaces it, and an empty field keeps the saved one.
 export function CallEngineSettings({ config, onSave }) {
@@ -75,19 +86,19 @@ export function CallEngineSettings({ config, onSave }) {
           <span>{t("admin.geminiVoice")}</span>
           <select value={voice} onChange={event => setVoice(event.target.value)}>
             <option value="">{t("admin.geminiVoiceAuto")}</option>
-            {(saved.geminiVoices || []).map(name => <option key={name} value={name}>{name}</option>)}
+            {(saved.geminiVoices || []).map(name => (
+              <option key={name} value={name}>{VOICE_STYLES[name] ? `${name} — ${VOICE_STYLES[name]}` : name}</option>
+            ))}
           </select>
         </label>
         {saved.hasGeminiKey ? (
           <div className="gemini-voice-sample">
             <select value={sampleLang} onChange={event => setSampleLang(event.target.value)} aria-label={t("admin.geminiSampleLanguage")}>
-              <option value="ru-RU">Русский</option>
-              <option value="pl-PL">Polski</option>
-              <option value="en-US">English</option>
+              {SAMPLE_LANGUAGES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
             </select>
             <button type="button" className="secondary-button" disabled={sampleState === "loading"} onClick={playSample}>
               <Icon>{sampleState === "loading" ? "hourglass_top" : "play_arrow"}</Icon>
-              {t("admin.geminiSample", { voice: sampleVoice })}
+              {sampleState === "loading" ? t("admin.geminiSampleLoading") : t("admin.geminiSample", { voice: sampleVoice })}
             </button>
             {sampleState === "error" ? <small className="voice-error">{t("account.voicePreviewError")}</small> : null}
           </div>
