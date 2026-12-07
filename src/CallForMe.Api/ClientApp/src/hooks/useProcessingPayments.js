@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
-// Payments the server has seen but not credited yet; while there are any, ask again every 20 seconds.
+// Payments the server has seen but not credited yet. The server credits them by itself and the page learns of it
+// from the "BalanceChanged" signal; "refresh" is the manual check.
 export function useProcessingPayments(authenticated, tonPayments, onRefreshTon) {
   const [checking, setChecking] = useState(false);
   const processing = useMemo(
@@ -15,12 +16,6 @@ export function useProcessingPayments(authenticated, tonPayments, onRefreshTon) 
       setChecking(false);
     }
   }, [onRefreshTon]);
-
-  useEffect(() => {
-    if (!authenticated || !processing.length) return undefined;
-    const timer = window.setInterval(refresh, 20000);
-    return () => window.clearInterval(timer);
-  }, [authenticated, processing.length, refresh]);
 
   return { processing, checking, refresh };
 }

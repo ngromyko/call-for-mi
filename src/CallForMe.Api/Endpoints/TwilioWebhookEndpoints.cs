@@ -136,7 +136,10 @@ public static class TwilioWebhookEndpoints
                 push.NotConnected(call);
             }
 
-            await hub.Clients.Group(CallHub.GroupName(call.Id)).SendAsync("CallUpdated", call, cancellationToken);
+            if (call.UserId is { } ownerId)
+            {
+                await hub.Clients.Group(CallHub.UserGroupName(ownerId)).SendAsync("CallUpdated", call, cancellationToken);
+            }
 
             if (!IsLiveStatus(call.Status))
             {

@@ -64,9 +64,12 @@ public sealed class SqliteStripePaymentStore : IStripePaymentStore
 
     private readonly SqliteDatabase _database;
 
-    public SqliteStripePaymentStore(SqliteDatabase database)
+    private readonly BalanceSignal? _signal;
+
+    public SqliteStripePaymentStore(SqliteDatabase database, BalanceSignal? signal = null)
     {
         _database = database;
+        _signal = signal;
     }
 
     public async Task<StripePaymentView> CreateAsync(
@@ -191,6 +194,7 @@ public sealed class SqliteStripePaymentStore : IStripePaymentStore
         }
 
         await transaction.CommitAsync(cancellationToken);
+        _signal?.Changed(payment.ClientId, balance);
         return new StripeConfirmResult(
             StripeConfirmOutcome.Credited,
             payment with { Status = Confirmed, ConfirmedAt = confirmedAt },

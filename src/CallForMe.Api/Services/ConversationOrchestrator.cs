@@ -484,8 +484,11 @@ public sealed class ConversationOrchestrator : ICallJournal
         return await SendAssistantMessageAsync(callId, spokenText, text, "operator", cancellationToken);
     }
 
+    // Goes to the owner's own group: their history list and the open call update from the same signal.
     private Task PublishCallAsync(CallSession call, CancellationToken cancellationToken) =>
-        _hub.Clients.Group(CallHub.GroupName(call.Id)).SendAsync("CallUpdated", call, cancellationToken);
+        call.UserId is { } userId
+            ? _hub.Clients.Group(CallHub.UserGroupName(userId)).SendAsync("CallUpdated", call, cancellationToken)
+            : Task.CompletedTask;
 
     private Task PublishTranscriptAsync(Guid callId, TranscriptEntry entry, CancellationToken cancellationToken) =>
         _hub.Clients.Group(CallHub.GroupName(callId)).SendAsync("TranscriptAdded", entry, cancellationToken);

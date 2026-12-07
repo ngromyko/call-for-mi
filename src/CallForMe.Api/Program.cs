@@ -125,6 +125,7 @@ builder.Services.AddSingleton<WelcomeEmailService>();
 builder.Services.AddSingleton<IStripePaymentStore, SqliteStripePaymentStore>();
 builder.Services.AddSingleton<ActiveRelayRegistry>();
 builder.Services.AddSingleton<PushService>();
+builder.Services.AddSingleton<BalanceSignal>();
 builder.Services.AddHttpClient(nameof(TelegramBotService));
 builder.Services.AddSingleton<TelegramBotService>();
 builder.Services.AddHostedService(provider => provider.GetRequiredService<TelegramBotService>());

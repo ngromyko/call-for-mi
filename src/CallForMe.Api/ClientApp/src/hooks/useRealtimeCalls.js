@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiClient } from "../api/client.js";
-import { hasCallChanged } from "../utils/callMetrics.js";
 import { isDemoCall, isLive, speakerName } from "../utils/callState.js";
 import { clearLivePartial, setLivePartial } from "../utils/livePartial.js";
 
@@ -11,8 +10,13 @@ export function useRealtimeCalls({
   authRef,
   loadBalance,
   mergeCall,
-  setActiveCall
+  setActiveCall,
+  onBalanceChanged,
+  onReconnected
 }) {
+  // The server pushes every change (the user's calls, the balance, the open call's words), so nothing here polls.
+  const handlersRef = useRef({ onBalanceChanged, onReconnected });
+  handlersRef.current = { onBalanceChanged, onReconnected };
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const hubRef = useRef(null);
   const subscribedCallIdRef = useRef(null);
@@ -53,6 +57,11 @@ export function useRealtimeCalls({
       }
     });
 
+    hub.on("BalanceChanged", balance => {
+      if (!authRef.current?.authenticated) return;
+      handlersRef.current.onBalanceChanged?.(balance);
+    });
+
     hub.on("RemotePartial", partial => {
       if (!authRef.current?.authenticated || partial?.callId !== activeCallRef.current?.id) return;
       setLivePartial(partial.callId, partial.text);
@@ -69,9 +78,17 @@ export function useRealtimeCalls({
       setActiveCall(updated);
     });
 
-    hub.onreconnected(() => {
-      if (activeCallRef.current?.id) {
-        subscribeActiveCall(activeCallRef.current.id);
+    // While the connection was down, updates were missed: read the current state once.
+    hub.onreconnected(async () => {
+      subscribedCallIdRef.current = null;
+      handlersRef.current.onReconnected?.();
+      const current = activeCallRef.current;
+      if (current?.id && !isDemoCall(current)) {
+        subscribeActiveCall(current.id);
+        apiClient.call(current.id).then(nextCall => {
+          mergeCall(nextCall);
+          setActiveCall(nextCall);
+        }).catch(() => {});
       }
     });
 
@@ -103,27 +120,6 @@ export function useRealtimeCalls({
 
     return () => clearInterval(interval);
   }, [activeCallRef]);
-
-  useEffect(() => {
-    const interval = setInterval(async () => {
-      const current = activeCallRef.current;
-      if (!current?.id || isDemoCall(current) || !isLive(current)) return;
-
-      try {
-        const nextCall = await apiClient.call(current.id);
-        if (hasCallChanged(current, nextCall)) {
-          mergeCall(nextCall);
-          setActiveCall(nextCall);
-          if (!isLive(nextCall)) {
-            loadBalance().catch(() => {});
-          }
-        }
-      } catch {
-      }
-    }, 2500);
-
-    return () => clearInterval(interval);
-  }, [activeCallRef, loadBalance, mergeCall, setActiveCall]);
 
   return {
     elapsedSeconds,

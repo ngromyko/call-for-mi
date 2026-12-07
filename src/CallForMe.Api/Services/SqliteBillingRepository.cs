@@ -8,10 +8,12 @@ public sealed class SqliteBillingRepository : IBillingRepository
 {
     private static readonly TimeSpan TonConfirmationWindow = TimeSpan.FromSeconds(45);
     private readonly SqliteDatabase _database;
+    private readonly BalanceSignal? _signal;
 
-    public SqliteBillingRepository(SqliteDatabase database)
+    public SqliteBillingRepository(SqliteDatabase database, BalanceSignal? signal = null)
     {
         _database = database;
+        _signal = signal;
     }
 
     public async Task<BalanceView> GetBalanceAsync(string clientId, CancellationToken cancellationToken)
@@ -72,6 +74,7 @@ public sealed class SqliteBillingRepository : IBillingRepository
         var newBalance = balance.Balance - amount;
         await UpdateBalanceAsync(connection, (SqliteTransaction)transaction, clientId, newBalance, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        _signal?.Changed(clientId, newBalance);
         return (new BalanceView(clientId, newBalance), null);
     }
 
@@ -86,6 +89,7 @@ public sealed class SqliteBillingRepository : IBillingRepository
         var newBalance = balance.Balance + amount;
         await UpdateBalanceAsync(connection, (SqliteTransaction)transaction, clientId, newBalance, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        _signal?.Changed(clientId, newBalance);
         return new BalanceView(clientId, newBalance);
     }
 
@@ -185,6 +189,7 @@ public sealed class SqliteBillingRepository : IBillingRepository
         await insertRedemption.ExecuteNonQueryAsync(cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
+        _signal?.Changed(clientId, newBalance);
         return (new BalanceView(clientId, newBalance), null);
     }
 
@@ -239,6 +244,7 @@ public sealed class SqliteBillingRepository : IBillingRepository
             if (shouldConfirm)
             {
                 await transaction.CommitAsync(cancellationToken);
+                _signal?.Changed(currentBalance.ClientId, currentBalance.Balance);
                 return (existing with { Status = "Confirmed" }, currentBalance, false);
             }
 
@@ -298,6 +304,7 @@ public sealed class SqliteBillingRepository : IBillingRepository
             confirmed ? "Confirmed" : "Processing",
             createdAt,
             receivedAt);
+        _signal?.Changed(clientId, newBalance);
         return (payment, new BalanceView(clientId, newBalance), true);
     }
 
