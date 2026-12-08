@@ -34,10 +34,10 @@ public static class GeminiLanguageDetector
                 ["parts"] = new JsonArray(
                     new JsonObject
                     {
-                        ["text"] = "This is the voice of a person answering a phone call. Which language do they speak? " +
-                                   "Listen to the sounds; Polish, Ukrainian, Russian and Czech are different languages. If there is too little speech to be sure, " +
-                                   "or it is music or noise, answer unknown. Answer with one of: " +
-                                   string.Join(", ", CallLanguages.Supported) + ", unknown; then a space and how sure you are, 0 to 100. Example: pl-PL 95"
+                        ["text"] = "This is a person on a phone line (there may be noise or music). First line: the language they speak, one of " +
+                                   string.Join(", ", CallLanguages.Supported) + ", or unknown, then a space and how sure you are, 0 to 100. " +
+                                   "Second line: their words exactly as spoken, in that language's own alphabet (Ukrainian and Russian in Cyrillic). " +
+                                   "Polish, Ukrainian, Russian and Czech are different languages. Music, noise or no clear words: write unknown 0 and nothing else."
                     },
                     new JsonObject
                     {
@@ -70,15 +70,37 @@ public static class GeminiLanguageDetector
 
     internal static LanguageGuess? Parse(string? answer)
     {
-        var text = (answer ?? "").Trim();
-        var code = CallLanguages.Supported.FirstOrDefault(item => text.Contains(item, StringComparison.OrdinalIgnoreCase));
-        if (code is null)
+        var lines = (answer ?? "").Trim().Split('\n', 2, StringSplitOptions.TrimEntries);
+        var head = lines[0];
+        var words = lines.Length > 1 ? lines[1] : "";
+        var code = CallLanguages.Supported.FirstOrDefault(item => head.Contains(item, StringComparison.OrdinalIgnoreCase));
+        if (code is null || !Matches(code, words))
         {
+            // Noise and music came back as Russian or Ukrainian: a guess counts only with words that fit it.
             return null;
         }
 
-        var digits = System.Text.RegularExpressions.Regex.Match(text.Replace(code, "", StringComparison.OrdinalIgnoreCase), @"\d+");
+        var digits = System.Text.RegularExpressions.Regex.Match(head.Replace(code, "", StringComparison.OrdinalIgnoreCase), @"\d+");
         return new LanguageGuess(code, digits.Success && int.TryParse(digits.Value, out var certainty) && certainty >= SureAt);
+    }
+
+    /// <summary>The written words are real speech in that language: at least three words, in its alphabet.</summary>
+    internal static bool Matches(string code, string words)
+    {
+        var letters = words.Where(char.IsLetter).ToArray();
+        if (words.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length < 3 || letters.Length < 8)
+        {
+            return false;
+        }
+
+        var cyrillic = letters.Count(ch => ch is >= '\u0400' and <= '\u04FF') > letters.Length * 0.8;
+        var lower = words.ToLowerInvariant();
+        return code switch
+        {
+            "uk-UA" => cyrillic && lower.IndexOfAny(['і', 'ї', 'є', 'ґ']) >= 0,
+            "ru-RU" => cyrillic && lower.IndexOfAny(['і', 'ї', 'є', 'ґ']) < 0,
+            _ => !cyrillic && letters.Count(ch => ch < '\u0250') > letters.Length * 0.8
+        };
     }
 
     /// <summary>Below this the guess only counts when the next phrase agrees.</summary>

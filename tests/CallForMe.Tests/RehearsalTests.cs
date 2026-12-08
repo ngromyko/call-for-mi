@@ -110,10 +110,13 @@ public class RehearsalTests
     }
 
     [Theory]
-    [InlineData("uk-UA 95", "uk-UA", true)]
-    [InlineData("pl-PL 60", "pl-PL", false)]
-    [InlineData("de-DE", "de-DE", false)]
-    [InlineData("unknown", null, false)]
+    [InlineData("uk-UA 95\nАлло, ремонт телефонів, слухаю.", "uk-UA", true)]
+    [InlineData("pl-PL 60\nHalo, remont telefonów, słucham.", "pl-PL", false)]
+    [InlineData("de-DE\nGuten Tag, wie kann ich helfen?", "de-DE", false)]
+    [InlineData("ru-RU 95\nХалё", null, false)]
+    [InlineData("uk-UA 95\nAlo, remont telefoniv, slukhayu", null, false)]
+    [InlineData("ru-RU 95\nАлло, ремонт телефонів, слухаю.", null, false)]
+    [InlineData("unknown 0", null, false)]
     public void Language_guess_is_read_with_its_certainty(string answer, string? code, bool sure)
     {
         var guess = GeminiLanguageDetector.Parse(answer);
