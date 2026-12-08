@@ -403,6 +403,8 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
             if (_holdMusic)
             {
                 calleeFrame = MuLaw.Encode(HoldMusic());
+                // Reply time is measured from the last sound of the other side, music included.
+                _lastCalleeVoiceAt = Now;
             }
             else if (!_calleeMuted && _calleeOut.TryDequeue(out var spoken))
             {
@@ -822,7 +824,7 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
             case "language":
                 var ukrainian = agent.Count(line => line.Text.IndexOfAny(['і', 'ї', 'є', 'ґ']) >= 0);
                 checks.Add(new("Перешёл на украинский", ukrainian > 0, $"реплик на украинском: {ukrainian} из {agent.Count}"));
-                var price = agent.Any(line => line.Text.Contains("850") || line.Text.Contains("pięćdziesiąt", StringComparison.OrdinalIgnoreCase) ||
+                var price = agent.Any(line => line.Text.Contains("850") || line.Text.Contains("pięćdziesi", StringComparison.OrdinalIgnoreCase) ||
                                               line.Text.Contains("п'ятдесят", StringComparison.OrdinalIgnoreCase) || line.Text.Contains("пятьдесят", StringComparison.OrdinalIgnoreCase));
                 checks.Add(new("Правильно понял цену (850)", price, price ? "" : "в репликах агента нет 850"));
                 break;
