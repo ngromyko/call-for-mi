@@ -43,7 +43,13 @@ public sealed class GeminiVoicePreview(IGeminiLiveConnector connector, IOptionsM
                 return await File.ReadAllBytesAsync(path, cancellationToken);
             }
 
-            var pcm = await SpeakAsync(current, chosen, sample.Language, sample.Text, cancellationToken);
+            // The model now and then answers the line instead of reading it: a few tries.
+            byte[]? pcm = null;
+            for (var attempt = 0; attempt < 3 && pcm is null; attempt++)
+            {
+                pcm = await SpeakAsync(current, chosen, sample.Language, sample.Text, cancellationToken);
+            }
+
             if (pcm is null || pcm.Length < SampleRate)
             {
                 return null;
@@ -68,8 +74,9 @@ public sealed class GeminiVoicePreview(IGeminiLiveConnector connector, IOptionsM
         {
             await using var session = await connector.ConnectAsync(new GeminiSessionSetup(
                 current.ModelOrDefault,
-                "You read lines aloud for a voice sample. When you get a line, say exactly that line, warmly and naturally, " +
-                "like a friendly person on the phone. Say nothing else before or after it.",
+                "You are a voice actor recording a sample. You never take part in a conversation and never reply to what a line says. " +
+                "Each message gives you a script between << and >>: read the script aloud word for word, warmly and naturally, " +
+                "like a friendly person on the phone, and say nothing else before or after it.",
                 voice,
                 language,
                 []), timeout.Token);
@@ -87,7 +94,7 @@ public sealed class GeminiVoicePreview(IGeminiLiveConnector connector, IOptionsM
                 if (message.SetupComplete && !asked)
                 {
                     asked = true;
-                    await session.SendAsync(GeminiLiveProtocol.Text(text), timeout.Token);
+                    await session.SendAsync(GeminiLiveProtocol.Text($"Read this script aloud, word for word: <<{text}>>"), timeout.Token);
                 }
 
                 spoken.Append(message.OutputTranscription);
