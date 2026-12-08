@@ -66,6 +66,8 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private DateTimeOffset _lastRemoteWordAt = DateTimeOffset.MinValue;
     // Last time the phone side carried real sound (speech, hold music, an announcement), in UTC ticks.
     private long _lastRemoteSoundTicks;
+    private string _lastDigits = "";
+    private DateTimeOffset _lastDigitsAt = DateTimeOffset.MinValue;
     private DateTimeOffset _lastAgentAudioAt = DateTimeOffset.MinValue;
     private DateTimeOffset _quietSince;
     private DateTimeOffset _phaseSince;
@@ -457,6 +459,16 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                     break;
                 }
 
+                // The model sometimes sends the same press twice in a row; a menu would take "22" as two choices.
+                var pressedAt = DateTimeOffset.UtcNow;
+                if (digits == _lastDigits && pressedAt - _lastDigitsAt < TimeSpan.FromSeconds(4) && _lastRemoteWordAt < _lastDigitsAt)
+                {
+                    result = $"Already pressed {digits} a moment ago. Do not press it again; listen to what the menu says next.";
+                    break;
+                }
+
+                _lastDigits = digits;
+                _lastDigitsAt = pressedAt;
                 await SetPhaseAsync(CallPhase.Menu);
                 await PlayDigitsAsync(digits);
                 QueueJournal(ct => journal.AddSystemAsync(_callId, digits, AgentSources.DigitsSent, ct));

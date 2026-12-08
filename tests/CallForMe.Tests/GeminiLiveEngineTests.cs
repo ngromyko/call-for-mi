@@ -507,6 +507,19 @@ public class GeminiCallBridgeTests
     }
 
     [Fact]
+    public async Task The_same_press_twice_in_a_row_is_played_once()
+    {
+        await using var harness = await Harness.StartAsync();
+        var press = new Dictionary<string, string> { ["digits"] = "2" };
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { FunctionCalls = [new GeminiFunctionCall("c1", GeminiCallTools.PressDigits, press)] });
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { FunctionCalls = [new GeminiFunctionCall("c2", GeminiCallTools.PressDigits, press)] });
+
+        await Eventually(() => harness.Gemini.Sent.Count(json => json.Contains("toolResponse")) == 2);
+        Assert.Equal(DtmfTones.Generate("2").Length, harness.Phone.MediaBytes);
+        Assert.Contains(harness.Gemini.Sent, json => json.Contains("\"c2\"") && json.Contains("Already pressed"));
+    }
+
+    [Fact]
     public async Task Secret_digits_reach_the_line_but_never_gemini_or_the_transcript()
     {
         await using var harness = await Harness.StartAsync();

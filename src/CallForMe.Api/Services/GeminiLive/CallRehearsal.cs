@@ -236,6 +236,7 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
     // While the other side talks over the agent it does not hear it, so it keeps talking instead of yielding.
     private volatile bool _calleeDeaf;
     private double _agentSpeakingSince = -1;
+    private volatile bool _cutPending;
     private double? _calleeFirstSpokeAt;
     private double _lastCalleeVoiceAt = -1;
     private bool _agentSpeaking;
@@ -400,6 +401,13 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
             else if (!_calleeMuted && _calleeOut.TryDequeue(out var spoken))
             {
                 calleeFrame = spoken;
+                if (_cutPending)
+                {
+                    // Counted where the words actually start on the line: over the agent, or only after it.
+                    _cutPending = false;
+                    _report.Add(Now, "event", agentVoice ? "Собеседник перебивает агента" : "Собеседник заговорил, когда агент уже закончил");
+                }
+
                 _lastCalleeVoiceAt = Now;
                 _calleeFirstSpokeAt ??= Now;
             }
@@ -451,6 +459,17 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
             _agentPartial.RemoveRange(0, take);
             return frame;
         }
+    }
+
+    private double QueuedAgentSeconds()
+    {
+        var bytes = _agentOut.Sum(item => item is byte[] chunk ? chunk.Length : 0);
+        lock (_agentPartial)
+        {
+            bytes += _agentPartial.Count;
+        }
+
+        return bytes / 8000.0;
     }
 
     private short[] HoldMusic()
@@ -582,14 +601,16 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
             {
                 // Wait until the agent is well into a sentence, then talk over it.
                 var waitFrom = Now;
-                while (!_stop.IsCancellationRequested && !(_agentSpeakingSince >= 0 && Now - _agentSpeakingSince > 1.2) && Now - waitFrom < 40)
+                // The other side needs a second or two to start talking: cut in only when the agent still has
+                // at least three seconds of speech queued, so the words really land on top of it.
+                while (!_stop.IsCancellationRequested && !(_agentSpeakingSince >= 0 && Now - _agentSpeakingSince > 0.8 && QueuedAgentSeconds() > 3) && Now - waitFrom < 40)
                 {
                     await Task.Delay(50, _stop.Token);
                 }
 
                 _calleeTurnDone = false;
                 _calleeDeaf = true;
-                _report.Add(Now, "event", "Собеседник перебивает агента");
+                _cutPending = true;
                 await SendCalleeAsync(GeminiLiveProtocol.Text($"[CUT IN] Say now: \"{cue.Text}\""));
                 var cutAt = Now;
                 while (!_stop.IsCancellationRequested && !_calleeTurnDone && Now - cutAt < 10)
