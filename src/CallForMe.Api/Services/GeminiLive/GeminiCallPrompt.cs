@@ -143,7 +143,7 @@ public static class GeminiCallPrompt
             ? $"Speak {language} for the whole call."
             : switched
                 ? $"The other side speaks {language}: speak {language} from now on. If they move to yet another language, call switch_language."
-                : $"Start in {language}. Listen to which language the other side actually speaks: if it is another one, or they ask for one, call switch_language with it at once, before you say anything, and then stay in it.";
+                : $"Start in {language}. Listen to which language the other side actually speaks: if it is another one, or they ask for one, call switch_language with it at once, before you say anything, and then stay in it. Close languages are easy to mix up on a phone line, so judge by the sounds and words themselves: Ukrainian 'алло', 'слухаю', 'дякую', 'телефонів' or Russian 'слушаю', 'спасибо' are not Polish 'słucham', 'dziękuję'. Your own reading of their words leans towards {language}, so trust the sound over it.";
         var manual = call.AutoPilot
             ? ""
             : """
