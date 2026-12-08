@@ -1,118 +1,81 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Dialog.jsx";
 import { MAX_SECONDS, startRecording, transcribe } from "../utils/dictation.js";
-import { defaultUserLanguage } from "../data/languages.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
 const BARS = 32;
-const Recognition = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
+// A bar this high counts as voice; this much quiet after a phrase sends it off to be written down.
+const VOICE = 0.35;
+const PAUSE_MS = 650;
+const MIN_PHRASE_MS = 1200;
+const MAX_PHRASE_MS = 8000;
 
 // A microphone in the corner of a text field: tap, speak, tap again. While it records, live sound waves run
-// along the bottom of the field, and where the browser can recognise speech (Chrome, Safari) the words appear
-// as they are said: each finished phrase goes into the field at once, the phrase still being said shows above
-// the waves. Where it cannot, or it heard nothing, the recording is written down by Gemini after the stop.
-export function DictationButton({ onText, disabled, language }) {
-  const { t, locale } = useI18n();
+// along the bottom of the field, and every phrase is written down as soon as you pause (Gemini, on the server),
+// so the words appear in the field while you keep talking, in every browser, Safari on iPhone included.
+export function DictationButton({ onText, disabled }) {
+  const { t } = useI18n();
   const [state, setState] = useState("idle"); // idle | recording | working
+  const [writing, setWriting] = useState(0);
   const [error, setError] = useState("");
   const [levels, setLevels] = useState(() => new Array(BARS).fill(0));
-  const [live, setLive] = useState("");
   const recorder = useRef(null);
-  const recognition = useRef(null);
-  const heard = useRef(false);
-  const liveRef = useRef("");
   const frame = useRef(0);
-  const began = useRef(0);
+  const button = useRef(null);
+  const queue = useRef(Promise.resolve());
+  const said = useRef(false);
   const onTextRef = useRef(onText);
   onTextRef.current = onText;
 
   const supported = typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia;
 
-  const stopRecognition = () => {
-    const current = recognition.current;
-    recognition.current = null;
-    if (!current) return;
-    current.onend = null;
-    try { current.stop(); } catch { /* already stopped */ }
-  };
-
   useEffect(() => () => {
     cancelAnimationFrame(frame.current);
-    stopRecognition();
     recorder.current?.cancel();
   }, []);
 
-  const startRecognition = () => {
-    if (!Recognition) return;
-    const speech = new Recognition();
-    speech.lang = language || defaultUserLanguage(locale);
-    speech.continuous = true;
-    speech.interimResults = true;
-    speech.onresult = event => {
-      let pending = "";
-      for (let index = event.resultIndex; index < event.results.length; index += 1) {
-        const result = event.results[index];
-        const text = result[0].transcript.trim();
-        if (!text) continue;
-        if (result.isFinal) {
-          heard.current = true;
-          onTextRef.current(text);
-        } else {
-          pending += `${text} `;
-        }
+  // Phrases are written down side by side but land in the field in the order they were said.
+  const send = wav => {
+    setWriting(count => count + 1);
+    const text = transcribe(wav).catch(() => null);
+    queue.current = queue.current.then(async () => {
+      const words = await text;
+      setWriting(count => count - 1);
+      if (words === null) {
+        setError(t("dictation.failed"));
+        return;
       }
-      liveRef.current = pending.trim();
-      setLive(liveRef.current);
-    };
-    // Chrome ends a session after a pause: keep listening until the button is tapped again.
-    speech.onend = () => {
-      if (recognition.current !== speech) return;
-      try { speech.start(); } catch { recognition.current = null; }
-    };
-    speech.onerror = event => {
-      if (event.error === "not-allowed" || event.error === "service-not-allowed" || event.error === "audio-capture") {
-        recognition.current = null;
-      }
-    };
-    recognition.current = speech;
-    try { speech.start(); } catch { recognition.current = null; }
+      if (!words) return;
+      said.current = true;
+      onTextRef.current(words);
+      // Keep the newest words in view above the waves.
+      requestAnimationFrame(() => {
+        const field = button.current?.closest(".voice-field")?.querySelector("textarea");
+        if (field) field.scrollTop = field.scrollHeight;
+      });
+    });
   };
 
   const finish = async () => {
     cancelAnimationFrame(frame.current);
     const current = recorder.current;
     recorder.current = null;
-    const pending = liveRef.current;
-    liveRef.current = "";
-    stopRecognition();
-    setLive("");
     if (!current) return;
-    // The words already came in live: nothing more to wait for.
-    if (heard.current || pending) {
-      if (pending) onTextRef.current(pending);
-      current.cancel();
-      setState("idle");
-      setLevels(new Array(BARS).fill(0));
-      return;
-    }
     setState("working");
-    try {
-      const text = await transcribe(await current.stop());
-      if (text) onTextRef.current(text);
-      else setError(t("dictation.nothing"));
-    } catch {
-      setError(t("dictation.failed"));
-    } finally {
-      setState("idle");
-      setLevels(new Array(BARS).fill(0));
-    }
+    if (phrase.current.voiced) send(current.segment());
+    current.cancel();
+    await queue.current;
+    if (!said.current) setError(t("dictation.nothing"));
+    setState("idle");
+    setLevels(new Array(BARS).fill(0));
   };
+
+  // The phrase being said: when it began, whether it had any voice, when the voice was last heard.
+  const phrase = useRef({ began: 0, voiced: false, lastVoice: 0 });
 
   const start = async () => {
     setError("");
-    setLive("");
-    liveRef.current = "";
-    heard.current = false;
+    said.current = false;
     try {
       recorder.current = await startRecording();
     } catch {
@@ -120,20 +83,34 @@ export function DictationButton({ onText, disabled, language }) {
       return;
     }
     setState("recording");
-    startRecognition();
-    began.current = Date.now();
+    const began = Date.now();
+    phrase.current = { began, voiced: false, lastVoice: began };
     let last = 0;
     const tick = now => {
-      if (!recorder.current) return;
-      if (Date.now() - began.current >= MAX_SECONDS * 1000) {
+      const current = recorder.current;
+      if (!current) return;
+      const clock = Date.now();
+      if (clock - began >= MAX_SECONDS * 1000) {
         finish();
         return;
       }
       // A new bar about 16 times a second; the newest is on the right.
       if (now - last > 60) {
         last = now;
-        const level = Math.min(1, Math.sqrt(recorder.current.level() * 12));
-        setLevels(current => [...current.slice(1), level]);
+        const level = Math.min(1, Math.sqrt(current.level() * 12));
+        setLevels(bars => [...bars.slice(1), level]);
+        const p = phrase.current;
+        if (level >= VOICE) {
+          p.voiced = true;
+          p.lastVoice = clock;
+        }
+        const length = clock - p.began;
+        const paused = p.voiced && clock - p.lastVoice >= PAUSE_MS && length >= MIN_PHRASE_MS;
+        if (paused || length >= MAX_PHRASE_MS) {
+          const wav = current.segment();
+          if (p.voiced) send(wav);
+          phrase.current = { began: clock, voiced: false, lastVoice: clock };
+        }
       }
       frame.current = requestAnimationFrame(tick);
     };
@@ -145,15 +122,15 @@ export function DictationButton({ onText, disabled, language }) {
   const label = state === "recording" ? t("dictation.stop") : t("dictation.start");
   return (
     <>
-      {state === "recording" && live ? <div className="voice-live" aria-live="polite">{live.length > 90 ? `…${live.slice(-90)}` : live}</div> : null}
       {state !== "idle" ? (
-        <div className={`voice-wave ${state}`} aria-hidden="true">
+        <div className={`voice-wave ${state} ${writing > 0 ? "writing" : ""}`} aria-hidden="true">
           {levels.map((level, index) => (
             <i key={index} style={{ transform: `scaleY(${Math.max(0.08, level)})` }} />
           ))}
         </div>
       ) : null}
       <button
+        ref={button}
         type="button"
         className={`voice-button ${state === "recording" ? "listening" : ""}`}
         onClick={state === "recording" ? finish : start}

@@ -420,19 +420,8 @@
   font-weight: 700;
 }
 
-/* Dictation: the phrase still being said, just above the waves, until it lands in the field. */
-.voice-live {
-  position: absolute;
-  left: 12px;
-  right: 60px;
-  bottom: 72px;
-  padding: 6px 12px;
-  border-radius: 12px;
-  background: rgba(28,24,40,.86);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.35;
-  pointer-events: none;
-  animation: m-rise-in var(--dur-enter, 200ms) var(--ease-out, ease) backwards;
-}
+/* Dictation: the text moves up above the waves while recording, so nothing is hidden under them;
+   a soft violet glow on the waves while a phrase is being written down. */
+.voice-field:has(.voice-wave) textarea { padding-bottom: 66px; }
+.voice-wave.writing { animation: voice-writing 1.1s ease-in-out infinite; }
+@keyframes voice-writing { 0%, 100% { box-shadow: 0 0 0 1px var(--line); } 50% { box-shadow: 0 0 0 1px var(--violet), 0 0 0 5px rgba(118,80,196,.16); } }

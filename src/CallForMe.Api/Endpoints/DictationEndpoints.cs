@@ -9,7 +9,7 @@ namespace CallForMe.Api.Endpoints;
 public static class DictationEndpoints
 {
     private const int MaxBytes = 3 * 1024 * 1024;
-    private const int PerHour = 40;
+    private const int PerHour = 600;
     private static readonly ConcurrentDictionary<Guid, (DateTimeOffset Since, int Count)> Uses = new();
 
     public static void MapDictationEndpoints(this WebApplication app)

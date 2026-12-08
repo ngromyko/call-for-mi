@@ -11,6 +11,8 @@ export async function startRecording() {
   const source = context.createMediaStreamSource(stream);
   const processor = context.createScriptProcessor(4096, 1, 1);
   const chunks = [];
+  // Where the phrase not yet sent begins, in chunks.
+  let cut = 0;
   let level = 0;
   processor.onaudioprocess = event => {
     const data = event.inputBuffer.getChannelData(0);
@@ -24,6 +26,12 @@ export async function startRecording() {
 
   return {
     level: () => level,
+    /** The audio since the last call, as WAV: a phrase to write down while the recording goes on. */
+    segment() {
+      const part = chunks.slice(cut);
+      cut = chunks.length;
+      return toWav(downsample(join(part), context.sampleRate));
+    },
     async stop() {
       processor.disconnect();
       source.disconnect();

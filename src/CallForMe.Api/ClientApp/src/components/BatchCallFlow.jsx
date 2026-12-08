@@ -244,7 +244,6 @@ export function BatchCallFlow({ config, balance, onStart, onClose, onTopUp }) {
           />
           {/* The same microphone as the goal of a single call: live sound waves while it records. */}
           <DictationButton
-            language={userLanguage}
             disabled={step === "searching"}
             onText={text => setQuery(current => (current ? `${current.trimEnd()} ${text}` : text))}
           />

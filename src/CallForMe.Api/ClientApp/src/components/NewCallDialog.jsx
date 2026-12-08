@@ -237,7 +237,6 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
             />
             {/* Say the goal instead of typing it: the words are added to what is already written. */}
             <DictationButton
-              language={form.userLanguage}
               disabled={submitting}
               onText={text => setForm(current => ({ ...current, prompt: current.prompt.trim() ? `${current.prompt.trim()} ${text}` : text }))}
             />
