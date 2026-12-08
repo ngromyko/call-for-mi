@@ -74,7 +74,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private int _probeSound;
     private int _probeQuiet;
     private int _probeAttempts;
-    private const int ProbeAttempts = 2;
+    private const int ProbeAttempts = 3;
     private int _reconnects;
     private Task _receiveLoop = Task.CompletedTask;
     private Task _tickLoop = Task.CompletedTask;
@@ -487,9 +487,10 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
         _services.Logger.LogInformation("Language check for call {CallId}: {Language} in {Ms} ms ({Seconds:0.0} s of audio).",
             _callId, heard ?? "unsure", watch.ElapsedMilliseconds, audio.Length / 32000.0);
-        if (heard is null)
+        if (heard is null || string.Equals(heard, _currentLanguage, StringComparison.OrdinalIgnoreCase))
         {
-            // Unsure (music, a beep, too short): listen to the next phrase once more.
+            // Unsure (music, a beep, too short), or the expected language: check the next phrase too, a few times,
+            // as one short phrase in a close language (Ukrainian heard as Polish) can fool the check.
             _probing = _probeAttempts < ProbeAttempts && _language is null;
             return;
         }
