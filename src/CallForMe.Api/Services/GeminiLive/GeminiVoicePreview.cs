@@ -10,7 +10,7 @@ namespace CallForMe.Api.Services.GeminiLive;
 /// </summary>
 public sealed class GeminiVoicePreview(IGeminiLiveConnector connector, IOptionsMonitor<GeminiLiveOptions> options, ILogger<GeminiVoicePreview> logger)
 {
-    private const int SampleVersion = 1;
+    private const int SampleVersion = 2;
     private const int SampleRate = 24000;
     private static readonly string CacheDirectory = Path.GetFullPath(Path.Combine("data", "voice-previews"));
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Locks = new();
@@ -74,6 +74,7 @@ public sealed class GeminiVoicePreview(IGeminiLiveConnector connector, IOptionsM
                 language,
                 []), timeout.Token);
             using var audio = new MemoryStream();
+            var spoken = new System.Text.StringBuilder();
             var asked = false;
             while (await session.ReceiveAsync(timeout.Token) is { } message)
             {
@@ -89,6 +90,7 @@ public sealed class GeminiVoicePreview(IGeminiLiveConnector connector, IOptionsM
                     await session.SendAsync(GeminiLiveProtocol.Text(text), timeout.Token);
                 }
 
+                spoken.Append(message.OutputTranscription);
                 foreach (var chunk in message.Audio)
                 {
                     audio.Write(chunk);
@@ -96,8 +98,15 @@ public sealed class GeminiVoicePreview(IGeminiLiveConnector connector, IOptionsM
 
                 if (message.TurnComplete && audio.Length > 0)
                 {
-                    return audio.ToArray();
+                    break;
                 }
+            }
+
+            // A Live model may answer the line instead of reading it: keep the sample only when it said the line.
+            if (!SaidTheLine(text, spoken.ToString()))
+            {
+                logger.LogWarning("Gemini voice sample for {Voice} did not read the line: {Spoken}", voice, spoken.ToString());
+                return null;
             }
 
             return audio.Length > 0 ? audio.ToArray() : null;
@@ -107,6 +116,16 @@ public sealed class GeminiVoicePreview(IGeminiLiveConnector connector, IOptionsM
             logger.LogWarning("Gemini voice sample for {Voice} failed: {Error}", voice, exception.Message);
             return null;
         }
+    }
+
+    internal static bool SaidTheLine(string line, string spoken)
+    {
+        static HashSet<string> Words(string text) => text.ToLowerInvariant()
+            .Split(text.Where(ch => !char.IsLetterOrDigit(ch)).Distinct().Append(' ').ToArray(), StringSplitOptions.RemoveEmptyEntries)
+            .ToHashSet();
+        var expected = Words(line);
+        var heard = Words(spoken);
+        return expected.Count > 0 && expected.Count(heard.Contains) >= expected.Count * 0.6;
     }
 
     private static byte[] Wav(byte[] pcm)
