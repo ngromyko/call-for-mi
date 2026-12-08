@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using CallForMe.Api.Models;
 using CallForMe.Api.Options;
 using Microsoft.AspNetCore.DataProtection;
+using CallForMe.Api.Endpoints;
 using Microsoft.Extensions.Options;
 
 namespace CallForMe.Api.Services;
@@ -183,12 +184,22 @@ public sealed class TelegramBotService : BackgroundService
         var texts = Texts(from);
         using var scope = _scopes.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<IUserRepository>();
-        var (user, _) = await users.GetOrCreateTelegramAsync(new TelegramUserProfile(
+        var (user, newAccount) = await users.GetOrCreateTelegramAsync(new TelegramUserProfile(
             from["id"]!.GetValue<long>(),
             from["username"]?.GetValue<string>(),
             from["first_name"]?.GetValue<string>(),
             from["last_name"]?.GetValue<string>(),
             null), CancellationToken.None);
+        if (newAccount)
+        {
+            // An account first made by the bot gets the same welcome credits as one made by Telegram sign-in on the site.
+            await AuthEndpoints.GiveWelcomeBonusAsync(
+                scope.ServiceProvider.GetRequiredService<IBillingRepository>(),
+                scope.ServiceProvider.GetRequiredService<IOptionsMonitor<WelcomeBonusOptions>>().CurrentValue,
+                user,
+                _logger,
+                CancellationToken.None);
+        }
         var api = new BotApi(this, user.Id, loopbackUrl);
 
         if (conversation.LastActivity < DateTimeOffset.UtcNow - ConversationLifetime)

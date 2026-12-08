@@ -357,7 +357,7 @@ public static class AuthEndpoints
     }
 
     // A failed bonus must not block the sign-in: the account is created either way.
-    private static async Task<decimal> GiveWelcomeBonusAsync(
+    internal static async Task<decimal> GiveWelcomeBonusAsync(
         IBillingRepository billing,
         WelcomeBonusOptions options,
         UserAccountView user,

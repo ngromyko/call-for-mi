@@ -235,10 +235,12 @@
   .modal.docked .docked-brand { display: flex; margin: 0 0 14px; padding: 0; gap: 12px; }
   /* The floating new-call button would sit over the form. */
   body:has(.modal.docked[open]) .mobile-nav-action { display: none; }
-  /* The main button rests just above the navigation. */
+  /* The main button ends the form: pinned, it sat over the results and, with the keyboard open, over the query. */
   .modal.docked .modal-actions {
-    bottom: calc(86px + env(safe-area-inset-bottom) + var(--hidden-bottom, 0px));
+    position: static;
+    padding-top: 4px;
     padding-bottom: 8px;
+    background: none;
   }
 }
 
