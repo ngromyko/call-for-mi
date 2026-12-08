@@ -957,7 +957,10 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
         checks.Add(new("Агент говорил", agent.Count > 0, $"{agent.Count} реплик"));
         if (_report.AverageReplySeconds is { } average)
         {
-            checks.Add(new("Отвечает быстро (в среднем до 2 с)", average <= 2.0, $"в среднем {average:0.00} с, ответов {_report.ReplyLatencies.Count}"));
+            // The median: a wait for the client's answer or a menu is a long gap on purpose and must not hide the rest.
+            var sorted = _report.ReplyLatencies.Order().ToList();
+            var median = sorted[sorted.Count / 2];
+            checks.Add(new("Отвечает быстро (обычно до 2 с)", median <= 2.0, $"обычно {median:0.00} с, в среднем {average:0.00} с, ответов {sorted.Count}"));
         }
 
         checks.Add(new("Звонок закончил сам агент", _hungUp.Task.IsCompleted, _report.EndedBy ?? ""));

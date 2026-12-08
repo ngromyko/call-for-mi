@@ -507,6 +507,32 @@ public class GeminiCallBridgeTests
     }
 
     [Fact]
+    public async Task Talking_over_the_end_of_a_finished_reply_stops_the_line()
+    {
+        await using var harness = await Harness.StartAsync();
+        // Three seconds of speech arrive at once and the turn is over, but the line is still playing it.
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { Audio = [new byte[24000 * 2 * 3]], OutputTranscription = "Dzień dobry, dzwonię w sprawie wizyty." });
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { TurnComplete = true });
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { InputTranscription = "Chwileczkę" });
+
+        Assert.Contains("clear", harness.Phone.Events);
+        await Eventually(() => harness.Journal.Interrupted);
+        Assert.Contains(harness.Gemini.Sent, json => RealtimeText(json)?.Contains("cut in") == true);
+    }
+
+    [Fact]
+    public async Task Talking_after_the_reply_has_played_is_not_an_interruption()
+    {
+        await using var harness = await Harness.StartAsync();
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { Audio = [new byte[480]], OutputTranscription = "Tak." });
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { TurnComplete = true });
+        await Task.Delay(400);
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { InputTranscription = "Dobrze" });
+
+        Assert.DoesNotContain("clear", harness.Phone.Events);
+    }
+
+    [Fact]
     public async Task The_same_press_twice_in_a_row_is_played_once()
     {
         await using var harness = await Harness.StartAsync();

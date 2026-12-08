@@ -70,6 +70,8 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private string _lastDigits = "";
     private DateTimeOffset _lastDigitsAt = DateTimeOffset.MinValue;
     private DateTimeOffset _lastAgentAudioAt = DateTimeOffset.MinValue;
+    // Gemini sends speech faster than it plays: when the line will have played everything sent so far.
+    private DateTimeOffset _playbackEndsAt = DateTimeOffset.MinValue;
     private DateTimeOffset _quietSince;
     private DateTimeOffset _phaseSince;
     private DateTimeOffset? _hangupDeadline;
@@ -357,11 +359,22 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             }
         }
 
+        var cutIn = false;
         await _gate.WaitAsync(_lifetime.Token);
         try
         {
             if (message.InputTranscription is { Length: > 0 } heard)
             {
+                // The other side talks while the end of a finished reply is still playing. Gemini will not report
+                // that as an interruption (its turn is over), so stop the line here, as Twilio would on barge-in.
+                if (!_generating && now + TimeSpan.FromMilliseconds(300) < _playbackEndsAt && heard.Any(char.IsLetter))
+                {
+                    _playbackEndsAt = now;
+                    cutIn = true;
+                    await SendToPhoneAsync(MediaStreamProtocol.Clear(_streamSid));
+                    QueueJournal(ct => _services.Journal.MarkInterruptedAsync(_callId, null, ct));
+                }
+
                 _remoteLine.Append(heard);
                 _lastRemoteWordAt = now;
                 _quietSince = now;
@@ -387,6 +400,8 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 if (muLaw.Length > 0)
                 {
                     await SendToPhoneAsync(MediaStreamProtocol.Media(_streamSid, muLaw));
+                    var from = _playbackEndsAt > now ? _playbackEndsAt : now;
+                    _playbackEndsAt = from + TimeSpan.FromSeconds(muLaw.Length / 8000.0);
                 }
 
                 _anyAgentAudio = true;
@@ -403,6 +418,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             {
                 // The other side talked over the assistant: drop the rest of what Twilio still has queued.
                 await SendToPhoneAsync(MediaStreamProtocol.Clear(_streamSid));
+                _playbackEndsAt = now;
                 FlushAssistantLine(interrupted: true);
                 _generating = false;
             }
@@ -421,6 +437,11 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         finally
         {
             _gate.Release();
+        }
+
+        if (cutIn)
+        {
+            await SendToGeminiAsync(GeminiLiveProtocol.Text("[The other side cut in while the end of your last reply was playing; they did not hear the rest of it.]"));
         }
 
         foreach (var call in message.FunctionCalls)
@@ -457,7 +478,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 }
 
                 QueueJournal(ct => journal.SetAgentStateAsync(_callId, _phase, question, updateQuestion: true, ct));
-                result = "The question is on your client's screen. Tell the other side briefly that you are checking with your client, then wait for the [USER] answer.";
+                result = "The question is on your client's screen. Tell the other side briefly, in the language of the call, that you are checking with your client, then wait for the [USER] answer.";
                 scheduling = "WHEN_IDLE";
                 break;
             }
