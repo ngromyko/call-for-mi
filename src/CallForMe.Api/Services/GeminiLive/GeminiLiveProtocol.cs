@@ -36,7 +36,8 @@ public sealed record GeminiSessionSetup(
     string? LanguageCode,
     IReadOnlyList<GeminiTool> Tools,
     string? ResumptionHandle = null,
-    string? ThinkingLevel = null);
+    string? ThinkingLevel = null,
+    bool GoogleSearch = false);
 
 /// <param name="NonBlocking">The model goes on talking while the call runs, and a SILENT response does not make it speak
 /// again (Gemini 4 Live repeated its whole reply after a blocking report_line). Sent only to models that support it.</param>
@@ -130,9 +131,21 @@ public static class GeminiLiveProtocol
                 ? new JsonObject()
                 : new JsonObject { ["handle"] = setup.ResumptionHandle }
         };
+        var tools = new JsonArray();
         if (declarations.Count > 0)
         {
-            body["tools"] = new JsonArray(new JsonObject { ["functionDeclarations"] = declarations });
+            tools.Add(new JsonObject { ["functionDeclarations"] = declarations });
+        }
+
+        // Public facts a task can need (weather, opening hours, an address) are looked up, not asked of the client.
+        if (setup.GoogleSearch)
+        {
+            tools.Add(new JsonObject { ["googleSearch"] = new JsonObject() });
+        }
+
+        if (tools.Count > 0)
+        {
+            body["tools"] = tools;
         }
 
         return new JsonObject { ["setup"] = body }.ToJsonString();

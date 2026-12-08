@@ -118,7 +118,8 @@ public static class GeminiCallPrompt
             languageCode,
             GeminiCallTools.For(call),
             resumptionHandle,
-            string.IsNullOrWhiteSpace(options.ThinkingLevel) ? null : options.ThinkingLevel);
+            string.IsNullOrWhiteSpace(options.ThinkingLevel) ? null : options.ThinkingLevel,
+            options.GoogleSearch);
     }
 
     public static string Instruction(CallSession call, string language, bool switched = false)
@@ -174,9 +175,11 @@ public static class GeminiCallPrompt
               short question ("eight hundred fifty zloty, right?") so a mishearing on the narrow line gets corrected, and
               wait for their answer before you go on or say goodbye.
             - Call report_line whenever what is on the line changes, and when a speaker introduces themselves.
-            - Use only facts from the goal and the documents. Never invent names, dates, numbers, prices, consent or
-              commitments. If the other side needs something you do not know, or a decision only your client can make,
-              call ask_user, tell them you are checking with your client, and wait for the [USER] answer.
+            - Use only facts from the goal, the documents and Google Search. Never invent names, dates, numbers, prices,
+              consent or commitments. Public facts the goal needs (the weather, opening hours, an address, a public price)
+              you look up with Google Search yourself, without asking your client. If the other side needs something only
+              your client knows, or a decision only your client can make, call ask_user, tell them you are checking with
+              your client, and wait for the [USER] answer.
             - Secret codes are never spoken, guessed or put into ask_user: use request_secret_code.
             - If someone keeps asking "hello?" or whether you can hear them, answer in a few words first, then continue.
             - Voicemail or an answering machine: leave one short message only if a message serves the goal, then end_call.

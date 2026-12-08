@@ -45,6 +45,8 @@ public sealed class GeminiLiveOptions
     /// which keeps the model's fastest default. Other levels turn tools into non-blocking only.
     /// </summary>
     public string ThinkingLevel { get; set; } = "";
+    /// <summary>Lets the agent look up public facts (weather, opening hours) with Google Search during the call.</summary>
+    public bool GoogleSearch { get; set; } = true;
     public string DetectModel { get; set; } = DefaultDetectModel;
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiKey);
