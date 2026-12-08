@@ -40,8 +40,26 @@ public static class GeminiCallTools
     public const string RequestSecretCode = "request_secret_code";
     public const string ReportLine = "report_line";
     public const string EndCall = "end_call";
+    public const string SwitchLanguage = "switch_language";
 
-    public static IReadOnlyList<GeminiTool> For(CallSession call) =>
+    public static IReadOnlyList<GeminiTool> For(CallSession call)
+    {
+        var tools = All(call).ToList();
+        if (!GeminiCallPrompt.ChosenByUser(call))
+        {
+            tools.Add(new(SwitchLanguage,
+                "The other side speaks a different language from the one you speak, or asks for another one: call this at once with that language, before you say anything. Your voice is re-tuned to it within a second; then go on in that language. Do not call it for a single foreign word or a name.",
+                new Dictionary<string, GeminiToolParameter>
+                {
+                    ["language"] = new("The language the other side speaks.", CallLanguages.Supported.ToArray())
+                },
+                ["language"]));
+        }
+
+        return tools;
+    }
+
+    private static IReadOnlyList<GeminiTool> All(CallSession call) =>
     [
         new(AskUser,
             $"Ask your client (the person you call for) a question when the other side needs information that is not in the goal, or a decision only the client can make. Write the question in {call.UserLanguage}. Then tell the other side briefly that you are checking with your client, and keep the line. The answer arrives later as a message starting with [USER].",
@@ -99,9 +117,10 @@ public static class GeminiCallPrompt
         return CallLanguages.ForPhone(call.PhoneNumber) ?? "en-US";
     }
 
-    public static GeminiSessionSetup Setup(CallSession call, GeminiLiveOptions options, string? resumptionHandle = null)
+    /// <param name="switchedTo">The language the call moved to with switch_language, if it did.</param>
+    public static GeminiSessionSetup Setup(CallSession call, GeminiLiveOptions options, string? resumptionHandle = null, string? switchedTo = null)
     {
-        var language = LanguageCode(call);
+        var language = switchedTo ?? LanguageCode(call);
         var model = options.ModelOrDefault;
         // The older native-audio models choose the language themselves and refuse a languageCode. Every newer model
         // gets one, "Auto" included: per the Live API docs the code conditions the voice's language and accent, and
@@ -110,7 +129,7 @@ public static class GeminiCallPrompt
         var languageCode = model.Contains("native-audio", StringComparison.OrdinalIgnoreCase) ? null : language;
         return new GeminiSessionSetup(
             model,
-            Instruction(call, language),
+            Instruction(call, language, switchedTo is not null),
             GeminiVoices.For(language, options),
             languageCode,
             GeminiCallTools.For(call),
@@ -118,11 +137,13 @@ public static class GeminiCallPrompt
             string.IsNullOrWhiteSpace(options.ThinkingLevel) ? null : options.ThinkingLevel);
     }
 
-    public static string Instruction(CallSession call, string language)
+    public static string Instruction(CallSession call, string language, bool switched = false)
     {
         var languageRule = ChosenByUser(call)
             ? $"Speak {language} for the whole call."
-            : $"Start in {language}. Listen to which language the other side actually speaks: if it is another one, or they ask for one, switch to it at once and stay in it.";
+            : switched
+                ? $"The other side speaks {language}: speak {language} from now on. If they move to yet another language, call switch_language."
+                : $"Start in {language}. Listen to which language the other side actually speaks: if it is another one, or they ask for one, call switch_language with it at once, before you say anything, and then stay in it.";
         var manual = call.AutoPilot
             ? ""
             : """
@@ -187,7 +208,7 @@ public static class GeminiCallPrompt
     }
 
     // The language was picked by the user, not guessed from the number (the endpoint fills a guess into Language).
-    private static bool ChosenByUser(CallSession call) => call.LanguageByUser && !IsAuto(call.Language);
+    internal static bool ChosenByUser(CallSession call) => call.LanguageByUser && !IsAuto(call.Language);
 
     private static bool IsAuto(string? language) =>
         string.IsNullOrWhiteSpace(language) || language.Equals("auto", StringComparison.OrdinalIgnoreCase);

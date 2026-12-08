@@ -603,6 +603,34 @@ public class GeminiCallBridgeTests
     }
 
     [Fact]
+    public async Task A_language_the_user_chose_cannot_be_switched()
+    {
+        await using var harness = await Harness.StartAsync();
+        Assert.DoesNotContain(harness.Gemini.Setups.Single().Tools, tool => tool.Name == GeminiCallTools.SwitchLanguage);
+    }
+
+    [Fact]
+    public async Task Switch_language_reopens_the_session_tuned_to_the_new_language()
+    {
+        await using var harness = await Harness.StartAsync(languageByUser: false);
+        Assert.Contains(harness.Gemini.Setups.Single().Tools, tool => tool.Name == GeminiCallTools.SwitchLanguage);
+        harness.Gemini.Push(new GeminiServerMessage
+        {
+            FunctionCalls = [new GeminiFunctionCall("s1", GeminiCallTools.SwitchLanguage, new Dictionary<string, string> { ["language"] = "uk" })]
+        });
+
+        await Eventually(() => harness.Gemini.Setups.Count == 2);
+        var reopened = harness.Gemini.Setups.Last();
+        Assert.Equal("uk-UA", reopened.LanguageCode);
+        Assert.Contains("speak uk-UA from now on", reopened.SystemInstruction);
+        Assert.DoesNotContain(harness.Gemini.Sent, json => json.Contains("\"s1\""));
+        await Eventually(() => harness.Journal.System.Contains($"{AgentSources.LanguageSwitch}:uk-UA"));
+
+        harness.Gemini.Push(new GeminiServerMessage { SetupComplete = true });
+        await Eventually(() => harness.Gemini.Sent.Any(json => RealtimeText(json)?.Contains("in uk-UA") == true));
+    }
+
+    [Fact]
     public async Task Phone_audio_is_held_until_gemini_is_ready_then_sent_at_16_kHz()
     {
         await using var harness = await Harness.StartAsync(ready: false);
@@ -652,9 +680,10 @@ public class GeminiCallBridgeTests
         public required FakeHangup Hangup { get; init; }
         public ConcurrentBag<string> Partials { get; } = [];
 
-        public static async Task<Harness> StartAsync(bool ready = true, bool failConnect = false)
+        public static async Task<Harness> StartAsync(bool ready = true, bool failConnect = false, bool languageByUser = true)
         {
             var call = CallEngineChoiceTests.Call();
+            call.LanguageByUser = languageByUser;
             var journal = new FakeJournal(call);
             var phone = new FakePhone();
             var gemini = new FakeGemini();
@@ -718,6 +747,7 @@ public class GeminiCallBridgeTests
         private readonly Channel<GeminiServerMessage?> _incoming = Channel.CreateUnbounded<GeminiServerMessage?>();
         private int _received;
         public ConcurrentQueue<string> Sent { get; } = new();
+        public ConcurrentQueue<GeminiSessionSetup> Setups { get; } = new();
         public bool Connected { get; set; }
         public int Received => _received;
 
@@ -749,6 +779,7 @@ public class GeminiCallBridgeTests
             }
 
             gemini.Connected = true;
+            gemini.Setups.Enqueue(setup);
             return Task.FromResult<IGeminiLiveConnection>(gemini);
         }
     }
