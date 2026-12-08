@@ -401,7 +401,13 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
                     {
                         _report.Add(Now, "event", "Агент произнёс команду вслух: " + text);
                     }
-                })));
+
+                    if (text.StartsWith("Language check", StringComparison.Ordinal) || text.StartsWith("Re-opening", StringComparison.Ordinal))
+                    {
+                        _report.Add(Now, "event", text);
+                    }
+                }),
+                (pcm, ct) => GeminiLanguageDetector.DetectAsync(pcm, _options, ct)));
             bridge.Start();
             _report.Add(Now, "event", "Звонок соединён");
             // The other side picks up and answers first, as a real phone does.
@@ -1162,7 +1168,7 @@ internal sealed class WatchingLogger(ILogger inner, Action<string> onWarning) : 
 
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
     {
-        if (logLevel >= LogLevel.Warning)
+        if (logLevel >= LogLevel.Information)
         {
             onWarning(formatter(state, exception));
         }

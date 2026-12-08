@@ -430,15 +430,17 @@ public static class TwilioWebhookEndpoints
         }
 
         var hub = services.GetRequiredService<IHubContext<CallHub>>();
+        var gemini = services.GetRequiredService<IOptionsMonitor<GeminiLiveOptions>>().CurrentValue;
         var bridge = new GeminiCallBridge(callId, start.StreamSid, sink, new GeminiBridgeServices(
             services.GetRequiredService<IGeminiLiveConnector>(),
             orchestrator,
             services.GetRequiredService<ICallBrain>(),
             services.GetRequiredService<ICallHangup>(),
-            services.GetRequiredService<IOptionsMonitor<GeminiLiveOptions>>().CurrentValue,
+            gemini,
             services.GetRequiredService<IOptionsMonitor<CallAgentOptions>>().CurrentValue,
             (id, text, ct) => hub.Clients.Group(CallHub.GroupName(id)).SendAsync("RemotePartial", new { callId = id, text }, ct),
-            logger));
+            logger,
+            (pcm, ct) => GeminiLanguageDetector.DetectAsync(pcm, gemini, ct)));
         bridge.Start();
         return bridge;
     }

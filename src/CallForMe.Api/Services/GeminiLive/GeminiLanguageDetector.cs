@@ -1,0 +1,85 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using CallForMe.Api.Options;
+
+namespace CallForMe.Api.Services.GeminiLive;
+
+/// <summary>
+/// Tells which language the other side speaks from a few seconds of their voice. A Live session tuned to Polish hears
+/// Ukrainian (and its own transcript writes it) as Polish, so the session cannot notice by itself: a plain Gemini
+/// request on the raw audio can.
+/// </summary>
+public static class GeminiLanguageDetector
+{
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(8) };
+
+    /// <param name="pcm16k">16-bit little-endian mono PCM at 16 kHz.</param>
+    /// <returns>A code from <see cref="CallLanguages.Supported"/>, or null when unsure or on any error.</returns>
+    public static async Task<string?> DetectAsync(byte[] pcm16k, GeminiLiveOptions options, CancellationToken cancellationToken)
+    {
+        if (!options.IsConfigured || pcm16k.Length == 0)
+        {
+            return null;
+        }
+
+        var model = string.IsNullOrWhiteSpace(options.DetectModel) ? GeminiLiveOptions.DefaultDetectModel : options.DetectModel.Trim();
+        var body = new JsonObject
+        {
+            ["contents"] = new JsonArray(new JsonObject
+            {
+                ["parts"] = new JsonArray(
+                    new JsonObject
+                    {
+                        ["text"] = "This is the voice of a person answering a phone call. Which language do they speak? " +
+                                   "Listen to the sounds; Polish, Ukrainian, Russian and Czech are different languages. Answer with exactly one of: " +
+                                   string.Join(", ", CallLanguages.Supported) + ", unknown."
+                    },
+                    new JsonObject
+                    {
+                        ["inlineData"] = new JsonObject { ["mimeType"] = "audio/wav", ["data"] = Convert.ToBase64String(Wav(pcm16k)) }
+                    })
+            }),
+            ["generationConfig"] = new JsonObject { ["temperature"] = 0, ["maxOutputTokens"] = 10 }
+        };
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent")
+        {
+            Content = JsonContent.Create(body)
+        };
+        request.Headers.Add("x-goog-api-key", options.ApiKey);
+        using var response = await Http.SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+        var text = string.Concat(document.RootElement.GetProperty("candidates")[0].GetProperty("content").GetProperty("parts")
+            .EnumerateArray().Select(part => part.TryGetProperty("text", out var value) ? value.GetString() : ""));
+        return Parse(text);
+    }
+
+    internal static string? Parse(string? answer)
+    {
+        var word = (answer ?? "").Trim().Trim('.', '"', '\'', '`', ' ');
+        return CallLanguages.Supported.FirstOrDefault(code => word.Contains(code, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static byte[] Wav(byte[] pcm)
+    {
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        writer.Write("RIFF"u8);
+        writer.Write(36 + pcm.Length);
+        writer.Write("WAVEfmt "u8);
+        writer.Write(16);
+        writer.Write((short)1);
+        writer.Write((short)1);
+        writer.Write(16000);
+        writer.Write(32000);
+        writer.Write((short)2);
+        writer.Write((short)16);
+        writer.Write("data"u8);
+        writer.Write(pcm.Length);
+        writer.Write(pcm);
+        writer.Flush();
+        return stream.ToArray();
+    }
+}

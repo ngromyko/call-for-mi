@@ -27,6 +27,8 @@ public sealed class GeminiLiveOptions
     /// <summary>The stable Live model at the time of writing (gemini-4-live, December 2026); the admin can type another id.</summary>
     public const string DefaultModel = "gemini-4-live";
     public const string DefaultVoice = "Kore";
+    /// <summary>Plain (not Live) model that tells the other side's language from their first words.</summary>
+    public const string DefaultDetectModel = "gemini-flash-latest";
     public const string DefaultEndpoint =
         "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
 
@@ -43,6 +45,7 @@ public sealed class GeminiLiveOptions
     /// which keeps the model's fastest default. Other levels turn tools into non-blocking only.
     /// </summary>
     public string ThinkingLevel { get; set; } = "";
+    public string DetectModel { get; set; } = DefaultDetectModel;
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiKey);
 

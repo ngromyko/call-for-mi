@@ -21,7 +21,9 @@ public sealed record GeminiBridgeServices(
     GeminiLiveOptions Options,
     CallAgentOptions AgentOptions,
     Func<Guid, string, CancellationToken, Task> PublishRemotePartial,
-    ILogger Logger);
+    ILogger Logger,
+    // Tells the language of a few seconds of the other side's voice (16 kHz PCM); null turns the check off.
+    Func<byte[], CancellationToken, Task<string?>>? DetectLanguage = null);
 
 /// <summary>
 /// One live call on the Gemini Live engine: phone audio in both directions between the carrier's media stream and a
@@ -61,6 +63,16 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private string? _language;
     private bool _languageSwitchPending;
     private string? _afterSetupNote;
+    private string? _currentLanguage;
+    // Cancelled to drop the current session on purpose (the language check), which wakes the receive loop.
+    private CancellationTokenSource _session = new();
+    // The other side's first words, collected for the language check while it is still wanted.
+    private volatile bool _probing;
+    private readonly MemoryStream _probe = new();
+    private int _probeSound;
+    private int _probeQuiet;
+    private int _probeAttempts;
+    private const int ProbeAttempts = 2;
     private int _reconnects;
     private Task _receiveLoop = Task.CompletedTask;
     private Task _tickLoop = Task.CompletedTask;
@@ -142,6 +154,11 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         }
 
         var pcm = Pcm16.ToBytes(_upsampler.Process(samples));
+        if (_probing)
+        {
+            Probe(pcm, IsSound(samples));
+        }
+
         var gemini = _gemini;
         if (!_ready || gemini is null)
         {
@@ -244,6 +261,15 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             }
 
             var setup = GeminiCallPrompt.Setup(call, _services.Options, _resumptionHandle, _language);
+            if (_currentLanguage is null)
+            {
+                _probing = _services.DetectLanguage is not null && !GeminiCallPrompt.ChosenByUser(call);
+            }
+
+            _currentLanguage = _language ?? GeminiCallPrompt.LanguageCode(call);
+            var previousSession = _session;
+            _session = CancellationTokenSource.CreateLinkedTokenSource(token);
+            previousSession.Dispose();
             _gemini = await _services.Connector.ConnectAsync(setup, token);
             return true;
         }
@@ -267,7 +293,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             GeminiServerMessage? message;
             try
             {
-                message = _gemini is null ? null : await _gemini.ReceiveAsync(token);
+                message = _gemini is null ? null : await _gemini.ReceiveAsync(_session.Token);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
@@ -290,6 +316,19 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 if (token.IsCancellationRequested || _ended)
                 {
                     return;
+                }
+
+                if (_languageSwitchPending)
+                {
+                    // The language check closed the session on purpose to re-open it in the language it heard.
+                    _languageSwitchPending = false;
+                    if (!await SwitchSessionLanguageAsync())
+                    {
+                        await FailAsync("language switch");
+                        return;
+                    }
+
+                    continue;
                 }
 
                 if (!await ReconnectAsync())
@@ -373,6 +412,115 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
         _services.Logger.LogInformation("Re-opening the Gemini Live session for call {CallId} in {Language}.", _callId, _language);
         return await ConnectAsync();
+    }
+
+    private void Probe(byte[] pcm, bool sound)
+    {
+        lock (_probe)
+        {
+            if (!_probing)
+            {
+                return;
+            }
+
+            if (sound)
+            {
+                _probeSound++;
+                _probeQuiet = 0;
+            }
+            else if (_probeSound > 0)
+            {
+                _probeQuiet++;
+            }
+
+            if (_probeSound == 0)
+            {
+                return;
+            }
+
+            _probe.Write(pcm);
+            // Enough of one utterance: 4 s of voice, or a phrase of 1.2 s or more followed by a pause.
+            if (_probeSound < 200 && !(_probeSound >= 60 && _probeQuiet >= 35))
+            {
+                return;
+            }
+
+            var audio = _probe.ToArray();
+            _probe.SetLength(0);
+            _probeSound = 0;
+            _probeQuiet = 0;
+            _probeAttempts++;
+            _probing = false;
+            _ = Task.Run(() => CheckLanguageAsync(audio));
+        }
+    }
+
+    private async Task CheckLanguageAsync(byte[] audio)
+    {
+        string? heard = null;
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(8));
+            heard = await _services.DetectLanguage!(audio, timeout.Token);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !_lifetime.IsCancellationRequested)
+        {
+            _services.Logger.LogWarning("Language check for call {CallId} failed: {Error}", _callId, Describe(exception));
+        }
+
+        if (!IsOpen)
+        {
+            return;
+        }
+
+        if (heard is null)
+        {
+            // Unsure (music, a beep, too short): listen to the next phrase once more.
+            _probing = _probeAttempts < ProbeAttempts && _language is null;
+            return;
+        }
+
+        _services.Logger.LogInformation("Language check for call {CallId}: {Language}.", _callId, heard);
+        await _gate.WaitAsync();
+        try
+        {
+            if (_language is not null || _languageSwitchPending || string.Equals(heard, _currentLanguage, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            BeginLanguageSwitch(heard);
+            // Words in the wrong language still queued on the line are dropped.
+            _playbackEndsAt = DateTimeOffset.UtcNow;
+            if (DateTimeOffset.UtcNow >= _tonesUntil)
+            {
+                await SendToPhoneAsync(MediaStreamProtocol.Clear(_streamSid));
+            }
+
+            _ready = false;
+            // The receive loop wakes up, closes this session and opens one in the new language.
+            _session.Cancel();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private void BeginLanguageSwitch(string wanted)
+    {
+        _language = wanted;
+        _languageSwitchPending = true;
+        _probing = false;
+        var lastHeard = _remoteLine.ToString().Trim();
+        _afterSetupNote = _resumptionHandle is null
+            ? $"[This call is already in progress: the other side speaks {wanted}."
+              + (lastHeard.Length > 0 ? $" They said: \"{lastHeard}\"." : "") + $" Reply now in {wanted}, introducing yourself as usual.]"
+            : $"[The other side speaks {wanted} and your voice is now tuned to it. From now on speak only {wanted}. Reply to what they said last; if you had started in another language, say it again in {wanted}.]";
+        var journal = _services.Journal;
+        QueueJournal(ct => journal.SetLanguageAsync(_callId, wanted, ct));
+        QueueJournal(ct => journal.AddSystemAsync(_callId, wanted, AgentSources.LanguageSwitch, ct));
     }
 
     internal async Task HandleAsync(GeminiServerMessage message)
@@ -603,7 +751,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
             case GeminiCallTools.SwitchLanguage:
             {
-                var current = _language ?? (await journal.GetCallAsync(_callId, _lifetime.Token) is { } session ? GeminiCallPrompt.LanguageCode(session) : null);
+                var current = _currentLanguage;
                 var wanted = CallLanguages.Normalize(call.Arg("language"));
                 if (wanted is null)
                 {
@@ -617,15 +765,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                     break;
                 }
 
-                _language = wanted;
-                _languageSwitchPending = true;
-                var lastHeard = _remoteLine.ToString().Trim();
-                _afterSetupNote = _resumptionHandle is null
-                    ? $"[This call is already in progress: the other side answered in {wanted} and you have not replied yet."
-                      + (lastHeard.Length > 0 ? $" They said: \"{lastHeard}\"." : "") + $" Reply now in {wanted}, introducing yourself as usual.]"
-                    : $"[Your voice is now tuned to {wanted}. Reply to what the other side said last, in {wanted}; do not repeat anything they already heard in that language.]";
-                QueueJournal(ct => journal.SetLanguageAsync(_callId, wanted, ct));
-                QueueJournal(ct => journal.AddSystemAsync(_callId, wanted, AgentSources.LanguageSwitch, ct));
+                BeginLanguageSwitch(wanted);
                 // The session is replaced right after this message: no response, the new one starts clean.
                 respond = false;
                 result = "";

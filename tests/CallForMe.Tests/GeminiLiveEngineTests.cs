@@ -603,6 +603,33 @@ public class GeminiCallBridgeTests
     }
 
     [Fact]
+    public async Task The_language_heard_in_the_first_words_reopens_the_session_in_it()
+    {
+        var probes = 0;
+        await using var harness = await Harness.StartAsync(languageByUser: false, detect: (pcm, _) =>
+        {
+            Interlocked.Increment(ref probes);
+            return Task.FromResult<string?>(pcm.Length > 0 ? "uk-UA" : null);
+        });
+        var loud = Enumerable.Repeat((byte)0x00, 160).ToArray();
+        var quiet = Enumerable.Repeat((byte)0xFF, 160).ToArray();
+        for (var frame = 0; frame < 80; frame++)
+        {
+            await harness.Bridge.OnPhoneAudioAsync(loud);
+        }
+
+        for (var frame = 0; frame < 40; frame++)
+        {
+            await harness.Bridge.OnPhoneAudioAsync(quiet);
+        }
+
+        await Eventually(() => harness.Gemini.Setups.Count == 2);
+        Assert.Equal("uk-UA", harness.Gemini.Setups.Last().LanguageCode);
+        Assert.Equal(1, probes);
+        Assert.Contains("clear", harness.Phone.Events);
+    }
+
+    [Fact]
     public async Task A_language_the_user_chose_cannot_be_switched()
     {
         await using var harness = await Harness.StartAsync();
@@ -680,7 +707,7 @@ public class GeminiCallBridgeTests
         public required FakeHangup Hangup { get; init; }
         public ConcurrentBag<string> Partials { get; } = [];
 
-        public static async Task<Harness> StartAsync(bool ready = true, bool failConnect = false, bool languageByUser = true)
+        public static async Task<Harness> StartAsync(bool ready = true, bool failConnect = false, bool languageByUser = true, Func<byte[], CancellationToken, Task<string?>>? detect = null)
         {
             var call = CallEngineChoiceTests.Call();
             call.LanguageByUser = languageByUser;
@@ -698,7 +725,8 @@ public class GeminiCallBridgeTests
                 // No opening or silence nudges during these tests.
                 new CallAgentOptions { OpeningDelayMs = 600_000, SilenceNudgeSeconds = 600 },
                 (_, text, _) => { harness?.Partials.Add(text); return Task.CompletedTask; },
-                NullLogger.Instance));
+                NullLogger.Instance,
+                detect));
             harness = new Harness { Bridge = bridge, Journal = journal, Phone = phone, Gemini = gemini, Hangup = hangup };
             bridge.Start();
             if (ready)
