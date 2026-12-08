@@ -66,6 +66,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private DateTimeOffset _lastRemoteWordAt = DateTimeOffset.MinValue;
     // Last time the phone side carried real sound (speech, hold music, an announcement), in UTC ticks.
     private long _lastRemoteSoundTicks;
+    private readonly ConcurrentQueue<GeminiFunctionCall> _spokenTools = new();
     private string _lastDigits = "";
     private DateTimeOffset _lastDigitsAt = DateTimeOffset.MinValue;
     private DateTimeOffset _lastAgentAudioAt = DateTimeOffset.MinValue;
@@ -426,9 +427,20 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         {
             await HandleToolAsync(call);
         }
+
+        while (_spokenTools.TryDequeue(out var spoken))
+        {
+            _services.Logger.LogWarning("Gemini said {Tool} aloud on call {CallId} instead of calling it; carried out.", spoken.Name, _callId);
+            await HandleToolAsync(spoken, respond: false);
+            if (spoken.Name != GeminiCallTools.EndCall)
+            {
+                await SendToGeminiAsync(GeminiLiveProtocol.Text(
+                    $"[{spoken.Name} was carried out. Call functions as functions; never say their names aloud.]"));
+            }
+        }
     }
 
-    private async Task HandleToolAsync(GeminiFunctionCall call)
+    private async Task HandleToolAsync(GeminiFunctionCall call, bool respond = true)
     {
         var journal = _services.Journal;
         string result;
@@ -519,7 +531,40 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 break;
         }
 
-        await SendToGeminiAsync(GeminiLiveProtocol.ToolResponse(call.Id, call.Name, result, scheduling));
+        if (respond)
+        {
+            await SendToGeminiAsync(GeminiLiveProtocol.ToolResponse(call.Id, call.Name, result, scheduling));
+        }
+    }
+
+    // Now and then the model says a function call aloud ("end_call(reason done)") instead of calling it. The words
+    // are already on the line; at least do what it meant, so the call does not hang open or skip a menu choice.
+    private static readonly System.Text.RegularExpressions.Regex SpokenTool = new(
+        @"\b(end_call|press_digits|report_line|ask_user|request_secret_code)\s*\(([^)]*)\)?",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    internal static (string Text, GeminiFunctionCall? Call) SplitSpokenTool(string text)
+    {
+        var match = SpokenTool.Match(text);
+        if (!match.Success)
+        {
+            return (text, null);
+        }
+
+        var rest = SpokenTool.Replace(text, "").Trim();
+        var name = match.Groups[1].Value.ToLowerInvariant();
+        var args = match.Groups[2].Value;
+        GeminiFunctionCall? call = name switch
+        {
+            GeminiCallTools.EndCall => new("spoken", name, new Dictionary<string, string>
+            {
+                ["reason"] = args.Contains("voicemail", StringComparison.OrdinalIgnoreCase) ? "voicemail" : "done"
+            }),
+            GeminiCallTools.PressDigits when new string(args.Where(ch => char.IsDigit(ch) || ch is '*' or '#').ToArray()) is { Length: > 0 } digits =>
+                new("spoken", name, new Dictionary<string, string> { ["digits"] = digits }),
+            _ => null
+        };
+        return (rest, call);
     }
 
     // ---- timers -----------------------------------------------------------------------------------------------
@@ -885,8 +930,13 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
     private void FlushAssistantLine(bool interrupted)
     {
-        var text = _assistantLine.ToString().Trim();
+        var (text, spoken) = SplitSpokenTool(_assistantLine.ToString().Trim());
         _assistantLine.Clear();
+        if (spoken is not null)
+        {
+            _spokenTools.Enqueue(spoken);
+        }
+
         if (text.Length == 0)
         {
             return;

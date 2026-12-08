@@ -64,4 +64,23 @@ public class RehearsalTests
         Assert.False(GeminiCallBridge.IsSound(hiss));
         Assert.False(GeminiCallBridge.IsSound(MuLaw.Decode(Enumerable.Repeat((byte)0xFF, 160).ToArray())));
     }
+
+    [Theory]
+    [InlineData("end_call(reason done)", "", "end_call", "reason", "done")]
+    [InlineData("Do widzenia. end_call(reason=\"voicemail\")", "Do widzenia.", "end_call", "reason", "voicemail")]
+    [InlineData("press_digits(digits: 2)", "", "press_digits", "digits", "2")]
+    public void A_function_said_aloud_is_found_and_cut_from_the_line(string said, string rest, string name, string arg, string value)
+    {
+        var (text, call) = GeminiCallBridge.SplitSpokenTool(said);
+        Assert.Equal(rest, text);
+        Assert.NotNull(call);
+        Assert.Equal(name, call!.Name);
+        Assert.Equal(value, call.Arg(arg));
+    }
+
+    [Fact]
+    public void Ordinary_speech_is_not_a_function()
+    {
+        Assert.Null(GeminiCallBridge.SplitSpokenTool("Proszę nacisnąć dwa, dziękuję.").Call);
+    }
 }

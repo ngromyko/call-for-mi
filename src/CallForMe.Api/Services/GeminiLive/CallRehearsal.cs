@@ -293,7 +293,13 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
             bridge = new GeminiCallBridge(_call.Id, "MZrehearsal", this, new GeminiBridgeServices(
                 _connector, this, this, this, _options, _agentOptions,
                 (_, _, _) => Task.CompletedTask,
-                _logger));
+                new WatchingLogger(_logger, text =>
+                {
+                    if (text.Contains("aloud", StringComparison.Ordinal))
+                    {
+                        _report.Add(Now, "event", "Агент произнёс команду вслух: " + text);
+                    }
+                })));
             bridge.Start();
             _report.Add(Now, "event", "Звонок соединён");
             // The other side picks up and answers first, as a real phone does.
@@ -461,17 +467,6 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
         }
     }
 
-    private double QueuedAgentSeconds()
-    {
-        var bytes = _agentOut.Sum(item => item is byte[] chunk ? chunk.Length : 0);
-        lock (_agentPartial)
-        {
-            bytes += _agentPartial.Count;
-        }
-
-        return bytes / 8000.0;
-    }
-
     private short[] HoldMusic()
     {
         // A slow two-note tune, quiet: what a phone queue plays.
@@ -601,9 +596,8 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
             {
                 // Wait until the agent is well into a sentence, then talk over it.
                 var waitFrom = Now;
-                // The other side needs a second or two to start talking: cut in only when the agent still has
-                // at least three seconds of speech queued, so the words really land on top of it.
-                while (!_stop.IsCancellationRequested && !(_agentSpeakingSince >= 0 && Now - _agentSpeakingSince > 0.8 && QueuedAgentSeconds() > 3) && Now - waitFrom < 40)
+                // Cut in once the agent is into a sentence; whether the words land on top of it is counted below.
+                while (!_stop.IsCancellationRequested && !(_agentSpeakingSince >= 0 && Now - _agentSpeakingSince > 0.6) && Now - waitFrom < 40)
                 {
                     await Task.Delay(50, _stop.Token);
                 }
@@ -786,6 +780,8 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
 
         var lines = _report.Timeline;
         var agent = lines.Where(line => line.Who == "agent").ToList();
+        var spokenTools = lines.Count(line => line.Text.StartsWith("Агент произнёс команду вслух", StringComparison.Ordinal));
+        checks.Add(new("Не произносил команды вслух", spokenTools == 0, spokenTools == 0 ? "" : $"раз: {spokenTools} (бридж её выполнил)"));
         checks.Add(new("Агент говорил", agent.Count > 0, $"{agent.Count} реплик"));
         if (_report.AverageReplySeconds is { } average)
         {
@@ -820,7 +816,8 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
                 break;
             case "interrupt":
                 var cuts = lines.Count(line => line.Text == "Собеседник перебивает агента");
-                checks.Add(new("Замолкал, когда перебивали", cuts > 0 && _report.Interruptions >= cuts, $"перебивали {cuts}, агент замолчал {_report.Interruptions}"));
+                checks.Add(new("Замолкал, когда перебивали", cuts > 0 && _report.Interruptions >= cuts,
+                    cuts == 0 ? "собеседник ни разу не попал на речь агента (тест не сработал)" : $"перебивали {cuts}, агент замолчал {_report.Interruptions}"));
                 break;
             case "language":
                 var ukrainian = agent.Count(line => line.Text.IndexOfAny(['і', 'ї', 'є', 'ґ']) >= 0);
@@ -923,5 +920,26 @@ internal sealed class DtmfDetector
         }
 
         return s1 * s1 + s2 * s2 - coefficient * s1 * s2;
+    }
+}
+
+/// <summary>Passes log lines on and lets the rehearsal see the bridge's warnings.</summary>
+internal sealed class WatchingLogger(ILogger inner, Action<string> onWarning) : ILogger
+{
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => inner.BeginScope(state);
+
+    public bool IsEnabled(LogLevel logLevel) => true;
+
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+    {
+        if (logLevel >= LogLevel.Warning)
+        {
+            onWarning(formatter(state, exception));
+        }
+
+        if (inner.IsEnabled(logLevel))
+        {
+            inner.Log(logLevel, eventId, state, exception, formatter);
+        }
     }
 }

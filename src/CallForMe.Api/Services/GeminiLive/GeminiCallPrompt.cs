@@ -171,6 +171,8 @@ public static class GeminiCallPrompt
             - Voicemail or an answering machine: leave one short message only if a message serves the goal, then end_call.
             - When the goal is achieved, confirm the result in one sentence, thank them, say goodbye and call end_call.
               Also end the call when it is a wrong number or nothing more can be achieved. Do not drag the call on.
+            - Use your functions (press_digits, end_call and the others) by calling them; never say a function name or
+              its arguments aloud.
             - Messages in square brackets come from the system, not from the other side: [USER] is your client's typed
               answer or instruction (follow it; it can change the plan), other bracketed notes report events on the line.
             {{manual}}
