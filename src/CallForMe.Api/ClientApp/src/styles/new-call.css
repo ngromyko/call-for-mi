@@ -243,7 +243,7 @@
 .dictation-field textarea { padding-right: 56px; }
 .dictation-button {
   position: absolute;
-  right: 8px;
+  right: 18px;
   bottom: 8px;
   display: inline-flex;
   align-items: center;
