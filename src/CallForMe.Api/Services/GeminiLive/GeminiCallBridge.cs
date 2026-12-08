@@ -431,6 +431,11 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             else if (_probeSound > 0)
             {
                 _probeQuiet++;
+                if (_probeQuiet > 250)
+                {
+                    // Long silence: what was heard is kept, the frames of silence are not.
+                    return;
+                }
             }
 
             if (_probeSound == 0)
@@ -439,8 +444,9 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             }
 
             _probe.Write(pcm);
-            // Enough of one utterance: 4 s of voice, or a phrase of 1.2 s or more followed by a pause.
-            if (_probeSound < 200 && !(_probeSound >= 60 && _probeQuiet >= 35))
+            // A lone "Halo?" fits several languages: wait for 2.5 s of voice (across pauses) and the end of a phrase,
+            // or 5 s of voice.
+            if (_probeSound < 250 && !(_probeSound >= 125 && _probeQuiet >= 25))
             {
                 return;
             }
@@ -458,6 +464,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private async Task CheckLanguageAsync(byte[] audio)
     {
         string? heard = null;
+        var watch = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
@@ -474,6 +481,8 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             return;
         }
 
+        _services.Logger.LogInformation("Language check for call {CallId}: {Language} in {Ms} ms ({Seconds:0.0} s of audio).",
+            _callId, heard ?? "unsure", watch.ElapsedMilliseconds, audio.Length / 32000.0);
         if (heard is null)
         {
             // Unsure (music, a beep, too short): listen to the next phrase once more.
@@ -481,7 +490,6 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             return;
         }
 
-        _services.Logger.LogInformation("Language check for call {CallId}: {Language}.", _callId, heard);
         await _gate.WaitAsync();
         try
         {

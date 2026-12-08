@@ -32,7 +32,8 @@ public static class GeminiLanguageDetector
                     new JsonObject
                     {
                         ["text"] = "This is the voice of a person answering a phone call. Which language do they speak? " +
-                                   "Listen to the sounds; Polish, Ukrainian, Russian and Czech are different languages. Answer with exactly one of: " +
+                                   "Listen to the sounds; Polish, Ukrainian, Russian and Czech are different languages. If there is too little speech to be sure, " +
+                                   "or it is music or noise, answer unknown. Answer with exactly one of: " +
                                    string.Join(", ", CallLanguages.Supported) + ", unknown."
                     },
                     new JsonObject
@@ -40,7 +41,7 @@ public static class GeminiLanguageDetector
                         ["inlineData"] = new JsonObject { ["mimeType"] = "audio/wav", ["data"] = Convert.ToBase64String(Wav(pcm16k)) }
                     })
             }),
-            ["generationConfig"] = new JsonObject { ["temperature"] = 0, ["maxOutputTokens"] = 10 }
+            ["generationConfig"] = new JsonObject { ["temperature"] = 0, ["maxOutputTokens"] = 1024 }
         };
 
         using var request = new HttpRequestMessage(HttpMethod.Post, $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent")
@@ -51,8 +52,16 @@ public static class GeminiLanguageDetector
         using var response = await Http.SendAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
-        var text = string.Concat(document.RootElement.GetProperty("candidates")[0].GetProperty("content").GetProperty("parts")
-            .EnumerateArray().Select(part => part.TryGetProperty("text", out var value) ? value.GetString() : ""));
+        // A thinking model may spend the whole budget on thoughts and return no text: that is "unsure", not an error.
+        var text = "";
+        if (document.RootElement.TryGetProperty("candidates", out var candidates) && candidates.GetArrayLength() > 0 &&
+            candidates[0].TryGetProperty("content", out var content) && content.TryGetProperty("parts", out var parts))
+        {
+            text = string.Concat(parts.EnumerateArray()
+                .Where(part => !(part.TryGetProperty("thought", out var thought) && thought.ValueKind == JsonValueKind.True))
+                .Select(part => part.TryGetProperty("text", out var value) ? value.GetString() : ""));
+        }
+
         return Parse(text);
     }
 

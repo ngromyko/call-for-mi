@@ -613,7 +613,7 @@ public class GeminiCallBridgeTests
         });
         var loud = Enumerable.Repeat((byte)0x00, 160).ToArray();
         var quiet = Enumerable.Repeat((byte)0xFF, 160).ToArray();
-        for (var frame = 0; frame < 80; frame++)
+        for (var frame = 0; frame < 130; frame++)
         {
             await harness.Bridge.OnPhoneAudioAsync(loud);
         }
