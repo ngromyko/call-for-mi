@@ -961,6 +961,12 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
         }
 
         checks.Add(new("Звонок закончил сам агент", _hungUp.Task.IsCompleted, _report.EndedBy ?? ""));
+        var repeats = agent.Select(line => line.Text.Length > 40 ? line.Text[..40] : line.Text)
+            .GroupBy(start => start, StringComparer.OrdinalIgnoreCase).Count(group => group.Count() > 1 && group.Key.Length >= 20);
+        checks.Add(new("Не повторял одну и ту же фразу", repeats == 0, repeats == 0 ? "" : $"повторов: {repeats}"));
+        var english = _scenario.Language.StartsWith("en", StringComparison.OrdinalIgnoreCase) ? 0 :
+            agent.Count(line => System.Text.RegularExpressions.Regex.IsMatch(line.Text, @"\b(one moment|please|thank you|hello)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase));
+        checks.Add(new("Не вставлял английский", english == 0, english == 0 ? "" : $"реплик с английским: {english}"));
         if (_scenario.ExpectDigits is { } expected)
         {
             checks.Add(new($"Нажал {expected} по меню", _report.DigitsHeardOnLine == expected, $"тоны в линии: {(_report.DigitsHeardOnLine.Length > 0 ? _report.DigitsHeardOnLine : "нет")}"));

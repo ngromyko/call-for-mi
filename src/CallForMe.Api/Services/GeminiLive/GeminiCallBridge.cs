@@ -492,7 +492,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             {
                 var what = call.Arg("what");
                 QueueJournal(ct => journal.SetPendingSecretAsync(_callId, what.Length == 0 ? "Код" : what, ct));
-                result = "Your client was asked to type the code on their keypad. Say \"One moment, please\" if you have not yet, and wait.";
+                result = "Your client was asked to type the code on their keypad. If a person is on the line, say a short 'one moment' in the language of the call (to a recording, say nothing), and wait.";
                 scheduling = "WHEN_IDLE";
                 break;
             }
@@ -659,8 +659,12 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         }
 
         var options = _services.AgentOptions;
+        // Someone may already be talking ("Restauracja Pod Aniołami, dzień dobry...") before their words come back
+        // transcribed: nudging then makes the model answer twice, to the greeting and to the nudge.
+        var lastSound = new DateTimeOffset(Interlocked.Read(ref _lastRemoteSoundTicks), TimeSpan.Zero);
         if (!_openingNudged && !_anyRemote && !_anyAgentAudio &&
-            now - _connectedAt >= TimeSpan.FromMilliseconds(options.OpeningDelayMs))
+            now - _connectedAt >= TimeSpan.FromMilliseconds(options.OpeningDelayMs) &&
+            now - lastSound >= TimeSpan.FromMilliseconds(2500))
         {
             _openingNudged = true;
             _quietSince = now;
@@ -675,7 +679,6 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
         var patience = TimeSpan.FromSeconds(options.SilenceNudgeSeconds * (_nudges + 1));
         // Music or an announcement on the line is not silence: no "can you hear me?" while the caller is on hold.
-        var lastSound = new DateTimeOffset(Interlocked.Read(ref _lastRemoteSoundTicks), TimeSpan.Zero);
         var quietFrom = lastSound > _quietSince ? lastSound : _quietSince;
         if (now - quietFrom < patience)
         {

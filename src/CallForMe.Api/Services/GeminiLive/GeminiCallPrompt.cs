@@ -58,7 +58,7 @@ public static class GeminiCallTools
             },
             ["digits"]),
         new(RequestSecretCode,
-            "The line asks for a secret code (customer identifier, PIN, phone-banking code, password, card number). Never say, guess or ask for the code aloud: call this, then say \"One moment, please\" and wait. The client types the code on their own keypad; you will get \"[the user entered the requested code on the keypad]\".",
+            "The line asks for a secret code (customer identifier, PIN, phone-banking code, password, card number). Never say, guess or ask for the code aloud: call this; to a person say a short 'one moment' in the language of the call (to a recording say nothing), and wait. The client types the code on their own keypad; you will get \"[the user entered the requested code on the keypad]\".",
             new Dictionary<string, GeminiToolParameter>
             {
                 ["what"] = new($"A short name of what is asked, in {call.UserLanguage}, with the number of digits if the line said it.")
@@ -136,6 +136,8 @@ public static class GeminiCallPrompt
             YOUR CLIENT'S GOAL FOR THIS CALL:
             {{call.Prompt}}
             {{AiConversationService.ContextBlock(call)}}
+            Every word you say is in the language of the call. Phrases quoted below in English only show the meaning.
+
             How to sound:
             - Talk like a calm, friendly person on the phone, not like a reader: natural pace, short pauses between
               thoughts, light everyday words ("yes", "I see", "one moment") in the call language. No lists, no
