@@ -108,4 +108,16 @@ public class RehearsalTests
         Assert.Equal(expected, reportLine.TryGetProperty("behavior", out _));
         Assert.False(endCall.TryGetProperty("behavior", out _));
     }
+
+    [Theory]
+    [InlineData("uk-UA 95", "uk-UA", true)]
+    [InlineData("pl-PL 60", "pl-PL", false)]
+    [InlineData("de-DE", "de-DE", false)]
+    [InlineData("unknown", null, false)]
+    public void Language_guess_is_read_with_its_certainty(string answer, string? code, bool sure)
+    {
+        var guess = GeminiLanguageDetector.Parse(answer);
+        Assert.Equal(code, guess?.Code);
+        Assert.Equal(sure, guess?.Sure ?? false);
+    }
 }

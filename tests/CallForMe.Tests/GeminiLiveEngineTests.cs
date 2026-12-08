@@ -609,7 +609,7 @@ public class GeminiCallBridgeTests
         await using var harness = await Harness.StartAsync(languageByUser: false, detect: (pcm, _) =>
         {
             Interlocked.Increment(ref probes);
-            return Task.FromResult<string?>(pcm.Length > 0 ? "uk-UA" : null);
+            return Task.FromResult<LanguageGuess?>(pcm.Length > 0 ? new LanguageGuess("uk-UA", true) : null);
         });
         var loud = Enumerable.Repeat((byte)0x00, 160).ToArray();
         var quiet = Enumerable.Repeat((byte)0xFF, 160).ToArray();
@@ -638,7 +638,7 @@ public class GeminiCallBridgeTests
     public async Task A_language_the_user_chose_is_not_checked()
     {
         var probes = 0;
-        await using var harness = await Harness.StartAsync(detect: (_, _) => { Interlocked.Increment(ref probes); return Task.FromResult<string?>("uk-UA"); });
+        await using var harness = await Harness.StartAsync(detect: (_, _) => { Interlocked.Increment(ref probes); return Task.FromResult<LanguageGuess?>(new LanguageGuess("uk-UA", true)); });
         for (var frame = 0; frame < 250; frame++)
         {
             await harness.Bridge.OnPhoneAudioAsync(Enumerable.Repeat((byte)0x00, 160).ToArray());
@@ -699,7 +699,7 @@ public class GeminiCallBridgeTests
         public required FakeHangup Hangup { get; init; }
         public ConcurrentBag<string> Partials { get; } = [];
 
-        public static async Task<Harness> StartAsync(bool ready = true, bool failConnect = false, bool languageByUser = true, Func<byte[], CancellationToken, Task<string?>>? detect = null)
+        public static async Task<Harness> StartAsync(bool ready = true, bool failConnect = false, bool languageByUser = true, Func<byte[], CancellationToken, Task<LanguageGuess?>>? detect = null)
         {
             var call = CallEngineChoiceTests.Call();
             call.LanguageByUser = languageByUser;

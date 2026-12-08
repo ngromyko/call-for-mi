@@ -23,7 +23,7 @@ public sealed record GeminiBridgeServices(
     Func<Guid, string, CancellationToken, Task> PublishRemotePartial,
     ILogger Logger,
     // Tells the language of a few seconds of the other side's voice (16 kHz PCM); null turns the check off.
-    Func<byte[], CancellationToken, Task<string?>>? DetectLanguage = null);
+    Func<byte[], CancellationToken, Task<LanguageGuess?>>? DetectLanguage = null);
 
 /// <summary>
 /// One live call on the Gemini Live engine: phone audio in both directions between the carrier's media stream and a
@@ -74,7 +74,9 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private int _probeSound;
     private int _probeQuiet;
     private int _probeAttempts;
-    private const int ProbeAttempts = 3;
+    private const int ProbeAttempts = 4;
+    // A guess the model was not sure of, waiting for the next phrase to agree.
+    private string? _unsureGuess;
     private int _reconnects;
     private Task _receiveLoop = Task.CompletedTask;
     private Task _tickLoop = Task.CompletedTask;
@@ -467,13 +469,13 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
     private async Task CheckLanguageAsync(byte[] audio)
     {
-        string? heard = null;
+        LanguageGuess? guess = null;
         var watch = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
             timeout.CancelAfter(TimeSpan.FromSeconds(8));
-            heard = await _services.DetectLanguage!(audio, timeout.Token);
+            guess = await _services.DetectLanguage!(audio, timeout.Token);
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !_lifetime.IsCancellationRequested)
         {
@@ -485,8 +487,20 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             return;
         }
 
-        _services.Logger.LogInformation("Language check for call {CallId}: {Language} in {Ms} ms ({Seconds:0.0} s of audio).",
-            _callId, heard ?? "unsure", watch.ElapsedMilliseconds, audio.Length / 32000.0);
+        _services.Logger.LogInformation("Language check for call {CallId}: {Language}{Sure} in {Ms} ms ({Seconds:0.0} s of audio).",
+            _callId, guess?.Code ?? "unknown", guess is { Sure: false } ? " (not sure)" : "", watch.ElapsedMilliseconds, audio.Length / 32000.0);
+        // Switch on a sure guess, or on two unsure ones in a row that agree (noise once passed for German).
+        string? heard = null;
+        if (guess is not null && !string.Equals(guess.Code, _currentLanguage, StringComparison.OrdinalIgnoreCase))
+        {
+            heard = guess.Sure || guess.Code == _unsureGuess ? guess.Code : null;
+            _unsureGuess = heard is null ? guess.Code : null;
+        }
+        else
+        {
+            _unsureGuess = null;
+        }
+
         if (heard is null || string.Equals(heard, _currentLanguage, StringComparison.OrdinalIgnoreCase))
         {
             // Unsure (music, a beep, too short), or the expected language: check the next phrase too, a few times,

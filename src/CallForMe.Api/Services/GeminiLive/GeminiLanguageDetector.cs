@@ -10,13 +10,16 @@ namespace CallForMe.Api.Services.GeminiLive;
 /// Ukrainian (and its own transcript writes it) as Polish, so the session cannot notice by itself: a plain Gemini
 /// request on the raw audio can.
 /// </summary>
+/// <summary>The language heard, and whether the model was sure (a short phrase or noise is not).</summary>
+public sealed record LanguageGuess(string Code, bool Sure);
+
 public static class GeminiLanguageDetector
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(8) };
 
     /// <param name="pcm16k">16-bit little-endian mono PCM at 16 kHz.</param>
     /// <returns>A code from <see cref="CallLanguages.Supported"/>, or null when unsure or on any error.</returns>
-    public static async Task<string?> DetectAsync(byte[] pcm16k, GeminiLiveOptions options, CancellationToken cancellationToken)
+    public static async Task<LanguageGuess?> DetectAsync(byte[] pcm16k, GeminiLiveOptions options, CancellationToken cancellationToken)
     {
         if (!options.IsConfigured || pcm16k.Length == 0)
         {
@@ -33,8 +36,8 @@ public static class GeminiLanguageDetector
                     {
                         ["text"] = "This is the voice of a person answering a phone call. Which language do they speak? " +
                                    "Listen to the sounds; Polish, Ukrainian, Russian and Czech are different languages. If there is too little speech to be sure, " +
-                                   "or it is music or noise, answer unknown. Answer with exactly one of: " +
-                                   string.Join(", ", CallLanguages.Supported) + ", unknown."
+                                   "or it is music or noise, answer unknown. Answer with one of: " +
+                                   string.Join(", ", CallLanguages.Supported) + ", unknown; then a space and how sure you are, 0 to 100. Example: pl-PL 95"
                     },
                     new JsonObject
                     {
@@ -65,11 +68,21 @@ public static class GeminiLanguageDetector
         return Parse(text);
     }
 
-    internal static string? Parse(string? answer)
+    internal static LanguageGuess? Parse(string? answer)
     {
-        var word = (answer ?? "").Trim().Trim('.', '"', '\'', '`', ' ');
-        return CallLanguages.Supported.FirstOrDefault(code => word.Contains(code, StringComparison.OrdinalIgnoreCase));
+        var text = (answer ?? "").Trim();
+        var code = CallLanguages.Supported.FirstOrDefault(item => text.Contains(item, StringComparison.OrdinalIgnoreCase));
+        if (code is null)
+        {
+            return null;
+        }
+
+        var digits = System.Text.RegularExpressions.Regex.Match(text.Replace(code, "", StringComparison.OrdinalIgnoreCase), @"\d+");
+        return new LanguageGuess(code, digits.Success && int.TryParse(digits.Value, out var certainty) && certainty >= SureAt);
     }
+
+    /// <summary>Below this the guess only counts when the next phrase agrees.</summary>
+    public const int SureAt = 90;
 
     private static byte[] Wav(byte[] pcm)
     {
