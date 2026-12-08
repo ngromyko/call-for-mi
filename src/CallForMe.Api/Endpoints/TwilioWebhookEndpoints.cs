@@ -431,6 +431,14 @@ public static class TwilioWebhookEndpoints
 
         var hub = services.GetRequiredService<IHubContext<CallHub>>();
         var gemini = services.GetRequiredService<IOptionsMonitor<GeminiLiveOptions>>().CurrentValue;
+        // The voice the user picked in their account, when it is one of Gemini's.
+        var userVoice = call.UserId is { } userId
+            ? await services.GetRequiredService<IUserRepository>().GetVoiceAsync(userId, context.RequestAborted)
+            : null;
+        if (GeminiVoices.IsUserChoice(userVoice))
+        {
+            gemini = gemini.WithVoice(userVoice!);
+        }
         var bridge = new GeminiCallBridge(callId, start.StreamSid, sink, new GeminiBridgeServices(
             services.GetRequiredService<IGeminiLiveConnector>(),
             orchestrator,

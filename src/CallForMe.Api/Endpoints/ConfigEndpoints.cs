@@ -28,6 +28,8 @@ public static class ConfigEndpoints
             var tonOptions = ton.CurrentValue;
             var usdtOptions = usdt.CurrentValue;
             var stripeOptions = stripe.CurrentValue;
+            // Users pick from the voices of the engine calls run on: Gemini Live's own, or ElevenLabs on Twilio.
+            var geminiCalls = engine.CurrentValue.EffectiveEngine(gemini.CurrentValue) == CallEngineOptions.GeminiLive;
             return Results.Ok(new
             {
                 twilioEnabled = twilioOptions.IsConfigured,
@@ -46,8 +48,8 @@ public static class ConfigEndpoints
                 hasAuthToken = !string.IsNullOrWhiteSpace(twilioOptions.AuthToken),
                 ttsProvider = twilioOptions.TtsProvider,
                 voice = twilioOptions.Voice,
-                voices = twilioOptions.UserVoices,
-                voicePreview = voicePreviews.Enabled,
+                voices = geminiCalls ? GeminiVoices.UserChoices : twilioOptions.UserVoices,
+                voicePreview = geminiCalls ? gemini.CurrentValue.IsConfigured : voicePreviews.Enabled,
                 aiModel = aiOptions.Model,
                 aiProvider = aiOptions.Provider,
                 hasAiKey = !string.IsNullOrWhiteSpace(aiOptions.ApiKey),

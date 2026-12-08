@@ -23,7 +23,7 @@ public sealed partial class VoicePreviewService(
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Locks = new();
 
     // Site locale -> the call language whose native voice "Standard" stands for, and the sample phrase.
-    private static readonly Dictionary<string, (string Language, string Text)> Samples = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly Dictionary<string, (string Language, string Text)> Samples = new(StringComparer.OrdinalIgnoreCase)
     {
         ["ru"] = ("ru-RU", "Здравствуйте! Я звоню по поручению клиента. Подскажите, пожалуйста, можно записаться на четверг, на десять утра?"),
         ["uk"] = ("uk-UA", "Добрий день! Я телефоную від імені клієнта. Підкажіть, будь ласка, чи можна записатися на четвер, на десяту ранку?"),

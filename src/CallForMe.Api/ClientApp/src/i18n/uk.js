@@ -367,6 +367,7 @@ export const uk = {
     voicePlay: "Прослухати",
     voiceStop: "Зупинити",
     voiceStandardHint: "Рідний голос для кожної мови",
+    voiceHints: { Kore: "Жіночий, спокійний", Aoede: "Жіночий, легкий", Sulafat: "Жіночий, теплий", Puck: "Чоловічий, бадьорий", Charon: "Чоловічий, діловий", Achird: "Чоловічий, привітний" },
     voiceSave: "Зберегти",
     voiceCancel: "Скасувати",
     voicePreviewError: "Не вдалося завантажити приклад",

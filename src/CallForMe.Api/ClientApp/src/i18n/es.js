@@ -367,6 +367,7 @@ export const es = {
     voicePlay: "Escuchar",
     voiceStop: "Detener",
     voiceStandardHint: "Una voz nativa para cada idioma",
+    voiceHints: { Kore: "Femenina, tranquila", Aoede: "Femenina, ligera", Sulafat: "Femenina, cálida", Puck: "Masculina, animada", Charon: "Masculina, profesional", Achird: "Masculina, amable" },
     voiceSave: "Guardar",
     voiceCancel: "Cancelar",
     voicePreviewError: "No se pudo cargar la muestra",

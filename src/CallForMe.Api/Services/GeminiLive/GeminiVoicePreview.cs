@@ -1,0 +1,132 @@
+using System.Collections.Concurrent;
+using CallForMe.Api.Options;
+using Microsoft.Extensions.Options;
+
+namespace CallForMe.Api.Services.GeminiLive;
+
+/// <summary>
+/// Samples of the Gemini Live voices for the account voice picker: Gemini Live itself reads the sample line once per
+/// voice and site language, and the WAV is kept on disk, so a preview costs a few seconds of tokens only the first time.
+/// </summary>
+public sealed class GeminiVoicePreview(IGeminiLiveConnector connector, IOptionsMonitor<GeminiLiveOptions> options, ILogger<GeminiVoicePreview> logger)
+{
+    private const int SampleVersion = 1;
+    private const int SampleRate = 24000;
+    private static readonly string CacheDirectory = Path.GetFullPath(Path.Combine("data", "voice-previews"));
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> Locks = new();
+
+    public bool Enabled => options.CurrentValue.IsConfigured;
+
+    /// <summary>The WAV of a voice ("" is the voice calls use by default) saying the sample in the site locale; null when it failed.</summary>
+    public async Task<byte[]?> GetAsync(string? voice, string? locale, CancellationToken cancellationToken)
+    {
+        var current = options.CurrentValue;
+        var sample = VoicePreviewService.Samples.TryGetValue(locale ?? "", out var found) ? found : VoicePreviewService.Samples["en"];
+        var chosen = string.IsNullOrWhiteSpace(voice) ? GeminiVoices.For(sample.Language, current) : voice.Trim();
+        if (!GeminiVoices.Prebuilt.Contains(chosen))
+        {
+            return null;
+        }
+
+        var path = Path.Combine(CacheDirectory, $"gemini-{chosen}-{sample.Language}-v{SampleVersion}.wav");
+        if (File.Exists(path))
+        {
+            return await File.ReadAllBytesAsync(path, cancellationToken);
+        }
+
+        var gate = Locks.GetOrAdd(path, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            if (File.Exists(path))
+            {
+                return await File.ReadAllBytesAsync(path, cancellationToken);
+            }
+
+            var pcm = await SpeakAsync(current, chosen, sample.Language, sample.Text, cancellationToken);
+            if (pcm is null || pcm.Length < SampleRate)
+            {
+                return null;
+            }
+
+            var wav = Wav(pcm);
+            Directory.CreateDirectory(CacheDirectory);
+            await File.WriteAllBytesAsync(path, wav, cancellationToken);
+            return wav;
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private async Task<byte[]?> SpeakAsync(GeminiLiveOptions current, string voice, string language, string text, CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+        try
+        {
+            await using var session = await connector.ConnectAsync(new GeminiSessionSetup(
+                current.ModelOrDefault,
+                "You read lines aloud for a voice sample. When you get a line, say exactly that line, warmly and naturally, " +
+                "like a friendly person on the phone. Say nothing else before or after it.",
+                voice,
+                language,
+                []), timeout.Token);
+            using var audio = new MemoryStream();
+            var asked = false;
+            while (await session.ReceiveAsync(timeout.Token) is { } message)
+            {
+                if (message.Error is { Length: > 0 } error)
+                {
+                    logger.LogWarning("Gemini voice sample for {Voice} failed: {Error}", voice, error);
+                    return null;
+                }
+
+                if (message.SetupComplete && !asked)
+                {
+                    asked = true;
+                    await session.SendAsync(GeminiLiveProtocol.Text(text), timeout.Token);
+                }
+
+                foreach (var chunk in message.Audio)
+                {
+                    audio.Write(chunk);
+                }
+
+                if (message.TurnComplete && audio.Length > 0)
+                {
+                    return audio.ToArray();
+                }
+            }
+
+            return audio.Length > 0 ? audio.ToArray() : null;
+        }
+        catch (Exception exception) when (exception is GeminiLiveException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning("Gemini voice sample for {Voice} failed: {Error}", voice, exception.Message);
+            return null;
+        }
+    }
+
+    private static byte[] Wav(byte[] pcm)
+    {
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        writer.Write("RIFF"u8);
+        writer.Write(36 + pcm.Length);
+        writer.Write("WAVEfmt "u8);
+        writer.Write(16);
+        writer.Write((short)1);
+        writer.Write((short)1);
+        writer.Write(SampleRate);
+        writer.Write(SampleRate * 2);
+        writer.Write((short)2);
+        writer.Write((short)16);
+        writer.Write("data"u8);
+        writer.Write(pcm.Length);
+        writer.Write(pcm);
+        writer.Flush();
+        return stream.ToArray();
+    }
+}

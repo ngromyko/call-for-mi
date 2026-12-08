@@ -1,3 +1,4 @@
+using CallForMe.Api.Services.GeminiLive;
 using CallForMe.Api.Contracts;
 using CallForMe.Api.Models;
 using CallForMe.Api.Options;
@@ -262,7 +263,7 @@ public static class AuthEndpoints
             }
 
             var voice = (request.Voice ?? "").Trim();
-            if (voice.Length > 0 && twilio.CurrentValue.UserVoices.All(item => item.Id != voice))
+            if (voice.Length > 0 && twilio.CurrentValue.UserVoices.All(item => item.Id != voice) && !GeminiVoices.IsUserChoice(voice))
             {
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["voice"] = ["Этого голоса нет в списке."] });
             }

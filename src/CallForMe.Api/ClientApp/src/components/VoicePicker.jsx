@@ -68,7 +68,16 @@ function VoiceSheet({ open, voices, preview, initial, onClose, onSaved }) {
 
   useEffect(() => () => audioRef.current?.pause(), []);
 
-  const options = [{ id: "", name: t("account.voiceDefault"), hint: t("account.voiceStandardHint") }, ...voices];
+  // Gemini voices get a short "female, calm" line; their names alone say nothing.
+  const hintFor = id => {
+    const key = `account.voiceHints.${id}`;
+    const text = t(key);
+    return text && text !== key ? text : "";
+  };
+  const options = [
+    { id: "", name: t("account.voiceDefault"), hint: t("account.voiceStandardHint") },
+    ...voices.map(item => ({ ...item, hint: item.hint || hintFor(item.id) }))
+  ];
 
   const stop = () => {
     audioRef.current?.pause();

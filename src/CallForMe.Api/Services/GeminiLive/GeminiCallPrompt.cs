@@ -13,6 +13,19 @@ public static class GeminiVoices
         "Umbriel", "Algieba", "Algenib", "Rasalgethi", "Alnilam", "Schedar", "Achird", "Zubenelgenubi", "Sadachbia", "Sadaltager"
     ];
 
+    /// <summary>A few distinct voices users can pick in their account (each speaks every call language).</summary>
+    public static readonly IReadOnlyList<VoiceChoice> UserChoices =
+    [
+        new() { Name = "Kore", Id = "Kore" },
+        new() { Name = "Aoede", Id = "Aoede" },
+        new() { Name = "Sulafat", Id = "Sulafat" },
+        new() { Name = "Puck", Id = "Puck" },
+        new() { Name = "Charon", Id = "Charon" },
+        new() { Name = "Achird", Id = "Achird" }
+    ];
+
+    public static bool IsUserChoice(string? voice) => UserChoices.Any(item => item.Id == voice);
+
     /// <summary>
     /// The voice for a call: the admin's choice for this language, then the admin's voice for every call, then the
     /// default. The accent itself comes from the session's languageCode, so any voice fits any call language.

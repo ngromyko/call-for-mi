@@ -27,6 +27,15 @@ public sealed class GeminiLiveOptions
     /// <summary>The stable Live model at the time of writing (gemini-4-live, December 2026); the admin can type another id.</summary>
     public const string DefaultModel = "gemini-4-live";
     public const string DefaultVoice = "Kore";
+
+    /// <summary>These options for one call in the voice the user picked: it wins over the admin's voices.</summary>
+    public GeminiLiveOptions WithVoice(string voice)
+    {
+        var copy = (GeminiLiveOptions)MemberwiseClone();
+        copy.Voice = voice;
+        copy.VoicesByLanguage = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        return copy;
+    }
     /// <summary>Plain (not Live) model that tells the other side's language from their first words.</summary>
     public const string DefaultDetectModel = "gemini-flash-latest";
     public const string DefaultEndpoint =
