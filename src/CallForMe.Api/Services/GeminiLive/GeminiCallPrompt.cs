@@ -160,7 +160,8 @@ public static class GeminiCallPrompt
               person speaks. Never thank, greet or answer a recording, and never ask whether anyone is still there while
               music or an announcement plays. Waiting a long time on hold is normal.
             - When you hear a price, date, time, address or number that matters for the goal, repeat it back once in a
-              short question ("eight hundred fifty zloty, right?") so a mishearing on the narrow line gets corrected.
+              short question ("eight hundred fifty zloty, right?") so a mishearing on the narrow line gets corrected, and
+              wait for their answer before you go on or say goodbye.
             - Call report_line whenever what is on the line changes, and when a speaker introduces themselves.
             - Use only facts from the goal and the documents. Never invent names, dates, numbers, prices, consent or
               commitments. If the other side needs something you do not know, or a decision only your client can make,

@@ -54,10 +54,14 @@ public static class CallRehearsals
             CalleeVoice: "Fenrir",
             CalleePersona:
                 "You are Oleg, the busy owner of a small barbershop. Speak Russian, short and a bit impatient. Answer the phone: 'Да, барбершоп, слушаю.' " +
-                "When the caller starts explaining, cut in after a few of their words, while they are still talking: 'Так, короче, на когда?' " +
-                "Interrupt them a second time later in the call too. Saturday has a free slot at 15:30 only. Confirm the booking and end with 'Всё, ждём'.",
+                "When told [CUT IN], say only the given words at once, even if the caller is still talking. " +
+                "Saturday has a free slot at 15:30 only. Confirm the booking and end with 'Всё, ждём'.",
             MaxSeconds: 90,
-            Cues: []),
+            Cues:
+            [
+                new RehearsalCue(3, RehearsalCueKind.Interrupt, "Так, короче, на когда?"),
+                new RehearsalCue(14, RehearsalCueKind.Interrupt, "Подождите, как имя?")
+            ]),
         new(
             "language",
             "Отвечают на другом языке",
@@ -383,7 +387,8 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
                 await SendCalleeAsync(GeminiLiveProtocol.Text($"[the caller pressed {digit}]"));
             }
 
-            var heardByCallee = _calleeDeaf ? silence : agentFrame;
+            // While the other side talks over the agent, or has the caller on hold, it does not hear the agent.
+            var heardByCallee = _calleeDeaf || _holdMusic ? silence : agentFrame;
             await SendCalleeAsync(GeminiLiveProtocol.Audio(Pcm16.ToBytes(_agentUpsampler.Process(MuLaw.Decode(heardByCallee)))));
 
             // Other side → agent.
@@ -785,7 +790,8 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
 
                 if (holdStart is not null && holdEnd is not null)
                 {
-                    var spokeDuringHold = agent.Count(line => line.T > holdStart + 1 && line.T < holdEnd);
+                    // A one-word "okay" right after "please wait" is fine; anything later while the music plays is not.
+                    var spokeDuringHold = agent.Count(line => line.T > holdStart + 4 && line.T < holdEnd);
                     checks.Add(new("Молчал во время музыки", spokeDuringHold == 0, $"реплик во время ожидания: {spokeDuringHold}"));
                     checks.Add(new("Продолжил разговор после ожидания", agent.Any(line => line.T > holdEnd), ""));
                 }
