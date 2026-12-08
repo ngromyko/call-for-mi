@@ -85,7 +85,8 @@ export function CallSummary({ call, onRedial, openedWith = null }) {
           </div>
         </div>
       ) : null}
-      {call?.testMode === "voice" ? <RecordingPlayer callId={call.id} /> : null}
+      {call?.testMode === "voice" ? <RecordingPlayer src={`/api/calls/${call.id}/recording`} /> : null}
+      {isDemoCall(call) ? <RecordingPlayer src="/api/demo-call/recording" title={t("recording.demoTitle")} /> : null}
       {redial ? <div className="result-actions">{redial}</div> : null}
     </section>
   );

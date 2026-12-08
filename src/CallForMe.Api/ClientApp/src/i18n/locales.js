@@ -220,6 +220,7 @@ export const messages = {
     },
     recording: {
       title: "Запись проверки",
+      demoTitle: "Послушать этот звонок",
       play: "Прослушать",
       pause: "Пауза"
     },
@@ -957,6 +958,7 @@ export const messages = {
     },
     recording: {
       title: "Trial recording",
+      demoTitle: "Listen to this call",
       play: "Listen",
       pause: "Pause"
     },

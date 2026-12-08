@@ -156,6 +156,7 @@ builder.Services.AddSingleton<LocalSettingsWriter>();
 builder.Services.AddSingleton<GeminiBridgeRegistry>();
 builder.Services.AddSingleton<IGeminiLiveConnector, GeminiLiveConnector>();
 builder.Services.AddSingleton<GeminiVoicePreview>();
+builder.Services.AddSingleton<DemoCallRecording>();
 
 // Text (JS, CSS, HTML, JSON, SVG) goes out compressed: the app bundle shrinks to about a third.
 builder.Services.AddResponseCompression(options =>

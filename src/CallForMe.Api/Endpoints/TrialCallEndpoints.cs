@@ -227,7 +227,8 @@ public static class TrialCallEndpoints
         });
 
         // The sound of a voice trial, to listen back: only its owner gets it, with ranges so Safari can play it.
-        app.MapGet("/api/calls/{id:guid}/recording", async (
+        // HEAD tells the page whether there is one and how long it is, since Safari on iPhone loads nothing ahead.
+        app.MapMethods("/api/calls/{id:guid}/recording", ["GET", "HEAD"], async (
             Guid id,
             HttpContext context,
             ICallRepository repository,
@@ -241,6 +242,23 @@ public static class TrialCallEndpoints
             }
 
             context.Response.Headers.CacheControl = "private, max-age=3600";
+            context.Response.Headers["X-Audio-Seconds"] = WavSeconds(path);
+            return Results.File(path, "audio/wav", enableRangeProcessing: true);
+        });
+
+        // The sound of the sample call every visitor sees: made once by Gemini voices, then served from disk.
+        app.MapMethods("/api/demo-call/recording", ["GET", "HEAD"], async (
+            HttpContext context,
+            DemoCallRecording demo,
+            CancellationToken cancellationToken) =>
+        {
+            if (!demo.Enabled || await demo.GetAsync(cancellationToken) is not { } path)
+            {
+                return Results.NotFound();
+            }
+
+            context.Response.Headers.CacheControl = "public, max-age=86400";
+            context.Response.Headers["X-Audio-Seconds"] = WavSeconds(path);
             return Results.File(path, "audio/wav", enableRangeProcessing: true);
         });
 
@@ -275,6 +293,21 @@ public static class TrialCallEndpoints
 
             return Results.NoContent();
         });
+    }
+
+    /// <summary>The length of a PCM16 mono WAV made here, from its header, in seconds.</summary>
+    private static string WavSeconds(string path)
+    {
+        using var file = File.OpenRead(path);
+        Span<byte> header = stackalloc byte[44];
+        if (file.Read(header) < 44)
+        {
+            return "0";
+        }
+
+        var rate = BitConverter.ToInt32(header[24..28]);
+        var bytes = file.Length - 44;
+        return rate > 0 ? (bytes / 2.0 / rate).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "0";
     }
 
     private static string ChooseEngine(string? requested, CallEngineOptions engine, GeminiLiveOptions gemini)

@@ -210,6 +210,7 @@ export const uk = {
   },
   recording: {
     title: "Запис перевірки",
+    demoTitle: "Послухати цей дзвінок",
     play: "Прослухати",
     pause: "Пауза"
   },

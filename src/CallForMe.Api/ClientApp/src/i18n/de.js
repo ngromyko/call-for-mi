@@ -210,6 +210,7 @@ export const de = {
   },
   recording: {
     title: "Aufnahme der Probe",
+    demoTitle: "So klingt der Anruf",
     play: "Anhören",
     pause: "Pause"
   },

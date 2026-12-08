@@ -4,8 +4,9 @@ import { formatDuration } from "../utils/format.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
 // Listening back to a voice trial: one quiet row in the result card (play, a thin bar to scrub, the time).
-// It stays hidden until the file is there, so a trial without sound shows nothing.
-export function RecordingPlayer({ callId }) {
+// It stays hidden until the server says the file is there (Safari on iPhone loads no audio ahead of a tap, so the
+// page asks the server instead), and a call without sound shows nothing.
+export function RecordingPlayer({ src, title }) {
   const { t } = useI18n();
   const audio = useRef(null);
   const [ready, setReady] = useState(false);
@@ -14,10 +15,20 @@ export function RecordingPlayer({ callId }) {
   const [length, setLength] = useState(0);
 
   useEffect(() => {
+    let current = true;
     setReady(false);
     setPlaying(false);
     setTime(0);
-  }, [callId]);
+    setLength(0);
+    fetch(src, { method: "HEAD", credentials: "same-origin" })
+      .then(response => {
+        if (!current || !response.ok) return;
+        setLength(Number(response.headers.get("X-Audio-Seconds")) || 0);
+        setReady(true);
+      })
+      .catch(() => {});
+    return () => { current = false; };
+  }, [src]);
 
   const toggle = () => {
     const element = audio.current;
@@ -38,13 +49,11 @@ export function RecordingPlayer({ callId }) {
     <div className="recording-player" hidden={!ready}>
       <audio
         ref={audio}
-        preload="metadata"
-        src={`/api/calls/${callId}/recording`}
+        preload="none"
+        src={ready ? src : undefined}
         onLoadedMetadata={event => {
-          setLength(event.currentTarget.duration || 0);
-          setReady(true);
+          if (Number.isFinite(event.currentTarget.duration)) setLength(event.currentTarget.duration);
         }}
-        onError={() => setReady(false)}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
@@ -54,7 +63,7 @@ export function RecordingPlayer({ callId }) {
         <Icon>{playing ? "pause" : "play_arrow"}</Icon>
       </button>
       <div className="recording-body">
-        <span className="recording-label">{t("recording.title")}</span>
+        <span className="recording-label">{title || t("recording.title")}</span>
         <div className="recording-track" onClick={seek} role="presentation">
           <i style={{ width: `${share}%` }} />
         </div>
