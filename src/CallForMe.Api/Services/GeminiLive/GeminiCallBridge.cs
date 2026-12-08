@@ -77,6 +77,8 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private const int ProbeAttempts = 5;
     // A guess the model was not sure of, waiting for the next phrase to agree.
     private string? _unsureGuess;
+    // The language may still follow the other side (not chosen by the user).
+    private bool _autoLanguage;
     private int _reconnects;
     private Task _receiveLoop = Task.CompletedTask;
     private Task _tickLoop = Task.CompletedTask;
@@ -272,6 +274,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             if (_currentLanguage is null)
             {
                 _probing = _services.DetectLanguage is not null && !GeminiCallPrompt.ChosenByUser(call);
+                _autoLanguage = !GeminiCallPrompt.ChosenByUser(call);
             }
 
             _currentLanguage = _language ?? GeminiCallPrompt.LanguageCode(call);
@@ -513,20 +516,59 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             return;
         }
 
+        await SwitchLanguageAsync(heard, dropQueuedSpeech: true);
+    }
+
+    // The written lines already agree on a language: the other side speaks it and the model has answered in it
+    // (a pl-PL voice speaking Russian sounds Polish and slips into Polish). Only alphabets tell languages apart
+    // reliably here, so this catches Russian and Ukrainian; the audio check handles the rest.
+    private void CheckWrittenLanguage()
+    {
+        if (!_autoLanguage || _language is not null || _languageSwitchPending || _hangupRequested)
+        {
+            return;
+        }
+
+        string heard;
+        string said;
+        lock (_history)
+        {
+            heard = string.Join(" ", _history.Where(line => line.StartsWith("Other side: ", StringComparison.Ordinal)).TakeLast(3).Select(line => line[12..]));
+            said = _history.LastOrDefault(line => line.StartsWith("You: ", StringComparison.Ordinal))?[5..] ?? "";
+        }
+
+        foreach (var code in new[] { "ru-RU", "uk-UA" })
+        {
+            if (!string.Equals(code, _currentLanguage, StringComparison.OrdinalIgnoreCase) &&
+                GeminiLanguageDetector.Matches(code, heard) && GeminiLanguageDetector.Matches(code, said))
+            {
+                _services.Logger.LogInformation("Language of call {CallId} follows the written lines: {Language}.", _callId, code);
+                // The model is already speaking it: what is queued on the line stays.
+                _ = Task.Run(() => SwitchLanguageAsync(code, dropQueuedSpeech: false));
+                return;
+            }
+        }
+    }
+
+    private async Task SwitchLanguageAsync(string heard, bool dropQueuedSpeech)
+    {
         await _gate.WaitAsync();
         try
         {
-            if (_language is not null || _languageSwitchPending || string.Equals(heard, _currentLanguage, StringComparison.OrdinalIgnoreCase))
+            if (!IsOpen || _language is not null || _languageSwitchPending || string.Equals(heard, _currentLanguage, StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }
 
             BeginLanguageSwitch(heard);
-            // Words in the wrong language still queued on the line are dropped.
-            _playbackEndsAt = DateTimeOffset.UtcNow;
-            if (DateTimeOffset.UtcNow >= _tonesUntil)
+            if (dropQueuedSpeech)
             {
-                await SendToPhoneAsync(MediaStreamProtocol.Clear(_streamSid));
+                // Words in the wrong language still queued on the line are dropped.
+                _playbackEndsAt = DateTimeOffset.UtcNow;
+                if (DateTimeOffset.UtcNow >= _tonesUntil)
+                {
+                    await SendToPhoneAsync(MediaStreamProtocol.Clear(_streamSid));
+                }
             }
 
             _ready = false;
@@ -553,7 +595,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
         _afterSetupNote = $"[This call is already in progress and the other side speaks {wanted}, so your voice is now tuned to {wanted}: from now on speak only {wanted}. "
             + (sofar.Length > 0 ? $"The call so far:\n{sofar}\n" : "")
-            + "Go on from where it stopped: reply to what the other side said last; say again in " + wanted
+            + "Go on from where it stopped: reply to what the other side said last, unless your last line above already did (then wait for them); say again in " + wanted
             + " anything they could not understand in another language; do not introduce yourself again if you already did. Use your functions as before, and call end_call when the call is done.]";
         var journal = _services.Journal;
         QueueJournal(ct => journal.SetLanguageAsync(_callId, wanted, ct));
@@ -1188,6 +1230,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         }
 
         Remember("Other side: " + text);
+        CheckWrittenLanguage();
 
         var journal = _services.Journal;
         QueueJournal(async ct =>
@@ -1251,6 +1294,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         }
 
         Remember("You: " + text + (interrupted ? " (cut off)" : ""));
+        CheckWrittenLanguage();
         var journal = _services.Journal;
         QueueJournal(async ct =>
         {

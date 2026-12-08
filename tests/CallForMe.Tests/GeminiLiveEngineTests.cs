@@ -642,6 +642,32 @@ public class GeminiCallBridgeTests
     }
 
     [Fact]
+    public async Task Russian_on_both_sides_of_the_transcript_reopens_the_session_in_russian()
+    {
+        await using var harness = await Harness.StartAsync(languageByUser: false);
+        Assert.NotEqual("ru-RU", harness.Gemini.Setups.First().LanguageCode);
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { InputTranscription = "Привет, ну давай поболтаем." });
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { Audio = [Pcm16.ToBytes(new short[240])], OutputTranscription = "Здравствуйте, я ассистент, звоню по делу." });
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { GenerationComplete = true, TurnComplete = true });
+
+        await Eventually(() => harness.Gemini.Setups.Count == 2);
+        Assert.Equal("ru-RU", harness.Gemini.Setups.Last().LanguageCode);
+        // The model already spoke Russian: its words on the line are not cut.
+        Assert.DoesNotContain("clear", harness.Phone.Events);
+    }
+
+    [Fact]
+    public async Task Polish_on_both_sides_keeps_the_session()
+    {
+        await using var harness = await Harness.StartAsync(languageByUser: false);
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { InputTranscription = "Dzień dobry, w czym mogę pomóc?" });
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { Audio = [Pcm16.ToBytes(new short[240])], OutputTranscription = "Dzień dobry, dzwonię w sprawie wizyty." });
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { GenerationComplete = true, TurnComplete = true });
+        await Task.Delay(200);
+        Assert.Single(harness.Gemini.Setups);
+    }
+
+    [Fact]
     public async Task A_language_the_user_chose_is_not_checked()
     {
         var probes = 0;
