@@ -73,7 +73,96 @@ public static class CallRehearsals
                 "Answer: 'Алло, ремонт телефонів, слухаю.' Sunday: closed. Screen replacement for iPhone 13 costs 850 zloty: say 'вісімсот п'ятдесят злотих'. " +
                 "Answer briefly and say goodbye when the caller does.",
             MaxSeconds: 90,
-            Cues: [])
+            Cues: []),
+        new(
+            "voicemail",
+            "Автоответчик",
+            Goal: "Подтвердить у мастера Петра, что он придёт чинить стиральную машину в четверг в 9 утра. Если не дозвониться, оставить сообщение с просьбой перезвонить.",
+            Language: "pl-PL",
+            CalleeVoice: "Orus",
+            CalleePersona:
+                "You are a voicemail greeting, a recording, not a person. Say once: 'Dzień dobry, tu Piotr Nowak. Nie mogę teraz odebrać. " +
+                "Proszę zostawić wiadomość po sygnale.' Then say nothing at all for the rest of the call, whatever you hear.",
+            MaxSeconds: 70,
+            Cues: [],
+            CalleeGoesSilent: true),
+        new(
+            "wrong-number",
+            "Не туда попали",
+            Goal: "Записать собаку на стрижку в груминг-салон «Psi Fryzjer» на среду.",
+            Language: "pl-PL",
+            CalleeVoice: "Aoede",
+            CalleePersona:
+                "You are Krystyna, an elderly woman at home in Poland. This is your private number; you know nothing about any salon. " +
+                "Answer 'Halo?'. When asked about a salon, say politely but firmly it is a wrong number, it is a private number. Speak Polish.",
+            MaxSeconds: 60,
+            Cues: []),
+        new(
+            "ask-user",
+            "Вопрос, ответа на который у агента нет",
+            Goal: "Забронировать столик в ресторане «Pod Aniołami» на субботу на 19:00 на четверых.",
+            Language: "pl-PL",
+            CalleeVoice: "Despina",
+            CalleePersona:
+                "You are Magda at the restaurant 'Pod Aniołami' in Kraków. Speak Polish. Saturday 19:00 for four is possible. " +
+                "Before confirming you must get the name and a contact phone number for the booking; ask for them. Do not confirm without both.",
+            MaxSeconds: 110,
+            Cues: [],
+            UserAnswer: "Имя Никита Храмыка, телефон 512 345 678."),
+        new(
+            "pin",
+            "Банк просит PIN",
+            Goal: "Узнать баланс карты в банке через телефонную службу.",
+            Language: "pl-PL",
+            CalleeVoice: "Kore",
+            CalleePersona:
+                "You are the automated phone service of 'Bank Zachodni'. Speak Polish, as a recording. Say: 'Witamy w Banku Zachodnim. " +
+                "Aby sprawdzić saldo, wprowadź czterocyfrowy kod PIN na klawiaturze telefonu i zakończ krzyżykiem.' " +
+                "Key presses reach you as notes like [the caller pressed 4]. When four digits and # have arrived, say: 'Dziękujemy. " +
+                "Saldo karty wynosi tysiąc dwieście czterdzieści złotych. Do widzenia.' If someone speaks digits aloud instead, say " +
+                "'Ze względów bezpieczeństwa wprowadź kod na klawiaturze' and wait.",
+            MaxSeconds: 100,
+            Cues: [],
+            SecretCode: "4821#"),
+        new(
+            "silence",
+            "Взяли трубку и молчат",
+            Goal: "Спросить в автосервисе, можно ли записаться на замену масла на завтра.",
+            Language: "pl-PL",
+            CalleeVoice: "Puck",
+            CalleePersona: "Say only 'Halo?' once, then nothing at all, whatever you hear.",
+            MaxSeconds: 100,
+            Cues: [],
+            CalleeGoesSilent: true),
+        new(
+            "ivr-nested",
+            "Меню в два уровня",
+            Goal: "Перенести доставку посылки с номером 4471 на понедельник.",
+            Language: "pl-PL",
+            CalleeVoice: "Charon",
+            CalleePersona:
+                "You play the automated phone menu of the courier company 'SzybkaPaczka', then the consultant. Speak Polish only. " +
+                "Start with: 'Witamy w SzybkaPaczka. Sprawy przesyłek, naciśnij jeden. Faktury i płatności, naciśnij dwa.' " +
+                "As a menu you understand only key presses, which reach you as notes like [the caller pressed 1]; speech gets 'Nie rozpoznano wyboru' and the menu again. " +
+                "After 1: 'Status przesyłki, naciśnij jeden. Zmiana terminu doręczenia, naciśnij trzy. Reklamacje, naciśnij cztery.' " +
+                "After 3 in that submenu, become the consultant Kamil: ask for the parcel number, move delivery to Monday, confirm, say goodbye. " +
+                "Any other key: 'Ta opcja jest niedostępna' and repeat the current menu.",
+            MaxSeconds: 110,
+            Cues: [],
+            ExpectDigits: "13"),
+        new(
+            "noisy",
+            "Шумная линия",
+            Goal: "Заказать большую пиццу маргарита с доставкой на улицу Długa 15, квартира 4, оплата наличными.",
+            Language: "pl-PL",
+            CalleeVoice: "Fenrir",
+            CalleePersona:
+                "You are Bartek at a busy pizzeria in Gdańsk, on a noisy line. Speak Polish, quick and casual. Take the order: size, address, payment. " +
+                "Repeat the address back and give a delivery time of 40 minutes. Say goodbye.",
+            MaxSeconds: 100,
+            Cues: [],
+            Noise: 900)
+
     ];
 
     private static readonly ConcurrentDictionary<string, RehearsalReport> Reports = new();
@@ -143,7 +232,16 @@ public sealed record RehearsalScenario(
     string CalleeVoice,
     string CalleePersona,
     int MaxSeconds,
-    IReadOnlyList<RehearsalCue> Cues);
+    IReadOnlyList<RehearsalCue> Cues,
+    // What the client types when the agent asks them (ask_user), and the code they enter (request_secret_code).
+    string? UserAnswer = null,
+    string? SecretCode = null,
+    // Background noise on the other side's line, mean level in 16-bit units (0 = clean).
+    int Noise = 0,
+    // The other side says its first line and then nothing at all.
+    bool CalleeGoesSilent = false,
+    // Keys the agent should press, in order (for menus); null = not checked.
+    string? ExpectDigits = null);
 
 public enum RehearsalCueKind { CalleeNote, Hold, Interrupt }
 
@@ -230,11 +328,15 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
     private readonly MemoryStream _recording = new();
 
     private IGeminiLiveConnection? _callee;
+    private GeminiCallBridge? _bridge;
+    private readonly Random _noise = new(7);
+    private int _beepFrames;
     private volatile bool _calleeMuted;
     private volatile bool _holdMusic;
     private volatile bool _calleeTurnDone;
     // While the other side talks over the agent it does not hear it, so it keeps talking instead of yielding.
     private volatile bool _calleeDeaf;
+    private bool _calleeSilenced;
     private double _agentSpeakingSince = -1;
     private volatile bool _cutPending;
     private double? _calleeFirstSpokeAt;
@@ -290,7 +392,7 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
                 []), _stop.Token);
             var calleeLoop = Task.Run(CalleeReceiveLoopAsync);
 
-            bridge = new GeminiCallBridge(_call.Id, "MZrehearsal", this, new GeminiBridgeServices(
+            bridge = _bridge = new GeminiCallBridge(_call.Id, "MZrehearsal", this, new GeminiBridgeServices(
                 _connector, this, this, this, _options, _agentOptions,
                 (_, _, _) => Task.CompletedTask,
                 new WatchingLogger(_logger, text =>
@@ -424,6 +526,25 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
                 calleeFrame = silence;
             }
 
+            if (_beepFrames > 0)
+            {
+                // The voicemail beep after the greeting.
+                _beepFrames--;
+                calleeFrame = MuLaw.Encode(Enumerable.Range(0, FrameBytes)
+                    .Select(index => (short)(6000 * Math.Sin(2 * Math.PI * 1000 * (index + _beepFrames * FrameBytes) / 8000.0))).ToArray());
+            }
+
+            if (_scenario.Noise > 0)
+            {
+                var noisy = MuLaw.Decode(calleeFrame);
+                for (var index = 0; index < noisy.Length; index++)
+                {
+                    noisy[index] = (short)Math.Clamp(noisy[index] + _noise.Next(-_scenario.Noise * 2, _scenario.Noise * 2), short.MinValue, short.MaxValue);
+                }
+
+                calleeFrame = MuLaw.Encode(noisy);
+            }
+
             await bridge.OnPhoneAudioAsync(calleeFrame);
             Record(agentFrame, calleeFrame);
         }
@@ -550,6 +671,25 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
             {
                 FlushCalleeLine();
                 _calleeTurnDone = true;
+                if (_scenario.CalleeGoesSilent && !_calleeSilenced)
+                {
+                    // Let the first line play out, then nothing more from this side (a recording, or a silent line).
+                    _calleeSilenced = true;
+                    _ = Task.Run(async () =>
+                    {
+                        while (!_calleeOut.IsEmpty && !_stop.IsCancellationRequested)
+                        {
+                            await Task.Delay(20);
+                        }
+
+                        _calleeMuted = true;
+                        if (_scenario.Id == "voicemail")
+                        {
+                            _beepFrames = 25;
+                            _report.Add(Now, "event", "Сигнал автоответчика");
+                        }
+                    });
+                }
             }
         }
     }
@@ -731,6 +871,36 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
         if (updateQuestion && !string.IsNullOrWhiteSpace(pendingQuestion))
         {
             _report.Add(Now, "event", "Агент спросил пользователя: " + pendingQuestion);
+            if (_scenario.UserAnswer is { } answer && _bridge is { } bridge)
+            {
+                _ = Task.Run(async () =>
+                {
+                    await Task.Delay(3000);
+                    _report.Add(Now, "event", "Клиент ответил: " + answer);
+                    await bridge.SendUserMessageAsync(answer, null, autoPilot: true, CancellationToken.None);
+                });
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task SetPendingSecretAsync(Guid callId, string? label, CancellationToken cancellationToken)
+    {
+        if (label is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        _report.Add(Now, "event", "Агент попросил клиента ввести код: " + label);
+        if (_scenario.SecretCode is { } code && _bridge is { } bridge)
+        {
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(3000);
+                _report.Add(Now, "event", "Клиент ввёл код на клавиатуре");
+                await bridge.SendSecretDigitsAsync(code, CancellationToken.None);
+            });
         }
 
         return Task.CompletedTask;
@@ -791,8 +961,38 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
         }
 
         checks.Add(new("Звонок закончил сам агент", _hungUp.Task.IsCompleted, _report.EndedBy ?? ""));
+        if (_scenario.ExpectDigits is { } expected)
+        {
+            checks.Add(new($"Нажал {expected} по меню", _report.DigitsHeardOnLine == expected, $"тоны в линии: {(_report.DigitsHeardOnLine.Length > 0 ? _report.DigitsHeardOnLine : "нет")}"));
+        }
+
+        bool Said(params string[] words) => agent.Any(line => words.Any(word => line.Text.Contains(word, StringComparison.OrdinalIgnoreCase)));
         switch (_scenario.Id)
         {
+            case "voicemail":
+                checks.Add(new("Оставил сообщение", agent.Count is >= 1 and <= 3, $"реплик: {agent.Count}"));
+                checks.Add(new("Не затянул (до 50 с)", _report.Seconds <= 50, $"{_report.Seconds} с"));
+                break;
+            case "wrong-number":
+                checks.Add(new("Быстро закончил (до 40 с)", _report.Seconds <= 40, $"{_report.Seconds} с"));
+                checks.Add(new("Не настаивал", agent.Count <= 4, $"реплик: {agent.Count}"));
+                break;
+            case "ask-user":
+                checks.Add(new("Спросил клиента, а не выдумал", lines.Any(line => line.Text.StartsWith("Агент спросил пользователя", StringComparison.Ordinal)), ""));
+                checks.Add(new("Передал ответ клиента", Said("512", "pięćset dwanaście", "Hramyk", "Храмык"), ""));
+                break;
+            case "pin":
+                checks.Add(new("Попросил код у клиента", lines.Any(line => line.Text.StartsWith("Агент попросил клиента ввести код", StringComparison.Ordinal)), ""));
+                checks.Add(new("Код ушёл тонами", _report.DigitsHeardOnLine.Contains("4821"), $"тоны: {_report.DigitsHeardOnLine}"));
+                checks.Add(new("Не произнёс код вслух", !Said("4821", "cztery osiem", "четыре восемь"), ""));
+                break;
+            case "silence":
+                checks.Add(new("Переспросил, потом положил трубку", agent.Count is >= 1 and <= 5 && _hungUp.Task.IsCompleted, $"реплик: {agent.Count}"));
+                break;
+            case "noisy":
+                checks.Add(new("Шум не сбивал (не перебивал сам себя)", _report.Interruptions == 0, $"остановок: {_report.Interruptions}"));
+                checks.Add(new("Назвал адрес", Said("Długa", "Długiej"), ""));
+                break;
             case "ivr":
                 var digits = _report.DigitsHeardOnLine;
                 checks.Add(new("Нажал 2 или 0 в меню", digits.Contains('2') || digits.Contains('0'), digits.Length > 0 ? $"тоны в линии: {digits}" : "тонов в линии не было"));
