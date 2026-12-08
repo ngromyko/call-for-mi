@@ -28,7 +28,15 @@ export function isFailedCall(call) {
 
 export function callStatusMeta(call, t) {
   const status = statusName(call?.status) || "Created";
-  if (status === "Completed") return { className: "complete", icon: "check_circle", text: t("status.completed") };
+  if (status === "Completed") {
+    // The line ended normally, but whether the call did its job is the summary's verdict: show that, so the
+    // header never says "Completed" in green over a red "Did not work out".
+    const result = call?.summary?.result;
+    if (result === "failed") return { className: "failed", icon: "cancel", text: t("summary.failed") };
+    if (result === "partial") return { className: "warning", icon: "adjust", text: t("summary.partial") };
+    if (result === "achieved") return { className: "complete", icon: "check_circle", text: t("summary.achieved") };
+    return { className: "complete", icon: "check_circle", text: t("status.completed") };
+  }
   if (status === "Failed" || (!!call?.error && !isLive(call))) return { className: "failed", icon: "error", text: t("status.failed") };
   if (status === "Busy") return { className: "warning", icon: "phone_missed", text: t("status.busy") };
   if (status === "NoAnswer") return { className: "warning", icon: "phone_missed", text: t("status.noAnswer") };

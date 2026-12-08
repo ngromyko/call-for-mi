@@ -182,6 +182,17 @@ public sealed class CallAgentOptions
     public int MaxCallMinutes { get; set; } = 40;
     /// <summary>In manual mode: if the user has not answered after this many seconds, say "one moment, please". 0 turns it off.</summary>
     public int ManualFillerSeconds { get; set; } = 8;
+
+    /// <summary>
+    /// A typed trial: the other side is someone reading and typing on a phone, so the assistant waits four
+    /// times longer before asking whether anyone is there (and before giving up on the line).
+    /// </summary>
+    public CallAgentOptions ForTypedTrial()
+    {
+        var copy = (CallAgentOptions)MemberwiseClone();
+        copy.SilenceNudgeSeconds = SilenceNudgeSeconds * 4;
+        return copy;
+    }
 }
 
 public sealed class StorageOptions

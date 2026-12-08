@@ -209,7 +209,18 @@
     grid-template-columns: 1fr;
     gap: 9px;
     padding-top: 12px;
-    background: linear-gradient(180deg, rgba(255,255,255,0), var(--surface) 28%);
+    /* Solid behind the button, so a field scrolling under it is hidden, not shown through; a short fade above. */
+    background: var(--surface);
+  }
+  .modal-actions::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 18px;
+    background: linear-gradient(180deg, rgba(255,255,255,0), var(--surface));
+    pointer-events: none;
   }
   .modal-actions .primary-button,
   .modal-actions .secondary-button {
@@ -242,6 +253,7 @@
     padding-bottom: 8px;
     background: none;
   }
+  .modal.docked .modal-actions::before { display: none; }
 }
 
 /* Files for the call's context: a dashed drop area under the goal, the attached files listed below it. */

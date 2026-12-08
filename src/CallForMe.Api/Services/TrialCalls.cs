@@ -66,7 +66,7 @@ public sealed class TrialCalls(
             });
         agents.PrepareOpening(call);
         await orchestrator.MarkConnectedAsync(call.Id, cancellationToken);
-        _sessions[call.Id] = agents.Start(call.Id);
+        _sessions[call.Id] = agents.Start(call.Id, typed: true);
     }
 
     /// <summary>A line typed for the other side. False when the trial run is over or has taken all its lines.</summary>

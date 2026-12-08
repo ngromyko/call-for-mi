@@ -28,7 +28,9 @@ export function CardTopup({ config, methodPicker }) {
   const [error, setError] = useState("");
 
   const typed = Number(credits);
-  const value = Number.isFinite(typed) && typed > 0 ? Math.min(max, Math.max(min, typed)) : min;
+  // A typed amount outside the range is not quietly swapped for another: the field says so and the button waits.
+  const inRange = credits.trim() !== "" && Number.isFinite(typed) && typed >= min && typed <= max;
+  const value = inRange ? Math.round(typed) : Math.min(max, Math.max(min, Math.round(Number.isFinite(typed) ? typed : min)));
   const total = formatMoney(value * price, stripe.currency, locale);
   const pricePerMinute = callPrice(config);
   const minutes = pricePerMinute > 0 ? Math.floor(value / pricePerMinute) : 0;
@@ -74,18 +76,21 @@ export function CardTopup({ config, methodPicker }) {
             step="1"
             value={credits}
             inputMode="decimal"
+            aria-invalid={!inRange}
             onChange={event => setCredits(event.target.value)}
+            onBlur={() => setCredits(String(value))}
           />
           <span>{t("topup.cardPrice", { amount: total })}</span>
         </div>
       </label>
+      <small className={`card-range ${inRange ? "" : "out"}`}>{t("topup.cardRange", { min, max })}</small>
       {methodPicker}
       <p className="pack-summary">
         {minutes > 0
           ? t("topup.cardSummary", { credits: formatBalance(value), minutes, amount: total })
           : t("topup.cardSummaryNoMinutes", { credits: formatBalance(value), amount: total })}
       </p>
-      <button type="submit" className="primary-button" disabled={busy || !(price > 0)}>
+      <button type="submit" className="primary-button" disabled={busy || !inRange || !(price > 0)}>
         <Icon>credit_card</Icon>
         {busy ? t("topup.cardOpening") : t("topup.cardPay", { amount: total })}
       </button>

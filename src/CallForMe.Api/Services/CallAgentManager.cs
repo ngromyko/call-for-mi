@@ -41,10 +41,11 @@ public sealed class CallAgentManager(
         });
     }
 
-    public CallAgentSession Start(Guid callId)
+    public CallAgentSession Start(Guid callId, bool typed = false)
     {
         _openings.TryRemove(callId, out var opening);
-        var session = new CallAgentSession(callId, brain, journal, line, hangup, options.CurrentValue, opening, _logger);
+        var settings = typed ? options.CurrentValue.ForTypedTrial() : options.CurrentValue;
+        var session = new CallAgentSession(callId, brain, journal, line, hangup, settings, opening, _logger);
         _sessions.AddOrUpdate(callId, session, (_, previous) =>
         {
             previous.Post(AgentSignal.Stop);

@@ -7,6 +7,17 @@ import { startAdsTracking } from "./utils/adsTracking.js";
 import { trackViewportBottom } from "./utils/viewportBottom.js";
 
 startAdsTracking();
+
+// After a deploy an open page still asks for the old build's lazy files, which are gone: load the new build
+// instead of going blank. Once per minute at most, so a file that is really missing cannot loop the page.
+window.addEventListener("vite:preloadError", event => {
+  const key = "callforme_reloaded_at";
+  const last = Number(sessionStorage.getItem(key) || 0);
+  if (Date.now() - last < 60000) return;
+  event.preventDefault();
+  sessionStorage.setItem(key, String(Date.now()));
+  window.location.reload();
+});
 trackViewportBottom();
 
 // An invite link (?invite=CODE): remember the code for 30 days in a cookie the server reads when the

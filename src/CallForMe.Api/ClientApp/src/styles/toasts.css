@@ -66,9 +66,17 @@
   /* Slides in from the right, over the name, up to the logo: revealed from its right edge while it moves
      into place, overshooting a touch and settling. */
   clip-path: inset(0 0 0 100% round 14px);
-  transform: translate(28px, -50%);
-  transition: opacity var(--dur-fast) ease, clip-path var(--dur-sheet) var(--ease-out), transform var(--dur-note) var(--ease-bounce);
+  /* At rest it stays in place (only clipped and transparent): pushed 28px out, an idle note widened the page
+     sideways. The push-in from the right is an entrance animation instead. */
+  transform: translate(0, -50%);
+  transition: opacity var(--dur-fast) ease, clip-path var(--dur-sheet) var(--ease-out);
 }
+@keyframes brand-note-in {
+  from { transform: translate(28px, -50%); }
+  to { transform: translate(0, -50%); }
+}
+.brand.notifying .brand-note,
+.toast-slot.notifying .brand-note { animation: brand-note-in var(--dur-note) var(--ease-bounce); }
 .brand.notifying .brand-note { opacity: 1; clip-path: inset(0 0 0 0 round 14px); transform: translate(0, -50%); }
 .brand-note > .material-symbols-rounded { flex: none; color: #b9a6ee; font-size: 19px; font-style: normal; }
 .brand-note.toast-success > .material-symbols-rounded { color: #5fd39a; }
@@ -77,7 +85,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .brand-label { transition: opacity var(--dur-fast) ease; transform: none !important; }
-  .brand-note { transition: opacity var(--dur-fast) ease; transform: translateY(-50%) !important; clip-path: none !important; }
+  .brand-note { transition: opacity var(--dur-fast) ease; transform: translateY(-50%) !important; clip-path: none !important; animation: none !important; }
 }
 
 /* Cookie notice for ad measurement: a small card above everything, over the phone menu bar. */

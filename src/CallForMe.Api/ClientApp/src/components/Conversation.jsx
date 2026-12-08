@@ -55,10 +55,14 @@ export function Conversation({ call, config, isAdmin, onEnsureSummary, onRedial 
     }
   }, [call, onEnsureSummary, transcript.length]);
 
-  const emptyTitle = terminalStatus ? terminalStatus.text : (config.readyForRealCalls ? t("conversation.emptyReadyTitle") : t("conversation.emptySetupTitle"));
+  // A call that is on but has no words yet (a rehearsal just started): not "no line is open yet".
+  const liveStatus = call && isLive(call) ? callStatusMeta(call, t) : null;
+  const emptyTitle = terminalStatus ? terminalStatus.text : liveStatus ? liveStatus.text : (config.readyForRealCalls ? t("conversation.emptyReadyTitle") : t("conversation.emptySetupTitle"));
   const emptyText = terminalStatus
     ? (statusName(call.status) === "NoAnswer" ? t("conversation.emptyNoAnswer") : callErrorText(call.error, t) || t("conversation.emptyNoConversation"))
-    : config.readyForRealCalls
+    : liveStatus
+      ? t("conversation.emptyLiveText")
+      : config.readyForRealCalls
       ? t("conversation.emptyReadyText")
       : isAdmin
         ? `${config.setupReason || t("setup.checkBeforeCall")} ${t("sidebar.openSettings")}.`

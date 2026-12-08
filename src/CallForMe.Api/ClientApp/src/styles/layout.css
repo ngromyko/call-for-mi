@@ -374,8 +374,10 @@ body.mobile-view-admin .main { display: none; }
   }
   /* The card carries the main action on the home screen, so the floating button would only repeat it. */
   body.mobile-view-history .mobile-nav-action { display: none; }
+  /* On the account screen it sat over the invite card; the nav's Calls tab is a tap away. */
   body.mobile-view-call .mobile-nav-action,
-  body.mobile-view-wallet .mobile-nav-action { display: none; }
+  body.mobile-view-wallet .mobile-nav-action,
+  body.mobile-view-account .mobile-nav-action { display: none; }
 }
 
 /* ---- "New call" and "find places and call them" side by side in the sidebar ---- */
