@@ -278,6 +278,7 @@ export const uk = {
     remoteLanguage: "Мова розмови",
     langSummaryUser: "Перекладати мені на: {{user}}",
     langChange: "змінити",
+    recentNumbers: "Нещодавні номери",
     autoPilot: "Дозволити ШІ відповідати самостійно",
     autoPilotHelp: "Ви можете втрутитися будь-коли",
     pricePerMinute: "{{price}} кредитів за хвилину дзвінка",

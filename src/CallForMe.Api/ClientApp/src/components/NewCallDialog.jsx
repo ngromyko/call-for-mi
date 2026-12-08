@@ -18,7 +18,7 @@ const initialForm = {
   autoPilot: true
 };
 
-export function NewCallDialog({ open, mode = "single", config, balance, isAdmin, onClose, onSubmit, onSubmitBatch, onTrial, onTopUp, submitting }) {
+export function NewCallDialog({ open, mode = "single", config, balance, isAdmin, calls = [], onClose, onSubmit, onSubmitBatch, onTrial, onTopUp, submitting }) {
   const { locale, t } = useI18n();
   const phone = usePhone();
   const [form, setForm] = useState(initialForm);
@@ -31,6 +31,8 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
   // Not enough for a real minute: the main button leads to the top-up, a free trial still works.
   const lowBalance = Number(balance?.balance || 0) < pricePerMinute;
   const [trialEngine, setTrialEngine] = useState("");
+  const [phoneFocused, setPhoneFocused] = useState(false);
+  const recent = recentNumbers(calls, form.phoneNumber);
   const geminiReady = !!config?.callEngine?.hasGeminiKey;
   // The first voice trial is free, later ones cost about what they cost us (the server decides and charges).
   const [trialTerms, setTrialTerms] = useState({ freeVoice: true, voicePrice: 0.25, text: false });
@@ -182,10 +184,33 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
             placeholder={t("newCall.phonePlaceholder")}
             value={form.phoneNumber}
             onChange={event => update("phoneNumber", event.target.value)}
+            onFocus={() => setPhoneFocused(true)}
+            // A tap on a suggestion lands before the blur hides it.
+            onBlur={() => setTimeout(() => setPhoneFocused(false), 150)}
             className={errors.phoneNumber ? "field-invalid" : ""}
             aria-invalid={!!errors.phoneNumber}
           />
         </Field>
+        {/* Numbers called before: one tap to call the same place again. */}
+        {recent.length > 0 && (phoneFocused || !form.phoneNumber) ? (
+          <div className="recent-numbers" aria-label={t("newCall.recentNumbers")}>
+            <span className="recent-numbers-label"><Icon>history</Icon>{t("newCall.recentNumbers")}</span>
+            <div className="recent-numbers-list">
+              {recent.map(item => (
+                <button
+                  key={item.phoneNumber}
+                  type="button"
+                  className="recent-number"
+                  onMouseDown={event => event.preventDefault()}
+                  onClick={() => { update("phoneNumber", item.phoneNumber); setPhoneFocused(false); }}
+                >
+                  <strong>{item.phoneNumber}</strong>
+                  {item.name ? <small>{item.name}</small> : null}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
         {pricier ? (
           <div className="pricier-note" role="status">
             <Icon>trending_up</Icon>
@@ -308,6 +333,24 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
       </div>
     </Dialog>
   );
+}
+
+// The last few numbers this person called, newest first, narrowed to those matching what is typed.
+function recentNumbers(calls, typed) {
+  const digits = (typed || "").replace(/\D/g, "");
+  const seen = new Map();
+  const sorted = [...(calls || [])]
+    .filter(call => call?.phoneNumber && !call.testMode)
+    .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  for (const call of sorted) {
+    const key = call.phoneNumber.replace(/\D/g, "");
+    if (!key || seen.has(key)) continue;
+    seen.set(key, { phoneNumber: call.phoneNumber, name: call.displayName || "" });
+  }
+  return [...seen.entries()]
+    .filter(([key]) => !digits || (key.includes(digits) && key !== digits))
+    .slice(0, 4)
+    .map(([, item]) => item);
 }
 
 function Field({ label, error, hint, children }) {

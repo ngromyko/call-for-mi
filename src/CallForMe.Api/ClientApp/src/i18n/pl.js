@@ -278,6 +278,7 @@ export const pl = {
     remoteLanguage: "Język rozmowy",
     langSummaryUser: "Tłumacz mi na: {{user}}",
     langChange: "zmień",
+    recentNumbers: "Ostatnio wybierane",
     autoPilot: "Pozwól AI odpowiadać samodzielnie",
     autoPilotHelp: "Możesz przerwać w każdej chwili",
     pricePerMinute: "{{price}} kredytów za minutę rozmowy",

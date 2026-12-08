@@ -164,6 +164,7 @@ export function AppView({ app }) {
         config={app.config}
         balance={app.balance}
         isAdmin={app.isAdmin}
+        calls={app.calls}
         submitting={app.newCallSubmitting}
         onClose={() => app.setNewCallOpen(false)}
         onSubmit={app.callActions.submitNewCall}
