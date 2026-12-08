@@ -88,6 +88,17 @@ public sealed partial class AiConversationService
         }
     };
 
+    private static readonly object AnswerOptionsSchema = new
+    {
+        type = "object",
+        additionalProperties = false,
+        required = new[] { "options" },
+        properties = new
+        {
+            options = new { type = "array", items = new { type = "string" } }
+        }
+    };
+
     private static readonly object AnnotationSchema = new
     {
         type = "object",

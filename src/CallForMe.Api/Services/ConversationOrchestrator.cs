@@ -163,6 +163,11 @@ public sealed class ConversationOrchestrator : ICallJournal
             {
                 var question = string.IsNullOrWhiteSpace(pendingQuestion) ? null : pendingQuestion.Trim();
                 asked = question is not null && question != stored.Agent.PendingQuestion ? question : null;
+                if (question != stored.Agent.PendingQuestion)
+                {
+                    stored.Agent.QuestionOptions = [];
+                }
+
                 stored.Agent.PendingQuestion = question;
             }
 
@@ -174,7 +179,38 @@ public sealed class ConversationOrchestrator : ICallJournal
             if (asked is not null)
             {
                 _push.Question(call, asked);
+                _ = OfferAnswersAsync(call, asked);
             }
+        }
+    }
+
+    // Likely answers to the assistant's question, shown as buttons; added only while that question still waits.
+    private async Task OfferAnswersAsync(CallSession call, string question)
+    {
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            var options = await _ai.AnswerOptionsAsync(call, question, timeout.Token);
+            if (options.Count == 0)
+            {
+                return;
+            }
+
+            var updated = await _repository.MutateAsync(call.Id, stored =>
+            {
+                if (stored.Agent.PendingQuestion == question)
+                {
+                    stored.Agent.QuestionOptions = options.ToList();
+                }
+            }, timeout.Token);
+            if (updated?.Agent.PendingQuestion == question)
+            {
+                await PublishCallAsync(updated, timeout.Token);
+            }
+        }
+        catch (Exception)
+        {
+            // The buttons are a convenience: the question still shows and can be answered by typing.
         }
     }
 

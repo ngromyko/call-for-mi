@@ -224,6 +224,52 @@ public sealed partial class AiConversationService : ICallBrain
         return string.Join("\n", lines);
     }
 
+    /// <summary>Up to three short, different answers the user might give to the assistant's question, in the user's language.</summary>
+    public async Task<IReadOnlyList<string>> AnswerOptionsAsync(CallSession call, string question, CancellationToken cancellationToken)
+    {
+        if (!_options.CurrentValue.IsConfigured)
+        {
+            return [];
+        }
+
+        var instructions = $"You help a user answer their AI phone assistant during a live call. Write in {call.UserLanguage}. Return only JSON.";
+        var input = $$"""
+            User's goal for the call:
+            {{call.Prompt}}
+            {{ContextBlock(call)}}
+
+            Transcript so far:
+            {{RenderTranscript(call, 16)}}
+
+            The assistant asks the user:
+            {{question}}
+
+            Return JSON {"options": [...]}: up to three short answers the user is likely to give, each a different choice
+            (for example yes / no / another option, or different times). Each under 12 words, written as the user would type it.
+            Use facts only from the goal, documents and transcript; where a fact is unknown (a date, a price, a personal detail),
+            do not invent it: offer answers like "I don't know", "Ask them to suggest", "Skip this" instead.
+            """;
+        try
+        {
+            var text = await CompleteAsync(instructions, input, 600, AnswerOptionsSchema, "answer_options", liveCall: true, cancellationToken);
+            using var document = JsonDocument.Parse(StripJsonFence(text) ?? "{}");
+            return document.RootElement.TryGetProperty("options", out var list) && list.ValueKind == JsonValueKind.Array
+                ? list.EnumerateArray()
+                    .Where(value => value.ValueKind == JsonValueKind.String)
+                    .Select(value => value.GetString()!.Trim())
+                    .Where(value => value.Length is > 0 and <= 120)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Take(3)
+                    .ToList()
+                : [];
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogWarning(exception, "Answer options for call {CallId} failed.", call.Id);
+            return [];
+        }
+    }
+
     public async Task<string> TranslateAsync(string text, string targetLanguage, CancellationToken cancellationToken)
     {
         var options = _options.CurrentValue;

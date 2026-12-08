@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./Dialog.jsx";
 import { agentPhase, isLive, liveHint, pendingQuestion, pendingSecret } from "../utils/callState.js";
 import { apiClient } from "../api/client.js";
@@ -8,6 +8,7 @@ import { useI18n } from "../i18n/I18nContext.jsx";
 export function ReplyArea({ call, onSendMessage, onToggleAutoPilot, onEndCall, draft, onDraftChange }) {
   const { t } = useI18n();
   const [sending, setSending] = useState(false);
+  const fieldRef = useRef(null);
   const live = isLive(call);
   const transcript = call?.transcript || [];
   const latest = transcript.length ? transcript[transcript.length - 1] : null;
@@ -30,16 +31,37 @@ export function ReplyArea({ call, onSendMessage, onToggleAutoPilot, onEndCall, d
     }
   }
 
+  const question = live ? pendingQuestion(call) : "";
+  const answerOptions = question && Array.isArray(call?.agent?.questionOptions) ? call.agent.questionOptions : [];
+
+  // The field grows with what is typed (up to a few lines) instead of scrolling inside a one-line box.
+  useLayoutEffect(() => {
+    const field = fieldRef.current;
+    if (!field) return;
+    field.style.height = "auto";
+    field.style.height = `${Math.min(field.scrollHeight + 2, 160)}px`;
+  }, [draft, question, live]);
+
   if (!live) return null;
 
-  const question = pendingQuestion(call);
   const phase = agentPhase(call);
 
   return (
     <div className="reply-area">
       {pendingSecret(call) ? <SecretCodeForm call={call} label={pendingSecret(call)} /> : null}
 
-      <div className="suggestions" hidden={!live}>
+      {answerOptions.length > 0 ? (
+        // Likely answers to the assistant's question: one tap sends it to the assistant, like typing it.
+        <div className="answer-options" aria-label={t("conversation.answerOptions")}>
+          {answerOptions.map(option => (
+            <button key={option} type="button" className="answer-option" disabled={sending} onClick={() => submit(option)}>
+              {option}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="suggestions" hidden={!live || answerOptions.length > 0}>
         {suggestions.map((item, index) => {
           const suggestion = typeof item === "string" ? { text: item, spokenText: item } : item;
           const icon = ["calendar_month", "schedule", "event_available"][index] || "chat";
@@ -67,7 +89,8 @@ export function ReplyArea({ call, onSendMessage, onToggleAutoPilot, onEndCall, d
       >
         <div className="composer-field">
           <textarea
-            rows="2"
+            ref={fieldRef}
+            rows="1"
             placeholder={question ? t("conversation.questionPlaceholder") : placeholder}
             aria-label={t("conversation.messageAria")}
             value={draft}

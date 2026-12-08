@@ -49,6 +49,8 @@ public sealed class CallAgentState
     public DateTimeOffset? PhaseSince { get; set; }
     /// <summary>A question the assistant needs the user to answer (in the user's language).</summary>
     public string? PendingQuestion { get; set; }
+    /// <summary>A few likely answers to the pending question, for the user to send with one tap.</summary>
+    public List<string> QuestionOptions { get; set; } = [];
     /// <summary>What secret code the line is asking for (label only, in the user's language). The code itself is never stored.</summary>
     public string? PendingSecret { get; set; }
     /// <summary>Who is on the line right now, as they introduced themselves (e.g. "Marta, consultant"). Null when unknown.</summary>
