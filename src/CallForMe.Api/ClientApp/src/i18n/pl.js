@@ -19,6 +19,7 @@ export const pl = {
     autoRemote: "Auto — wykryje sam"
   },
   sidebar: {
+    historyJump: "Moje połączenia · {{count}}",
     newCall: "Nowa rozmowa",
     findCall: "Znajdź miejsca i zadzwoń",
     account: "Konto",
@@ -120,14 +121,14 @@ export const pl = {
   start: {
     title: "Do kogo mamy za Ciebie zadzwonić?",
     text: "Podaj numer i to, czego chcesz się dowiedzieć lub co załatwić. Asystent zadzwoni, porozmawia w języku rozmówcy i pokaże Ci całą rozmowę z tłumaczeniem.",
-    examplesTitle: "Na przykład zadzwoni:",
+    examplesTitle: "Na przykład:",
     examples: {
-      bank: { label: "Do banku", prompt: "Zadzwonić do banku i dowiedzieć się, dlaczego zablokowano kartę i jak ją odblokować" },
-      salon: { label: "Do fryzjera", prompt: "Umówić strzyżenie w sobotę rano" },
-      doctor: { label: "Do lekarza", prompt: "Umówić wizytę u lekarza rodzinnego w najbliższych dniach, najlepiej po południu" },
-      restaurant: { label: "Do restauracji", prompt: "Zarezerwować stolik dla dwóch osób w piątek na 19:00" },
-      parcel: { label: "W sprawie paczki", prompt: "Dowiedzieć się, gdzie jest moja paczka i kiedy zostanie doręczona" },
-      repair: { label: "Do fachowca", prompt: "Zamówić fachowca do naprawy pralki w tym tygodniu" }
+      bank: { label: "Bank", prompt: "Zadzwonić do banku i dowiedzieć się, dlaczego zablokowano kartę i jak ją odblokować" },
+      salon: { label: "Fryzjer", prompt: "Umówić strzyżenie w sobotę rano" },
+      doctor: { label: "Lekarz", prompt: "Umówić wizytę u lekarza rodzinnego w najbliższych dniach, najlepiej po południu" },
+      restaurant: { label: "Restauracja", prompt: "Zarezerwować stolik dla dwóch osób w piątek na 19:00" },
+      parcel: { label: "Paczka", prompt: "Dowiedzieć się, gdzie jest moja paczka i kiedy zostanie doręczona" },
+      repair: { label: "Fachowiec", prompt: "Zamówić fachowca do naprawy pralki w tym tygodniu" }
     },
     pointMenu: "Sam przechodzi przez menu telefoniczne",
     pointHold: "Czeka w kolejce, aż odbierze człowiek",

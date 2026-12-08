@@ -77,6 +77,18 @@ export function Sidebar({
             <Icon>travel_explore</Icon>
             <span>{t("sidebar.findCall")}</span>
           </button>
+          {/* Phones: the history sits below the fold, under the navigation; this says it is there and goes to it. */}
+          {realCallsCount > 0 ? (
+            <button
+              type="button"
+              className="history-jump"
+              onClick={() => document.querySelector(".sidebar .history-heading")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            >
+              <Icon>history</Icon>
+              <span>{t("sidebar.historyJump", { count: realCallsCount })}</span>
+              <Icon>expand_more</Icon>
+            </button>
+          ) : null}
         </div>
       ) : null}
 

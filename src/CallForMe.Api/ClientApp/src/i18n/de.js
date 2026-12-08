@@ -19,6 +19,7 @@ export const de = {
     autoRemote: "Auto – erkennt sie selbst"
   },
   sidebar: {
+    historyJump: "Meine Anrufe · {{count}}",
     newCall: "Neuer Anruf",
     findCall: "Orte finden und anrufen",
     account: "Konto",
@@ -120,14 +121,14 @@ export const de = {
   start: {
     title: "Wen sollen wir für dich anrufen?",
     text: "Gib eine Nummer ein und was du erfahren oder erledigen willst. Der Assistent ruft an, spricht die Sprache der Gegenseite und zeigt dir das ganze Gespräch übersetzt.",
-    examplesTitle: "Zum Beispiel ruft es an:",
+    examplesTitle: "Zum Beispiel:",
     examples: {
-      bank: { label: "Bei der Bank", prompt: "Bei der Bank anrufen und fragen, warum meine Karte gesperrt wurde und wie ich sie entsperre" },
-      salon: { label: "Beim Friseur", prompt: "Einen Haarschnitt am Samstagvormittag buchen" },
-      doctor: { label: "Beim Arzt", prompt: "Einen Termin beim Hausarzt in den nächsten Tagen buchen, am liebsten nachmittags" },
-      restaurant: { label: "Im Restaurant", prompt: "Einen Tisch für zwei am Freitag um 19 Uhr reservieren" },
-      parcel: { label: "Wegen eines Pakets", prompt: "Fragen, wo mein Paket ist und wann es zugestellt wird" },
-      repair: { label: "Beim Handwerker", prompt: "Einen Techniker bestellen, der diese Woche die Waschmaschine repariert" }
+      bank: { label: "Bank", prompt: "Bei der Bank anrufen und fragen, warum meine Karte gesperrt wurde und wie ich sie entsperre" },
+      salon: { label: "Friseur", prompt: "Einen Haarschnitt am Samstagvormittag buchen" },
+      doctor: { label: "Arzt", prompt: "Einen Termin beim Hausarzt in den nächsten Tagen buchen, am liebsten nachmittags" },
+      restaurant: { label: "Restaurant", prompt: "Einen Tisch für zwei am Freitag um 19 Uhr reservieren" },
+      parcel: { label: "Paket", prompt: "Fragen, wo mein Paket ist und wann es zugestellt wird" },
+      repair: { label: "Handwerker", prompt: "Einen Techniker bestellen, der diese Woche die Waschmaschine repariert" }
     },
     pointMenu: "Kommt allein durch Telefonmenüs",
     pointHold: "Wartet in der Schleife, bis ein Mensch rangeht",

@@ -29,6 +29,7 @@ export const messages = {
       autoRemote: "Авто — определит сам"
     },
     sidebar: {
+      historyJump: "Мои звонки · {{count}}",
       newCall: "Новый звонок",
       findCall: "Найти и обзвонить",
       account: "Аккаунт",
@@ -130,14 +131,14 @@ export const messages = {
     start: {
       title: "Кому позвонить за вас?",
       text: "Напишите номер и что нужно узнать или сделать. Ассистент позвонит, поговорит на языке собеседника и покажет вам весь разговор с переводом.",
-      examplesTitle: "Например, позвонит:",
+      examplesTitle: "Например:",
       examples: {
-        bank: { label: "В банк", prompt: "Позвонить в банк и узнать, почему заблокировали карту и как её разблокировать" },
-        salon: { label: "В парикмахерскую", prompt: "Записаться на стрижку в субботу утром" },
-        doctor: { label: "Врачу", prompt: "Записаться к терапевту на ближайшие дни, лучше после обеда" },
-        restaurant: { label: "В ресторан", prompt: "Забронировать столик на двоих в пятницу на 19:00" },
-        parcel: { label: "О посылке", prompt: "Узнать, где моя посылка и когда её доставят" },
-        repair: { label: "Мастеру", prompt: "Вызвать мастера починить стиральную машину на этой неделе" }
+        bank: { label: "Банк", prompt: "Позвонить в банк и узнать, почему заблокировали карту и как её разблокировать" },
+        salon: { label: "Парикмахер", prompt: "Записаться на стрижку в субботу утром" },
+        doctor: { label: "Врач", prompt: "Записаться к терапевту на ближайшие дни, лучше после обеда" },
+        restaurant: { label: "Ресторан", prompt: "Забронировать столик на двоих в пятницу на 19:00" },
+        parcel: { label: "Посылка", prompt: "Узнать, где моя посылка и когда её доставят" },
+        repair: { label: "Мастер", prompt: "Вызвать мастера починить стиральную машину на этой неделе" }
       },
       pointMenu: "Сам пройдёт голосовое меню",
       pointHold: "Подождёт на линии, пока ответит человек",
@@ -739,6 +740,7 @@ export const messages = {
       autoRemote: "Auto — detects it"
     },
     sidebar: {
+      historyJump: "My calls · {{count}}",
       newCall: "New call",
       findCall: "Find places and call",
       account: "Account",
@@ -840,14 +842,14 @@ export const messages = {
     start: {
       title: "Who should we call for you?",
       text: "Enter a number and what you need to find out or get done. The assistant calls, speaks the other person's language and shows you the whole conversation translated.",
-      examplesTitle: "For example, it can call:",
+      examplesTitle: "For example:",
       examples: {
-        bank: { label: "The bank", prompt: "Call the bank and find out why my card was blocked and how to unblock it" },
-        salon: { label: "A hair salon", prompt: "Book a haircut on Saturday morning" },
-        doctor: { label: "A doctor", prompt: "Book a GP appointment in the next few days, preferably in the afternoon" },
-        restaurant: { label: "A restaurant", prompt: "Book a table for two on Friday at 7 pm" },
-        parcel: { label: "About a parcel", prompt: "Find out where my parcel is and when it will be delivered" },
-        repair: { label: "A repair service", prompt: "Book a technician to fix the washing machine this week" }
+        bank: { label: "Bank", prompt: "Call the bank and find out why my card was blocked and how to unblock it" },
+        salon: { label: "Hair salon", prompt: "Book a haircut on Saturday morning" },
+        doctor: { label: "Doctor", prompt: "Book a GP appointment in the next few days, preferably in the afternoon" },
+        restaurant: { label: "Restaurant", prompt: "Book a table for two on Friday at 7 pm" },
+        parcel: { label: "Parcel", prompt: "Find out where my parcel is and when it will be delivered" },
+        repair: { label: "Repairs", prompt: "Book a technician to fix the washing machine this week" }
       },
       pointMenu: "Gets through phone menus by itself",
       pointHold: "Waits on hold until a person answers",

@@ -282,7 +282,8 @@ body.is-live-call .history-item.active .history-duration {
     text-align: center;
   }
   .start-chip .material-symbols-rounded { font-size: 24px; color: var(--violet); }
-  .start-chip span:last-child { max-width: 100%; overflow-wrap: anywhere; }
+  /* Short labels; a long one wraps between words, never inside one. */
+  .start-chip span:last-child { max-width: 100%; overflow-wrap: normal; hyphens: auto; text-wrap: balance; text-align: center; }
   .start-chip:active { background: var(--violet-soft); }
   .start-card .primary-button { width: 100%; min-height: 52px; justify-content: center; font-size: 16px; }
   .history-item,
@@ -320,3 +321,28 @@ body.is-live-call .history-item.active .history-duration {
     width: 100%;
   }
 }
+
+/* "My calls · 3" under the start card on a phone: the list is below, under the navigation. */
+.history-jump { display: none; }
+@media (max-width: 780px) {
+  .history-jump {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    margin-top: 4px;
+    padding: 8px;
+    border: 0;
+    background: none;
+    color: var(--violet);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .history-jump .material-symbols-rounded { font-size: 19px; }
+  .history-jump .material-symbols-rounded:last-child { animation: history-nudge 1.6s ease-in-out 1s 2; }
+  .sidebar .history-heading { scroll-margin-top: 16px; }
+}
+@keyframes history-nudge { 0%, 100% { transform: none; } 50% { transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .history-jump .material-symbols-rounded:last-child { animation: none; } }
