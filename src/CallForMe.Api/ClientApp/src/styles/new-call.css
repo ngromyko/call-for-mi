@@ -432,3 +432,9 @@
   font-size: 16px; font-weight: 800; line-height: 1; }
 .place-icon img { width: 24px; height: 24px; object-fit: contain; }
 .place-icon:has(img) { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line, rgba(0,0,0,.08)); }
+
+/* Logo on top, the tick under it, one column left of the text */
+.batch-place { display: grid; grid-template-columns: 36px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 12px; row-gap: 8px; }
+.batch-place .place-icon { grid-column: 1; grid-row: 1; margin-top: 0; }
+.batch-place .batch-check { grid-column: 1; grid-row: 2; justify-self: center; margin-top: 0; }
+.batch-place .batch-place-text { grid-column: 2; grid-row: 1 / span 2; }
