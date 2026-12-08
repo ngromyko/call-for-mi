@@ -174,8 +174,29 @@ const demoTexts = {
   }
 };
 
-export function localizeDemoCall(call, locale) {
-  if (!call?.isDemo || locale === "ru") return call;
+export function localizeDemoCall(call, locale, recorded) {
+  if (!call?.isDemo) return call;
+  const written = writtenDemoCall(call, locale);
+  // A real call recorded on the server in the site language: its own lines (no translation needed), its
+  // AI summary and its sound.
+  if (!recorded || recorded.locale !== locale) return written;
+  const end = new Date(recorded.transcript[recorded.transcript.length - 1].timestamp).getTime();
+  return {
+    ...written,
+    prompt: recorded.prompt || written.prompt,
+    language: recorded.language,
+    userLanguage: recorded.userLanguage,
+    durationSeconds: recorded.durationSeconds,
+    createdAt: recorded.transcript[0].timestamp,
+    updatedAt: new Date(end + 2000).toISOString(),
+    transcript: recorded.transcript.map(item => ({ ...item, translation: null })),
+    summary: recorded.summary?.outcome ? { ...written.summary, ...recorded.summary, nextSteps: [] } : written.summary,
+    demoAudio: `/api/demo-call/recording?locale=${encodeURIComponent(locale)}`
+  };
+}
+
+function writtenDemoCall(call, locale) {
+  if (locale === "ru") return call;
   const texts = demoTexts[locale] || demoTexts.en;
   return {
     ...call,

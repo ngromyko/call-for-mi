@@ -241,7 +241,9 @@ public sealed record RehearsalScenario(
     // The other side says its first line and then nothing at all.
     bool CalleeGoesSilent = false,
     // Keys the agent should press, in order (for menus); null = not checked.
-    string? ExpectDigits = null);
+    string? ExpectDigits = null,
+    // The language of the client the agent works for (its questions to them, its notes).
+    string UserLanguage = "ru-RU");
 
 public enum RehearsalCueKind { CalleeNote, Hold, Interrupt }
 
@@ -359,7 +361,7 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
             Prompt = scenario.Goal,
             Language = scenario.Language,
             LanguageByUser = false,
-            UserLanguage = "ru-RU",
+            UserLanguage = scenario.UserLanguage,
             AutoPilot = true,
             Status = CallStatus.InProgress,
             Engine = CallEngineOptions.GeminiLive,

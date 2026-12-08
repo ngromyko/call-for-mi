@@ -1,151 +1,177 @@
+using System.Collections.Concurrent;
+using System.Text.Json;
+using CallForMe.Api.Models;
+using CallForMe.Api.Options;
+using Microsoft.Extensions.Options;
+
 namespace CallForMe.Api.Services.GeminiLive;
 
 /// <summary>
-/// The sound of the sample call every visitor sees (ClientApp/src/data/demoCall.js): a Polish clinic's menu, the
-/// assistant pressing 1, a little hold music, then the assistant and the receptionist, each line read by a Gemini
-/// voice. Made once on the server and kept on disk; the texts must stay in step with the sample's transcript.
+/// The sample call every visitor sees, made for real: the same agent as on a real call phones a clinic's receptionist
+/// played by another Gemini Live session, in the visitor's site language, and the line is recorded the way the agent
+/// heard it. The transcript, the recording and an AI summary are kept on disk per language; made once.
 /// </summary>
-public sealed class DemoCallRecording(GeminiVoicePreview voices, ILogger<DemoCallRecording> logger)
+public sealed class DemoCallRecording(
+    IGeminiLiveConnector connector,
+    IOptionsMonitor<GeminiLiveOptions> gemini,
+    IOptionsMonitor<CallAgentOptions> agent,
+    IServiceScopeFactory scopes,
+    ILogger<DemoCallRecording> logger)
 {
-    private const int Version = 1;
-    private const int Rate = 24000;
-    private const string Language = "pl-PL";
-    private const string Assistant = "Kore";
-    private const string Clinic = "Sulafat";
+    private const int Version = 2;
+    private static readonly string Folder = Path.GetFullPath(Path.Combine("data", "demo-calls"));
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> Gates = new();
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    private static readonly (string Voice, string Text)[] Lines =
-    [
-        (Clinic, "Witamy w przychodni. Aby umówić wizytę, wybierz jeden."),
-        (Assistant, "Dzień dobry. Jestem asystentem AI i dzwonię w imieniu klienta, aby zapytać o wolny termin."),
-        (Clinic, "Mamy wolne miejsce jutro o 10:30 albo w piątek po południu."),
-        (Assistant, "Proszę potwierdzić piątek po południu i wysłać SMS z adresem.")
-    ];
+    private sealed record Setup(string Language, string Goal, string Greeting, string LanguageName);
 
-    private static readonly SemaphoreSlim Gate = new(1, 1);
-
-    public static string PathOnDisk { get; } =
-        Path.GetFullPath(Path.Combine("data", "voice-previews", $"demo-call-{Language}-v{Version}.wav"));
-
-    public bool Enabled => voices.Enabled;
-
-    /// <summary>The path of the WAV, made first if needed; null when Gemini could not read a line.</summary>
-    public async Task<string?> GetAsync(CancellationToken cancellationToken)
+    private static readonly Dictionary<string, Setup> Setups = new()
     {
-        if (File.Exists(PathOnDisk))
+        ["ru"] = new("ru-RU", "Записаться к терапевту в ближайшие дни, лучше в пятницу после обеда, и попросить подтверждение по SMS. Пациентка — Анна Ковальчук.", "Семейная клиника «Здоровье», администратор Марта, слушаю вас.", "Russian"),
+        ["uk"] = new("uk-UA", "Записатися до терапевта найближчими днями, краще в п'ятницю після обіду, і попросити підтвердження в SMS. Пацієнтка — Анна Ковальчук.", "Сімейна клініка «Здоров'я», адміністратор Марта, слухаю вас.", "Ukrainian"),
+        ["pl"] = new("pl-PL", "Umówić wizytę u internisty w najbliższych dniach, najlepiej w piątek po południu, i poprosić o potwierdzenie SMS-em. Pacjentka: Anna Kowalczuk.", "Przychodnia rodzinna Zdrowie, rejestracja, Marta, słucham.", "Polish"),
+        ["en"] = new("en-US", "Book a GP appointment in the next few days, ideally Friday afternoon, and ask for an SMS confirmation. The patient is Anna Kowalczuk.", "Family Health Clinic, this is Martha at reception, how can I help?", "English"),
+        ["de"] = new("de-DE", "Einen Termin beim Hausarzt in den nächsten Tagen vereinbaren, am liebsten Freitagnachmittag, und um eine SMS-Bestätigung bitten. Die Patientin ist Anna Kowalczuk.", "Hausarztpraxis Gesundheit, Anmeldung, Sie sprechen mit Marta.", "German"),
+        ["es"] = new("es-ES", "Pedir cita con el médico de cabecera para los próximos días, mejor el viernes por la tarde, y pedir confirmación por SMS. La paciente es Anna Kowalczuk.", "Clínica familiar Salud, recepción, le atiende Marta.", "Spanish")
+    };
+
+    public bool Enabled => gemini.CurrentValue.IsConfigured;
+
+    public static string Locale(string? locale) => Setups.ContainsKey(locale ?? "") ? locale! : "en";
+
+    public static string AudioPath(string locale) => Path.Combine(Folder, $"{Locale(locale)}-v{Version}.wav");
+
+    private static string DataPath(string locale) => Path.Combine(Folder, $"{Locale(locale)}-v{Version}.json");
+
+    /// <summary>The sample call for a site language (made first if needed, which takes a minute); null when it failed.</summary>
+    public async Task<JsonElement?> GetAsync(string? locale, CancellationToken cancellationToken)
+    {
+        var code = Locale(locale);
+        if (File.Exists(DataPath(code)))
         {
-            return PathOnDisk;
+            return JsonDocument.Parse(await File.ReadAllTextAsync(DataPath(code), cancellationToken)).RootElement.Clone();
         }
 
-        await Gate.WaitAsync(cancellationToken);
+        var gate = Gates.GetOrAdd(code, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken);
         try
         {
-            if (File.Exists(PathOnDisk))
+            if (!File.Exists(DataPath(code)))
             {
-                return PathOnDisk;
+                // Made in the background: a visitor who leaves does not cancel it half way.
+                await Task.Run(() => MakeAsync(code), CancellationToken.None).WaitAsync(cancellationToken);
             }
 
-            var spoken = new List<short[]>();
-            foreach (var (voice, text) in Lines)
-            {
-                if (await voices.ReadLineAsync(voice, Language, text, cancellationToken) is not { } pcm)
-                {
-                    logger.LogWarning("The sample call recording could not be made: {Voice} did not read a line.", voice);
-                    return null;
-                }
-
-                spoken.Add(Samples(pcm));
-            }
-
-            var timeline = new List<short>();
-            timeline.AddRange(Quiet(0.4));
-            timeline.AddRange(spoken[0]);
-            timeline.AddRange(Quiet(0.5));
-            timeline.AddRange(Upsample(DtmfTones.Generate("1")));
-            timeline.AddRange(Quiet(0.4));
-            timeline.AddRange(HoldMusic(5.5));
-            timeline.AddRange(Quiet(0.6));
-            timeline.AddRange(spoken[1]);
-            timeline.AddRange(Quiet(0.7));
-            timeline.AddRange(spoken[2]);
-            timeline.AddRange(Quiet(0.6));
-            timeline.AddRange(spoken[3]);
-            timeline.AddRange(Quiet(0.6));
-
-            Directory.CreateDirectory(Path.GetDirectoryName(PathOnDisk)!);
-            await File.WriteAllBytesAsync(PathOnDisk, Wav(timeline), cancellationToken);
-            return PathOnDisk;
+            return File.Exists(DataPath(code))
+                ? JsonDocument.Parse(await File.ReadAllTextAsync(DataPath(code), cancellationToken)).RootElement.Clone()
+                : null;
         }
         finally
         {
-            Gate.Release();
+            gate.Release();
         }
     }
 
-    private static short[] Samples(byte[] pcm)
+    private async Task MakeAsync(string code)
     {
-        var samples = new short[pcm.Length / 2];
-        for (var index = 0; index < samples.Length; index++)
+        var setup = Setups[code];
+        // Two tries: a Live session now and then drops or the model wanders off.
+        for (var attempt = 0; attempt < 2; attempt++)
         {
-            samples[index] = (short)(pcm[index * 2] | (pcm[index * 2 + 1] << 8));
-        }
-
-        return samples;
-    }
-
-    private static short[] Quiet(double seconds) => new short[(int)(seconds * Rate)];
-
-    /// <summary>The keypad tones are made at 8 kHz for the phone line.</summary>
-    private static IEnumerable<short> Upsample(short[] samples) => samples.SelectMany(sample => new[] { sample, sample, sample });
-
-    /// <summary>A soft, slow arpeggio with a fade at both ends, the way a clinic's hold line sounds.</summary>
-    private static short[] HoldMusic(double seconds)
-    {
-        double[] notes = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63];
-        var length = (int)(seconds * Rate);
-        var noteLength = Rate * 0.46;
-        var music = new short[length];
-        for (var index = 0; index < length; index++)
-        {
-            var note = notes[(int)(index / noteLength) % notes.Length];
-            var inNote = index % noteLength / noteLength;
-            var envelope = Math.Exp(-3.2 * inNote) * Math.Min(1, inNote * 40);
-            var fade = Math.Min(1, Math.Min(index / (Rate * 0.6), (length - index) / (Rate * 0.8)));
-            var t = (double)index / Rate;
-            var value = (Math.Sin(2 * Math.PI * note * t) + 0.3 * Math.Sin(2 * Math.PI * note * 2 * t)) * envelope * fade;
-            music[index] = (short)(value * 3600);
-        }
-
-        return music;
-    }
-
-    private static byte[] Wav(List<short> samples)
-    {
-        var wav = new byte[44 + samples.Count * 2];
-        void Text(int offset, string value)
-        {
-            for (var index = 0; index < value.Length; index++)
+            var scenario = new RehearsalScenario(
+                "demo-" + code,
+                "Пример звонка",
+                setup.Goal,
+                setup.Language,
+                "Sulafat",
+                $"You are Marta, the receptionist of a family clinic. Speak {setup.LanguageName} only, warmly and naturally, in short phone sentences. " +
+                $"Answer the call with: '{setup.Greeting}'. A GP has free slots tomorrow at 10:30 and on Friday at 15:00. " +
+                "Offer both. When the caller picks one, ask for the patient's name if you do not have it, confirm the slot, " +
+                "say you will send an SMS with the clinic's address, and say goodbye.",
+                MaxSeconds: 80,
+                Cues: [],
+                UserLanguage: setup.Language);
+            var report = CallRehearsals.Start(scenario, connector, gemini.CurrentValue, agent.CurrentValue, logger, null, null);
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(scenario.MaxSeconds + 40);
+            while (report.Status == "running" && DateTimeOffset.UtcNow < deadline)
             {
-                wav[offset + index] = (byte)value[index];
+                await Task.Delay(500);
             }
-        }
 
-        Text(0, "RIFF");
-        BitConverter.TryWriteBytes(wav.AsSpan(4), 36 + samples.Count * 2);
-        Text(8, "WAVEfmt ");
-        BitConverter.TryWriteBytes(wav.AsSpan(16), 16);
-        BitConverter.TryWriteBytes(wav.AsSpan(20), (short)1);
-        BitConverter.TryWriteBytes(wav.AsSpan(22), (short)1);
-        BitConverter.TryWriteBytes(wav.AsSpan(24), Rate);
-        BitConverter.TryWriteBytes(wav.AsSpan(28), Rate * 2);
-        BitConverter.TryWriteBytes(wav.AsSpan(32), (short)2);
-        BitConverter.TryWriteBytes(wav.AsSpan(34), (short)16);
-        Text(36, "data");
-        BitConverter.TryWriteBytes(wav.AsSpan(40), samples.Count * 2);
-        for (var index = 0; index < samples.Count; index++)
-        {
-            BitConverter.TryWriteBytes(wav.AsSpan(44 + index * 2), samples[index]);
-        }
+            // The recording is written as the run closes, just after its status.
+            for (var wait = 0; wait < 20 && !report.HasRecording; wait++)
+            {
+                await Task.Delay(250);
+            }
 
-        return wav;
+            var lines = report.Timeline.Where(line => line.Who is "agent" or "callee" && !string.IsNullOrWhiteSpace(line.Text)).ToList();
+            if (report.Status != "done" || !report.HasRecording || lines.Count(line => line.Who == "agent") < 2 || lines.Count(line => line.Who == "callee") < 2)
+            {
+                logger.LogWarning("Sample call for {Locale} came out unusable ({Status}, {Lines} lines); trying again.", code, report.Status, lines.Count);
+                continue;
+            }
+
+            var started = DateTimeOffset.UtcNow.AddSeconds(-report.Seconds);
+            var call = new CallSession
+            {
+                Id = Guid.NewGuid(),
+                PhoneNumber = "+48123456789",
+                Prompt = setup.Goal,
+                Language = setup.Language,
+                UserLanguage = setup.Language,
+                AutoPilot = true,
+                Status = CallStatus.Completed,
+                CreatedAt = started,
+                UpdatedAt = DateTimeOffset.UtcNow,
+                Transcript = lines.Select(line => new TranscriptEntry
+                {
+                    Speaker = line.Who == "agent" ? TranscriptSpeaker.Assistant : TranscriptSpeaker.Remote,
+                    Text = line.Text.Trim(),
+                    Source = line.Who == "agent" ? "autopilot" : "conversation-relay",
+                    Timestamp = started.AddSeconds(line.T)
+                }).ToList()
+            };
+
+            AiCallSummary? summary = null;
+            try
+            {
+                using var scope = scopes.CreateScope();
+                summary = await scope.ServiceProvider.GetRequiredService<AiConversationService>().GenerateSummaryAsync(call, CancellationToken.None);
+            }
+            catch (Exception exception)
+            {
+                logger.LogWarning(exception, "Sample call summary for {Locale} failed.", code);
+            }
+
+            var data = new
+            {
+                language = setup.Language,
+                userLanguage = setup.Language,
+                prompt = setup.Goal,
+                durationSeconds = (int)Math.Round(report.Seconds),
+                transcript = call.Transcript.Select((entry, index) => new
+                {
+                    id = $"demo-{index}",
+                    speaker = entry.Speaker.ToString(),
+                    source = entry.Source,
+                    text = entry.Text,
+                    timestamp = entry.Timestamp
+                }),
+                summary = summary is null ? null : new
+                {
+                    title = summary.Title,
+                    result = summary.Result,
+                    outcome = summary.Outcome,
+                    keyPoint = summary.KeyPoint,
+                    nextStep = summary.NextStep
+                }
+            };
+
+            Directory.CreateDirectory(Folder);
+            await File.WriteAllBytesAsync(AudioPath(code), report.Recording!);
+            await File.WriteAllTextAsync(DataPath(code), JsonSerializer.Serialize(data, Json));
+            logger.LogInformation("Sample call for {Locale} made: {Seconds}s, {Lines} lines.", code, report.Seconds, lines.Count);
+            return;
+        }
     }
 }

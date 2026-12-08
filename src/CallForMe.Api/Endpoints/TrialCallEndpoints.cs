@@ -246,13 +246,14 @@ public static class TrialCallEndpoints
             return Results.File(path, "audio/wav", enableRangeProcessing: true);
         });
 
-        // The sound of the sample call every visitor sees: made once by Gemini voices, then served from disk.
-        app.MapMethods("/api/demo-call/recording", ["GET", "HEAD"], async (
-            HttpContext context,
-            DemoCallRecording demo,
-            CancellationToken cancellationToken) =>
+        // The sample call every visitor sees, recorded for real in the site language (made once, about a minute).
+        app.MapGet("/api/demo-call", async (string? locale, DemoCallRecording demo, CancellationToken cancellationToken) =>
+            demo.Enabled && await demo.GetAsync(locale, cancellationToken) is { } data ? Results.Ok(data) : Results.NotFound());
+
+        app.MapMethods("/api/demo-call/recording", ["GET", "HEAD"], (string? locale, HttpContext context) =>
         {
-            if (!demo.Enabled || await demo.GetAsync(cancellationToken) is not { } path)
+            var path = DemoCallRecording.AudioPath(DemoCallRecording.Locale(locale));
+            if (!File.Exists(path))
             {
                 return Results.NotFound();
             }

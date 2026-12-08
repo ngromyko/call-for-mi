@@ -17,7 +17,7 @@ import { useProcessingPayments } from "../hooks/useProcessingPayments.js";
 import { localizeDemoCall } from "../data/demoCall.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { setUserAvatar } from "../utils/userAvatar.js";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 export function AppView({ app }) {
   const desktop = useIsDesktop();
@@ -27,9 +27,22 @@ export function AppView({ app }) {
   useEffect(() => {
     setUserAvatar(userId ? `/api/account/avatar?u=${userId}` : null);
   }, [userId]);
-  // The sample call speaks the site language, like the rest of the interface.
-  const activeCall = localizeDemoCall(app.activeCall, locale);
-  const visibleCalls = app.visibleCalls.map(call => localizeDemoCall(call, locale));
+  // The sample call speaks the site language, like the rest of the interface: a real recorded call in that
+  // language when the server has one, the written sample until then.
+  const [recordedDemo, setRecordedDemo] = useState(null);
+  const showsDemo = app.activeCall?.isDemo || app.visibleCalls.some(call => call?.isDemo);
+  useEffect(() => {
+    if (!showsDemo) return undefined;
+    let current = true;
+    setRecordedDemo(null);
+    fetch(`/api/demo-call?locale=${encodeURIComponent(locale)}`)
+      .then(response => (response.ok ? response.json() : null))
+      .then(data => { if (current && data?.transcript?.length) setRecordedDemo({ ...data, locale }); })
+      .catch(() => {});
+    return () => { current = false; };
+  }, [locale, showsDemo]);
+  const activeCall = localizeDemoCall(app.activeCall, locale, recordedDemo);
+  const visibleCalls = app.visibleCalls.map(call => localizeDemoCall(call, locale, recordedDemo));
   const payments = useProcessingPayments(!!app.auth?.authenticated, app.tonPayments, app.paymentActions.refreshTonDeposits);
   const profileView = app.mobileView === "account" || app.mobileView === "wallet";
   const profile = (

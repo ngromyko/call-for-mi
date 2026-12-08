@@ -66,20 +66,6 @@ public sealed class GeminiVoicePreview(IGeminiLiveConnector connector, IOptionsM
         }
     }
 
-    /// <summary>One line read by a voice as 24 kHz PCM16 (a few tries, since a Live model may answer instead of reading).</summary>
-    public async Task<byte[]?> ReadLineAsync(string voice, string language, string text, CancellationToken cancellationToken)
-    {
-        for (var attempt = 0; attempt < 3; attempt++)
-        {
-            if (await SpeakAsync(options.CurrentValue, voice, language, text, cancellationToken) is { Length: > SampleRate / 2 } pcm)
-            {
-                return pcm;
-            }
-        }
-
-        return null;
-    }
-
     private async Task<byte[]?> SpeakAsync(GeminiLiveOptions current, string voice, string language, string text, CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
