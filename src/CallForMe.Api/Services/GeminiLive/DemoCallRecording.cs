@@ -18,21 +18,21 @@ public sealed class DemoCallRecording(
     IServiceScopeFactory scopes,
     ILogger<DemoCallRecording> logger)
 {
-    private const int Version = 2;
+    private const int Version = 3;
     private static readonly string Folder = Path.GetFullPath(Path.Combine("data", "demo-calls"));
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Gates = new();
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    private sealed record Setup(string Language, string Goal, string Greeting, string LanguageName);
+    private sealed record Setup(string Language, string Goal, string Greeting, string LanguageName, string Answer);
 
     private static readonly Dictionary<string, Setup> Setups = new()
     {
-        ["ru"] = new("ru-RU", "Записаться к терапевту в ближайшие дни, лучше в пятницу после обеда, и попросить подтверждение по SMS. Пациентка — Анна Ковальчук.", "Семейная клиника «Здоровье», администратор Марта, слушаю вас.", "Russian"),
-        ["uk"] = new("uk-UA", "Записатися до терапевта найближчими днями, краще в п'ятницю після обіду, і попросити підтвердження в SMS. Пацієнтка — Анна Ковальчук.", "Сімейна клініка «Здоров'я», адміністратор Марта, слухаю вас.", "Ukrainian"),
-        ["pl"] = new("pl-PL", "Umówić wizytę u internisty w najbliższych dniach, najlepiej w piątek po południu, i poprosić o potwierdzenie SMS-em. Pacjentka: Anna Kowalczuk.", "Przychodnia rodzinna Zdrowie, rejestracja, Marta, słucham.", "Polish"),
-        ["en"] = new("en-US", "Book a GP appointment in the next few days, ideally Friday afternoon, and ask for an SMS confirmation. The patient is Anna Kowalczuk.", "Family Health Clinic, this is Martha at reception, how can I help?", "English"),
-        ["de"] = new("de-DE", "Einen Termin beim Hausarzt in den nächsten Tagen vereinbaren, am liebsten Freitagnachmittag, und um eine SMS-Bestätigung bitten. Die Patientin ist Anna Kowalczuk.", "Hausarztpraxis Gesundheit, Anmeldung, Sie sprechen mit Marta.", "German"),
-        ["es"] = new("es-ES", "Pedir cita con el médico de cabecera para los próximos días, mejor el viernes por la tarde, y pedir confirmación por SMS. La paciente es Anna Kowalczuk.", "Clínica familiar Salud, recepción, le atiende Marta.", "Spanish")
+        ["ru"] = new("ru-RU", "Записаться к терапевту в ближайшие дни, лучше в пятницу после обеда, и попросить подтверждение по SMS. Пациентка — Анна Ковальчук.", "Семейная клиника «Здоровье», администратор Марта, слушаю вас.", "Russian", "Да, пятница в 15:00 подходит."),
+        ["uk"] = new("uk-UA", "Записатися до терапевта найближчими днями, краще в п'ятницю після обіду, і попросити підтвердження в SMS. Пацієнтка — Анна Ковальчук.", "Сімейна клініка «Здоров'я», адміністратор Марта, слухаю вас.", "Ukrainian", "Так, п'ятниця о 15:00 підходить."),
+        ["pl"] = new("pl-PL", "Umówić wizytę u internisty w najbliższych dniach, najlepiej w piątek po południu, i poprosić o potwierdzenie SMS-em. Pacjentka: Anna Kowalczuk.", "Przychodnia rodzinna Zdrowie, rejestracja, Marta, słucham.", "Polish", "Tak, piątek o 15:00 pasuje."),
+        ["en"] = new("en-US", "Book a GP appointment in the next few days, ideally Friday afternoon, and ask for an SMS confirmation. The patient is Anna Kowalczuk.", "Family Health Clinic, this is Martha at reception, how can I help?", "English", "Yes, Friday at 15:00 works."),
+        ["de"] = new("de-DE", "Einen Termin beim Hausarzt in den nächsten Tagen vereinbaren, am liebsten Freitagnachmittag, und um eine SMS-Bestätigung bitten. Die Patientin ist Anna Kowalczuk.", "Hausarztpraxis Gesundheit, Anmeldung, Sie sprechen mit Marta.", "German", "Ja, Freitag um 15 Uhr passt."),
+        ["es"] = new("es-ES", "Pedir cita con el médico de cabecera para los próximos días, mejor el viernes por la tarde, y pedir confirmación por SMS. La paciente es Anna Kowalczuk.", "Clínica familiar Salud, recepción, le atiende Marta.", "Spanish", "Sí, el viernes a las 15:00 me viene bien.")
     };
 
     public bool Enabled => gemini.CurrentValue.IsConfigured;
@@ -85,11 +85,12 @@ public sealed class DemoCallRecording(
                 setup.Language,
                 "Sulafat",
                 $"You are Marta, the receptionist of a family clinic. Speak {setup.LanguageName} only, warmly and naturally, in short phone sentences. " +
-                $"Answer the call with: '{setup.Greeting}'. A GP has free slots tomorrow at 10:30 and on Friday at 15:00. " +
+                $"Answer the call with: '{setup.Greeting}' and then wait for the caller. A GP has free slots tomorrow at 10:30 and on Friday at 15:00. " +
                 "Offer both. When the caller picks one, ask for the patient's name if you do not have it, confirm the slot, " +
-                "say you will send an SMS with the clinic's address, and say goodbye.",
+                "promise an SMS confirming the appointment with the clinic's address, and say goodbye.",
                 MaxSeconds: 80,
                 Cues: [],
+                UserAnswer: setup.Answer,
                 UserLanguage: setup.Language);
             var report = CallRehearsals.Start(scenario, connector, gemini.CurrentValue, agent.CurrentValue, logger, null, null);
             var deadline = DateTimeOffset.UtcNow.AddSeconds(scenario.MaxSeconds + 40);
