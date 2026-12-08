@@ -4,7 +4,8 @@ import { apiClient } from "../api/client.js";
 import { callLanguageName, callLanguages, defaultUserLanguage, rememberUserLanguage, remoteLanguages } from "../data/languages.js";
 import { callPrice } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
-import { useSpeechInput } from "../hooks/useSpeechInput.js";
+import { DictationButton } from "./DictationButton.jsx";
+import { SearchScene } from "./SearchScene.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
 // "Find every place that rents out X in Y and call them": the AI searches the web, the user checks the list,
@@ -20,14 +21,9 @@ export function BatchCallFlow({ config, onStart, onClose }) {
   const [picked, setPicked] = useState([]);
   const [error, setError] = useState("");
   const price = formatBalance(callPrice(config));
-  const speech = useSpeechInput({
-    language: userLanguage,
-    onText: text => setQuery(current => (current ? `${current.trimEnd()} ${text}` : text))
-  });
 
   async function search(event) {
     event.preventDefault();
-    speech.stop();
     const text = query.trim();
     if (text.length < 10) {
       setError(t("batch.invalidQuery"));
@@ -176,29 +172,24 @@ export function BatchCallFlow({ config, onStart, onClose }) {
             disabled={step === "searching"}
             onChange={event => setQuery(event.target.value)}
           />
-          {speech.supported ? (
-            <button
-              type="button"
-              className={`voice-button ${speech.listening ? "listening" : ""}`}
-              onClick={speech.toggle}
-              aria-pressed={speech.listening}
-              aria-label={speech.listening ? t("batch.voiceStop") : t("batch.voiceStart")}
-            >
-              <Icon>{speech.listening ? "stop" : "mic"}</Icon>
-            </button>
-          ) : null}
+          {/* The same microphone as the goal of a single call: live sound waves while it records. */}
+          <DictationButton
+            disabled={step === "searching"}
+            onText={text => setQuery(current => (current ? `${current.trimEnd()} ${text}` : text))}
+          />
         </div>
-        <small className="field-hint">{speech.listening ? t("batch.listening") : t("batch.queryHint")}</small>
+        <small className="field-hint">{t("batch.queryHint")}</small>
       </label>
 
 
       <div className="modal-actions">
         <button type="button" className="secondary-button" onClick={onClose}>{t("dialogs.cancel")}</button>
         <button type="submit" className="primary-button" disabled={step === "searching"}>
-          <Icon>{step === "searching" ? "progress_activity" : "travel_explore"}</Icon>
+          <Icon className={step === "searching" ? "spinning-icon" : ""}>{step === "searching" ? "progress_activity" : "travel_explore"}</Icon>
           <span>{step === "searching" ? t("batch.searching") : t("batch.search")}</span>
         </button>
       </div>
+      {step === "searching" ? <SearchScene /> : null}
     </form>
   );
 }

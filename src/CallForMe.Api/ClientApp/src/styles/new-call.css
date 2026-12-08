@@ -279,3 +279,94 @@
 }
 .voice-error { display: block; margin-top: -10px; margin-bottom: 12px; color: var(--red, #c0392b); font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .voice-wave.working i { animation: none; } }
+
+/* Find: while the web is searched, a radar sweeps for places and pins light up as if found. */
+.search-scene { display: grid; justify-items: center; gap: 14px; margin: 22px 0 8px; animation: m-rise-in var(--dur-enter, 200ms) var(--ease-out, ease) backwards; }
+.search-radar {
+  position: relative;
+  width: min(220px, 62vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(118,80,196,.10) 0%, rgba(118,80,196,.04) 55%, transparent 70%);
+  overflow: hidden;
+}
+.radar-ring {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 30%;
+  height: 30%;
+  border: 1.5px solid rgba(118,80,196,.35);
+  border-radius: 50%;
+  animation: radar-ring 3s ease-out infinite;
+}
+.radar-ring:nth-child(2) { animation-delay: 1s; }
+.radar-ring:nth-child(3) { animation-delay: 2s; }
+@keyframes radar-ring { from { transform: scale(.4); opacity: 1; } to { transform: scale(3.3); opacity: 0; } }
+.radar-sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(118,80,196,0) 0deg, rgba(118,80,196,0) 290deg, rgba(118,80,196,.34) 360deg);
+  animation: spin 2.4s linear infinite;
+}
+.radar-core {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #8b63dc, var(--violet));
+  color: #fff;
+  box-shadow: 0 10px 26px rgba(118,80,196,.38);
+  animation: radar-breathe 1.6s ease-in-out infinite;
+}
+.radar-core .material-symbols-rounded { font-size: 28px; }
+@keyframes radar-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+.radar-pin {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--violet);
+  box-shadow: 0 4px 12px rgba(38,26,80,.18), 0 0 0 4px rgba(118,80,196,.14);
+  opacity: 0;
+  transform: scale(0);
+  animation: radar-pin .5s var(--ease-bounce, cubic-bezier(.34,1.56,.64,1)) forwards;
+}
+.radar-pin .material-symbols-rounded { font-size: 15px; }
+@keyframes radar-pin { to { opacity: 1; transform: scale(1); } }
+.search-step { margin: 0; color: var(--muted); font-size: 14px; font-weight: 600; text-align: center; animation: m-rise-in 300ms var(--ease-out, ease) backwards; }
+.search-skeleton { display: grid; gap: 8px; width: 100%; }
+.skeleton-card {
+  display: flex;
+  gap: 12px;
+  padding: 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  animation: m-rise-in 300ms var(--ease-out, ease) backwards;
+}
+.skeleton-check { flex: none; width: 24px; height: 24px; border-radius: 7px; }
+.skeleton-lines { flex: 1; display: grid; gap: 7px; }
+.skeleton-lines i { height: 10px; border-radius: 5px; }
+.skeleton-lines i:nth-child(1) { width: 55%; height: 12px; }
+.skeleton-lines i:nth-child(2) { width: 38%; }
+.skeleton-lines i:nth-child(3) { width: 82%; }
+.skeleton-check, .skeleton-lines i {
+  background: linear-gradient(90deg, var(--surface-2) 0%, #ece6f8 40%, var(--surface-2) 80%);
+  background-size: 300% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .radar-ring, .radar-sweep, .radar-core, .skeleton-check, .skeleton-lines i { animation: none; }
+  .radar-pin { animation-duration: .01s; }
+}
