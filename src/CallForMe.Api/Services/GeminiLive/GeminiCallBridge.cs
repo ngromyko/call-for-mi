@@ -74,7 +74,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private int _probeSound;
     private int _probeQuiet;
     private int _probeAttempts;
-    private const int ProbeAttempts = 4;
+    private const int ProbeAttempts = 5;
     // A guess the model was not sure of, waiting for the next phrase to agree.
     private string? _unsureGuess;
     private int _reconnects;
@@ -158,7 +158,8 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         }
 
         var pcm = Pcm16.ToBytes(_upsampler.Process(samples));
-        if (_probing)
+        // Hold music, menus and voicemail greetings are not the person: their "words" once read as English.
+        if (_probing && _phase is not (CallPhase.OnHold or CallPhase.Menu or CallPhase.Voicemail))
         {
             Probe(pcm, IsSound(samples));
         }
@@ -489,11 +490,11 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
         _services.Logger.LogInformation("Language check for call {CallId}: {Language}{Sure} in {Ms} ms ({Seconds:0.0} s of audio).",
             _callId, guess?.Code ?? "unknown", guess is { Sure: false } ? " (not sure)" : "", watch.ElapsedMilliseconds, audio.Length / 32000.0);
-        // Switch on a sure guess, or on two unsure ones in a row that agree (noise once passed for German).
+        // Switch only when two phrases in a row agree: single guesses took noise for German and music for English.
         string? heard = null;
         if (guess is not null && !string.Equals(guess.Code, _currentLanguage, StringComparison.OrdinalIgnoreCase))
         {
-            heard = guess.Sure || guess.Code == _unsureGuess ? guess.Code : null;
+            heard = guess.Code == _unsureGuess ? guess.Code : null;
             _unsureGuess = heard is null ? guess.Code : null;
         }
         else

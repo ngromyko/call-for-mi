@@ -613,22 +613,29 @@ public class GeminiCallBridgeTests
         });
         var loud = Enumerable.Repeat((byte)0x00, 160).ToArray();
         var quiet = Enumerable.Repeat((byte)0xFF, 160).ToArray();
-        for (var frame = 0; frame < 130; frame++)
+        // One phrase is not enough to switch: the second has to agree.
+        for (var phrase = 1; phrase <= 2; phrase++)
         {
-            await harness.Bridge.OnPhoneAudioAsync(loud);
-        }
+            for (var frame = 0; frame < 130; frame++)
+            {
+                await harness.Bridge.OnPhoneAudioAsync(loud);
+            }
 
-        for (var frame = 0; frame < 40; frame++)
-        {
-            await harness.Bridge.OnPhoneAudioAsync(quiet);
-        }
+            for (var frame = 0; frame < 40; frame++)
+            {
+                await harness.Bridge.OnPhoneAudioAsync(quiet);
+            }
 
-        await Eventually(() => harness.Gemini.Setups.Count == 2);
+            var expected = phrase;
+            await Eventually(() => Volatile.Read(ref probes) == expected);
+            await Task.Delay(50);
+            Assert.Equal(phrase, harness.Gemini.Setups.Count);
+        }
         var reopened = harness.Gemini.Setups.Last();
         Assert.Equal("uk-UA", reopened.LanguageCode);
         Assert.Null(reopened.ResumptionHandle);
         Assert.Contains("speak uk-UA from now on", reopened.SystemInstruction);
-        Assert.Equal(1, probes);
+        Assert.Equal(2, probes);
         harness.Gemini.Push(new GeminiServerMessage { SetupComplete = true });
         await Eventually(() => harness.Gemini.Sent.Any(json => RealtimeText(json)?.Contains("speak only uk-UA") == true));
         Assert.Contains("clear", harness.Phone.Events);
