@@ -393,7 +393,7 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
             var calleeLoop = Task.Run(CalleeReceiveLoopAsync);
 
             bridge = _bridge = new GeminiCallBridge(_call.Id, "MZrehearsal", this, new GeminiBridgeServices(
-                _connector, this, this, this, _options, _agentOptions,
+                new WatchedConnector(_connector, note => _report.Add(Now, "note", note)), this, this, this, _options, _agentOptions,
                 (_, _, _) => Task.CompletedTask,
                 new WatchingLogger(_logger, text =>
                 {
@@ -1171,5 +1171,43 @@ internal sealed class WatchingLogger(ILogger inner, Action<string> onWarning) : 
         {
             inner.Log(logLevel, eventId, state, exception, formatter);
         }
+    }
+}
+
+/// <summary>Opens the agent's real Gemini session and shows the notes the bridge sends it (nudges, [USER], events).</summary>
+internal sealed class WatchedConnector(IGeminiLiveConnector inner, Action<string> onNote) : IGeminiLiveConnector
+{
+    public async Task<IGeminiLiveConnection> ConnectAsync(GeminiSessionSetup setup, CancellationToken cancellationToken) =>
+        new Watched(await inner.ConnectAsync(setup, cancellationToken), onNote);
+
+    private sealed class Watched(IGeminiLiveConnection inner, Action<string> onNote) : IGeminiLiveConnection
+    {
+        public Task SendAsync(string json, CancellationToken cancellationToken)
+        {
+            if (json.Contains("\"text\"", StringComparison.Ordinal) && !json.Contains("\"audio\"", StringComparison.Ordinal))
+            {
+                try
+                {
+                    using var document = JsonDocument.Parse(json);
+                    if (document.RootElement.TryGetProperty("realtimeInput", out var input) && input.TryGetProperty("text", out var text))
+                    {
+                        onNote(text.GetString() ?? "");
+                    }
+                }
+                catch (JsonException)
+                {
+                }
+            }
+            else if (json.Contains("\"toolResponse\"", StringComparison.Ordinal))
+            {
+                onNote("ответ на команду: " + (json.Length > 160 ? json[..160] : json));
+            }
+
+            return inner.SendAsync(json, cancellationToken);
+        }
+
+        public Task<GeminiServerMessage?> ReceiveAsync(CancellationToken cancellationToken) => inner.ReceiveAsync(cancellationToken);
+
+        public ValueTask DisposeAsync() => inner.DisposeAsync();
     }
 }

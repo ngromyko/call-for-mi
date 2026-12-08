@@ -3,7 +3,7 @@ import { api } from "../../api/client.js";
 import { Icon } from "../Dialog.jsx";
 import { useI18n } from "../../i18n/I18nContext.jsx";
 
-const whoIcon = { agent: "support_agent", callee: "person", heard: "hearing", event: "info" };
+const whoIcon = { agent: "support_agent", callee: "person", heard: "hearing", event: "info", note: "sticky_note_2" };
 
 // Bot-to-bot test calls: our Gemini agent against a Gemini playing the other side (menu, hold, cutting in).
 // No phone call is placed; only Gemini tokens are spent.

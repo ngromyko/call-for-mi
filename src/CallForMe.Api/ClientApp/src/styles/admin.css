@@ -848,3 +848,4 @@
 .rehearsal-timeline li.who-agent span { color: #4b2f8f; }
 .rehearsal-timeline li.who-heard span { color: var(--muted); font-style: italic; }
 .rehearsal-timeline li.who-event span { color: var(--muted); font-size: 12px; }
+.rehearsal-timeline li.who-note span { color: var(--subtle); font-size: 12px; font-family: ui-monospace, monospace; }
