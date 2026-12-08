@@ -147,6 +147,7 @@ export function BatchCallFlow({ config, balance, onStart, onClose, onTopUp }) {
               <label className="batch-place">
                 <input type="checkbox" checked={picked.includes(place.phone)} onChange={() => toggle(place.phone)} />
                 <span className="batch-check" aria-hidden="true"><Icon>check</Icon></span>
+                <PlaceIcon place={place} />
                 <span className="batch-place-text">
                   <strong>{place.name}</strong>
                   <span className="batch-phone">{place.phone}</span>
@@ -262,5 +263,19 @@ export function BatchCallFlow({ config, balance, onStart, onClose, onTopUp }) {
       </div>
       {step === "searching" ? <SearchScene /> : null}
     </form>
+  );
+}
+
+// The site's own icon when the search found its website, else the first letter of the name on a tinted tile.
+function PlaceIcon({ place }) {
+  const [failed, setFailed] = useState(false);
+  const letter = (place.name || "?").trim().charAt(0).toUpperCase();
+  const hue = [...(place.name || "")].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 360;
+  return (
+    <span className="place-icon" aria-hidden="true" style={{ "--place-hue": hue }}>
+      {place.website && !failed
+        ? <img src={`/api/place-icon?domain=${encodeURIComponent(place.website)}`} alt="" loading="lazy" onError={() => setFailed(true)} />
+        : letter}
+    </span>
   );
 }

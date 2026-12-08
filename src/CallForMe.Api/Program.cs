@@ -236,6 +236,7 @@ app.MapConfigEndpoints();
 app.MapVoicePreviewEndpoints();
 app.MapDictationEndpoints();
 app.MapCallEndpoints();
+app.MapPlaceIconEndpoints();
 app.MapTrialCallEndpoints();
 app.MapTwilioWebhookEndpoints();
 app.MapHub<CallHub>("/hubs/calls");

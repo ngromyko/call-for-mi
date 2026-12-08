@@ -425,3 +425,10 @@
 .voice-field:has(.voice-wave) textarea { padding-bottom: 66px; }
 .voice-wave.writing { animation: voice-writing 1.1s ease-in-out infinite; }
 @keyframes voice-writing { 0%, 100% { box-shadow: 0 0 0 1px var(--line); } 50% { box-shadow: 0 0 0 1px var(--violet), 0 0 0 5px rgba(118,80,196,.16); } }
+
+/* Found place: site icon or a lettered tile */
+.place-icon { flex: 0 0 auto; display: grid; place-items: center; width: 36px; height: 36px; margin-top: -2px; overflow: hidden;
+  border-radius: 10px; background: hsl(var(--place-hue, 260) 55% 93%); color: hsl(var(--place-hue, 260) 45% 38%);
+  font-size: 16px; font-weight: 800; line-height: 1; }
+.place-icon img { width: 24px; height: 24px; object-fit: contain; }
+.place-icon:has(img) { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line, rgba(0,0,0,.08)); }

@@ -35,7 +35,7 @@ public sealed partial class AiConversationService
             without a phone number. At most {{MaxPlaces}} places, the best matches first, no duplicates.
 
             Answer with JSON only, no text around it:
-            {"goal":"what the assistant should find out or arrange on each call, as one instruction written for the assistant","hint":"","places":[{"name":"business name","phone":"number in international format, like +48123456789","address":"street and city, or empty","note":"one short line: why it matches, opening hours or price if the page says","source":"URL of the page where the phone number was found"}]}
+            {"goal":"what the assistant should find out or arrange on each call, as one instruction written for the assistant","hint":"","places":[{"name":"business name","phone":"number in international format, like +48123456789","address":"street and city, or empty","note":"one short line: why it matches, opening hours or price if the page says","source":"URL of the page where the phone number was found","website":"the business's own website, like https://example.com, or empty if you do not know it (not a directory, map or marketplace page)"}]}
 
             Return an empty list only when there is truly nobody with a phone number to ask. Then put in "hint" one short
             sentence for the user, in {{userLanguage}}, on what to add or change so a search can work (a city, a kind of shop,
@@ -171,7 +171,8 @@ public sealed partial class AiConversationService
                         phone,
                         Text(item, "address"),
                         Text(item, "note"),
-                        Uri.TryCreate(source, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" ? source : ""));
+                        Uri.TryCreate(source, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" ? source : "",
+                        Uri.TryCreate(Text(item, "website"), UriKind.Absolute, out var site) && site.Scheme is "http" or "https" ? site.Host : ""));
                     if (places.Count == MaxPlaces)
                     {
                         break;

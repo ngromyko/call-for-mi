@@ -1139,6 +1139,14 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         }
 
         _disposed = true;
+        // How the line ended, for calls that stop oddly: when the other side last made sound and last had words
+        // transcribed, whether the model was mid-reply, and when its audio stopped playing.
+        var closedAt = DateTimeOffset.UtcNow;
+        _services.Logger.LogInformation(
+            "Gemini Live call {CallId} line closed (agent ended: {Ended}): last sound {Sound}s ago, last words {Words}s ago, " +
+            "playback ended {Playback}s ago, generating {Generating}, nudges {Nudges}, unflushed remote {Pending} chars.",
+            _callId, _ended, Ago(LastRemoteSound), Ago(_lastRemoteWordAt), Ago(_playbackEndsAt), _generating, _nudges, _remoteLine.Length);
+        string Ago(DateTimeOffset at) => at == DateTimeOffset.MinValue || at.UtcTicks == 0 ? "never" : ((closedAt - at).TotalSeconds).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
         await FlushLinesLockedAsync();
         if (!_ended)
         {
