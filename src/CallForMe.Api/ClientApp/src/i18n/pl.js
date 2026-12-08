@@ -483,7 +483,7 @@ export const pl = {
     method: "Metoda płatności",
     card: "Karta",
     cardCredits: "Ile kredytów",
-    cardRange: "Od {min} do {max} kredytów",
+    cardRange: "Od {{min}} do {{max}} kredytów",
     cardPrice: "= {{amount}}",
     cardSummary: "{{credits}} kredytów, ok. {{minutes}} min rozmów, za {{amount}}.",
     cardSummaryNoMinutes: "{{credits}} kredytów za {{amount}}.",

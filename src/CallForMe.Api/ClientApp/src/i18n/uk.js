@@ -483,7 +483,7 @@ export const uk = {
     method: "Спосіб оплати",
     card: "Картка",
     cardCredits: "Скільки кредитів",
-    cardRange: "Від {min} до {max} кредитів",
+    cardRange: "Від {{min}} до {{max}} кредитів",
     cardPrice: "= {{amount}}",
     cardSummary: "{{credits}} кредитів, приблизно {{minutes}} хв дзвінків, за {{amount}}.",
     cardSummaryNoMinutes: "{{credits}} кредитів за {{amount}}.",
