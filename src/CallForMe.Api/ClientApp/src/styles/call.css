@@ -1000,25 +1000,27 @@ body:not(.has-active-call) .reply-area { display: none; }
 .message-row.assistant { --bubble-bg: var(--violet-soft); --bubble-line: #cdbcf0; }
 .message-row.operator { --bubble-bg: var(--violet); --bubble-line: var(--violet); }
 .message-bubble { position: relative; overflow: visible; }
-.message-row.remote .message-bubble { border-bottom-left-radius: 4px; }
-.message-row.assistant .message-bubble { border-bottom-right-radius: 4px; }
-/* One shape per tail: filled like the bubble, outlined along its curve and bottom only. Its inner edge
-   lies over the bubble's own border, so the outline runs on from the bubble without a seam or a step. */
+.message-row.remote .message-bubble { border-bottom-left-radius: 0; }
+.message-row.assistant .message-bubble { border-bottom-right-radius: 0; }
+/* One shape per tail, 17x18 px, drawn for the left side and mirrored for the right. Offsets count from the
+   bubble's padding edge, inside its 1px border: the shape starts 2px inside the bubble, so its fill covers the
+   bubble's own border there and its outline (centred on that border, 2.5px in) carries the border on round the
+   curve and back along the bottom. The bubble's corner on that side is square, so nothing peeks out. */
 .message-bubble::before { content: none; }
 .message-bubble::after {
   content: "";
   position: absolute;
   bottom: -1px;
-  width: 15px;
+  width: 17px;
   height: 18px;
   pointer-events: none;
-  background: var(--bubble-tail) no-repeat 0 0 / 100% 100%;
+  background: var(--bubble-tail) no-repeat 0 0 / 17px 18px;
 }
-.message-row.remote { --bubble-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 18'%3E%3Cpath d='M14 0C13 9 7 15 .5 17.5V18H15V0Z' fill='%23f3f3f6'/%3E%3Cpath d='M14 0C13 9 7 15 .5 17.5H15' fill='none' stroke='%23dcdce4'/%3E%3C/svg%3E"); }
-.message-row.assistant { --bubble-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 18'%3E%3Cpath d='M14 0C13 9 7 15 .5 17.5V18H15V0Z' fill='%23efe8fb'/%3E%3Cpath d='M14 0C13 9 7 15 .5 17.5H15' fill='none' stroke='%23cdbcf0'/%3E%3C/svg%3E"); }
-.message-row.operator { --bubble-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 18'%3E%3Cpath d='M14 0C13 9 7 15 .5 17.5V18H15V0Z' fill='%237650c4'/%3E%3Cpath d='M14 0C13 9 7 15 .5 17.5H15' fill='none' stroke='%237650c4'/%3E%3C/svg%3E"); }
-.message-row.remote .message-bubble::after { left: -14px; }
-.message-row.assistant .message-bubble::after { right: -14px; transform: scaleX(-1); }
+.message-row.remote { --bubble-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 18'%3E%3Cpath d='M14.5 0C13.5 9 7.5 15 .5 17.5H17V0Z' fill='%23f3f3f6'/%3E%3Cpath d='M14.5 0C13.5 9 7.5 15 .5 17.5H17' fill='none' stroke='%23dcdce4'/%3E%3C/svg%3E"); }
+.message-row.assistant { --bubble-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 18'%3E%3Cpath d='M14.5 0C13.5 9 7.5 15 .5 17.5H17V0Z' fill='%23efe8fb'/%3E%3Cpath d='M14.5 0C13.5 9 7.5 15 .5 17.5H17' fill='none' stroke='%23cdbcf0'/%3E%3C/svg%3E"); }
+.message-row.operator { --bubble-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 18'%3E%3Cpath d='M14.5 0C13.5 9 7.5 15 .5 17.5H17V0Z' fill='%237650c4'/%3E%3Cpath d='M14.5 0C13.5 9 7.5 15 .5 17.5H17' fill='none' stroke='%237650c4'/%3E%3C/svg%3E"); }
+.message-row.remote .message-bubble::after { left: -15px; }
+.message-row.assistant .message-bubble::after { right: -15px; transform: scaleX(-1); }
 /* The tail sticks out 14px past the bubble's right edge. With no photo after it, the line keeps that room
    itself, so the tail is never cut off by the edge of the screen or the card. */
 .message-row.assistant .message-wrap:last-child { margin-right: 16px; }
