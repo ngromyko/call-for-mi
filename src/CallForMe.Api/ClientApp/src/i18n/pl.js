@@ -208,6 +208,11 @@ export const pl = {
     close: "Zamknij",
     cancel: "Anuluj"
   },
+  recording: {
+    title: "Nagranie próby",
+    play: "Odsłuchaj",
+    pause: "Pauza"
+  },
   batch: {
     title: "Kogo mamy znaleźć i do kogo zadzwonić?",
     help: "Napisz lub powiedz, kogo znaleźć i o co zapytać. AI znajdzie miejsca z numerami telefonów, Ty sprawdzisz listę, a ono zadzwoni do wszystkich.",

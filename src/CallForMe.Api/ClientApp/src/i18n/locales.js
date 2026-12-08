@@ -218,6 +218,11 @@ export const messages = {
       close: "Закрыть",
       cancel: "Отмена"
     },
+    recording: {
+      title: "Запись проверки",
+      play: "Прослушать",
+      pause: "Пауза"
+    },
     batch: {
       title: "Кого найти и обзвонить?",
       help: "Напишите или скажите, кого найти и что узнать. ИИ найдёт места с телефонами, вы проверите список, и он обзвонит всех.",
@@ -949,6 +954,11 @@ export const messages = {
     dialogs: {
       close: "Close",
       cancel: "Cancel"
+    },
+    recording: {
+      title: "Trial recording",
+      play: "Listen",
+      pause: "Pause"
     },
     batch: {
       title: "Who should we find and call?",

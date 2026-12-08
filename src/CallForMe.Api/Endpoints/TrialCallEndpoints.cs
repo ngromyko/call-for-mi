@@ -226,6 +226,24 @@ public static class TrialCallEndpoints
             return Results.Ok(call);
         });
 
+        // The sound of a voice trial, to listen back: only its owner gets it, with ranges so Safari can play it.
+        app.MapGet("/api/calls/{id:guid}/recording", async (
+            Guid id,
+            HttpContext context,
+            ICallRepository repository,
+            CancellationToken cancellationToken) =>
+        {
+            var call = await repository.GetAsync(id, cancellationToken);
+            var path = TrialRecording.PathFor(id);
+            if (call is null || !CanAccessCall(call, CurrentUserId(context)) || call.TestMode != TrialCalls.Voice || !File.Exists(path))
+            {
+                return Results.NotFound();
+            }
+
+            context.Response.Headers.CacheControl = "private, max-age=3600";
+            return Results.File(path, "audio/wav", enableRangeProcessing: true);
+        });
+
         // The other side's line in a typed trial.
         app.MapPost("/api/calls/{id:guid}/trial-line", async (
             Guid id,

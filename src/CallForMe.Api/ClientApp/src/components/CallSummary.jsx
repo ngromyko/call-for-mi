@@ -1,4 +1,5 @@
 import { Icon } from "./Dialog.jsx";
+import { RecordingPlayer } from "./RecordingPlayer.jsx";
 import { callDurationSeconds, callErrorText, callStatusMeta, isDemoCall, isLive, statusName } from "../utils/callState.js";
 import { formatDuration } from "../utils/format.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
@@ -84,6 +85,7 @@ export function CallSummary({ call, onRedial, openedWith = null }) {
           </div>
         </div>
       ) : null}
+      {call?.testMode === "voice" ? <RecordingPlayer callId={call.id} /> : null}
       {redial ? <div className="result-actions">{redial}</div> : null}
     </section>
   );

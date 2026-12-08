@@ -393,6 +393,10 @@ public static class TwilioWebhookEndpoints
             {
                 registry.Unregister(bridge);
                 await bridge.DisposeAsync();
+                if (bridge.Recording is { } recording)
+                {
+                    await recording.SaveAsync(bridge.CallId, logger);
+                }
             }
         }
     }
@@ -449,6 +453,11 @@ public static class TwilioWebhookEndpoints
             (id, text, ct) => hub.Clients.Group(CallHub.GroupName(id)).SendAsync("RemotePartial", new { callId = id, text }, ct),
             logger,
             (pcm, ct) => GeminiLanguageDetector.DetectAsync(pcm, gemini, ct)));
+        if (call.TestMode == TrialCalls.Voice)
+        {
+            bridge.Recording = new TrialRecording();
+        }
+
         bridge.Start();
         return bridge;
     }

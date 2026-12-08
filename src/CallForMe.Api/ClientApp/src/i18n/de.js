@@ -208,6 +208,11 @@ export const de = {
     close: "Schließen",
     cancel: "Abbrechen"
   },
+  recording: {
+    title: "Aufnahme der Probe",
+    play: "Anhören",
+    pause: "Pause"
+  },
   batch: {
     title: "Wen sollen wir finden und anrufen?",
     help: "Schreib oder sag, wen wir finden und was wir fragen sollen. Die KI findet Orte mit Telefonnummern, du prüfst die Liste, und sie ruft alle an.",

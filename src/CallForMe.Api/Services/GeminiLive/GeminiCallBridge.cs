@@ -130,6 +130,8 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     }
 
     public Guid CallId => _callId;
+    /// <summary>Set for a voice trial only: both sides are kept so the user can listen back.</summary>
+    public TrialRecording? Recording { get; set; }
     public bool IsOpen => !_ended && !_disposed;
 
     /// <summary>Opens the Gemini session in the background; phone audio is held until it is ready.</summary>
@@ -157,6 +159,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         }
 
         var samples = MuLaw.Decode(muLaw);
+        Recording?.AddRemote(samples);
         if (IsSound(samples))
         {
             Interlocked.Exchange(ref _lastRemoteSoundTicks, DateTimeOffset.UtcNow.UtcTicks);
@@ -568,6 +571,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 if (DateTimeOffset.UtcNow >= _tonesUntil)
                 {
                     await SendToPhoneAsync(MediaStreamProtocol.Clear(_streamSid));
+                    Recording?.DropQueuedAgent();
                 }
             }
 
@@ -641,6 +645,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                     _playbackEndsAt = now;
                     cutIn = true;
                     await SendToPhoneAsync(MediaStreamProtocol.Clear(_streamSid));
+                    Recording?.DropQueuedAgent();
                     QueueJournal(ct => _services.Journal.MarkInterruptedAsync(_callId, null, ct));
                 }
 
@@ -669,6 +674,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 if (muLaw.Length > 0)
                 {
                     await SendToPhoneAsync(MediaStreamProtocol.Media(_streamSid, muLaw));
+                    Recording?.AddAgent(MuLaw.Decode(muLaw));
                     var from = _playbackEndsAt > now ? _playbackEndsAt : now;
                     _playbackEndsAt = from + TimeSpan.FromSeconds(muLaw.Length / 8000.0);
                 }
@@ -690,6 +696,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 if (now >= _tonesUntil)
                 {
                     await SendToPhoneAsync(MediaStreamProtocol.Clear(_streamSid));
+                    Recording?.DropQueuedAgent();
                 }
 
                 _playbackEndsAt = now;
@@ -1186,7 +1193,9 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
     private async Task PlayDigitsAsync(string digits)
     {
-        var tones = MuLaw.Encode(DtmfTones.Generate(digits));
+        var generated = DtmfTones.Generate(digits);
+        Recording?.AddAgent(generated);
+        var tones = MuLaw.Encode(generated);
         var now = DateTimeOffset.UtcNow;
         var from = _playbackEndsAt > now ? _playbackEndsAt : now;
         _playbackEndsAt = from + TimeSpan.FromSeconds(tones.Length / 8000.0);

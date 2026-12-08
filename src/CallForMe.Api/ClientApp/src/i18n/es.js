@@ -208,6 +208,11 @@ export const es = {
     close: "Cerrar",
     cancel: "Cancelar"
   },
+  recording: {
+    title: "Grabación de la prueba",
+    play: "Escuchar",
+    pause: "Pausa"
+  },
   batch: {
     title: "¿A quién buscamos y llamamos?",
     help: "Escribe o di a quién buscar y qué preguntar. La IA encuentra sitios con teléfono, tú revisas la lista y ella los llama a todos.",
