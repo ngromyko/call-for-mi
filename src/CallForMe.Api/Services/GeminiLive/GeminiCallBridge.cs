@@ -86,6 +86,9 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private DateTimeOffset _lastRemoteWordAt = DateTimeOffset.MinValue;
     // Last time the phone side carried real sound (speech, hold music, an announcement), in UTC ticks.
     private long _lastRemoteSoundTicks;
+    private static readonly TimeSpan SilentHoldAfter = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan DeadHoldLimit = TimeSpan.FromMinutes(3);
+    private DateTimeOffset LastRemoteSound => new(Interlocked.Read(ref _lastRemoteSoundTicks), TimeSpan.Zero);
     private readonly ConcurrentQueue<GeminiFunctionCall> _spokenTools = new();
     private string _lastDigits = "";
     private DateTimeOffset _lastDigitsAt = DateTimeOffset.MinValue;
@@ -880,8 +883,10 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             {
                 endSource = AgentSources.CallTooLong;
             }
-            else if (_phase == CallPhase.OnHold && now - _phaseSince > TimeSpan.FromMinutes(_services.AgentOptions.MaxHoldMinutes))
+            else if (_phase == CallPhase.OnHold && (now - _phaseSince > TimeSpan.FromMinutes(_services.AgentOptions.MaxHoldMinutes) ||
+                     now - _phaseSince > DeadHoldLimit && now - LastRemoteSound > DeadHoldLimit))
             {
+                // Real hold plays something; minutes of dead silence are an empty line, and each minute costs the user.
                 endSource = AgentSources.HoldTimeout;
             }
 
@@ -933,7 +938,10 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             return "[The call was just answered and nobody has said anything yet. Start the conversation.]";
         }
 
-        if (!(_anyRemote || _anyAgentAudio) || _phase == CallPhase.OnHold || _nudges >= options.MaxSilenceNudges ||
+        // Hold means music or announcements. A line on "hold" that has been dead silent for long is more likely
+        // a line nobody is on: it gets the checks too, and the model can say goodbye instead of waiting 25 minutes.
+        var silentHold = _phase == CallPhase.OnHold && now - lastSound >= SilentHoldAfter && now - _phaseSince >= SilentHoldAfter;
+        if (!(_anyRemote || _anyAgentAudio) || (_phase == CallPhase.OnHold && !silentHold) || _nudges >= options.MaxSilenceNudges ||
             now - _lastRemoteWordAt < TimeSpan.FromMilliseconds(900))
         {
             return null;
@@ -956,6 +964,12 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         _nudges++;
         _quietSince = now;
         var last = _nudges >= options.MaxSilenceNudges;
+        if (silentHold)
+        {
+            return $"[The line has been completely silent for over {(int)(now - lastSound).TotalSeconds} seconds: no music, no voice. " +
+                   "Ask once whether anyone is there; if nobody answers, say goodbye and call end_call.]";
+        }
+
         return $"[Silence for about {(int)patience.TotalSeconds} seconds. If the other side asked you to wait, keep waiting silently. " +
                "If you were talking to a person, check briefly that they can hear you; " +
                "if a menu is waiting for input, choose the best option; if goodbyes have been said, call end_call now." +
