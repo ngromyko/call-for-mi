@@ -27,13 +27,19 @@ public sealed partial class AiConversationService
             {{request}}
 
             Search the web for real businesses or organisations that match the request and have a public phone number.
+            Read the request generously: it is spoken or typed quickly and may name a product, a brand or an online shop
+            instead of a kind of place. Then find who can answer it by phone: shops and outlets that sell or stock it,
+            the brand's or shop's own customer service line for that country, dealers, branches. If no city is named, use the
+            country the request mentions, or search the whole country of the user's language.
             Use only phone numbers you actually found on a page; never guess or complete a number. Leave out places
             without a phone number. At most {{MaxPlaces}} places, the best matches first, no duplicates.
 
             Answer with JSON only, no text around it:
-            {"goal":"what the assistant should find out or arrange on each call, as one instruction written for the assistant","places":[{"name":"business name","phone":"number in international format, like +48123456789","address":"street and city, or empty","note":"one short line: why it matches, opening hours or price if the page says","source":"URL of the page where the phone number was found"}]}
+            {"goal":"what the assistant should find out or arrange on each call, as one instruction written for the assistant","hint":"","places":[{"name":"business name","phone":"number in international format, like +48123456789","address":"street and city, or empty","note":"one short line: why it matches, opening hours or price if the page says","source":"URL of the page where the phone number was found"}]}
 
-            If the request does not ask to call several places, or nothing suitable was found, return {"goal":"","places":[]}.
+            Return an empty list only when there is truly nobody with a phone number to ask. Then put in "hint" one short
+            sentence for the user, in {{userLanguage}}, on what to add or change so a search can work (a city, a kind of shop,
+            the exact product), for example: {"goal":"","hint":"...","places":[]}.
             """;
         if (skip is { Count: > 0 })
         {
@@ -172,7 +178,8 @@ public sealed partial class AiConversationService
                     }
                 }
 
-                return new AiPlaceSearch(Text(root, "goal"), places);
+                var hint = Text(root, "hint");
+                return new AiPlaceSearch(Text(root, "goal"), places, hint.Length > 300 ? hint[..300] : hint);
             }
             catch (JsonException)
             {

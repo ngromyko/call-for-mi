@@ -37,7 +37,8 @@ export function BatchCallFlow({ config, balance, onStart, onClose, onTopUp }) {
     try {
       const result = await apiClient.placeSearch({ query: text, userLanguage });
       if (!result?.places?.length) {
-        setError(t("batch.nothingFound"));
+        // The search says what to add (a city, a kind of shop) when it can.
+        setError(result?.hint?.trim() || t("batch.nothingFound"));
         setStep("ask");
         return;
       }

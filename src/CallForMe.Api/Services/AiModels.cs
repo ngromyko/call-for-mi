@@ -1,7 +1,8 @@
 namespace CallForMe.Api.Services;
 
 public sealed record AiPlace(string Name, string Phone, string Address, string Note, string Source);
-public sealed record AiPlaceSearch(string Goal, IReadOnlyList<AiPlace> Places);
+/// <param name="Hint">When nothing was found: what the user could add or change, in their language.</param>
+public sealed record AiPlaceSearch(string Goal, IReadOnlyList<AiPlace> Places, string Hint = "");
 
 public sealed record AiCallSummary(
     string Outcome,
