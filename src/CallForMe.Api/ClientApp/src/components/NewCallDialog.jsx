@@ -224,7 +224,7 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
         ) : null}
 
         <Field label={t("newCall.prompt")} error={errors.prompt}>
-          <div className="dictation-field">
+          <div className="voice-field">
             <textarea
               name="prompt"
               required

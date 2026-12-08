@@ -238,32 +238,38 @@
 .recent-number strong { font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .recent-number small { overflow: hidden; color: var(--muted); font-size: 11.5px; white-space: nowrap; text-overflow: ellipsis; }
 
-/* The goal field with a microphone in its corner. */
-.dictation-field { position: relative; }
-.dictation-field textarea { padding-right: 56px; }
-.dictation-button {
+/* While dictating: live sound waves along the bottom of the field, left of the microphone. */
+.voice-wave {
   position: absolute;
-  right: 18px;
-  bottom: 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-width: 40px;
+  left: 12px;
+  right: 60px;
+  bottom: 26px;
   height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
   padding: 0 10px;
-  border: 0;
   border-radius: 999px;
-  background: var(--violet-soft, rgba(124,77,255,.12));
-  color: var(--violet);
-  cursor: pointer;
-  transition: background-color var(--dur-fast, 140ms) ease, color var(--dur-fast, 140ms) ease;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  pointer-events: none;
+  animation: m-rise-in var(--dur-enter, 200ms) var(--ease-out, ease) backwards;
 }
-.dictation-button .material-symbols-rounded { font-size: 22px; }
-.dictation-button.recording { background: #d93a3a; color: #fff; animation: dictation-pulse 1.4s ease-in-out infinite; }
-.dictation-button:disabled { cursor: default; opacity: .7; }
-.dictation-time { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.dictation-spinner {
+.voice-wave i {
+  flex: 1;
+  height: 26px;
+  min-width: 2px;
+  border-radius: 2px;
+  background: var(--red, #d93a3a);
+  transform-origin: center;
+  transition: transform 90ms linear;
+}
+/* Writing it down: the waves settle into a soft ripple. */
+.voice-wave.working i { background: var(--violet); animation: voice-ripple 1s ease-in-out infinite; }
+.voice-wave.working i:nth-child(3n) { animation-delay: .15s; }
+.voice-wave.working i:nth-child(3n+1) { animation-delay: .3s; }
+@keyframes voice-ripple { 0%, 100% { transform: scaleY(.12); } 50% { transform: scaleY(.5); } }
+.voice-spinner {
   width: 18px;
   height: 18px;
   border: 2px solid currentColor;
@@ -271,7 +277,5 @@
   border-radius: 50%;
   animation: spin .8s linear infinite;
 }
-.dictation-hint { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; }
-.dictation-error { color: var(--danger, #c0392b); }
-@keyframes dictation-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(217,58,58,.35); } 50% { box-shadow: 0 0 0 6px rgba(217,58,58,0); } }
-@media (prefers-reduced-motion: reduce) { .dictation-button.recording { animation: none; } }
+.voice-error { display: block; margin-top: -10px; margin-bottom: 12px; color: var(--red, #c0392b); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .voice-wave.working i { animation: none; } }
