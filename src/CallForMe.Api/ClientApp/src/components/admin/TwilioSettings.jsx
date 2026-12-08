@@ -9,11 +9,17 @@ export function TwilioSettings({ config, onSave, onCheck }) {
   const [authToken, setAuthToken] = useState("");
   const [fromNumber, setFromNumber] = useState(config.fromNumber || "");
   const [publicBaseUrl, setPublicBaseUrl] = useState(config.publicBaseUrl || "");
+  const [byocTrunkSid, setByocTrunkSid] = useState(config.byocTrunkSid || "");
+  const [byocCountries, setByocCountries] = useState(config.byocCountries || "");
+  const [byocFromNumber, setByocFromNumber] = useState(config.byocFromNumber || "");
 
   useEffect(() => {
     setFromNumber(config.fromNumber || "");
     setPublicBaseUrl(config.publicBaseUrl || "");
-  }, [config.fromNumber, config.publicBaseUrl]);
+    setByocTrunkSid(config.byocTrunkSid || "");
+    setByocCountries(config.byocCountries || "");
+    setByocFromNumber(config.byocFromNumber || "");
+  }, [config.fromNumber, config.publicBaseUrl, config.byocTrunkSid, config.byocCountries, config.byocFromNumber]);
 
   return (
     <AdminCard icon="call" title="Twilio" help={t("admin.twilioHelp")}>
@@ -35,6 +41,21 @@ export function TwilioSettings({ config, onSave, onCheck }) {
           <span>{t("admin.publicUrl")}</span>
           <input type="url" placeholder="https://your-tunnel.example" autoComplete="off" value={publicBaseUrl} onChange={event => setPublicBaseUrl(event.target.value)} />
         </label>
+        <label>
+          <span>{t("admin.byocTrunk")}</span>
+          <input type="text" placeholder="BY…" autoComplete="off" value={byocTrunkSid} onChange={event => setByocTrunkSid(event.target.value)} />
+          <small className="saved-secret-hint">{t("admin.byocTrunkHint")}</small>
+        </label>
+        <label>
+          <span>{t("admin.byocCountries")}</span>
+          <input type="text" placeholder="+48, +420, +49" autoComplete="off" value={byocCountries} onChange={event => setByocCountries(event.target.value)} />
+          <small className="saved-secret-hint">{t("admin.byocCountriesHint")}</small>
+        </label>
+        <label>
+          <span>{t("admin.byocFrom")}</span>
+          <input type="tel" placeholder="+48…" autoComplete="off" value={byocFromNumber} onChange={event => setByocFromNumber(event.target.value)} />
+          <small className="saved-secret-hint">{t("admin.byocFromHint")}</small>
+        </label>
       </div>
       <div className="admin-actions">
         <button type="button" className="secondary-button" onClick={onCheck}>
@@ -44,7 +65,7 @@ export function TwilioSettings({ config, onSave, onCheck }) {
         <button
           type="button"
           className="primary-button"
-          onClick={() => onSave({ accountSid, authToken, fromNumber, publicBaseUrl }, () => {
+          onClick={() => onSave({ accountSid, authToken, fromNumber, publicBaseUrl, byocTrunkSid, byocCountries, byocFromNumber }, () => {
             setAccountSid("");
             setAuthToken("");
           })}

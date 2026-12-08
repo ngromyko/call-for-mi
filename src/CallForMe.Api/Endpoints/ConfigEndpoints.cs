@@ -44,6 +44,9 @@ public static class ConfigEndpoints
                 aiMissing = aiOptions.Missing(),
                 publicBaseUrl = twilioOptions.PublicBaseUrl,
                 fromNumber = string.IsNullOrWhiteSpace(twilioOptions.FromNumber) ? "" : twilioOptions.FromNumber,
+                byocTrunkSid = twilioOptions.ByocTrunkSid,
+                byocCountries = twilioOptions.ByocCountries,
+                byocFromNumber = twilioOptions.ByocFromNumber,
                 accountSid = MaskSecret(twilioOptions.AccountSid),
                 hasAuthToken = !string.IsNullOrWhiteSpace(twilioOptions.AuthToken),
                 ttsProvider = twilioOptions.TtsProvider,
@@ -179,6 +182,15 @@ public static class ConfigEndpoints
                 errors["fromNumber"] = ["Twilio номер должен быть в формате +1234567890 (несколько — через запятую)."];
             }
 
+            // BYOC (Telnyx through Twilio): null keeps what is saved, an empty value switches it off.
+            var byocTrunkSid = (request.ByocTrunkSid ?? current.ByocTrunkSid).Trim();
+            var byocCountries = string.Join(", ", ByocRoute.Prefixes(request.ByocCountries ?? current.ByocCountries));
+            var byocFrom = string.Join(", ", CallerNumbers.Parse(request.ByocFromNumber ?? current.ByocFromNumber));
+            if (byocTrunkSid.Length > 0 && !ByocRoute.IsTrunkSid(byocTrunkSid))
+            {
+                errors["byocTrunkSid"] = ["BYOC Trunk SID: BY и 32 символа, как в консоли Twilio (Voice → BYOC Trunks)."];
+            }
+
             if (!TwilioOptions.IsUsablePublicBaseUrl(publicBaseUrl))
             {
                 errors["publicBaseUrl"] = ["Нужен публичный HTTPS URL, не localhost."];
@@ -194,7 +206,10 @@ public static class ConfigEndpoints
                 authToken,
                 string.Join(", ", fromNumbers),
                 publicBaseUrl.Trim(),
-                cancellationToken);
+                cancellationToken,
+                byocTrunkSid,
+                byocCountries,
+                byocFrom);
             return Results.Ok(new { twilioEnabled = true, accountSid = MaskSecret(accountSid) });
         });
 

@@ -57,7 +57,10 @@ public sealed class LocalSettingsWriter
         string authToken,
         string fromNumber,
         string publicBaseUrl,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? byocTrunkSid = null,
+        string? byocCountries = null,
+        string? byocFromNumber = null)
     {
         var root = await LoadAsync(cancellationToken);
         var current = _twilioOptions.CurrentValue;
@@ -70,6 +73,9 @@ public sealed class LocalSettingsWriter
         twilio["AuthToken"] = authToken;
         twilio["FromNumber"] = fromNumber;
         twilio["PublicBaseUrl"] = publicBaseUrl;
+        twilio["ByocTrunkSid"] = byocTrunkSid ?? current.ByocTrunkSid;
+        twilio["ByocCountries"] = byocCountries ?? current.ByocCountries;
+        twilio["ByocFromNumber"] = byocFromNumber ?? current.ByocFromNumber;
         twilio["ValidateSignatures"] = current.ValidateSignatures;
         if (credentialsChanged)
         {

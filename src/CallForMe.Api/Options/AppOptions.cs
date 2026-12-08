@@ -9,6 +9,14 @@ public sealed class TwilioOptions
     public string AuthToken { get; set; } = "";
     public string FromNumber { get; set; } = "";
     public string PublicBaseUrl { get; set; } = "";
+    /// <summary>
+    /// Twilio BYOC trunk (BY...) whose carrier places the phone leg, Telnyx for cheaper minutes. Empty: Twilio's network.
+    /// </summary>
+    public string ByocTrunkSid { get; set; } = "";
+    /// <summary>Calling codes sent through the BYOC trunk ("+48, +420"); empty sends every destination.</summary>
+    public string ByocCountries { get; set; } = "";
+    /// <summary>Caller numbers the BYOC carrier accepts (bought or verified there); empty uses <see cref="FromNumber"/>.</summary>
+    public string ByocFromNumber { get; set; } = "";
     public bool ValidateSignatures { get; set; } = true;
     public bool? CredentialsValid { get; set; }
     /// <summary>

@@ -42,10 +42,12 @@ public sealed class TwilioCallService
             HttpMethod.Post,
             $"https://api.twilio.com/2010-04-01/Accounts/{options.AccountSid}/Calls.json");
         request.Headers.Authorization = CreateBasicAuthentication(options);
+        var destination = to ?? call.PhoneNumber;
+        var byoc = ByocRoute.For(options, destination);
         var parameters = new List<KeyValuePair<string, string>>
         {
-            new("To", to ?? call.PhoneNumber),
-            new("From", CallerNumbers.PickFor(options.FromNumber, call.PhoneNumber)),
+            new("To", destination),
+            new("From", byoc?.From ?? CallerNumbers.PickFor(options.FromNumber, call.PhoneNumber)),
             new KeyValuePair<string, string>("Url", $"{PublicBaseUrl(options)}/twilio/voice?callId={call.Id}"),
             new KeyValuePair<string, string>("Method", "POST"),
             new KeyValuePair<string, string>("StatusCallback", $"{PublicBaseUrl(options)}/twilio/status?callId={call.Id}"),
@@ -55,6 +57,12 @@ public sealed class TwilioCallService
             new KeyValuePair<string, string>("StatusCallbackEvent", "answered"),
             new KeyValuePair<string, string>("StatusCallbackEvent", "completed")
         };
+        if (byoc is { } route)
+        {
+            // The phone leg goes out through the carrier's SIP trunk (Telnyx); everything else stays on Twilio.
+            parameters.Add(new("Byoc", route.TrunkSid));
+        }
+
         if (timeLimitSeconds is { } limit)
         {
             parameters.Add(new("TimeLimit", limit.ToString(CultureInfo.InvariantCulture)));

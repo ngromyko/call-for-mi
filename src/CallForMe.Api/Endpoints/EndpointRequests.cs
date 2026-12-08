@@ -24,7 +24,10 @@ public sealed record SaveTwilioSettingsRequest(
     string AccountSid,
     string AuthToken,
     string FromNumber,
-    string PublicBaseUrl);
+    string PublicBaseUrl,
+    string? ByocTrunkSid = null,
+    string? ByocCountries = null,
+    string? ByocFromNumber = null);
 
 public sealed record SaveVoiceSettingsRequest(
     string? TtsProvider,
