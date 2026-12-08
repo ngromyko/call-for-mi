@@ -119,6 +119,32 @@ export function BatchCallFlow({ config, onStart, onClose }) {
           ))}
         </ul>
 
+        {/* The call languages matter only once there is someone to call, so they come with the results. */}
+        <label>
+          <span>{t("newCall.remoteLanguage")}</span>
+          <select value={remoteLanguage} onChange={event => setRemoteLanguage(event.target.value)}>
+            {remoteLanguages.map(language => (
+              <option key={language.code} value={language.code}>
+                {language.labelKey ? t(language.labelKey) : language.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <details className="lang-settings">
+          <summary>
+            <Icon>translate</Icon>
+            <span>{t("newCall.langSummaryUser", { user: callLanguageName(userLanguage) })}</span>
+            <em>{t("newCall.langChange")}</em>
+          </summary>
+          <label>
+            <span>{t("newCall.userLanguage")}</span>
+            <select value={userLanguage} onChange={event => setUserLanguage(event.target.value)}>
+              {callLanguages.map(language => <option key={language.code} value={language.code}>{language.name}</option>)}
+            </select>
+          </label>
+        </details>
+
         <div className="call-price-note">
           <Icon>payments</Icon>
           <span>{t("batch.price", { price, count: picked.length })}</span>
@@ -165,30 +191,6 @@ export function BatchCallFlow({ config, onStart, onClose }) {
         <small className="field-hint">{speech.listening ? t("batch.listening") : t("batch.queryHint")}</small>
       </label>
 
-      <label>
-        <span>{t("newCall.remoteLanguage")}</span>
-        <select value={remoteLanguage} onChange={event => setRemoteLanguage(event.target.value)}>
-          {remoteLanguages.map(language => (
-            <option key={language.code} value={language.code}>
-              {language.labelKey ? t(language.labelKey) : language.name}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <details className="lang-settings">
-        <summary>
-          <Icon>translate</Icon>
-          <span>{t("newCall.langSummaryUser", { user: callLanguageName(userLanguage) })}</span>
-          <em>{t("newCall.langChange")}</em>
-        </summary>
-        <label>
-          <span>{t("newCall.userLanguage")}</span>
-          <select value={userLanguage} onChange={event => setUserLanguage(event.target.value)}>
-            {callLanguages.map(language => <option key={language.code} value={language.code}>{language.name}</option>)}
-          </select>
-        </label>
-      </details>
 
       <div className="modal-actions">
         <button type="button" className="secondary-button" onClick={onClose}>{t("dialogs.cancel")}</button>
