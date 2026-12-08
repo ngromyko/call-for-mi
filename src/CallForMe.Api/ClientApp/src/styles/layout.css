@@ -202,7 +202,7 @@ body.mobile-view-admin .main { display: none; }
      and the header is a plain top bar instead of one more card. */
   body.mobile-view-call .screen-brand { display: none; }
   body.mobile-view-call .main {
-    padding-bottom: calc(86px + env(safe-area-inset-bottom));
+    padding-bottom: calc(86px + env(safe-area-inset-bottom) + var(--hidden-bottom, 0px));
   }
 }
 
@@ -299,7 +299,7 @@ body.mobile-view-admin .main { display: none; }
     position: fixed;
     inset: auto 0 0;
     z-index: 65;
-    height: calc(92px + env(safe-area-inset-bottom));
+    height: calc(92px + env(safe-area-inset-bottom) + var(--hidden-bottom, 0px));
     background: linear-gradient(to bottom, rgba(244,242,249,0), var(--bg) 55%);
     pointer-events: none;
   }
@@ -307,7 +307,7 @@ body.mobile-view-admin .main { display: none; }
     position: fixed;
     left: 50%;
     right: auto;
-    bottom: calc(10px + env(safe-area-inset-bottom));
+    bottom: calc(10px + env(safe-area-inset-bottom) + var(--hidden-bottom, 0px));
     z-index: 70;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -348,7 +348,7 @@ body.mobile-view-admin .main { display: none; }
   .mobile-nav-action {
     position: fixed;
     right: 24px;
-    bottom: calc(94px + env(safe-area-inset-bottom));
+    bottom: calc(94px + env(safe-area-inset-bottom) + var(--hidden-bottom, 0px));
     z-index: 75;
     display: grid;
     place-items: center;

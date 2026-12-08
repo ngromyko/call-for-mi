@@ -4,8 +4,10 @@ import { App } from "./App.jsx";
 import { I18nProvider } from "./i18n/I18nContext.jsx";
 import "./styles/index.css";
 import { startAdsTracking } from "./utils/adsTracking.js";
+import { trackViewportBottom } from "./utils/viewportBottom.js";
 
 startAdsTracking();
+trackViewportBottom();
 
 // An invite link (?invite=CODE): remember the code for 30 days in a cookie the server reads when the
 // account is created, and take it out of the address bar.
