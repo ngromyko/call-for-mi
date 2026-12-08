@@ -12,7 +12,8 @@ public sealed record CreateCallRequest(
     bool RecordingConsentConfirmed = false,
     string? Context = null);
 
-public sealed record PlaceSearchRequest(string Query, string? UserLanguage = "ru-RU");
+/// <param name="Skip">"Find more": the places already found, as "name, phone", so the search brings new ones.</param>
+public sealed record PlaceSearchRequest(string Query, string? UserLanguage = "ru-RU", IReadOnlyList<string>? Skip = null);
 public sealed record SendMessageRequest(string Text, string? SpokenText = null);
 public sealed record SetAutoPilotRequest(bool Enabled);
 public sealed record CreatePromoCodeRequest(string Code, decimal Amount, int? MaxRedemptions = null, DateTimeOffset? ExpiresAt = null);

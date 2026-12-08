@@ -303,7 +303,13 @@ public static class CallEndpoints
             try
             {
                 var language = CleanUserLanguage(request.UserLanguage);
-                var found = await aiService.FindPlacesAsync(query, language, cancellationToken);
+                // At most 40 places to skip, each cut to a sane length: it goes into the prompt.
+                var skip = (request.Skip ?? [])
+                    .Where(item => !string.IsNullOrWhiteSpace(item))
+                    .Select(item => item.Trim().Length > 160 ? item.Trim()[..160] : item.Trim())
+                    .Take(40)
+                    .ToList();
+                var found = await aiService.FindPlacesAsync(query, language, cancellationToken, skip);
                 return Results.Ok(found ?? new AiPlaceSearch("", []));
             }
             catch (Exception exception) when (exception is not OperationCanceledException)

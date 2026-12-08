@@ -20,6 +20,8 @@ export function BatchCallFlow({ config, onStart, onClose }) {
   const [goal, setGoal] = useState("");
   const [picked, setPicked] = useState([]);
   const [error, setError] = useState("");
+  // "Find more": idle | busy | none (the last try brought nothing new).
+  const [more, setMore] = useState("idle");
   const price = formatBalance(callPrice(config));
 
   async function search(event) {
@@ -46,6 +48,38 @@ export function BatchCallFlow({ config, onStart, onClose }) {
     } catch (failure) {
       setError(failure.message || t("batch.searchFailed"));
       setStep("ask");
+    }
+  }
+
+  // One search brings at most 8 places; this asks for new ones and adds them, already ticked, under the others.
+  async function findMore() {
+    if (more === "busy" || !found) return;
+    setMore("busy");
+    setError("");
+    const digits = phone => String(phone || "").replace(/\D/g, "");
+    try {
+      const result = await apiClient.placeSearch({
+        query: query.trim(),
+        userLanguage,
+        skip: found.places.map(place => `${place.name}, ${place.phone}`)
+      });
+      const known = new Set(found.places.map(place => digits(place.phone)));
+      const fresh = (result?.places || []).filter(place => {
+        const key = digits(place.phone);
+        if (!key || known.has(key)) return false;
+        known.add(key);
+        return true;
+      });
+      if (!fresh.length) {
+        setMore("none");
+        return;
+      }
+      setFound(current => ({ ...current, places: [...current.places, ...fresh] }));
+      setPicked(current => [...current, ...fresh.map(place => place.phone)]);
+      setMore("idle");
+    } catch (failure) {
+      setError(failure.message || t("batch.searchFailed"));
+      setMore("idle");
     }
   }
 
@@ -113,7 +147,22 @@ export function BatchCallFlow({ config, onStart, onClose }) {
               ) : null}
             </li>
           ))}
+          {more === "busy" ? [0, 1].map(index => (
+            <li key={`more-${index}`} className="skeleton-card" aria-hidden="true">
+              <span className="skeleton-check" />
+              <span className="skeleton-lines"><i /><i /><i /></span>
+            </li>
+          )) : null}
         </ul>
+        <button
+          type="button"
+          className="batch-more"
+          onClick={findMore}
+          disabled={more !== "idle" || step === "starting"}
+        >
+          <Icon className={more === "busy" ? "spinning-icon" : ""}>{more === "busy" ? "progress_activity" : more === "none" ? "search_off" : "add_circle"}</Icon>
+          <span>{more === "busy" ? t("batch.findingMore") : more === "none" ? t("batch.noMore") : t("batch.findMore")}</span>
+        </button>
 
         {/* The call languages matter only once there is someone to call, so they come with the results. */}
         <label>
@@ -146,7 +195,7 @@ export function BatchCallFlow({ config, onStart, onClose }) {
           <span>{t("batch.price", { price, count: picked.length })}</span>
         </div>
         <div className="modal-actions">
-          <button type="button" className="secondary-button batch-back" onClick={() => setStep("ask")} disabled={step === "starting"}>
+          <button type="button" className="secondary-button batch-back" onClick={() => { setMore("idle"); setStep("ask"); }} disabled={step === "starting"}>
             {t("batch.back")}
           </button>
           <button type="submit" className="primary-button" disabled={!picked.length || step === "starting"}>

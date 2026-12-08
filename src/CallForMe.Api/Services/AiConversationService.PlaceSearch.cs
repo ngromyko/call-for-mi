@@ -13,7 +13,7 @@ public sealed partial class AiConversationService
     /// "Find every place that rents out X in Y and call them": searches the web for matching businesses
     /// with a public phone number and writes the goal each of those calls should have.
     /// </summary>
-    public async Task<AiPlaceSearch?> FindPlacesAsync(string request, string userLanguage, CancellationToken cancellationToken)
+    public async Task<AiPlaceSearch?> FindPlacesAsync(string request, string userLanguage, CancellationToken cancellationToken, IReadOnlyList<string>? skip = null)
     {
         var options = _options.CurrentValue;
         if (!options.IsConfigured)
@@ -35,6 +35,13 @@ public sealed partial class AiConversationService
 
             If the request does not ask to call several places, or nothing suitable was found, return {"goal":"","places":[]}.
             """;
+        if (skip is { Count: > 0 })
+        {
+            // "Find more": the user already has these; only new places (other names and other numbers) are wanted.
+            input += "\n\nThe user already has these places. Do not return any of them again, nor any place with one of these phone numbers;"
+                + " search further (other districts, other kinds of matching businesses, further result pages) for new ones:\n"
+                + string.Join("\n", skip.Select(item => "- " + item));
+        }
 
         var text = options.IsAnthropic
             ? await SearchWithClaudeAsync(options, instructions, input, cancellationToken)

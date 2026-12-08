@@ -370,3 +370,24 @@
   .radar-ring, .radar-sweep, .radar-core, .skeleton-check, .skeleton-lines i { animation: none; }
   .radar-pin { animation-duration: .01s; }
 }
+
+/* Find: "find more" under the found places, a quiet full-width button; new places shimmer in the list meanwhile. */
+.batch-list .skeleton-card { list-style: none; }
+.batch-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  margin: -6px 0 16px;
+  border: 1.5px dashed rgba(118,80,196,.35);
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--violet);
+  font-size: 14px;
+  font-weight: 700;
+}
+.batch-more:hover:not(:disabled) { border-color: var(--violet); background: var(--violet-soft); }
+.batch-more:disabled { cursor: default; opacity: .75; }
+.batch-more .material-symbols-rounded { font-size: 20px; }
