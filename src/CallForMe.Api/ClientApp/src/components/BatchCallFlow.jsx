@@ -10,7 +10,7 @@ import { useI18n } from "../i18n/I18nContext.jsx";
 
 // "Find every place that rents out X in Y and call them": the AI searches the web, the user checks the list,
 // and each place they keep gets an ordinary call with the same goal.
-export function BatchCallFlow({ config, onStart, onClose }) {
+export function BatchCallFlow({ config, balance, onStart, onClose, onTopUp }) {
   const { locale, t } = useI18n();
   const [query, setQuery] = useState("");
   const [userLanguage, setUserLanguage] = useState(() => defaultUserLanguage(locale));
@@ -115,6 +115,18 @@ export function BatchCallFlow({ config, onStart, onClose }) {
     setPicked(current => (current.includes(phone) ? current.filter(item => item !== phone) : [...current, phone]));
   }
 
+  // Every call pays its first minute when it starts, so the balance decides how many of the picked calls can begin.
+  // Prices differ by country, so they are added up place by place.
+  const pickedPrices = (found?.places || []).filter(place => picked.includes(place.phone)).map(place => callPrice(config, place.phone));
+  const totalPerMinute = pickedPrices.reduce((sum, value) => sum + value, 0);
+  const available = Number(balance?.balance || 0);
+  let canStart = 0;
+  for (let index = 0, left = available; index < pickedPrices.length && left >= pickedPrices[index]; index += 1) {
+    left -= pickedPrices[index];
+    canStart += 1;
+  }
+  const short = picked.length > 0 && canStart < picked.length;
+
   if (step === "review" || step === "starting") {
     return (
       <form className="batch-flow" noValidate onSubmit={start}>
@@ -192,13 +204,22 @@ export function BatchCallFlow({ config, onStart, onClose }) {
 
         <div className="call-price-note">
           <Icon>payments</Icon>
-          <span>{t("batch.price", { price, count: picked.length })}</span>
+          <span>{t("batch.price", { price, count: picked.length, total: formatBalance(totalPerMinute) })}</span>
         </div>
+        {short ? (
+          <div className="batch-balance-warning" role="status">
+            <Icon>account_balance_wallet</Icon>
+            <span>{canStart > 0
+              ? t("batch.balanceSome", { balance: formatBalance(available), can: canStart, count: picked.length })
+              : t("batch.balanceNone", { balance: formatBalance(available) })}</span>
+            {onTopUp ? <button type="button" onClick={() => { onClose(); onTopUp(); }}>{t("trial.topUp")}</button> : null}
+          </div>
+        ) : null}
         <div className="modal-actions">
           <button type="button" className="secondary-button batch-back" onClick={() => { setMore("idle"); setStep("ask"); }} disabled={step === "starting"}>
             {t("batch.back")}
           </button>
-          <button type="submit" className="primary-button" disabled={!picked.length || step === "starting"}>
+          <button type="submit" className="primary-button" disabled={!picked.length || canStart === 0 || step === "starting"}>
             <Icon>call</Icon>
             <span>{step === "starting" ? t("batch.starting") : t("batch.start", { count: picked.length })}</span>
           </button>
@@ -223,6 +244,7 @@ export function BatchCallFlow({ config, onStart, onClose }) {
           />
           {/* The same microphone as the goal of a single call: live sound waves while it records. */}
           <DictationButton
+            language={userLanguage}
             disabled={step === "searching"}
             onText={text => setQuery(current => (current ? `${current.trimEnd()} ${text}` : text))}
           />

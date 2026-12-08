@@ -391,3 +391,48 @@
 .batch-more:hover:not(:disabled) { border-color: var(--violet); background: var(--violet-soft); }
 .batch-more:disabled { cursor: default; opacity: .75; }
 .batch-more .material-symbols-rounded { font-size: 20px; }
+
+/* Find: not enough balance for every picked call. */
+.batch-balance-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: -4px 0 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #fff4e0;
+  color: #7a4a00;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.batch-balance-warning > .material-symbols-rounded { flex: none; font-size: 19px; }
+.batch-balance-warning span { flex: 1; }
+.batch-balance-warning button {
+  flex: none;
+  align-self: center;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: #7a4a00;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Dictation: the phrase still being said, just above the waves, until it lands in the field. */
+.voice-live {
+  position: absolute;
+  left: 12px;
+  right: 60px;
+  bottom: 72px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: rgba(28,24,40,.86);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  pointer-events: none;
+  animation: m-rise-in var(--dur-enter, 200ms) var(--ease-out, ease) backwards;
+}
