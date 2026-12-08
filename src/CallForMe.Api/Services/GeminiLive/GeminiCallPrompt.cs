@@ -26,6 +26,16 @@ public static class GeminiVoices
 
     public static bool IsUserChoice(string? voice) => UserChoices.Any(item => item.Id == voice);
 
+    // Google lists these as the male-sounding prebuilt voices; the rest sound female.
+    private static readonly HashSet<string> Male = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Puck", "Charon", "Fenrir", "Orus", "Enceladus", "Iapetus", "Umbriel", "Algieba", "Algenib", "Rasalgethi",
+        "Alnilam", "Schedar", "Achird", "Zubenelgenubi", "Sadachbia", "Sadaltager"
+    };
+
+    /// <summary>Whether the voice sounds male: the assistant then speaks of itself in the masculine.</summary>
+    public static bool IsMale(string? voice) => voice is not null && Male.Contains(voice.Trim());
+
     /// <summary>
     /// The voice for a call: the admin's choice for this language, then the admin's voice for every call, then the
     /// default. The accent itself comes from the session's languageCode, so any voice fits any call language.
@@ -124,10 +134,11 @@ public static class GeminiCallPrompt
         // without it prebuilt voices fall back to an en-US accent. It does not limit what the model understands; the
         // instruction below lets it switch when the other side speaks another language.
         var languageCode = model.Contains("native-audio", StringComparison.OrdinalIgnoreCase) ? null : language;
+        var voice = GeminiVoices.For(language, options);
         return new GeminiSessionSetup(
             model,
-            Instruction(call, language, switchedTo is not null),
-            GeminiVoices.For(language, options),
+            Instruction(call, language, switchedTo is not null, voice),
+            voice,
             languageCode,
             GeminiCallTools.For(call),
             resumptionHandle,
@@ -135,8 +146,12 @@ public static class GeminiCallPrompt
             options.GoogleSearch);
     }
 
-    public static string Instruction(CallSession call, string language, bool switched = false)
+    /// <param name="voice">The prebuilt voice: a male one makes the assistant speak of itself in the masculine.</param>
+    public static string Instruction(CallSession call, string language, bool switched = false, string? voice = null)
     {
+        // Russian, Polish, Ukrainian and others put the speaker's gender into verbs ("я сказал/сказала"): it must match
+        // the voice the other side hears, or a man's voice says "я готова".
+        var gender = GeminiVoices.IsMale(voice ?? GeminiLiveOptions.DefaultVoice) ? "man" : "woman";
         var languageRule = ChosenByUser(call)
             ? $"Speak {language} for the whole call."
             : switched
@@ -153,6 +168,8 @@ public static class GeminiCallPrompt
         return $$"""
             You are the voice of an AI phone assistant. You are on a real phone call that you placed on behalf of your
             client, and you speak for them. The phone line is narrow-band and may be noisy.
+            Your voice sounds like a {{gender}}: whenever the language marks the speaker's gender (past tense, adjectives,
+            "I am ready"), speak of yourself as a {{gender}}, the same way every time.
             {{languageRule}} Your client reads {{call.UserLanguage}} and may be watching the call live.
 
             YOUR CLIENT'S GOAL FOR THIS CALL:

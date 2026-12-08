@@ -348,6 +348,17 @@ public class GeminiLiveProtocolTests
     }
 
     [Fact]
+    public void Instruction_gives_the_assistant_the_gender_of_its_voice()
+    {
+        var call = CallEngineChoiceTests.Call();
+        var male = GeminiCallPrompt.Setup(call, new GeminiLiveOptions { Voice = "Achird" });
+        var female = GeminiCallPrompt.Setup(call, new GeminiLiveOptions { Voice = "Kore" });
+
+        Assert.Contains("sounds like a man", male.SystemInstruction);
+        Assert.Contains("sounds like a woman", female.SystemInstruction);
+    }
+
+    [Fact]
     public void Setup_carries_model_voice_language_transcription_and_tools()
     {
         var call = CallEngineChoiceTests.Call();

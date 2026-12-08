@@ -121,15 +121,42 @@ export function useRealtimeCalls({
     hub.onclose(() => {
       if (!retryTimer && !disposed) retryTimer = setTimeout(connect, 5000);
     });
-    // Back to the tab or back online: connect at once instead of waiting for the next try.
+    // Back to the app or back online. A phone freezes a backgrounded page: the socket can come back looking
+    // connected while every update sent meanwhile is gone, so the open call is read again either way, and a
+    // connection that no longer answers is restarted.
+    const refreshActiveCall = () => {
+      const current = activeCallRef.current;
+      if (!current?.id || isDemoCall(current)) return;
+      apiClient.call(current.id).then(nextCall => {
+        mergeCall(nextCall);
+        if (activeCallRef.current?.id === nextCall.id) setActiveCall(nextCall);
+      }).catch(() => {});
+    };
     const wake = () => {
-      if (hub.state === "Disconnected" && !document.hidden) {
+      if (document.hidden || disposed) return;
+      refreshActiveCall();
+      handlersRef.current.onReconnected?.();
+      if (hub.state === "Disconnected") {
         clearTimeout(retryTimer);
         connect();
+        return;
       }
+      if (hub.state !== "Connected") return;
+      const callId = activeCallRef.current?.id;
+      const probe = callId && !isDemoCall(callId) ? hub.invoke("SubscribeCall", callId) : hub.invoke("UnsubscribeCall", "00000000-0000-0000-0000-000000000000");
+      const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("stale")), 4000));
+      Promise.race([probe, timeout]).catch(() => {
+        // No answer: the socket died while the app was away. Restart it; connect() resubscribes and reloads.
+        subscribedCallIdRef.current = null;
+        hub.stop().catch(() => {}).finally(() => {
+          clearTimeout(retryTimer);
+          connect();
+        });
+      });
     };
     document.addEventListener("visibilitychange", wake);
     window.addEventListener("online", wake);
+    window.addEventListener("pageshow", wake);
     hubRef.current = hub;
     connect();
 
@@ -138,6 +165,7 @@ export function useRealtimeCalls({
       clearTimeout(retryTimer);
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("online", wake);
+      window.removeEventListener("pageshow", wake);
       if (hubRef.current === hub) hubRef.current = null;
       subscribedCallIdRef.current = null;
       hub.stop().catch(() => {});
