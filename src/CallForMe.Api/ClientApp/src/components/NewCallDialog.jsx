@@ -248,11 +248,6 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
           <span><strong>{t("newCall.autoPilot")}</strong><small>{t("newCall.autoPilotHelp")}</small></span>
         </label>
 
-        <div className="call-price-note">
-          <Icon>payments</Icon>
-          <span>{t("newCall.pricePerMinute", { price: formatBalance(pricePerMinute) })}</span>
-        </div>
-
         <div className="modal-actions">
           <button type="button" className="secondary-button" onClick={onClose}>{t("dialogs.cancel")}</button>
           {lowBalance ? (
@@ -267,12 +262,20 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
             </button>
           )}
         </div>
+        {/* The price is a caption of the button above. */}
+        <p className="call-price-note">
+          <Icon>payments</Icon>
+          <span>{t("newCall.pricePerMinute", { price: formatBalance(pricePerMinute) })}</span>
+        </p>
 
         {/* Try the assistant before paying: the user plays the other side, typed or by voice. */}
         <div className="trial-card">
-          <div className="trial-copy">
-            <strong><Icon>science</Icon>{t("trial.title")}</strong>
-            <small>{t("trial.help")}</small>
+          <div className="trial-head">
+            <span className="trial-icon"><Icon>science</Icon></span>
+            <div className="trial-copy">
+              <strong>{t("trial.title")}</strong>
+              <small>{t("trial.help")}</small>
+            </div>
           </div>
           {isAdmin && geminiReady ? (
             <label className="trial-engine">

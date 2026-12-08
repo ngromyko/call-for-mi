@@ -64,17 +64,18 @@
 .new-call-form .modal-toggle { margin-bottom: 18px; padding: 14px; border-radius: 13px; }
 .new-call-form .modal-toggle strong { font-size: 14px; }
 .new-call-form .modal-toggle small { margin-top: 2px; font-size: 12px; }
-/* The price is a fact about the button below, not a warning. */
+/* The price is a quiet caption under the call button. */
 .new-call-form .call-price-note {
-  justify-content: flex-end;
-  margin: 0 0 10px;
+  justify-content: center;
+  margin: 8px 0 0;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 600;
+  color: var(--subtle, var(--muted));
+  font-size: 12px;
+  font-weight: 500;
 }
+.new-call-form .call-price-note .material-symbols-rounded { font-size: 16px; }
 .new-call-form .modal-actions .primary-button { min-height: 50px; padding-inline: 22px; font-size: 15px; }
 .new-call-form > .segmented { display: flex; margin-bottom: 20px; }
 .new-call-form > .segmented button { flex: 1; min-height: 40px; font-size: 14px; }
@@ -186,7 +187,6 @@
 
 @media (max-width: 780px) {
   .new-call-form .language-row select { padding-inline: 10px; }
-  .new-call-form .call-price-note { justify-content: center; }
   /* The close button in the header already cancels. */
   .new-call-form .modal-actions .secondary-button { display: none; }
   .new-call-form .modal-actions { padding-bottom: 2px; }
