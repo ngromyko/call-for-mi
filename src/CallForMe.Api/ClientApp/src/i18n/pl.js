@@ -258,10 +258,19 @@ export const pl = {
     engineDefault: "Jak w ustawieniach",
     topUp: "Doładuj saldo"
   },
+  dictation: {
+    start: "Podyktuj",
+    stop: "Zatrzymaj nagrywanie",
+    listening: "Mów… stuknij ■, gdy skończysz",
+    working: "Rozpoznaję…",
+    nothing: "Nie dosłyszałem, spróbuj jeszcze raz",
+    failed: "Nie udało się rozpoznać, spróbuj jeszcze raz",
+    micDenied: "Brak dostępu do mikrofonu. Zezwól na niego w ustawieniach przeglądarki."
+  },
   newCall: {
     title: "Do kogo zadzwonić?",
     help: "Opisz cel w wygodnym dla Ciebie języku. AI się przedstawi i porozmawia w języku rozmówcy.",
-    phone: "Telefon instytucji",
+    phone: "Dokąd dzwonimy",
     phonePlaceholder: "+48 123 456 789",
     prompt: "Czego się dowiedzieć lub co załatwić?",
     promptPlaceholder: "Na przykład: umów wizytę u lekarza rodzinnego w przyszłym tygodniu rano",

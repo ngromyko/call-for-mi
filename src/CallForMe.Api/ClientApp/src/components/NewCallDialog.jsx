@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BatchCallFlow } from "./BatchCallFlow.jsx";
 import { ContextFiles, contextText } from "./ContextFiles.jsx";
+import { DictationButton } from "./DictationButton.jsx";
 import { Dialog, Icon } from "./Dialog.jsx";
 import { callLanguageName, callLanguages, defaultUserLanguage, rememberUserLanguage, remoteLanguages } from "../data/languages.js";
 import { callErrorText } from "../utils/callState.js";
@@ -223,16 +224,23 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
         ) : null}
 
         <Field label={t("newCall.prompt")} error={errors.prompt}>
-          <textarea
-            name="prompt"
-            required
-            rows="4"
-            placeholder={t("newCall.promptPlaceholder")}
-            value={form.prompt}
-            onChange={event => update("prompt", event.target.value)}
-            className={errors.prompt ? "field-invalid" : ""}
-            aria-invalid={!!errors.prompt}
-          />
+          <div className="dictation-field">
+            <textarea
+              name="prompt"
+              required
+              rows="4"
+              placeholder={t("newCall.promptPlaceholder")}
+              value={form.prompt}
+              onChange={event => update("prompt", event.target.value)}
+              className={errors.prompt ? "field-invalid" : ""}
+              aria-invalid={!!errors.prompt}
+            />
+            {/* Say the goal instead of typing it: the words are added to what is already written. */}
+            <DictationButton
+              disabled={submitting}
+              onText={text => setForm(current => ({ ...current, prompt: current.prompt.trim() ? `${current.prompt.trim()} ${text}` : text }))}
+            />
+          </div>
         </Field>
 
         <ContextFiles files={files} onChange={setFiles} />

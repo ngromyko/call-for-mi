@@ -268,10 +268,19 @@ export const messages = {
       engineDefault: "Как в настройках",
       topUp: "Пополнить баланс"
     },
+    dictation: {
+      start: "Сказать голосом",
+      stop: "Остановить запись",
+      listening: "Говорите… нажмите ■, когда закончите",
+      working: "Распознаю…",
+      nothing: "Не расслышал, попробуйте ещё раз",
+      failed: "Не получилось распознать, попробуйте ещё раз",
+      micDenied: "Нет доступа к микрофону. Разрешите его в настройках браузера."
+    },
     newCall: {
       title: "Куда позвоним?",
       help: "Опишите цель на удобном вам языке. ИИ представится и проведёт разговор на языке собеседника.",
-      phone: "Телефон организации",
+      phone: "Куда звоним",
       phonePlaceholder: "+48 123 456 789",
       prompt: "Что нужно узнать или сделать?",
       promptPlaceholder: "Например: записаться к семейному врачу на следующей неделе утром",
@@ -980,10 +989,19 @@ export const messages = {
       engineDefault: "As in settings",
       topUp: "Top up balance"
     },
+    dictation: {
+      start: "Dictate",
+      stop: "Stop recording",
+      listening: "Speak… tap ■ when you are done",
+      working: "Transcribing…",
+      nothing: "Didn't catch that, try again",
+      failed: "Couldn't transcribe, try again",
+      micDenied: "No microphone access. Allow it in your browser settings."
+    },
     newCall: {
       title: "Who should we call?",
       help: "Describe the goal in your preferred language. AI will introduce itself and speak in the other person's language.",
-      phone: "Organization phone",
+      phone: "Where to call",
       phonePlaceholder: "+48 123 456 789",
       prompt: "What should we find out or do?",
       promptPlaceholder: "For example: book a family doctor appointment next week in the morning",

@@ -258,10 +258,19 @@ export const de = {
     engineDefault: "Wie in den Einstellungen",
     topUp: "Guthaben aufladen"
   },
+  dictation: {
+    start: "Diktieren",
+    stop: "Aufnahme beenden",
+    listening: "Sprich… tippe ■, wenn du fertig bist",
+    working: "Wird erkannt…",
+    nothing: "Nicht verstanden, bitte noch einmal",
+    failed: "Erkennung fehlgeschlagen, bitte noch einmal",
+    micDenied: "Kein Zugriff aufs Mikrofon. Erlaube ihn in den Browsereinstellungen."
+  },
   newCall: {
     title: "Wen sollen wir anrufen?",
     help: "Beschreib das Ziel in deiner Sprache. Die KI stellt sich vor und spricht die Sprache der Gegenseite.",
-    phone: "Telefonnummer",
+    phone: "Wohin rufen wir an",
     phonePlaceholder: "+48 123 456 789",
     prompt: "Was sollen wir erfahren oder erledigen?",
     promptPlaceholder: "Zum Beispiel: nächste Woche vormittags einen Termin beim Hausarzt machen",

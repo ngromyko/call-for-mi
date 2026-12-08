@@ -258,10 +258,19 @@ export const es = {
     engineDefault: "Como en ajustes",
     topUp: "Recargar saldo"
   },
+  dictation: {
+    start: "Dictar",
+    stop: "Detener grabación",
+    listening: "Habla… pulsa ■ al terminar",
+    working: "Transcribiendo…",
+    nothing: "No se entendió, inténtalo de nuevo",
+    failed: "No se pudo transcribir, inténtalo de nuevo",
+    micDenied: "Sin acceso al micrófono. Permítelo en los ajustes del navegador."
+  },
   newCall: {
     title: "¿A quién llamamos?",
     help: "Describe el objetivo en tu idioma. La IA se presentará y hablará en el idioma de la otra persona.",
-    phone: "Teléfono de la organización",
+    phone: "¿A dónde llamamos?",
     phonePlaceholder: "+48 123 456 789",
     prompt: "¿Qué hay que averiguar o hacer?",
     promptPlaceholder: "Por ejemplo: pedir cita con el médico de cabecera la próxima semana por la mañana",

@@ -233,6 +233,7 @@ app.MapPaymentEndpoints();
 app.MapStripeEndpoints();
 app.MapConfigEndpoints();
 app.MapVoicePreviewEndpoints();
+app.MapDictationEndpoints();
 app.MapCallEndpoints();
 app.MapTrialCallEndpoints();
 app.MapTwilioWebhookEndpoints();
