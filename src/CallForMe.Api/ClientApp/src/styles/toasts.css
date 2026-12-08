@@ -125,3 +125,10 @@
 @media (prefers-reduced-motion: reduce) {
   .cookie-consent { animation: none; }
 }
+
+/* The same note in another row (the call header on a phone): the row's text steps aside, the note slides in. */
+.toast-slot { position: relative; }
+.toast-slot > :not(.brand-note) { transition: opacity var(--dur-fast) ease, transform var(--dur-enter) var(--ease-out); }
+.toast-slot.notifying > :not(.brand-note) { opacity: 0; transform: translateX(-12px); }
+.toast-slot .brand-note { min-height: 0; padding-block: 8px; }
+.toast-slot.notifying .brand-note { opacity: 1; clip-path: inset(0 0 0 0 round 14px); transform: translate(0, -50%); }

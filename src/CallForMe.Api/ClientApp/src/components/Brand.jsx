@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Icon } from "./Dialog.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { registerBrand, useToastHost } from "../hooks/toastHost.js";
 import { useToastState } from "./Toast.jsx";
@@ -7,28 +8,36 @@ import { useToastState } from "./Toast.jsx";
 export function Brand({ className = "" }) {
   const { t } = useI18n();
   const ref = useRef(null);
-  const host = useToastHost();
-  const { message, shown, icon } = useToastState();
-  const mine = host !== null && host === ref.current;
-  const notifying = mine && Boolean(message);
-
-  useEffect(() => registerBrand(ref.current), []);
+  const slot = useToastSlot(ref);
 
   return (
-    <div ref={ref} className={`brand ${notifying ? "notifying" : ""} ${className}`.trim()}>
+    <div ref={ref} className={`brand ${slot.notifying ? "notifying" : ""} ${className}`.trim()}>
       <img className="brand-mark" src="/brand-mark.webp?v=1" alt="" width="54" height="54" />
       <div className="brand-text">
-        <div className="brand-label" aria-hidden={notifying || undefined}>
+        <div className="brand-label" aria-hidden={slot.notifying || undefined}>
           <strong>CallForMe</strong>
           <span>{t("app.assistant")}</span>
         </div>
-        {mine ? (
-          <div className={`brand-note toast-${shown.type}`} role="status" aria-live="polite">
-            <i className="material-symbols-rounded">{icon}</i>
-            <div>{shown.message}</div>
-          </div>
-        ) : null}
+        {slot.note}
       </div>
     </div>
   );
+}
+
+// Any row can show the notification the same way: the note slides in from the right over the row's text.
+// fallback: used only when no logo row is on screen.
+export function useToastSlot(ref, { fallback = false } = {}) {
+  const host = useToastHost();
+  const { message, shown, icon } = useToastState();
+  const mine = host !== null && host === ref.current;
+  useEffect(() => registerBrand(ref.current, { fallback }), [fallback]);
+  return {
+    notifying: mine && Boolean(message),
+    note: mine ? (
+      <div className={`brand-note toast-${shown.type}`} role="status" aria-live="polite">
+        <Icon>{icon}</Icon>
+        <div>{shown.message}</div>
+      </div>
+    ) : null
+  };
 }

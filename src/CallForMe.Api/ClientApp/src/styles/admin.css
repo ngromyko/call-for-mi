@@ -849,3 +849,15 @@
 .rehearsal-timeline li.who-heard span { color: var(--muted); font-style: italic; }
 .rehearsal-timeline li.who-event span { color: var(--muted); font-size: 12px; }
 .rehearsal-timeline li.who-note span { color: var(--subtle); font-size: 12px; font-family: ui-monospace, monospace; }
+
+/* Phones: the logo row stays on top while the settings scroll, so a "saved" note slides in there as everywhere. */
+@media (max-width: 780px) {
+  .admin-page .screen-brand {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    margin-top: -8px;
+    padding-block: 8px;
+    background: var(--bg);
+  }
+}

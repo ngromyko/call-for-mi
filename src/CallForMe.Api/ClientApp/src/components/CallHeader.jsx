@@ -1,4 +1,6 @@
+import { useRef } from "react";
 import { Icon } from "./Dialog.jsx";
+import { useToastSlot } from "./Brand.jsx";
 import { agentPhase, callDurationSeconds, callErrorText, callStatusMeta, contactName, isFailedCall, isLive } from "../utils/callState.js";
 import { callPrice } from "../utils/callMetrics.js";
 import { formatBalance, formatDuration, formatPhone, callLine } from "../utils/format.js";
@@ -18,6 +20,9 @@ function callCostCredits(call, config, duration) {
 
 export function CallHeader({ call, config, elapsedSeconds, onBack }) {
   const { t } = useI18n();
+  // On a phone the call screen has no logo row: notifications slide in here, over the name, as they do there.
+  const slotRef = useRef(null);
+  const slot = useToastSlot(slotRef, { fallback: true });
   const live = isLive(call);
   const status = callStatusMeta(call, t);
   const duration = live ? elapsedSeconds : callDurationSeconds(call);
@@ -43,7 +48,7 @@ export function CallHeader({ call, config, elapsedSeconds, onBack }) {
         <span className="avatar-orbit orbit-two" />
         <Icon id="contactAvatarIcon">{call ? "phone_in_talk" : "add_box"}</Icon>
       </div>
-      <div className="contact-main">
+      <div ref={slotRef} className={`contact-main toast-slot ${slot.notifying ? "notifying" : ""}`}>
         <h1>{call ? contactName(call, t) : t("call.ready")}</h1>
         <span>
           {call?.phoneNumber || call?.testMode
@@ -54,6 +59,7 @@ export function CallHeader({ call, config, elapsedSeconds, onBack }) {
             ].filter(Boolean).join(" · ")
             : t("call.tapNewCall")}
         </span>
+        {slot.note}
       </div>
       <div className="header-divider" />
       <div className="call-goal">
