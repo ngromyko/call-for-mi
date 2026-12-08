@@ -28,7 +28,7 @@ public sealed class GeminiLiveOptions
     public const string DefaultModel = "gemini-4-live";
     public const string DefaultVoice = "Kore";
     /// <summary>Plain (not Live) model that tells the other side's language from their first words.</summary>
-    public const string DefaultDetectModel = "gemini-flash-latest";
+    public const string DefaultDetectModel = "gemini-flash-lite-latest";
     public const string DefaultEndpoint =
         "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
 

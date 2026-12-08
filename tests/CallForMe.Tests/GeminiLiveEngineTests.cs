@@ -624,37 +624,29 @@ public class GeminiCallBridgeTests
         }
 
         await Eventually(() => harness.Gemini.Setups.Count == 2);
-        Assert.Equal("uk-UA", harness.Gemini.Setups.Last().LanguageCode);
+        var reopened = harness.Gemini.Setups.Last();
+        Assert.Equal("uk-UA", reopened.LanguageCode);
+        Assert.Null(reopened.ResumptionHandle);
+        Assert.Contains("speak uk-UA from now on", reopened.SystemInstruction);
         Assert.Equal(1, probes);
+        harness.Gemini.Push(new GeminiServerMessage { SetupComplete = true });
+        await Eventually(() => harness.Gemini.Sent.Any(json => RealtimeText(json)?.Contains("speak only uk-UA") == true));
         Assert.Contains("clear", harness.Phone.Events);
     }
 
     [Fact]
-    public async Task A_language_the_user_chose_cannot_be_switched()
+    public async Task A_language_the_user_chose_is_not_checked()
     {
-        await using var harness = await Harness.StartAsync();
-        Assert.DoesNotContain(harness.Gemini.Setups.Single().Tools, tool => tool.Name == GeminiCallTools.SwitchLanguage);
-    }
-
-    [Fact]
-    public async Task Switch_language_reopens_the_session_tuned_to_the_new_language()
-    {
-        await using var harness = await Harness.StartAsync(languageByUser: false);
-        Assert.Contains(harness.Gemini.Setups.Single().Tools, tool => tool.Name == GeminiCallTools.SwitchLanguage);
-        harness.Gemini.Push(new GeminiServerMessage
+        var probes = 0;
+        await using var harness = await Harness.StartAsync(detect: (_, _) => { Interlocked.Increment(ref probes); return Task.FromResult<string?>("uk-UA"); });
+        for (var frame = 0; frame < 250; frame++)
         {
-            FunctionCalls = [new GeminiFunctionCall("s1", GeminiCallTools.SwitchLanguage, new Dictionary<string, string> { ["language"] = "uk" })]
-        });
+            await harness.Bridge.OnPhoneAudioAsync(Enumerable.Repeat((byte)0x00, 160).ToArray());
+        }
 
-        await Eventually(() => harness.Gemini.Setups.Count == 2);
-        var reopened = harness.Gemini.Setups.Last();
-        Assert.Equal("uk-UA", reopened.LanguageCode);
-        Assert.Contains("speak uk-UA from now on", reopened.SystemInstruction);
-        Assert.DoesNotContain(harness.Gemini.Sent, json => json.Contains("\"s1\""));
-        await Eventually(() => harness.Journal.System.Contains($"{AgentSources.LanguageSwitch}:uk-UA"));
-
-        harness.Gemini.Push(new GeminiServerMessage { SetupComplete = true });
-        await Eventually(() => harness.Gemini.Sent.Any(json => RealtimeText(json)?.Contains("in uk-UA") == true));
+        await Task.Delay(200);
+        Assert.Equal(0, probes);
+        Assert.Single(harness.Gemini.Setups);
     }
 
     [Fact]
