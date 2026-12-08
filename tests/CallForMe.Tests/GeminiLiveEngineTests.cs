@@ -533,6 +533,28 @@ public class GeminiCallBridgeTests
     }
 
     [Fact]
+    public async Task A_barge_in_does_not_wipe_keypad_tones_still_on_the_line()
+    {
+        await using var harness = await Harness.StartAsync();
+        await harness.Bridge.SendSecretDigitsAsync("4821#", CancellationToken.None);
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { Audio = [new byte[4800]], OutputTranscription = "Chwileczkę" });
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { Interrupted = true });
+
+        Assert.DoesNotContain("clear", harness.Phone.Events);
+    }
+
+    [Fact]
+    public async Task A_code_already_asked_for_is_not_asked_again()
+    {
+        await using var harness = await Harness.StartAsync();
+        var ask = new Dictionary<string, string> { ["what"] = "PIN" };
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { FunctionCalls = [new GeminiFunctionCall("s1", GeminiCallTools.RequestSecretCode, ask)] });
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { FunctionCalls = [new GeminiFunctionCall("s2", GeminiCallTools.RequestSecretCode, ask)] });
+
+        Assert.Contains(harness.Gemini.Sent, json => json.Contains("\"s2\"") && json.Contains("already being asked"));
+    }
+
+    [Fact]
     public async Task The_same_press_twice_in_a_row_is_played_once()
     {
         await using var harness = await Harness.StartAsync();

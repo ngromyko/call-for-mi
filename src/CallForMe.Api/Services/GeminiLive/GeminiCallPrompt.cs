@@ -176,6 +176,7 @@ public static class GeminiCallPrompt
               Also end the call when it is a wrong number or nothing more can be achieved. Do not drag the call on.
             - Use your functions (press_digits, end_call and the others) by calling them; never say a function name or
               its arguments aloud.
+            - To stay silent, simply say nothing; never say or write words like "silence".
             - Messages in square brackets come from the system, not from the other side: [USER] is your client's typed
               answer or instruction (follow it; it can change the plan), other bracketed notes report events on the line.
             {{manual}}

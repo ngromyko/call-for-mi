@@ -769,7 +769,26 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
                 continue;
             }
 
-            // Hold: the other side says "one moment", then music until it comes back.
+            // Hold: the other side says "one moment", then music until it comes back. It waits for the agent to
+            // finish what it is saying first, as a person would.
+            var idleFrom = Now;
+            while (!_stop.IsCancellationRequested && Now - idleFrom < 30)
+            {
+                var quietFor = 0.0;
+                while (!_stop.IsCancellationRequested && !_agentSpeaking && _agentOut.IsEmpty && quietFor < 1.0)
+                {
+                    await Task.Delay(100, _stop.Token);
+                    quietFor += 0.1;
+                }
+
+                if (quietFor >= 1.0)
+                {
+                    break;
+                }
+
+                await Task.Delay(100, _stop.Token);
+            }
+
             _calleeTurnDone = false;
             await SendCalleeAsync(GeminiLiveProtocol.Text("[HOLD]"));
             var asked = Now;

@@ -72,6 +72,9 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private DateTimeOffset _lastAgentAudioAt = DateTimeOffset.MinValue;
     // Gemini sends speech faster than it plays: when the line will have played everything sent so far.
     private DateTimeOffset _playbackEndsAt = DateTimeOffset.MinValue;
+    // Keypad tones still queued on the line: a "clear" would wipe them (a PIN cut short), so none is sent until then.
+    private DateTimeOffset _tonesUntil = DateTimeOffset.MinValue;
+    private bool _secretPending;
     private DateTimeOffset _quietSince;
     private DateTimeOffset _phaseSince;
     private DateTimeOffset? _hangupDeadline;
@@ -206,6 +209,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     /// <summary>A secret code the user typed: played as keypad tones only, never shown to Gemini or written down.</summary>
     public async Task SendSecretDigitsAsync(string digits, CancellationToken cancellationToken)
     {
+        _secretPending = false;
         await PlayDigitsAsync(digits);
         QueueJournal(async ct =>
         {
@@ -213,7 +217,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             await _services.Journal.SetPendingSecretAsync(_callId, null, ct);
         });
         _nudges = 0;
-        await SendToGeminiAsync(GeminiLiveProtocol.Text("[the user entered the requested code on the keypad]"));
+        await SendToGeminiAsync(GeminiLiveProtocol.Text("[Your client typed the requested code; its keypad tones are playing on the line now. Say nothing and listen to what the line says next.]"));
     }
 
     public Task AutoPilotChangedAsync(bool enabled, CancellationToken cancellationToken) =>
@@ -367,7 +371,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             {
                 // The other side talks while the end of a finished reply is still playing. Gemini will not report
                 // that as an interruption (its turn is over), so stop the line here, as Twilio would on barge-in.
-                if (!_generating && now + TimeSpan.FromMilliseconds(300) < _playbackEndsAt && heard.Any(char.IsLetter))
+                if (!_generating && now + TimeSpan.FromMilliseconds(300) < _playbackEndsAt && now >= _tonesUntil && heard.Any(char.IsLetter))
                 {
                     _playbackEndsAt = now;
                     cutIn = true;
@@ -416,8 +420,13 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
             if (message.Interrupted)
             {
-                // The other side talked over the assistant: drop the rest of what Twilio still has queued.
-                await SendToPhoneAsync(MediaStreamProtocol.Clear(_streamSid));
+                // The other side talked over the assistant: drop the rest of what Twilio still has queued, unless
+                // keypad tones are among it.
+                if (now >= _tonesUntil)
+                {
+                    await SendToPhoneAsync(MediaStreamProtocol.Clear(_streamSid));
+                }
+
                 _playbackEndsAt = now;
                 FlushAssistantLine(interrupted: true);
                 _generating = false;
@@ -512,6 +521,13 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             case GeminiCallTools.RequestSecretCode:
             {
                 var what = call.Arg("what");
+                if (_secretPending)
+                {
+                    result = "Your client is already being asked for this code. Do not ask again; wait.";
+                    break;
+                }
+
+                _secretPending = true;
                 QueueJournal(ct => journal.SetPendingSecretAsync(_callId, what.Length == 0 ? "Код" : what, ct));
                 result = "Your client was asked to type the code on their keypad. If a person is on the line, say a short 'one moment' in the language of the call (to a recording, say nothing), and wait.";
                 scheduling = "WHEN_IDLE";
@@ -563,6 +579,11 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private static readonly System.Text.RegularExpressions.Regex SpokenTool = new(
         @"\b(end_call|press_digits|report_line|ask_user|request_secret_code)\s*\(([^)]*)\)?",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>"*(silence)*", "(cisza)": the model writing down that it stays quiet, not something said.</summary>
+    internal static bool IsSilenceMarker(string text) =>
+        System.Text.RegularExpressions.Regex.IsMatch(text.Trim(), @"^[\W_]*(silence|cisza|тишина|тиша|stille|silencio)[\W_]*$",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     internal static (string Text, GeminiFunctionCall? Call) SplitSpokenTool(string text)
     {
@@ -700,7 +721,13 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
         var patience = TimeSpan.FromSeconds(options.SilenceNudgeSeconds * (_nudges + 1));
         // Music or an announcement on the line is not silence: no "can you hear me?" while the caller is on hold.
+        // Gemini sends a reply faster than it plays: the quiet starts when the line has played it all.
         var quietFrom = lastSound > _quietSince ? lastSound : _quietSince;
+        if (_playbackEndsAt > quietFrom)
+        {
+            quietFrom = _playbackEndsAt;
+        }
+
         if (now - quietFrom < patience)
         {
             return null;
@@ -884,6 +911,10 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private async Task PlayDigitsAsync(string digits)
     {
         var tones = MuLaw.Encode(DtmfTones.Generate(digits));
+        var now = DateTimeOffset.UtcNow;
+        var from = _playbackEndsAt > now ? _playbackEndsAt : now;
+        _playbackEndsAt = from + TimeSpan.FromSeconds(tones.Length / 8000.0);
+        _tonesUntil = _playbackEndsAt;
         // 20 ms frames, the size Twilio itself uses.
         for (var offset = 0; offset < tones.Length; offset += 160)
         {
@@ -955,6 +986,11 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private void FlushAssistantLine(bool interrupted)
     {
         var (text, spoken) = SplitSpokenTool(_assistantLine.ToString().Trim());
+        if (IsSilenceMarker(text))
+        {
+            text = "";
+        }
+
         _assistantLine.Clear();
         if (spoken is not null)
         {

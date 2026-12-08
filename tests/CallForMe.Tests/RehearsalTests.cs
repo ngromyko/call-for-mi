@@ -83,4 +83,14 @@ public class RehearsalTests
     {
         Assert.Null(GeminiCallBridge.SplitSpokenTool("Proszę nacisnąć dwa, dziękuję.").Call);
     }
+
+    [Theory]
+    [InlineData("*(silence)*", true)]
+    [InlineData("(cisza)", true)]
+    [InlineData("Cisza w eterze, przepraszam.", false)]
+    [InlineData("Dzień dobry.", false)]
+    public void A_written_silence_marker_is_not_speech(string text, bool marker)
+    {
+        Assert.Equal(marker, GeminiCallBridge.IsSilenceMarker(text));
+    }
 }
