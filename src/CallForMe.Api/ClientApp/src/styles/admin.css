@@ -859,5 +859,7 @@
     margin-top: -8px;
     padding-block: 8px;
     background: var(--bg);
+    /* Covers the page padding above it too, so nothing scrolls by over the logo. */
+    box-shadow: 0 -40px 0 0 var(--bg);
   }
 }
