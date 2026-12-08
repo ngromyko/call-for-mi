@@ -114,6 +114,8 @@ export const de = {
     holdTimeout: "Die Wartezeit war zu lang. Der Assistent hat aufgelegt.",
     voicemail: "Die Mailbox ist rangegangen. Der Assistent hat aufgelegt.",
     agentHangup: "Der Assistent hat sich verabschiedet und aufgelegt.",
+    remoteHangup: "Die Gegenseite hat aufgelegt.",
+    userHangup: "Sie haben den Anruf beendet.",
     callTooLong: "Der Anruf hat zu lange gedauert und wurde beendet.",
     aiError: "Die KI konnte nicht antworten. Schreib selbst eine Antwort oder beende den Anruf.",
     languageSwitch: "Die Gegenseite spricht eine andere Sprache. Der Assistent ist zu {{language}} gewechselt."

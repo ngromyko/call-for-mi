@@ -1140,6 +1140,20 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
         _disposed = true;
         await FlushLinesLockedAsync();
+        if (!_ended)
+        {
+            // The line went away without the assistant ending it: unless the user ended it from the app, the other
+            // side hung up. Say so, or the transcript just stops after the last line.
+            QueueJournal(async ct =>
+            {
+                var call = await _services.Journal.GetCallAsync(_callId, ct);
+                if (call is { TestMode: null } && !call.Transcript.Any(entry => entry.Source == AgentSources.UserHangup))
+                {
+                    await _services.Journal.AddSystemAsync(_callId, "Собеседник положил трубку.", AgentSources.RemoteHangup, ct);
+                }
+            });
+        }
+
         await DrainJournalAsync();
         _journalQueue.Writer.TryComplete();
         _lifetime.Cancel();

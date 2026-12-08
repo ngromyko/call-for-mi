@@ -156,6 +156,8 @@ const systemSources = {
   "hold-timeout": { icon: "timer_off", key: "system.holdTimeout" },
   "voicemail": { icon: "voicemail", key: "system.voicemail" },
   "agent-hangup": { icon: "call_end", key: "system.agentHangup" },
+  "remote-hangup": { icon: "call_end", key: "system.remoteHangup" },
+  "user-hangup": { icon: "call_end", key: "system.userHangup" },
   "call-too-long": { icon: "timer_off", key: "system.callTooLong" },
   "ai-error": { icon: "error", key: "system.aiError" },
   "language-switch": { icon: "translate", key: "system.languageSwitch" }

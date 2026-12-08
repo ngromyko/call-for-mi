@@ -114,6 +114,8 @@ export const es = {
     holdTimeout: "La espera fue demasiado larga. El asistente colgó.",
     voicemail: "Contestó el buzón de voz. El asistente colgó.",
     agentHangup: "El asistente se despidió y colgó.",
+    remoteHangup: "La otra persona colgó.",
+    userHangup: "Terminaste la llamada.",
     callTooLong: "La llamada duró demasiado y se cortó.",
     aiError: "La IA no pudo responder. Escribe tú la respuesta o cuelga.",
     languageSwitch: "Hablan otro idioma. El asistente cambió a {{language}}."

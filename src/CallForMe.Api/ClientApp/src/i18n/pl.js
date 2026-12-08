@@ -114,6 +114,8 @@ export const pl = {
     holdTimeout: "Czekanie trwało zbyt długo. Asystent zakończył rozmowę.",
     voicemail: "Odebrała poczta głosowa. Asystent zakończył rozmowę.",
     agentHangup: "Asystent się pożegnał i zakończył rozmowę.",
+    remoteHangup: "Rozmówca się rozłączył.",
+    userHangup: "Rozmowa zakończona przez Ciebie.",
     callTooLong: "Rozmowa trwała zbyt długo i została zakończona.",
     aiError: "AI nie zdołało odpowiedzieć. Napisz odpowiedź sam albo zakończ rozmowę.",
     languageSwitch: "Rozmówca mówi w innym języku. Asystent przeszedł na {{language}}."

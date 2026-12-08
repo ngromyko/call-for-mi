@@ -448,6 +448,12 @@ public static class CallEndpoints
                 return Results.NotFound();
             }
 
+            // Written before the line drops, so the call engine knows the hang-up was the user's, not the other side's.
+            if (await repository.GetAsync(id, cancellationToken) is { Status: CallStatus.Ringing or CallStatus.InProgress })
+            {
+                await orchestrator.AddSystemAsync(id, "Вы завершили звонок.", AgentSources.UserHangup, cancellationToken);
+            }
+
             // A typed trial has no phone line: closing its pretend line stops the assistant.
             await trials.EndAsync(id, cancellationToken);
             var call = await orchestrator.EndAsync(id, cancellationToken);

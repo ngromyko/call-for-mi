@@ -27,6 +27,10 @@ public static class AgentSources
     public const string HoldTimeout = "hold-timeout";
     public const string Voicemail = "voicemail";
     public const string AgentHangup = "agent-hangup";
+    /// <summary>The other side hung up while the assistant was still on the line.</summary>
+    public const string RemoteHangup = "remote-hangup";
+    /// <summary>The user ended the call from the app.</summary>
+    public const string UserHangup = "user-hangup";
     public const string SilenceHangup = "silence-hangup";
     public const string CallTooLong = "call-too-long";
     public const string AiError = "ai-error";

@@ -124,6 +124,8 @@ export const messages = {
       holdTimeout: "Ждали слишком долго. Ассистент завершил звонок.",
       voicemail: "Ответил автоответчик. Ассистент завершил звонок.",
       agentHangup: "Ассистент попрощался и завершил звонок.",
+      remoteHangup: "Собеседник положил трубку.",
+      userHangup: "Вы завершили звонок.",
       callTooLong: "Звонок длился слишком долго и был завершён.",
       aiError: "ИИ не смог ответить. Напишите ответ сами или завершите звонок.",
       languageSwitch: "Собеседник говорит на другом языке. Ассистент перешёл на {{language}}."
@@ -862,6 +864,8 @@ export const messages = {
       holdTimeout: "The wait was too long. The assistant ended the call.",
       voicemail: "Voicemail answered. The assistant ended the call.",
       agentHangup: "The assistant said goodbye and ended the call.",
+      remoteHangup: "The other side hung up.",
+      userHangup: "You ended the call.",
       callTooLong: "The call ran too long and was ended.",
       aiError: "AI could not answer. Type a reply yourself or end the call.",
       languageSwitch: "They speak another language. The assistant switched to {{language}}."
