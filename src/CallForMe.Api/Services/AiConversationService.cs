@@ -246,8 +246,9 @@ public sealed partial class AiConversationService : ICallBrain
 
             Return JSON {"options": [...]}: up to three short answers the user is likely to give, each a different choice
             (for example yes / no / another option, or different times). Each under 12 words, written as the user would type it.
-            Use facts only from the goal, documents and transcript; where a fact is unknown (a date, a price, a personal detail),
-            do not invent it: offer answers like "I don't know", "Ask them to suggest", "Skip this" instead.
+            Use facts only from the goal, documents and transcript, and never invent one. A detail only the user knows
+            (their name, birth date, phone or card number) is left out of the options: the user types it. Do not write
+            "I don't know" about such details; answer the rest of the question (for example just the time they choose).
             """;
         try
         {
