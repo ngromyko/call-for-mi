@@ -123,15 +123,26 @@ internal static class TelegramLoginValidator
         byte[] signature,
         CancellationToken cancellationToken)
     {
-        using var http = new HttpClient();
+        // Telegram serves the keys gzip-compressed even unasked: without decompression the JSON reads as 0x1F garbage.
+        using var http = new HttpClient(new HttpClientHandler { AutomaticDecompression = System.Net.DecompressionMethods.All });
         using var response = await http.GetAsync(jwksUrl, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             return false;
         }
 
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+        var body = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+        // Gzip without a Content-Encoding header has been seen too: unpack it by its magic bytes.
+        if (body.Length > 2 && body[0] == 0x1F && body[1] == 0x8B)
+        {
+            using var packed = new MemoryStream(body);
+            using var gzip = new System.IO.Compression.GZipStream(packed, System.IO.Compression.CompressionMode.Decompress);
+            using var unpacked = new MemoryStream();
+            await gzip.CopyToAsync(unpacked, cancellationToken);
+            body = unpacked.ToArray();
+        }
+
+        using var document = JsonDocument.Parse(body);
         foreach (var key in document.RootElement.GetProperty("keys").EnumerateArray())
         {
             var keyId = key.TryGetProperty("kid", out var kidElement) ? kidElement.GetString() : "";
