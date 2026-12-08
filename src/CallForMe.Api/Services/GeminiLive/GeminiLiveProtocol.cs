@@ -38,7 +38,9 @@ public sealed record GeminiSessionSetup(
     string? ResumptionHandle = null,
     string? ThinkingLevel = null);
 
-public sealed record GeminiTool(string Name, string Description, IReadOnlyDictionary<string, GeminiToolParameter> Parameters, IReadOnlyList<string> Required);
+/// <param name="NonBlocking">The model goes on talking while the call runs, and a SILENT response does not make it speak
+/// again (Gemini 4 Live repeated its whole reply after a blocking report_line). Sent only to models that support it.</param>
+public sealed record GeminiTool(string Name, string Description, IReadOnlyDictionary<string, GeminiToolParameter> Parameters, IReadOnlyList<string> Required, bool NonBlocking = false);
 
 public sealed record GeminiToolParameter(string Description, IReadOnlyList<string>? Enum = null);
 
@@ -92,7 +94,7 @@ public static class GeminiLiveProtocol
                 properties[name] = property;
             }
 
-            declarations.Add(new JsonObject
+            var declaration = new JsonObject
             {
                 ["name"] = tool.Name,
                 ["description"] = tool.Description,
@@ -102,7 +104,13 @@ public static class GeminiLiveProtocol
                     ["properties"] = properties,
                     ["required"] = new JsonArray(tool.Required.Select(value => (JsonNode)value).ToArray())
                 }
-            });
+            };
+            if (tool.NonBlocking && SupportsNonBlocking(setup.Model))
+            {
+                declaration["behavior"] = "NON_BLOCKING";
+            }
+
+            declarations.Add(declaration);
         }
 
         var body = new JsonObject
@@ -129,6 +137,10 @@ public static class GeminiLiveProtocol
 
         return new JsonObject { ["setup"] = body }.ToJsonString();
     }
+
+    /// <summary>Gemini 4 Live documents non-blocking function calls; older Live models are left as they were.</summary>
+    public static bool SupportsNonBlocking(string model) =>
+        model.Replace("models/", "", StringComparison.Ordinal).StartsWith("gemini-4", StringComparison.OrdinalIgnoreCase);
 
     public static string Audio(ReadOnlySpan<byte> pcm16) =>
         new JsonObject

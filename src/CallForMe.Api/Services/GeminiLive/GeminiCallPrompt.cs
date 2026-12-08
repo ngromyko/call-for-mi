@@ -49,7 +49,8 @@ public static class GeminiCallTools
             {
                 ["question"] = new($"The exact question for the client, in {call.UserLanguage}.")
             },
-            ["question"]),
+            ["question"],
+            NonBlocking: true),
         new(PressDigits,
             "Press keypad digits in an automated phone menu (IVR). Pick the option that fits the goal; if none fits, the option for an operator or other questions. Never use it for secret codes.",
             new Dictionary<string, GeminiToolParameter>
@@ -63,7 +64,8 @@ public static class GeminiCallTools
             {
                 ["what"] = new($"A short name of what is asked, in {call.UserLanguage}, with the number of digits if the line said it.")
             },
-            ["what"]),
+            ["what"],
+            NonBlocking: true),
         new(ReportLine,
             "Report what is on the line whenever it changes: a live person, an automated menu, hold music / queue, or voicemail; and the speaker's name and role once they introduce themselves. It keeps the client's screen up to date. It says nothing on the line.",
             new Dictionary<string, GeminiToolParameter>
@@ -71,7 +73,8 @@ public static class GeminiCallTools
                 ["kind"] = new("What is on the line now.", ["human", "ivr", "hold", "voicemail", "unknown"]),
                 ["speaker_name"] = new($"Who speaks now, only if they introduced themselves: name and role in a few words, written in {call.UserLanguage} with the name kept as spoken. Empty otherwise.")
             },
-            ["kind"]),
+            ["kind"],
+            NonBlocking: true),
         new(EndCall,
             "Hang up. Say your goodbye first, then call this. Use it when the goal is reached and goodbyes are done, the other side ended the conversation, it is a wrong number, nothing more can be achieved, or after leaving a voicemail message.",
             new Dictionary<string, GeminiToolParameter>

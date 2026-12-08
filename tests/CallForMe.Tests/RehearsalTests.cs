@@ -93,4 +93,19 @@ public class RehearsalTests
     {
         Assert.Equal(marker, GeminiCallBridge.IsSilenceMarker(text));
     }
+
+    [Theory]
+    [InlineData("gemini-4-live", true)]
+    [InlineData("gemini-3.8-live", false)]
+    public void Report_line_is_non_blocking_only_where_the_model_supports_it(string model, bool expected)
+    {
+        var call = new CallForMe.Api.Models.CallSession { PhoneNumber = "+48500000000", Prompt = "x", Language = "pl-PL" };
+        var setup = GeminiCallPrompt.Setup(call, new CallForMe.Api.Options.GeminiLiveOptions { ApiKey = "k", Model = model });
+        using var document = System.Text.Json.JsonDocument.Parse(GeminiLiveProtocol.Setup(setup));
+        var declarations = document.RootElement.GetProperty("setup").GetProperty("tools")[0].GetProperty("functionDeclarations");
+        var reportLine = declarations.EnumerateArray().First(item => item.GetProperty("name").GetString() == "report_line");
+        var endCall = declarations.EnumerateArray().First(item => item.GetProperty("name").GetString() == "end_call");
+        Assert.Equal(expected, reportLine.TryGetProperty("behavior", out _));
+        Assert.False(endCall.TryGetProperty("behavior", out _));
+    }
 }

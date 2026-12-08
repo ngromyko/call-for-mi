@@ -487,8 +487,8 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 }
 
                 QueueJournal(ct => journal.SetAgentStateAsync(_callId, _phase, question, updateQuestion: true, ct));
-                result = "The question is on your client's screen. Tell the other side briefly, in the language of the call, that you are checking with your client, then wait for the [USER] answer.";
-                scheduling = "WHEN_IDLE";
+                result = "The question is on your client's screen. If you have not told the other side yet, tell them briefly, in the language of the call, that you are checking with your client; then wait for the [USER] answer.";
+                scheduling = "SILENT";
                 break;
             }
 
@@ -530,7 +530,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 _secretPending = true;
                 QueueJournal(ct => journal.SetPendingSecretAsync(_callId, what.Length == 0 ? "Код" : what, ct));
                 result = "Your client was asked to type the code on their keypad. If a person is on the line, say a short 'one moment' in the language of the call (to a recording, say nothing), and wait.";
-                scheduling = "WHEN_IDLE";
+                scheduling = "SILENT";
                 break;
             }
 
