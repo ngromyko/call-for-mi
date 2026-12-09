@@ -44,7 +44,9 @@ function seoFilesPlugin() {
       }
 
       const homeUrl = `${siteUrl}/`;
-      const imageUrl = `${siteUrl}/og-preview.png?v=20261206`;
+      // The cache-busting version comes from index.html, so a new picture needs one bump there.
+      const imageVersion = html.match(/og-preview\.png\?v=([\w.-]+)/)?.[1];
+      const imageUrl = `${siteUrl}/og-preview.png${imageVersion ? `?v=${imageVersion}` : ""}`;
       return html
         .replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${escapeHtml(homeUrl)}">`)
         .replace(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${escapeHtml(imageUrl)}">`)
