@@ -16,9 +16,9 @@ import { countryPage, countrySlugs } from "./countries.js";
 const appPath = "/";
 // One social preview per language; the Russian one keeps the original file name.
 const ogImagePaths = {
-  ru: "/og-preview.png?v=20261206",
-  uk: "/og-preview-uk.png?v=20261206",
-  en: "/og-preview-en.png?v=20261206"
+  ru: "/og-preview.png?v=20261209",
+  uk: "/og-preview-uk.png?v=20261209",
+  en: "/og-preview-en.png?v=20261209"
 };
 
 export function escapeHtml(value) {
