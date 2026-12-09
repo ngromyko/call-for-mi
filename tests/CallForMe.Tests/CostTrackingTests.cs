@@ -108,8 +108,14 @@ public class CostTrackingTests
             // A ConversationRelay call to the US, 1 minute at 0.50, no price from Twilio: its rate is used.
             await AddCallAsync(database, "+12025550100", 40, "ConversationRelay", """{"twilioVoiceRatePerMinute":0.014}""");
             await ledger.AddTextAiAsync(CallCostLedger.OtherKey(DateTimeOffset.UtcNow), 1_000_000, 0, 0, "gpt-5.4-mini", CancellationToken.None);
+            // The admin's own test call: left out of the figures, shown apart.
+            var adminCall = await AddCallAsync(database, "+48501234567", 60, "GeminiLive", null);
+            await ledger.SetAsync(adminCall, CostComponents.TwilioVoice, 0.0715m, CostSources.PriceList, null, CancellationToken.None);
 
+            var adminId = Guid.NewGuid();
             await ExecuteAsync(database, $"""
+                INSERT INTO users (id, username, password_hash, password_salt, created_at) VALUES ('{adminId}', 'admin', 'h', 's', '{when}');
+                UPDATE calls SET user_id = '{adminId}' WHERE id = '{adminCall}';
                 INSERT INTO stripe_payments (id, client_id, reference, session_id, currency, amount_minor, credits_amount, status, created_at, confirmed_at, fee_usd)
                 VALUES ('p1', 'user-x', 'R1', 'cs1', 'usd', 1000, '10', 'Confirmed', '{when}', '{when}', '0.59');
                 INSERT INTO ton_payments (id, client_id, external_id, comment, wallet_address, ton_amount, credits_amount, status, created_at, received_at)
@@ -136,6 +142,9 @@ public class CostTrackingTests
             Assert.Equal(3.5m, report.TwilioBilled);
             Assert.Equal(1.312m, report.TwilioBilledCalls);
             Assert.Equal(1.15m, report.TwilioBilledNumbers);
+            Assert.Equal(1, report.Admin.Calls);
+            Assert.Equal(0.50m, report.Admin.Charged);
+            Assert.Equal(0.0715m, report.Admin.TwilioVoice);
         });
     }
 

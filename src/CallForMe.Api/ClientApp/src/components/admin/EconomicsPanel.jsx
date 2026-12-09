@@ -43,7 +43,11 @@ export function EconomicsPanel({ active }) {
   };
 
   const r = report;
-  const cashOut = r ? r.stripeFees + (r.twilioBilled ?? r.twilioVoice + r.twilioRelay) + r.gemini + r.textAi + r.otherAi : 0;
+  const admin = r?.admin;
+  const cashOut = r
+    ? r.stripeFees + (r.twilioBilled ?? r.twilioVoice + r.twilioRelay + (admin ? admin.twilioVoice + admin.twilioRelay : 0)) +
+      r.gemini + r.textAi + r.otherAi + (admin ? admin.gemini + admin.textAi : 0)
+    : 0;
   const rows = r ? [
     { label: t("admin.ecoTwilioVoice"), amount: r.twilioVoice, note: r.callsWithTariffVoice ? t("admin.ecoTariffNote", { count: r.callsWithTariffVoice, amount: usd(r.twilioVoiceTariff) }) : t("admin.ecoActual") },
     { label: t("admin.ecoRelay"), amount: r.twilioRelay, note: t("admin.ecoRelayNote", { rate: usd(r.prices.relayPerMinute) }) },
@@ -79,6 +83,7 @@ export function EconomicsPanel({ active }) {
             <div><span>{t("admin.ecoCharged")}</span><strong>{usd(r.charged)}</strong><small>{t("admin.ecoCalls", { count: r.calls, trial: r.trialCalls })}</small></div>
             <div><span>{t("admin.ecoCallCost")}</span><strong>{usd(r.callCost)}</strong></div>
             <div className={r.callMargin >= 0 ? "good" : "bad"}><span>{t("admin.ecoCallMargin")}</span><strong>{usd(r.callMargin)}</strong>{r.charged > 0 ? <small>{Math.round(r.callMargin / r.charged * 100)}%</small> : null}</div>
+            {admin?.calls ? <div><span>{t("admin.ecoAdmin")}</span><strong>{usd(admin.cost)}</strong><small>{t("admin.ecoAdminNote", { count: admin.calls, charged: usd(admin.charged) })}</small></div> : null}
             <div className={r.revenue - cashOut >= 0 ? "good" : "bad"}><span>{t("admin.ecoCash")}</span><strong>{usd(r.revenue - cashOut)}</strong><small>{t("admin.ecoCashNote")}</small></div>
           </div>
 

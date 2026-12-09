@@ -63,7 +63,11 @@ public sealed record EconomicsReport(
     decimal? TwilioBilledNumbers,
     IReadOnlyList<TwilioCategory> TwilioCategories,
     IReadOnlyList<EconomicsDay> Days,
-    CostOptions Prices);
+    CostOptions Prices,
+    /// <summary>The admin's own calls: left out of every figure above, but still paid for (cash out includes them).</summary>
+    AdminCalls Admin);
+
+public sealed record AdminCalls(int Calls, decimal Charged, decimal Cost, decimal TwilioVoice, decimal TwilioRelay, decimal Gemini, decimal TextAi);
 
 public sealed record TwilioCategory(string Category, decimal Usage, string? Unit, decimal Amount);
 
@@ -181,7 +185,7 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
     /// <summary>Money in, money out and what is left, for the days from..to (UTC), with Twilio's own bill to check against.</summary>
     public async Task<EconomicsReport> ReportAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
-        var calls = await BetweenAsync(from, to, cancellationToken);
+        var all = await BetweenAsync(from, to, cancellationToken);
         var fromText = from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var toText = to.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
@@ -243,6 +247,23 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
             }
         }
 
+        // The admin's own calls are tests, not business: shown apart.
+        var adminIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using (var connection = database.OpenConnection())
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT id FROM users WHERE lower(username) = 'admin'";
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                adminIds.Add(reader.GetString(0));
+            }
+        }
+
+        bool IsAdmin(CallMoney call) => call.UserId is not null && adminIds.Contains(call.UserId);
+        var calls = all.Where(call => !IsAdmin(call)).ToList();
+        var admin = all.Where(IsAdmin).ToList();
+
         // Twilio's categories nest ("calls" holds "calls-outbound"); "totalprice" is the whole bill of the day.
         var haveTwilio = twilio.Count > 0;
         decimal? Billed(Func<string, bool> category) => haveTwilio ? twilio.Where(row => category(row.Category)).Sum(row => row.Amount) : null;
@@ -296,7 +317,15 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
                 .OrderByDescending(category => category.Amount)
                 .ToList(),
             days,
-            ledger.Prices);
+            ledger.Prices,
+            new AdminCalls(
+                admin.Count,
+                admin.Sum(call => call.Charged),
+                admin.Sum(call => call.Cost),
+                admin.Sum(call => call.TwilioVoice),
+                admin.Sum(call => call.TwilioRelay),
+                admin.Sum(call => call.Gemini),
+                admin.Sum(call => call.TextAi)));
     }
 
     private static decimal? Money(object? value) =>
