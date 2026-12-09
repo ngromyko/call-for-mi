@@ -65,7 +65,15 @@ public sealed record EconomicsReport(
     IReadOnlyList<EconomicsDay> Days,
     CostOptions Prices,
     /// <summary>The admin's own calls: left out of every figure above, but still paid for (cash out includes them).</summary>
-    AdminCalls Admin);
+    AdminCalls Admin,
+    /// <summary>
+    /// The part of Charged covered by real money: each client's calls times the share of everything they ever spent
+    /// that their real top-ups cover (as for partners). The rest was paid with bonus and promo credits.
+    /// </summary>
+    decimal ChargedPaid,
+    decimal ChargedBonus,
+    /// <summary>Real money taken for calls minus what all the calls cost: bonus calls are a cost with no income.</summary>
+    decimal CallMarginPaid);
 
 public sealed record AdminCalls(int Calls, decimal Charged, decimal Cost, decimal TwilioVoice, decimal TwilioRelay, decimal Gemini, decimal TextAi);
 
@@ -266,6 +274,43 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
         var calls = all.Where(call => !IsAdmin(call)).ToList();
         var admin = all.Where(IsAdmin).ToList();
 
+        // How much of each client's spending real money covers, over all their history.
+        var clientIds = calls.Where(call => call.UserId is not null).Select(call => call.UserId!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var paidShare = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        if (clientIds.Count > 0)
+        {
+            var paidBy = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+            await using (var connection = database.OpenConnection())
+            await using (var command = connection.CreateCommand())
+            {
+                command.CommandText = """
+                    SELECT client_id, credits_amount FROM stripe_payments WHERE status = 'Confirmed'
+                    UNION ALL
+                    SELECT client_id, credits_amount FROM ton_payments WHERE COALESCE(status, 'Confirmed') = 'Confirmed'
+                    """;
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    var client = reader.GetString(0);
+                    paidBy[client] = paidBy.GetValueOrDefault(client) + (Money(reader.GetValue(1)) ?? 0m);
+                }
+            }
+
+            var spentBy = (await ForUsersAsync(clientIds, cancellationToken))
+                .Where(call => !call.Trial)
+                .GroupBy(call => call.UserId!, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(group => group.Key, group => group.Sum(call => call.Charged), StringComparer.OrdinalIgnoreCase);
+            foreach (var id in clientIds)
+            {
+                var paid = Guid.TryParse(id, out var guid) ? paidBy.GetValueOrDefault($"user-{guid:N}") : 0m;
+                var spent = spentBy.GetValueOrDefault(id);
+                paidShare[id] = spent <= 0 || paid <= 0 ? 0m : Math.Min(1m, paid / spent);
+            }
+        }
+
+        var chargedPaid = Math.Round(calls.Sum(call => call.Charged * (call.UserId is null ? 0m : paidShare.GetValueOrDefault(call.UserId))), 2, MidpointRounding.AwayFromZero);
+        var chargedAll = calls.Sum(call => call.Charged);
+
         // Twilio's categories nest ("calls" holds "calls-outbound"); "totalprice" is the whole bill of the day.
         var haveTwilio = twilio.Count > 0;
         decimal? Billed(Func<string, bool> category) => haveTwilio ? twilio.Where(row => category(row.Category)).Sum(row => row.Amount) : null;
@@ -327,7 +372,10 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
                 admin.Sum(call => call.TwilioVoice),
                 admin.Sum(call => call.TwilioRelay),
                 admin.Sum(call => call.Gemini),
-                admin.Sum(call => call.TextAi)));
+                admin.Sum(call => call.TextAi)),
+            chargedPaid,
+            chargedAll - chargedPaid,
+            chargedPaid - callCost);
     }
 
     private static decimal? Money(object? value) =>
