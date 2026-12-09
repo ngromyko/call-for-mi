@@ -155,6 +155,7 @@ public class CostTrackingTests
             Assert.Equal(1, report.Admin.Calls);
             Assert.Equal(0.50m, report.Admin.Charged);
             Assert.Equal(0.0715m, report.Admin.TwilioVoice);
+            Assert.Equal(0.023m, report.Admin.Gemini);              // no tokens recorded: Google's per-minute estimate
         });
     }
 

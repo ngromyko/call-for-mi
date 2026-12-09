@@ -254,6 +254,8 @@ public class ReferralTests
         await command.ExecuteNonQueryAsync();
         // Twilio's own price for the line; the call ran on Gemini Live, so there is no ConversationRelay.
         await Ledger(database).SetAsync(Guid.Parse((string)command.Parameters["$id"].Value!), CostComponents.TwilioVoice, cost, CostSources.Actual, null, CancellationToken.None);
+        // Gemini tokens recorded (none here), so no per-minute estimate is added.
+        await Ledger(database).SetAsync(Guid.Parse((string)command.Parameters["$id"].Value!), CostComponents.Gemini, 0m, CostSources.Tokens, null, CancellationToken.None);
     }
 
     private static CallCostLedger Ledger(SqliteDatabase database) => new(database, new Monitor<CostOptions>(new CostOptions()));

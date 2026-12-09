@@ -20,7 +20,9 @@ public sealed record CallMoney(
     bool TwilioVoiceActual,
     decimal TwilioRelay,
     decimal Gemini,
-    decimal TextAi)
+    decimal TextAi,
+    /// <summary>No token record for this Gemini call: Gemini is Google's per-minute price, an upper estimate.</summary>
+    bool GeminiEstimated = false)
 {
     public decimal Cost => TwilioVoice + TwilioRelay + Gemini + TextAi;
     public decimal Margin => Charged - Cost;
@@ -79,7 +81,9 @@ public sealed record EconomicsReport(
     /// </summary>
     decimal PromoCost,
     /// <summary>The admin's own top-ups (tests): left out of revenue.</summary>
-    decimal AdminPaid);
+    decimal AdminPaid,
+    /// <summary>Gemini calls with no token record, priced by Google's per-minute rate (an upper estimate).</summary>
+    int CallsWithGeminiEstimate);
 
 public sealed record AdminCalls(int Calls, decimal Charged, decimal Cost, decimal TwilioVoice, decimal TwilioRelay, decimal Gemini, decimal TextAi);
 
@@ -165,6 +169,12 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
                 : string.Equals(row.Engine, CallEngineOptions.GeminiLive, StringComparison.Ordinal)
                     ? minutes * prices.MediaStreamPerMinute
                     : minutes * prices.RelayPerMinute;
+            // Tokens from Gemini itself; a Gemini call with none recorded (older calls) gets the per-minute estimate.
+            var geminiRecorded = costs.Any(item => item.Component == CostComponents.Gemini);
+            var geminiEstimated = !geminiRecorded && row.Answered && string.Equals(row.Engine, CallEngineOptions.GeminiLive, StringComparison.Ordinal);
+            var gemini = geminiEstimated
+                ? minutes * (prices.GeminiAudioInputPerMinute + prices.GeminiAudioOutputPerMinute)
+                : Sum(CostComponents.Gemini);
             result.Add(new CallMoney(
                 row.Id,
                 row.User,
@@ -174,8 +184,9 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
                 Math.Round(voice, 4),
                 actualVoice is not null || !row.Answered,
                 relay,
-                Math.Round(Sum(CostComponents.Gemini), 4),
-                Math.Round(Sum(CostComponents.TextAi), 4)));
+                Math.Round(gemini, 4),
+                Math.Round(Sum(CostComponents.TextAi), 4),
+                geminiEstimated));
         }
 
         return result;
@@ -391,7 +402,8 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
             chargedAll - chargedPaid,
             Math.Round(chargedPaid - costPaid, 4),
             Math.Round(promoCost, 4),
-            adminPaid);
+            adminPaid,
+            calls.Count(call => call.GeminiEstimated));
     }
 
     private static decimal? Money(object? value) =>

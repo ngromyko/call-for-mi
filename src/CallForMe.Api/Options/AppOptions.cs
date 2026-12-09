@@ -445,6 +445,12 @@ public sealed class CostOptions
     public decimal GeminiTextInputPer1M { get; set; } = 0.75m;
     public decimal GeminiAudioOutputPer1M { get; set; } = 12.00m;
     public decimal GeminiTextOutputPer1M { get; set; } = 4.50m;
+    /// <summary>
+    /// Google's per-minute equivalents for Live audio, used only for a Gemini call with no token record (calls from
+    /// before tokens were recorded): a full minute heard and a full minute spoken, so an upper estimate.
+    /// </summary>
+    public decimal GeminiAudioInputPerMinute { get; set; } = 0.005m;
+    public decimal GeminiAudioOutputPerMinute { get; set; } = 0.018m;
 
     /// <summary>
     /// Text models by id (the longest one the reported model starts with wins, so "gpt-6-luna" covers
