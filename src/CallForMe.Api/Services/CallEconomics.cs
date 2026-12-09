@@ -1,0 +1,304 @@
+using System.Globalization;
+using System.Text.Json;
+using CallForMe.Api.Models;
+using CallForMe.Api.Options;
+
+namespace CallForMe.Api.Services;
+
+/// <summary>
+/// One finished call in money: what the user was charged and what it cost us, item by item.
+/// Each cost says whether it is the provider's own figure, counted tokens, or a per-minute rate.
+/// </summary>
+public sealed record CallMoney(
+    string CallId,
+    string? UserId,
+    DateOnly Day,
+    bool Trial,
+    decimal Charged,
+    decimal TwilioVoice,
+    /// <summary>The line is priced by Twilio itself: its price for the call, or its price list for the exact route.</summary>
+    bool TwilioVoiceActual,
+    decimal TwilioRelay,
+    decimal Gemini,
+    decimal TextAi)
+{
+    public decimal Cost => TwilioVoice + TwilioRelay + Gemini + TextAi;
+    public decimal Margin => Charged - Cost;
+}
+
+public sealed record EconomicsDay(
+    DateOnly Day,
+    int Calls,
+    decimal Charged,
+    decimal TwilioVoice,
+    decimal TwilioRelay,
+    decimal Gemini,
+    decimal TextAi,
+    decimal OtherAi,
+    decimal? TwilioBilled,
+    decimal Revenue,
+    decimal StripeFees);
+
+public sealed record EconomicsReport(
+    DateOnly From,
+    DateOnly To,
+    decimal Revenue,
+    int Payments,
+    decimal StripeFees,
+    int PaymentsWithoutFee,
+    int Calls,
+    int TrialCalls,
+    decimal Charged,
+    decimal TwilioVoice,
+    decimal TwilioVoiceTariff,
+    int CallsWithTariffVoice,
+    decimal TwilioRelay,
+    decimal Gemini,
+    decimal TextAi,
+    decimal OtherAi,
+    decimal CallCost,
+    decimal CallMargin,
+    decimal? TwilioBilled,
+    decimal? TwilioBilledCalls,
+    decimal? TwilioBilledNumbers,
+    IReadOnlyList<TwilioCategory> TwilioCategories,
+    IReadOnlyList<EconomicsDay> Days,
+    CostOptions Prices);
+
+public sealed record TwilioCategory(string Category, decimal Usage, string? Unit, decimal Amount);
+
+public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger)
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    /// <summary>
+    /// What a call is charged, the way the minute billing charges it: each started minute of an answered call at the
+    /// destination's price. An unanswered call is refunded; a trial call is free.
+    /// </summary>
+    public static decimal ChargedFor(string phone, bool answered, long seconds, bool trial) =>
+        !answered || trial ? 0m : StartedMinutes(seconds) * CallPricing.PerMinuteFor(phone);
+
+    private static long StartedMinutes(long seconds) => Math.Max(1L, (seconds + 59) / 60);
+
+    public Task<IReadOnlyList<CallMoney>> ForUsersAsync(IReadOnlyCollection<string> userIds, CancellationToken cancellationToken) =>
+        userIds.Count == 0
+            ? Task.FromResult<IReadOnlyList<CallMoney>>([])
+            : LoadAsync($"user_id IN ({string.Join(",", userIds.Select((_, index) => $"$u{index}"))})",
+                command =>
+                {
+                    var index = 0;
+                    foreach (var id in userIds)
+                    {
+                        command.Parameters.AddWithValue($"$u{index++}", id);
+                    }
+                }, cancellationToken);
+
+    public Task<IReadOnlyList<CallMoney>> BetweenAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
+        LoadAsync("completed_at >= $from AND completed_at < $to", command =>
+        {
+            command.Parameters.AddWithValue("$from", from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            command.Parameters.AddWithValue("$to", to.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        }, cancellationToken);
+
+    private async Task<IReadOnlyList<CallMoney>> LoadAsync(string where, Action<Microsoft.Data.Sqlite.SqliteCommand> bind, CancellationToken cancellationToken)
+    {
+        var rows = new List<(string Id, string? User, string Phone, bool Answered, long Seconds, bool Trial, string? Engine, DateOnly Day, string? BillingJson)>();
+        await using (var connection = database.OpenConnection())
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = $"""
+                SELECT id, user_id, phone_number, answered_at, COALESCE(billed_seconds, duration_seconds, 0), test_mode, engine, completed_at, billing_json
+                FROM calls WHERE completed_at IS NOT NULL AND ({where})
+                """;
+            bind(command);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                rows.Add((
+                    reader.GetString(0),
+                    reader.IsDBNull(1) ? null : reader.GetString(1),
+                    reader.GetString(2),
+                    !reader.IsDBNull(3),
+                    reader.GetInt64(4),
+                    !reader.IsDBNull(5),
+                    reader.IsDBNull(6) ? null : reader.GetString(6),
+                    DateOnly.FromDateTime(DateTimeOffset.Parse(reader.GetString(7), CultureInfo.InvariantCulture).UtcDateTime),
+                    reader.IsDBNull(8) ? null : reader.GetString(8)));
+            }
+        }
+
+        var items = await ledger.ForCallsAsync(rows.Select(row => row.Id).ToList(), cancellationToken);
+        var prices = ledger.Prices;
+        var result = new List<CallMoney>(rows.Count);
+        foreach (var row in rows)
+        {
+            var costs = items.TryGetValue(row.Id, out var list) ? list : [];
+            decimal Sum(string component) => costs.Where(item => item.Component == component).Sum(item => item.Amount);
+            var minutes = row.Answered ? StartedMinutes(row.Seconds) : 0;
+
+            // The line: Twilio's own price when it gave one; otherwise its per-minute rate for the destination.
+            // Then the route's price list times Twilio's minutes; only before the sweep has run, our own rate table.
+            var actualVoice = costs.FirstOrDefault(item => item.Component == CostComponents.TwilioVoice && item.Source == CostSources.Actual)
+                ?? costs.FirstOrDefault(item => item.Component == CostComponents.TwilioVoice && item.Source == CostSources.PriceList);
+            var voice = actualVoice?.Amount ?? (row.Answered ? minutes * VoiceRate(row.BillingJson) : 0m);
+            // ConversationRelay runs only on the text engine, per started minute of an answered call.
+            var relay = row.Answered && !string.Equals(row.Engine, CallEngineOptions.GeminiLive, StringComparison.Ordinal)
+                ? minutes * prices.RelayPerMinute
+                : 0m;
+            result.Add(new CallMoney(
+                row.Id,
+                row.User,
+                row.Day,
+                row.Trial,
+                ChargedFor(row.Phone, row.Answered, row.Seconds, row.Trial),
+                Math.Round(voice, 4),
+                actualVoice is not null || !row.Answered,
+                relay,
+                Math.Round(Sum(CostComponents.Gemini), 4),
+                Math.Round(Sum(CostComponents.TextAi), 4)));
+        }
+
+        return result;
+    }
+
+    private static decimal VoiceRate(string? billingJson)
+    {
+        if (string.IsNullOrWhiteSpace(billingJson))
+        {
+            return 0m;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<CallBilling>(billingJson, Json)?.TwilioVoiceRatePerMinute ?? 0m;
+        }
+        catch (JsonException)
+        {
+            return 0m;
+        }
+    }
+
+    /// <summary>Money in, money out and what is left, for the days from..to (UTC), with Twilio's own bill to check against.</summary>
+    public async Task<EconomicsReport> ReportAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        var calls = await BetweenAsync(from, to, cancellationToken);
+        var fromText = from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var toText = to.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        var payments = new List<(DateOnly Day, decimal Amount, decimal? Fee)>();
+        var otherAi = new Dictionary<DateOnly, decimal>();
+        var twilio = new List<(DateOnly Day, string Category, decimal Usage, string? Unit, decimal Amount)>();
+        await using (var connection = database.OpenConnection())
+        {
+            await using (var command = connection.CreateCommand())
+            {
+                command.CommandText = """
+                    SELECT COALESCE(confirmed_at, created_at), credits_amount, fee_usd FROM stripe_payments
+                    WHERE status = 'Confirmed' AND COALESCE(confirmed_at, created_at) >= $from AND COALESCE(confirmed_at, created_at) < $to
+                    UNION ALL
+                    SELECT COALESCE(confirmed_at, received_at, created_at), credits_amount, '0' FROM ton_payments
+                    WHERE COALESCE(status, 'Confirmed') = 'Confirmed'
+                      AND COALESCE(confirmed_at, received_at, created_at) >= $from AND COALESCE(confirmed_at, received_at, created_at) < $to
+                    """;
+                command.Parameters.AddWithValue("$from", fromText);
+                command.Parameters.AddWithValue("$to", toText);
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    payments.Add((
+                        DateOnly.FromDateTime(DateTimeOffset.Parse(reader.GetString(0), CultureInfo.InvariantCulture).UtcDateTime),
+                        Money(reader.GetValue(1)) ?? 0m,
+                        reader.IsDBNull(2) ? null : Money(reader.GetValue(2))));
+                }
+            }
+
+            await using (var command = connection.CreateCommand())
+            {
+                command.CommandText = "SELECT call_id, amount FROM call_costs WHERE call_id >= $from AND call_id < $to";
+                command.Parameters.AddWithValue("$from", "other:" + fromText);
+                command.Parameters.AddWithValue("$to", "other:" + toText);
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    var day = DateOnly.ParseExact(reader.GetString(0)["other:".Length..], "yyyy-MM-dd", CultureInfo.InvariantCulture);
+                    otherAi[day] = otherAi.GetValueOrDefault(day) + (decimal)reader.GetDouble(1);
+                }
+            }
+
+            await using (var command = connection.CreateCommand())
+            {
+                command.CommandText = "SELECT day, category, usage, usage_unit, amount FROM provider_daily_costs WHERE provider = 'twilio' AND day >= $from AND day < $to";
+                command.Parameters.AddWithValue("$from", fromText);
+                command.Parameters.AddWithValue("$to", toText);
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    twilio.Add((
+                        DateOnly.ParseExact(reader.GetString(0), "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        reader.GetString(1),
+                        (decimal)reader.GetDouble(2),
+                        reader.IsDBNull(3) ? null : reader.GetString(3),
+                        (decimal)reader.GetDouble(4)));
+                }
+            }
+        }
+
+        // Twilio's categories nest ("calls" holds "calls-outbound"); "totalprice" is the whole bill of the day.
+        var haveTwilio = twilio.Count > 0;
+        decimal? Billed(Func<string, bool> category) => haveTwilio ? twilio.Where(row => category(row.Category)).Sum(row => row.Amount) : null;
+        var days = new List<EconomicsDay>();
+        for (var day = from; day <= to; day = day.AddDays(1))
+        {
+            var today = calls.Where(call => call.Day == day).ToList();
+            var paid = payments.Where(payment => payment.Day == day).ToList();
+            days.Add(new EconomicsDay(
+                day,
+                today.Count,
+                today.Sum(call => call.Charged),
+                today.Sum(call => call.TwilioVoice),
+                today.Sum(call => call.TwilioRelay),
+                today.Sum(call => call.Gemini),
+                today.Sum(call => call.TextAi),
+                Math.Round(otherAi.GetValueOrDefault(day), 4),
+                haveTwilio ? twilio.Where(row => row.Day == day && row.Category == "totalprice").Sum(row => row.Amount) : null,
+                paid.Sum(payment => payment.Amount),
+                paid.Sum(payment => payment.Fee ?? 0m)));
+        }
+
+        var callCost = calls.Sum(call => call.Cost);
+        return new EconomicsReport(
+            from,
+            to,
+            payments.Sum(payment => payment.Amount),
+            payments.Count,
+            payments.Sum(payment => payment.Fee ?? 0m),
+            payments.Count(payment => payment.Fee is null),
+            calls.Count,
+            calls.Count(call => call.Trial),
+            calls.Sum(call => call.Charged),
+            calls.Sum(call => call.TwilioVoice),
+            calls.Where(call => !call.TwilioVoiceActual).Sum(call => call.TwilioVoice),
+            calls.Count(call => !call.TwilioVoiceActual),
+            calls.Sum(call => call.TwilioRelay),
+            calls.Sum(call => call.Gemini),
+            calls.Sum(call => call.TextAi),
+            Math.Round(otherAi.Values.Sum(), 4),
+            callCost,
+            calls.Sum(call => call.Charged) - callCost,
+            Billed(category => category == "totalprice"),
+            // "calls" is every call item of the bill, ConversationRelay included.
+            Billed(category => category == "calls"),
+            Billed(category => category == "phonenumbers"),
+            twilio.Where(row => row.Category != "totalprice")
+                .GroupBy(row => row.Category)
+                .Select(group => new TwilioCategory(group.Key, group.Sum(row => row.Usage), group.First().Unit, group.Sum(row => row.Amount)))
+                .Where(category => category.Amount != 0)
+                .OrderByDescending(category => category.Amount)
+                .ToList(),
+            days,
+            ledger.Prices);
+    }
+
+    private static decimal? Money(object? value) =>
+        decimal.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), NumberStyles.Number, CultureInfo.InvariantCulture, out var amount) ? amount : null;
+}

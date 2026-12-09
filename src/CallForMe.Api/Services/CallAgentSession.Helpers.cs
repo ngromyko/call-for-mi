@@ -100,6 +100,7 @@ public sealed partial class CallAgentSession
                 return;
             }
 
+            AiConversationService.CountFor(call.Id);
             var translation = await _brain.TranslateAsync(text, call.UserLanguage, _lifetime.Token);
             if (!string.IsNullOrWhiteSpace(translation) && translation != text)
             {

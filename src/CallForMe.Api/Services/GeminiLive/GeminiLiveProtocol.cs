@@ -25,8 +25,16 @@ public sealed record GeminiServerMessage
     public string? ResumptionHandle { get; init; }
     public int? PromptTokens { get; init; }
     public int? ResponseTokens { get; init; }
+    /// <summary>The usage snapshot of the current turn, split by modality, when the message carries one.</summary>
+    public GeminiTurnUsage? Usage { get; init; }
     public string? Error { get; init; }
 }
+
+/// <summary>
+/// One turn's usageMetadata. Gemini Live bills every turn on its whole context, so turns are added up.
+/// Prompt tokens the modality breakdown leaves out are counted as text input; thinking is billed as text output.
+/// </summary>
+public sealed record GeminiTurnUsage(long AudioInput, long TextInput, long AudioOutput, long TextOutput);
 
 /// <summary>Everything a Gemini Live session needs to start; the instruction and tools are built per call.</summary>
 public sealed record GeminiSessionSetup(
@@ -210,6 +218,7 @@ public static class GeminiLiveProtocol
         bool interrupted = false, turnComplete = false, generationComplete = false;
         string? input = null, output = null, goAway = null, handle = null, error = null;
         int? promptTokens = null, responseTokens = null;
+        GeminiTurnUsage? turnUsage = null;
 
         if (root.TryGetProperty("serverContent", out var content) && content.ValueKind == JsonValueKind.Object)
         {
@@ -283,6 +292,9 @@ public static class GeminiLiveProtocol
         {
             promptTokens = Int(usage, "promptTokenCount");
             responseTokens = Int(usage, "responseTokenCount");
+            var (audioIn, textIn) = ByModality(usage, "promptTokensDetails", promptTokens ?? 0);
+            var (audioOut, textOut) = ByModality(usage, "responseTokensDetails", responseTokens ?? 0);
+            turnUsage = new GeminiTurnUsage(audioIn, textIn, audioOut, textOut + (Int(usage, "thoughtsTokenCount") ?? 0));
         }
 
         if (root.TryGetProperty("error", out var errorElement))
@@ -307,6 +319,7 @@ public static class GeminiLiveProtocol
             ResumptionHandle = handle,
             PromptTokens = promptTokens,
             ResponseTokens = responseTokens,
+            Usage = turnUsage,
             Error = error
         };
     }
@@ -322,6 +335,26 @@ public static class GeminiLiveProtocol
         value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
+
+    // Audio and the rest (text, and any tokens the breakdown leaves out of the total).
+    private static (long Audio, long Text) ByModality(JsonElement usage, string name, long total)
+    {
+        long audio = 0, listed = 0;
+        if (usage.TryGetProperty(name, out var details) && details.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in details.EnumerateArray())
+            {
+                var count = Int(item, "tokenCount") ?? 0;
+                listed += count;
+                if (string.Equals(String(item, "modality"), "AUDIO", StringComparison.OrdinalIgnoreCase))
+                {
+                    audio += count;
+                }
+            }
+        }
+
+        return (audio, Math.Max(total, listed) - audio);
+    }
 
     private static int? Int(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number)

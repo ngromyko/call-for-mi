@@ -131,6 +131,129 @@ public sealed class TwilioCallService
         response.EnsureSuccessStatusCode();
     }
 
+    /// <summary>
+    /// What Twilio billed per day and category (usage records), between two dates. The account-level truth:
+    /// per-call prices often stay empty, the bill does not.
+    /// </summary>
+    public async Task<IReadOnlyList<TwilioUsageRecord>> GetDailyUsageAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        var options = _options.CurrentValue;
+        var records = new List<TwilioUsageRecord>();
+        if (!IsConfigured)
+        {
+            return records;
+        }
+
+        var path = $"/2010-04-01/Accounts/{options.AccountSid}/Usage/Records/Daily.json?StartDate={from:yyyy-MM-dd}&EndDate={to:yyyy-MM-dd}&PageSize=1000";
+        for (var page = 0; page < 20 && path is not null; page++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "https://api.twilio.com" + path);
+            request.Headers.Authorization = CreateBasicAuthentication(options);
+            using var response = await _httpClient.SendAsync(request, cancellationToken);
+            var json = await response.Content.ReadAsStringAsync(cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                throw TwilioApiException.FromResponse(response, ParseTwilioApiResponse(json, false));
+            }
+
+            using var document = JsonDocument.Parse(json);
+            foreach (var item in document.RootElement.GetProperty("usage_records").EnumerateArray())
+            {
+                static decimal Number(JsonElement element, string name) =>
+                    element.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null &&
+                    decimal.TryParse(value.ToString(), NumberStyles.Number | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out var number)
+                        ? number
+                        : 0m;
+                var category = GetString(item, "category") ?? "";
+                var price = Number(item, "price");
+                var usage = Number(item, "usage");
+                if (category.Length == 0 || (price == 0 && usage == 0) || !DateOnly.TryParse(GetString(item, "start_date"), CultureInfo.InvariantCulture, out var day))
+                {
+                    continue;
+                }
+
+                records.Add(new TwilioUsageRecord(day, category, usage, GetString(item, "usage_unit"), price, (GetString(item, "price_unit") ?? "usd").ToUpperInvariant()));
+            }
+
+            path = document.RootElement.TryGetProperty("next_page_uri", out var next) && next.ValueKind == JsonValueKind.String ? next.GetString() : null;
+        }
+
+        return records;
+    }
+
+    /// <summary>The call as Twilio has it: from, to, seconds and its price, when Twilio has set one (often it never does).</summary>
+    public async Task<TwilioCallRecord?> GetCallRecordAsync(string callSid, CancellationToken cancellationToken)
+    {
+        var options = _options.CurrentValue;
+        if (!IsConfigured || string.IsNullOrWhiteSpace(callSid))
+        {
+            return null;
+        }
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"https://api.twilio.com/2010-04-01/Accounts/{options.AccountSid}/Calls/{Uri.EscapeDataString(callSid)}.json");
+        request.Headers.Authorization = CreateBasicAuthentication(options);
+        using var response = await _httpClient.SendAsync(request, cancellationToken);
+        var json = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw TwilioApiException.FromResponse(response, ParseTwilioApiResponse(json, false));
+        }
+
+        using var document = JsonDocument.Parse(json);
+        var root = document.RootElement;
+        decimal? price = decimal.TryParse(GetString(root, "price"), NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? Math.Abs(parsed) : null;
+        return new TwilioCallRecord(
+            GetString(root, "from") ?? "",
+            GetString(root, "to") ?? "",
+            GetString(root, "status") ?? "",
+            long.TryParse(GetString(root, "duration"), out var seconds) ? seconds : 0,
+            price,
+            (GetString(root, "price_unit") ?? "USD").ToUpperInvariant());
+    }
+
+    /// <summary>
+    /// Twilio's per-minute price for this account from one number to another (Pricing API v2): the price list the
+    /// call is billed at, for the exact route (the caller's country matters: a Czech number calls Poland far cheaper).
+    /// </summary>
+    public async Task<decimal?> GetOutboundRateAsync(string from, string to, CancellationToken cancellationToken)
+    {
+        var options = _options.CurrentValue;
+        if (!IsConfigured || !to.StartsWith('+'))
+        {
+            return null;
+        }
+
+        var url = $"https://pricing.twilio.com/v2/Voice/Numbers/{Uri.EscapeDataString(to)}" +
+            (from.StartsWith('+') ? $"?OriginationNumber={Uri.EscapeDataString(from)}" : "");
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Authorization = CreateBasicAuthentication(options);
+        using var response = await _httpClient.SendAsync(request, cancellationToken);
+        var json = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw TwilioApiException.FromResponse(response, ParseTwilioApiResponse(json, false));
+        }
+
+        return ReadOutboundRate(json);
+    }
+
+    public static decimal? ReadOutboundRate(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        if (!document.RootElement.TryGetProperty("outbound_call_prices", out var prices) || prices.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        // One entry per number type the destination can be; for a given number Twilio returns its own.
+        return prices.EnumerateArray()
+            .Select(item => decimal.TryParse(GetString(item, "current_price", "base_price"), NumberStyles.Number, CultureInfo.InvariantCulture, out var rate) ? rate : (decimal?)null)
+            .Where(rate => rate is not null)
+            .Max();
+    }
+
     public async Task<TwilioCallCost?> GetCallCostAsync(string callSid, CancellationToken cancellationToken)
     {
         var options = _options.CurrentValue;
@@ -253,6 +376,10 @@ public sealed class TwilioCallService
         string? MoreInfo,
         int? Status);
 }
+
+public sealed record TwilioCallRecord(string From, string To, string Status, long DurationSeconds, decimal? Price, string PriceUnit);
+
+public sealed record TwilioUsageRecord(DateOnly Day, string Category, decimal Usage, string? UsageUnit, decimal Price, string PriceUnit);
 
 public sealed record TwilioCallCost(
     decimal Price,

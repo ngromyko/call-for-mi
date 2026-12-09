@@ -23,7 +23,9 @@ public sealed record GeminiBridgeServices(
     Func<Guid, string, CancellationToken, Task> PublishRemotePartial,
     ILogger Logger,
     // Tells the language of a few seconds of the other side's voice (16 kHz PCM); null turns the check off.
-    Func<byte[], CancellationToken, Task<LanguageGuess?>>? DetectLanguage = null);
+    Func<byte[], CancellationToken, Task<LanguageGuess?>>? DetectLanguage = null,
+    // Keeps the session's tokens with the call when it closes; null in tests and rehearsals.
+    Func<Guid, GeminiTokenUsage, CancellationToken, Task>? RecordUsage = null);
 
 /// <summary>
 /// One live call on the Gemini Live engine: phone audio in both directions between the carrier's media stream and a
@@ -117,6 +119,9 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private string _remoteName = "";
     private long _promptTokens;
     private long _responseTokens;
+    private readonly GeminiTokenUsage _usage = new();
+    // The latest usage snapshot of the turn under way: added to _usage when the turn completes.
+    private GeminiTurnUsage? _turnUsage;
 
     public GeminiCallBridge(Guid callId, string streamSid, IMediaStreamSink phone, GeminiBridgeServices services, DateTimeOffset? now = null)
     {
@@ -614,8 +619,15 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             _resumptionHandle = handle;
         }
 
-        _promptTokens += message.PromptTokens ?? 0;
-        _responseTokens += message.ResponseTokens ?? 0;
+        if (message.Usage is { } usage)
+        {
+            _turnUsage = usage;
+        }
+
+        if (message.TurnComplete)
+        {
+            CommitTurnUsage();
+        }
 
         if (message.SetupComplete)
         {
@@ -1178,13 +1190,44 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             await gemini.DisposeAsync();
         }
 
+        CommitTurnUsage();
         _services.Logger.LogInformation(
-            "Gemini Live call {CallId} closed: {PromptTokens} prompt tokens, {ResponseTokens} response tokens.",
-            _callId, _promptTokens, _responseTokens);
+            "Gemini Live call {CallId} closed: {PromptTokens} prompt tokens, {ResponseTokens} response tokens (audio in {AudioIn}, text in {TextIn}, audio out {AudioOut}, text out {TextOut}).",
+            _callId, _promptTokens, _responseTokens, _usage.AudioInput, _usage.TextInput, _usage.AudioOutput, _usage.TextOutput);
+        if (_services.RecordUsage is { } record && !_usage.IsEmpty)
+        {
+            try
+            {
+                await record(_callId, _usage, CancellationToken.None);
+            }
+            catch (Exception exception)
+            {
+                _services.Logger.LogWarning(exception, "Could not save Gemini usage of call {CallId}.", _callId);
+            }
+        }
         _lifetime.Dispose();
     }
 
     // ---- helpers ----------------------------------------------------------------------------------------------
+
+    private void CommitTurnUsage()
+    {
+        if (_turnUsage is not { } turn)
+        {
+            return;
+        }
+
+        _turnUsage = null;
+        _usage.AudioInput += turn.AudioInput;
+        _usage.TextInput += turn.TextInput;
+        _usage.AudioOutput += turn.AudioOutput;
+        _usage.TextOutput += turn.TextOutput;
+        _promptTokens += turn.AudioInput + turn.TextInput;
+        _responseTokens += turn.AudioOutput + turn.TextOutput;
+    }
+
+    /// <summary>Tokens of the session so far, turn by turn (for tests and the log).</summary>
+    internal GeminiTokenUsage Usage => _usage;
 
     private async Task SetPhaseAsync(CallPhase phase)
     {
@@ -1351,6 +1394,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                         return;
                     }
 
+                    AiConversationService.CountFor(_callId);
                     var translation = await _services.Brain.TranslateAsync(text, call.UserLanguage, timeout.Token);
                     if (!string.IsNullOrWhiteSpace(translation) && translation != text)
                     {

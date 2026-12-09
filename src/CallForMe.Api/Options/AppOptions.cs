@@ -422,3 +422,58 @@ public sealed class MailOptions
         (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp) &&
         !string.IsNullOrWhiteSpace(ProjectKey);
 }
+
+/// <summary>
+/// Price lists of the providers whose bills come as tokens or per-minute rates, in USD. Defaults: Gemini Live and
+/// gpt-5.4-mini list prices (December 2026), ConversationRelay as Twilio bills it. Change them here when a price
+/// or the model changes; each call keeps its token counts, so a figure can be worked out again.
+/// </summary>
+public sealed class AiModelPrice
+{
+    public decimal Input { get; set; }
+    public decimal CachedInput { get; set; }
+    public decimal Output { get; set; }
+    /// <summary>False when the model is not in the list and the fallback prices were used.</summary>
+    public bool Known { get; set; } = true;
+}
+
+public sealed class CostOptions
+{
+    public const string SectionName = "Costs";
+
+    public decimal GeminiAudioInputPer1M { get; set; } = 3.00m;
+    public decimal GeminiTextInputPer1M { get; set; } = 0.75m;
+    public decimal GeminiAudioOutputPer1M { get; set; } = 12.00m;
+    public decimal GeminiTextOutputPer1M { get; set; } = 4.50m;
+
+    /// <summary>
+    /// Text models by id (the longest one the reported model starts with wins, so "gpt-6-luna" covers
+    /// "gpt-6-luna-2026-11-20"). Prices per 1M tokens: input, cached input, output. Defaults: official list prices,
+    /// December 2026. A model missing here falls back to the Ai*Per1M figures below.
+    /// </summary>
+    public Dictionary<string, AiModelPrice> AiModels { get; set; } = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["gpt-6-luna"] = new() { Input = 0.10m, CachedInput = 0.01m, Output = 0.50m },
+        ["gpt-5.4-mini"] = new() { Input = 0.75m, CachedInput = 0.075m, Output = 4.50m },
+        ["gpt-5.4-nano"] = new() { Input = 0.20m, CachedInput = 0.02m, Output = 1.25m },
+        ["claude-haiku-5-5"] = new() { Input = 0.10m, CachedInput = 0.01m, Output = 0.50m }
+    };
+
+    public decimal AiInputPer1M { get; set; } = 0.75m;
+    public decimal AiCachedInputPer1M { get; set; } = 0.075m;
+    public decimal AiOutputPer1M { get; set; } = 4.50m;
+
+    public AiModelPrice PriceFor(string? model)
+    {
+        var id = (model ?? "").Trim();
+        var match = AiModels
+            .Where(item => id.StartsWith(item.Key, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(item => item.Key.Length)
+            .Select(item => item.Value)
+            .FirstOrDefault();
+        return match ?? new AiModelPrice { Input = AiInputPer1M, CachedInput = AiCachedInputPer1M, Output = AiOutputPer1M, Known = false };
+    }
+
+    /// <summary>Twilio ConversationRelay per started minute (seen on the Twilio bill: 1 minute = $0.07).</summary>
+    public decimal RelayPerMinute { get; set; } = 0.07m;
+}

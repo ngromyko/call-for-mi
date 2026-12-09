@@ -27,7 +27,14 @@ public sealed class CallBillingService
         // A call nobody answered costs the user nothing (its prepaid minute is refunded), and Twilio does not bill it either.
         var durationSeconds = call.AnsweredAt is null ? 0 : call.DurationSeconds ?? EstimateDurationSeconds(call);
         var billedSeconds = durationSeconds <= 0 ? 0 : Math.Max(60, durationSeconds);
-        var billedMinutes = Math.Round(billedSeconds / 60m, 2, MidpointRounding.AwayFromZero);
+        // Users pay, and Twilio bills, per started minute.
+        var billedMinutes = billedSeconds <= 0 ? 0 : (billedSeconds + 59) / 60;
+        // ConversationRelay runs only on the text engine; the AI is counted from tokens (see CallEconomics).
+        if (string.Equals(call.Engine, CallEngineOptions.GeminiLive, StringComparison.Ordinal))
+        {
+            destination = destination with { TwilioConversationRelayRatePerMinute = 0m, AiEstimatedRatePerMinute = 0m };
+        }
+
         var providerRate = destination.TwilioVoiceRatePerMinute +
             destination.TwilioConversationRelayRatePerMinute +
             destination.AiEstimatedRatePerMinute;
@@ -114,7 +121,7 @@ public sealed class CallBillingService
 
             if (normalized.StartsWith("+1", StringComparison.Ordinal))
             {
-                return new("US/Canada", "standard", 0.29m, 0.014m, ConversationRelayRate, AiEstimatedRate);
+                return new("US/Canada", "standard", CallPricing.CreditsPerMinuteUsd, 0.014m, ConversationRelayRate, AiEstimatedRate);
             }
 
             if (normalized.StartsWith("+48", StringComparison.Ordinal))
@@ -123,10 +130,10 @@ public sealed class CallBillingService
                 var voiceRate = mobile
                     ? (fromEea ? 0.0715m : 0.2202m)
                     : (fromEea ? 0.0315m : 0.1114m);
-                return new("Poland", mobile ? "premium" : "standard", mobile ? 0.49m : 0.29m, voiceRate, ConversationRelayRate, AiEstimatedRate);
+                return new("Poland", mobile ? "premium" : "standard", CallPricing.CreditsPerMinuteUsd, voiceRate, ConversationRelayRate, AiEstimatedRate);
             }
 
-            return new("unknown", "premium", 0.49m, 0.22m, ConversationRelayRate, AiEstimatedRate);
+            return new("unknown", "premium", CallPricing.CreditsPerMinuteUsd, 0.22m, ConversationRelayRate, AiEstimatedRate);
         }
 
         private static bool IsPolishMobile(string normalized)

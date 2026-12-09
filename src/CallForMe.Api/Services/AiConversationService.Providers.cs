@@ -75,7 +75,31 @@ public sealed partial class AiConversationService
             return ((int)response.StatusCode, await response.Content.ReadAsStringAsync(cancellationToken));
         }
 
+        await RecordOpenAiUsageAsync(json, options.Model);
         return ExtractOutputText(json) ?? throw new InvalidOperationException("AI response contained no text.");
+    }
+
+    // The Responses API reports input tokens (cached ones included) and output tokens (reasoning included).
+    private Task RecordOpenAiUsageAsync(string json, string model)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            if (!document.RootElement.TryGetProperty("usage", out var usage) || usage.ValueKind != JsonValueKind.Object)
+            {
+                return Task.CompletedTask;
+            }
+
+            static long Read(JsonElement element, string name) =>
+                element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.TryGetInt64(out var number) ? number : 0;
+            var cached = usage.TryGetProperty("input_tokens_details", out var details) ? Read(details, "cached_tokens") : 0;
+            var reported = document.RootElement.TryGetProperty("model", out var name) && name.ValueKind == JsonValueKind.String ? name.GetString() : null;
+            return RecordUsageAsync(Read(usage, "input_tokens"), cached, Read(usage, "output_tokens"), string.IsNullOrWhiteSpace(reported) ? model : reported!);
+        }
+        catch (JsonException)
+        {
+            return Task.CompletedTask;
+        }
     }
 
     private async Task<string> CompleteWithClaudeAsync(
@@ -151,6 +175,12 @@ public sealed partial class AiConversationService
             _plainRequestsOnly = true;
             message = await SendAsync(false);
         }
+
+        await RecordUsageAsync(
+            message.Usage.InputTokens + (message.Usage.CacheReadInputTokens ?? 0) + (message.Usage.CacheCreationInputTokens ?? 0),
+            message.Usage.CacheReadInputTokens ?? 0,
+            message.Usage.OutputTokens,
+            string.IsNullOrWhiteSpace(message.Model) ? options.Model : message.Model);
 
         if (message.StopReason == "refusal")
         {

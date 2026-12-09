@@ -10,20 +10,49 @@ public sealed partial class AiConversationService : ICallBrain
     private readonly HttpClient _httpClient;
     private readonly IOptionsMonitor<AiOptions> _options;
     private readonly ILogger<AiConversationService> _logger;
+    private readonly CallCostLedger? _costs;
     private static volatile bool _plainRequestsOnly;
+
+    // The call the requests made from here on are for: their tokens are kept with it. An async method that sets it
+    // gets its own copy, so it never leaks to the caller.
+    private static readonly AsyncLocal<Guid?> CurrentCall = new();
+
+    /// <summary>Makes the AI requests made later in the calling method count towards this call's cost.</summary>
+    public static void CountFor(Guid? callId) => CurrentCall.Value = callId;
 
     public AiConversationService(
         HttpClient httpClient,
         IOptionsMonitor<AiOptions> options,
-        ILogger<AiConversationService> logger)
+        ILogger<AiConversationService> logger,
+        CallCostLedger? costs = null)
     {
         _httpClient = httpClient;
         _options = options;
         _logger = logger;
+        _costs = costs;
+    }
+
+    private async Task RecordUsageAsync(long input, long cached, long output, string model)
+    {
+        if (_costs is null || input + output == 0)
+        {
+            return;
+        }
+
+        var key = CurrentCall.Value is { } callId ? callId.ToString() : CallCostLedger.OtherKey(DateTimeOffset.UtcNow);
+        try
+        {
+            await _costs.AddTextAiAsync(key, input, cached, output, model, CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Could not save AI usage for {Key}.", key);
+        }
     }
 
     public async Task<AgentDecision> DecideAsync(CallSession call, AgentEvent agentEvent, CancellationToken cancellationToken)
     {
+        CountFor(call.Id);
         var callLanguage = IsAutoLanguage(call.Language)
             ? "the language the other party speaks (detect it from their speech; start in English if unknown)"
             : call.Language;
@@ -107,6 +136,7 @@ public sealed partial class AiConversationService : ICallBrain
         bool withSuggestions,
         CancellationToken cancellationToken)
     {
+        CountFor(call.Id);
         if (!withSuggestions)
         {
             return new RemoteAnnotation(await TranslateAsync(remoteText, call.UserLanguage, cancellationToken), []);
@@ -154,6 +184,7 @@ public sealed partial class AiConversationService : ICallBrain
 
     public async Task<string?> OpeningAsync(CallSession call, CancellationToken cancellationToken)
     {
+        CountFor(call.Id);
         var language = IsAutoLanguage(call.Language) ? "en-US" : call.Language;
         var instructions = $"You write the first thing an AI phone assistant says when a person picks up. Write in {language}. Return only the words to speak, no quotes.";
         var input = $"""
@@ -169,6 +200,7 @@ public sealed partial class AiConversationService : ICallBrain
     /// <summary>A short name for the call in the history list, written from the user's goal.</summary>
     public async Task<string?> TitleAsync(CallSession call, CancellationToken cancellationToken)
     {
+        CountFor(call.Id);
         if (!_options.CurrentValue.IsConfigured)
         {
             return null;
@@ -227,6 +259,7 @@ public sealed partial class AiConversationService : ICallBrain
     /// <summary>Up to three short, different answers the user might give to the assistant's question, in the user's language.</summary>
     public async Task<IReadOnlyList<string>> AnswerOptionsAsync(CallSession call, string question, CancellationToken cancellationToken)
     {
+        CountFor(call.Id);
         if (!_options.CurrentValue.IsConfigured)
         {
             return [];
@@ -294,6 +327,7 @@ public sealed partial class AiConversationService : ICallBrain
 
     public async Task<AiCallSummary?> GenerateSummaryAsync(CallSession call, CancellationToken cancellationToken)
     {
+        CountFor(call.Id);
         var options = _options.CurrentValue;
         if (!options.IsConfigured || call.Transcript.Count == 0)
         {

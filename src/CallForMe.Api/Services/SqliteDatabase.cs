@@ -177,6 +177,52 @@ public sealed class SqliteDatabase
                 created_at TEXT NOT NULL,
                 confirmed_at TEXT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS partners (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                code TEXT NOT NULL UNIQUE,
+                token TEXT NOT NULL UNIQUE,
+                percent TEXT NOT NULL,
+                active INTEGER NOT NULL,
+                created_at TEXT NOT NULL
+            );
+
+            -- What one call cost us, item by item: the Twilio line, ConversationRelay, Gemini, OpenAI/Claude.
+            -- source: 'actual' (the provider's own figure), 'tokens' (counted tokens at the price list), 'tariff' (a rate).
+            CREATE TABLE IF NOT EXISTS call_costs (
+                call_id TEXT NOT NULL,
+                component TEXT NOT NULL,
+                amount REAL NOT NULL,
+                source TEXT NOT NULL,
+                input_tokens INTEGER NOT NULL DEFAULT 0,
+                cached_tokens INTEGER NOT NULL DEFAULT 0,
+                output_tokens INTEGER NOT NULL DEFAULT 0,
+                detail TEXT NULL,
+                updated_at TEXT NOT NULL,
+                PRIMARY KEY (call_id, component)
+            );
+
+            -- What a provider billed us per day and category (Twilio usage records): the ground truth to check against.
+            CREATE TABLE IF NOT EXISTS provider_daily_costs (
+                provider TEXT NOT NULL,
+                day TEXT NOT NULL,
+                category TEXT NOT NULL,
+                usage REAL NOT NULL,
+                usage_unit TEXT NULL,
+                amount REAL NOT NULL,
+                updated_at TEXT NOT NULL,
+                PRIMARY KEY (provider, day, category)
+            );
+
+            CREATE TABLE IF NOT EXISTS partner_payouts (
+                id TEXT PRIMARY KEY,
+                partner_id TEXT NOT NULL,
+                amount TEXT NOT NULL,
+                note TEXT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY(partner_id) REFERENCES partners(id)
+            );
             """;
         command.ExecuteNonQuery();
         AddColumnIfMissing(connection, "calls", "user_id", "TEXT NULL");
@@ -218,6 +264,11 @@ public sealed class SqliteDatabase
         AddColumnIfMissing(connection, "users", "email", "TEXT NULL");
         AddColumnIfMissing(connection, "users", "language", "TEXT NULL");
         AddColumnIfMissing(connection, "users", "welcome_email_sent_at", "TEXT NULL");
+        AddColumnIfMissing(connection, "users", "partner_id", "TEXT NULL");
+        // Stripe's own fee for a card payment, in USD (worked out from Stripe's balance transaction).
+        AddColumnIfMissing(connection, "stripe_payments", "fee_usd", "TEXT NULL");
+        AddColumnIfMissing(connection, "stripe_payments", "payment_intent_id", "TEXT NULL");
+        AddColumnIfMissing(connection, "users", "partner_joined_at", "TEXT NULL");
 
         using var referralIndex = connection.CreateCommand();
         referralIndex.CommandText = """
@@ -226,6 +277,9 @@ public sealed class SqliteDatabase
             CREATE INDEX IF NOT EXISTS ix_calls_user_created ON calls(user_id, created_at);
             CREATE INDEX IF NOT EXISTS ix_calls_status ON calls(status);
             CREATE INDEX IF NOT EXISTS ix_ton_payments_client ON ton_payments(client_id);
+            CREATE INDEX IF NOT EXISTS ix_stripe_payments_client ON stripe_payments(client_id);
+            CREATE INDEX IF NOT EXISTS ix_users_partner ON users(partner_id) WHERE partner_id IS NOT NULL;
+            CREATE INDEX IF NOT EXISTS ix_partner_payouts_partner ON partner_payouts(partner_id);
             """;
         referralIndex.ExecuteNonQuery();
 

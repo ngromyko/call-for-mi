@@ -96,6 +96,48 @@ public sealed class StripeCheckoutClient
         return await SendAsync(request, cancellationToken);
     }
 
+    /// <summary>
+    /// Stripe's fee for a paid Checkout page, as a share of the payment (fee / amount in the settlement currency),
+    /// so it can be applied to the credits without any exchange rate. Null while Stripe has not settled it yet.
+    /// </summary>
+    public async Task<decimal?> GetFeeShareAsync(string sessionId, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"{ApiBase}/checkout/sessions/{Uri.EscapeDataString(sessionId)}?expand[]=payment_intent.latest_charge.balance_transaction");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.CurrentValue.SecretKey.Trim());
+        using var response = await _httpClient.SendAsync(request, cancellationToken);
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new StripeApiException(ReadError(body) ?? $"Stripe returned HTTP {(int)response.StatusCode}.", (int)response.StatusCode);
+        }
+
+        return ReadFeeShare(body);
+    }
+
+    public static decimal? ReadFeeShare(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            if (!document.RootElement.TryGetProperty("payment_intent", out var intent) || intent.ValueKind != JsonValueKind.Object ||
+                !intent.TryGetProperty("latest_charge", out var charge) || charge.ValueKind != JsonValueKind.Object ||
+                !charge.TryGetProperty("balance_transaction", out var transaction) || transaction.ValueKind != JsonValueKind.Object ||
+                !transaction.TryGetProperty("amount", out var amount) || !amount.TryGetInt64(out var total) || total <= 0 ||
+                !transaction.TryGetProperty("fee", out var fee) || !fee.TryGetInt64(out var feeMinor))
+            {
+                return null;
+            }
+
+            return (decimal)feeMinor / total;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     private async Task<StripeCheckoutSession> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.CurrentValue.SecretKey.Trim());

@@ -4,6 +4,8 @@ import { RehearsalPanel } from "./admin/RehearsalPanel.jsx";
 import { MissingBox } from "./admin/MissingBox.jsx";
 import { OpenAiSettings } from "./admin/OpenAiSettings.jsx";
 import { PromoSettings } from "./admin/PromoSettings.jsx";
+import { PartnerSettings } from "./admin/PartnerSettings.jsx";
+import { EconomicsPanel } from "./admin/EconomicsPanel.jsx";
 import { SettingsStatus } from "./admin/SettingsStatus.jsx";
 import { StripeSettings } from "./admin/StripeSettings.jsx";
 import { TonSettings } from "./admin/TonSettings.jsx";
@@ -122,6 +124,7 @@ export function AdminPage({
               aria-labelledby="admin-tab-payments"
               hidden={activeTab !== "payments"}
             >
+              <EconomicsPanel active={open && activeTab === "payments"} />
               <AdminPayments payments={tonPayments} />
             </div>
 
@@ -133,6 +136,7 @@ export function AdminPage({
               hidden={activeTab !== "promo"}
             >
               <PromoSettings users={users} promoCodes={promoCodes} onCreate={onCreatePromo} onToggle={onTogglePromo} />
+              <PartnerSettings active={open && activeTab === "promo"} />
             </div>
 
             <div

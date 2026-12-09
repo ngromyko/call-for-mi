@@ -58,6 +58,7 @@ public sealed class ReferralService(
                 UPDATE users SET referral_code = $code
                 WHERE id = $id AND referral_code IS NULL
                   AND NOT EXISTS (SELECT 1 FROM users WHERE referral_code = $code)
+                  AND NOT EXISTS (SELECT 1 FROM partners WHERE code = $code)
                 """;
             write.Parameters.AddWithValue("$code", code);
             write.Parameters.AddWithValue("$id", userId.ToString());
@@ -92,6 +93,12 @@ public sealed class ReferralService(
         try
         {
             await using var connection = database.OpenConnection();
+            // A partner's (sales) link: the account is the partner's, and no friend bonus is given.
+            if (await PartnerService.AttachAsync(connection, code, newUserId, cancellationToken))
+            {
+                return;
+            }
+
             await using var command = connection.CreateCommand();
             command.CommandText = """
                 UPDATE users SET referred_by = (SELECT id FROM users WHERE referral_code = $code)
@@ -170,10 +177,11 @@ public sealed class ReferralService(
         }
     }
 
+    // Generated codes use only Alphabet; a partner's code is chosen by hand and may use any Latin letter or digit.
     public static string? Normalize(string? code)
     {
         var text = (code ?? "").Trim().ToUpperInvariant();
-        return text.Length is >= 4 and <= 16 && text.All(character => Alphabet.Contains(character)) ? text : null;
+        return text.Length is >= 4 and <= 16 && text.All(character => character is (>= 'A' and <= 'Z') or (>= '0' and <= '9')) ? text : null;
     }
 
     private static Guid? UserIdFromClientId(string clientId) =>

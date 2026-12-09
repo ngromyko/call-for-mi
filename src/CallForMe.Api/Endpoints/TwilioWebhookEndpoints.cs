@@ -452,7 +452,8 @@ public static class TwilioWebhookEndpoints
             services.GetRequiredService<IOptionsMonitor<CallAgentOptions>>().CurrentValue,
             (id, text, ct) => hub.Clients.Group(CallHub.GroupName(id)).SendAsync("RemotePartial", new { callId = id, text }, ct),
             logger,
-            (pcm, ct) => GeminiLanguageDetector.DetectAsync(pcm, gemini, ct)));
+            (pcm, ct) => GeminiLanguageDetector.DetectAsync(pcm, gemini, ct),
+            (id, usage, ct) => services.GetRequiredService<CallCostLedger>().SetGeminiAsync(id, usage, gemini.ModelOrDefault, ct)));
         if (call.TestMode == TrialCalls.Voice)
         {
             bridge.Recording = new TrialRecording();

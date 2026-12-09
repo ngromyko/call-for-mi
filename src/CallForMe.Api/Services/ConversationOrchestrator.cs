@@ -524,6 +524,7 @@ public sealed class ConversationOrchestrator : ICallJournal
             var target = !isAuto
                 ? call.Language
                 : sample is null ? "English" : $"the language this sample is written in: \"{sample}\"";
+            AiConversationService.CountFor(callId);
             spokenText = await _ai.TranslateAsync(text, target, cancellationToken);
         }
 
