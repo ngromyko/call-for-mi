@@ -135,10 +135,10 @@ public class CostTrackingTests
             Assert.Equal(1.256m, report.TwilioVoice);            // 1.242 actual + 0.014 by rate
             Assert.Equal(0.014m, report.TwilioVoiceTariff);
             Assert.Equal(1, report.CallsWithTariffVoice);
-            Assert.Equal(0.07m, report.TwilioRelay);             // relay only on the ConversationRelay call
+            Assert.Equal(0.078m, report.TwilioRelay);            // relay 0.07 on the ConversationRelay call, a 2-minute stream 0.008 on Gemini
             Assert.Equal(0.42m, report.Gemini);                  // 100k × 3 + 10k × 12, per million
             Assert.Equal(0.75m, report.OtherAi);
-            Assert.Equal(3.40m - 1.256m - 0.07m - 0.42m, report.CallMargin);
+            Assert.Equal(3.40m - 1.256m - 0.078m - 0.42m, report.CallMargin);
             Assert.Equal(3.5m, report.TwilioBilled);
             Assert.Equal(1.312m, report.TwilioBilledCalls);
             Assert.Equal(1.15m, report.TwilioBilledNumbers);

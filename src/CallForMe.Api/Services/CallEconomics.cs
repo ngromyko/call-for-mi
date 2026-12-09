@@ -145,10 +145,12 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
             var actualVoice = costs.FirstOrDefault(item => item.Component == CostComponents.TwilioVoice && item.Source == CostSources.Actual)
                 ?? costs.FirstOrDefault(item => item.Component == CostComponents.TwilioVoice && item.Source == CostSources.PriceList);
             var voice = actualVoice?.Amount ?? (row.Answered ? minutes * VoiceRate(row.BillingJson) : 0m);
-            // ConversationRelay runs only on the text engine, per started minute of an answered call.
-            var relay = row.Answered && !string.Equals(row.Engine, CallEngineOptions.GeminiLive, StringComparison.Ordinal)
-                ? minutes * prices.RelayPerMinute
-                : 0m;
+            // Twilio's part beyond the line, per started minute of an answered call: ConversationRelay on the text
+            // engine, a Media Stream on Gemini Live.
+            var relay = !row.Answered ? 0m
+                : string.Equals(row.Engine, CallEngineOptions.GeminiLive, StringComparison.Ordinal)
+                    ? minutes * prices.MediaStreamPerMinute
+                    : minutes * prices.RelayPerMinute;
             result.Add(new CallMoney(
                 row.Id,
                 row.User,

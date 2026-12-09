@@ -138,7 +138,7 @@ public class ReferralTests
 
             // 150 s to a US number: 3 started minutes at 0.50 = 1.50 charged, 0.30 our cost, 1.20 margin.
             // An unanswered call and a trial call earn nothing.
-            await AddCallAsync(database, client.Id, "+12025550100", answered: true, seconds: 150, cost: 0.30m);
+            await AddCallAsync(database, client.Id, "+12025550100", answered: true, seconds: 150, cost: 0.288m);   // + 3 min of Media Stream 0.012 = 0.30
             await AddCallAsync(database, client.Id, "+12025550100", answered: false, seconds: 0, cost: 0m);
             await AddCallAsync(database, client.Id, "+12025550100", answered: true, seconds: 300, cost: 0.50m, testMode: "browser");
 
@@ -205,7 +205,7 @@ public class ReferralTests
             // Paid 2.00, spent 4.00 (8 minutes; the rest came from a bonus): half of the 3.20 margin counts.
             await payments.CreateAsync($"user-{client.Id:N}", "CFM-H1", "cs_half_1", "usd", 200, 2m, CancellationToken.None);
             await payments.ConfirmAsync("cs_half_1", "usd", 200, CancellationToken.None);
-            await AddCallAsync(database, client.Id, "+12025550100", answered: true, seconds: 480, cost: 0.80m);
+            await AddCallAsync(database, client.Id, "+12025550100", answered: true, seconds: 480, cost: 0.768m);   // + 8 min of Media Stream 0.032 = 0.80
 
             var report = Assert.Single(await partners.ListAsync(CancellationToken.None));
             Assert.Equal(4.00m, report.Spent);

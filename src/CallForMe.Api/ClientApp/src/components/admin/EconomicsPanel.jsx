@@ -50,7 +50,7 @@ export function EconomicsPanel({ active }) {
     : 0;
   const rows = r ? [
     { label: t("admin.ecoTwilioVoice"), amount: r.twilioVoice, note: r.callsWithTariffVoice ? t("admin.ecoTariffNote", { count: r.callsWithTariffVoice, amount: usd(r.twilioVoiceTariff) }) : t("admin.ecoActual") },
-    { label: t("admin.ecoRelay"), amount: r.twilioRelay, note: t("admin.ecoRelayNote", { rate: usd(r.prices.relayPerMinute) }) },
+    { label: t("admin.ecoRelay"), amount: r.twilioRelay, note: t("admin.ecoRelayNote", { rate: usd(r.prices.relayPerMinute), stream: usd(r.prices.mediaStreamPerMinute, 3) }) },
     { label: t("admin.ecoGemini"), amount: r.gemini, note: t("admin.ecoTokens") },
     { label: t("admin.ecoTextAi"), amount: r.textAi, note: t("admin.ecoTokens") },
     { label: t("admin.ecoOtherAi"), amount: r.otherAi, note: t("admin.ecoOtherAiNote") }

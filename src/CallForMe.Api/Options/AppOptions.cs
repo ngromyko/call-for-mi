@@ -476,4 +476,6 @@ public sealed class CostOptions
 
     /// <summary>Twilio ConversationRelay per started minute (seen on the Twilio bill: 1 minute = $0.07).</summary>
     public decimal RelayPerMinute { get; set; } = 0.07m;
+    /// <summary>Twilio Media Streams (the Gemini Live engine's audio): "calls-media-stream-minutes" on the bill, $0.004.</summary>
+    public decimal MediaStreamPerMinute { get; set; } = 0.004m;
 }
