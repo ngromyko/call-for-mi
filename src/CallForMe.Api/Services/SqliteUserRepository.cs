@@ -191,11 +191,14 @@ public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonito
                 SUM(CASE WHEN c.status = 'Completed' THEN 1 ELSE 0 END) AS completed_calls,
                 SUM(CASE WHEN c.status IN ('NoAnswer', 'Busy', 'Canceled', 'Failed') THEN 1 ELSE 0 END) AS missed_calls,
                 COALESCE(SUM(COALESCE(c.duration_seconds, 0)), 0) AS total_duration_seconds,
-                MAX(c.created_at) AS last_call_at
+                MAX(c.created_at) AS last_call_at,
+                u.google_id,
+                u.telegram_id,
+                u.email
             FROM users u
             LEFT JOIN calls c ON c.user_id = u.id
             LEFT JOIN client_balances b ON b.client_id = 'user-' || lower(replace(u.id, '-', ''))
-            GROUP BY u.id, u.username, u.display_name, u.created_at, b.balance
+            GROUP BY u.id, u.username, u.display_name, u.created_at, b.balance, u.google_id, u.telegram_id, u.email
             ORDER BY last_call_at IS NULL, last_call_at DESC, u.created_at DESC
             """;
 
@@ -214,7 +217,9 @@ public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonito
                 Convert.ToInt32(reader.GetInt64(6)),
                 Convert.ToInt32(reader.GetInt64(7)),
                 reader.GetInt64(8),
-                lastCall));
+                lastCall,
+                !reader.IsDBNull(10) ? "google" : !reader.IsDBNull(11) ? "telegram" : "password",
+                reader.IsDBNull(12) ? null : reader.GetString(12)));
         }
 
         return users;

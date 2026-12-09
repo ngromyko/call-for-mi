@@ -36,4 +36,7 @@ public sealed record AdminUserStatsView(
     int CompletedCalls,
     int MissedCalls,
     long TotalDurationSeconds,
-    DateTimeOffset? LastCallAt);
+    DateTimeOffset? LastCallAt,
+    // How the account signs in: "google", "telegram" or "password"; Email only for Google accounts.
+    string SignIn = "password",
+    string? Email = null);

@@ -2,6 +2,14 @@ import { Icon } from "../Dialog.jsx";
 import { useI18n } from "../../i18n/I18nContext.jsx";
 import { formatBalance, formatDuration, formatShortDate } from "../../utils/format.js";
 
+function signInLabel(user, t) {
+  if (user.signIn === "google") {
+    return user.email ? `${t("admin.signInGoogle")} · ${user.email}` : t("admin.signInGoogle");
+  }
+
+  return user.signIn === "telegram" ? t("admin.signInTelegram") : t("admin.signInPassword");
+}
+
 export function AdminUsers({ users, onRefresh }) {
   const { t } = useI18n();
 
@@ -25,6 +33,7 @@ export function AdminUsers({ users, onRefresh }) {
               <div className="admin-user-main">
                 <strong>{user.displayName || user.username}</strong>
                 <span>{t("admin.created", { date: formatShortDate(user.createdAt) })}</span>
+                <span>{signInLabel(user, t)}</span>
               </div>
               <div className="admin-user-stats">
                 <span><strong>{formatBalance(user.balance)}</strong><small>{t("admin.credits")}</small></span>
