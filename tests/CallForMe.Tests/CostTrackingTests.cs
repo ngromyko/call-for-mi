@@ -149,7 +149,9 @@ public class CostTrackingTests
             Assert.Equal(1.15m, report.TwilioBilledNumbers);
             Assert.Equal(0.25m, report.ChargedPaid);
             Assert.Equal(3.15m, report.ChargedBonus);
-            Assert.Equal(0.25m - 1.256m - 0.078m - 0.42m, report.CallMarginPaid);
+            // The US call (cost 0.014 voice + 0.07 relay) is half real money: 0.25 − 0.042 is margin, the rest promo.
+            Assert.Equal(0.208m, report.CallMarginPaid);
+            Assert.Equal(1.256m + 0.078m + 0.42m - 0.042m, report.PromoCost);
             Assert.Equal(1, report.Admin.Calls);
             Assert.Equal(0.50m, report.Admin.Charged);
             Assert.Equal(0.0715m, report.Admin.TwilioVoice);

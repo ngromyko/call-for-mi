@@ -82,8 +82,9 @@ export function EconomicsPanel({ active }) {
             <div><span>{t("admin.ecoStripeFees")}</span><strong>{usd(r.stripeFees)}</strong>{r.paymentsWithoutFee ? <small>{t("admin.ecoFeesPending", { count: r.paymentsWithoutFee })}</small> : null}</div>
             <div><span>{t("admin.ecoCharged")}</span><strong>{usd(r.charged)}</strong><small>{t("admin.ecoChargedSplit", { paid: usd(r.chargedPaid), bonus: usd(r.chargedBonus) })}</small><small>{t("admin.ecoCalls", { count: r.calls, trial: r.trialCalls })}</small></div>
             <div><span>{t("admin.ecoCallCost")}</span><strong>{usd(r.callCost)}</strong></div>
-            <div className={r.callMarginPaid >= 0 ? "good" : "bad"}><span>{t("admin.ecoCallMargin")}</span><strong>{usd(r.callMarginPaid)}</strong><small>{t("admin.ecoCallMarginNote", { all: usd(r.callMargin) })}</small></div>
-            {admin?.calls ? <div><span>{t("admin.ecoAdmin")}</span><strong>{usd(admin.cost)}</strong><small>{t("admin.ecoAdminNote", { count: admin.calls, charged: usd(admin.charged) })}</small></div> : null}
+            <div className={r.callMarginPaid >= 0 ? "good" : "bad"}><span>{t("admin.ecoCallMargin")}</span><strong>{usd(r.callMarginPaid)}</strong><small>{t("admin.ecoCallMarginNote")}</small></div>
+            <div><span>{t("admin.ecoPromo")}</span><strong>{usd(r.promoCost)}</strong><small>{t("admin.ecoPromoNote")}</small></div>
+            {admin?.calls ? <div><span>{t("admin.ecoAdmin")}</span><strong>{usd(admin.cost)}</strong><small>{t("admin.ecoAdminNote", { count: admin.calls, charged: usd(admin.charged) })}</small>{r.adminPaid ? <small>{t("admin.ecoAdminPaid", { amount: usd(r.adminPaid) })}</small> : null}</div> : null}
             <div className={r.revenue - cashOut >= 0 ? "good" : "bad"}><span>{t("admin.ecoCash")}</span><strong>{usd(r.revenue - cashOut)}</strong><small>{t("admin.ecoCashNote")}</small></div>
           </div>
 

@@ -72,8 +72,14 @@ public sealed record EconomicsReport(
     /// </summary>
     decimal ChargedPaid,
     decimal ChargedBonus,
-    /// <summary>Real money taken for calls minus what all the calls cost: bonus calls are a cost with no income.</summary>
-    decimal CallMarginPaid);
+    /// <summary>Real money taken for calls minus what those same calls cost (the real-money share of each call).</summary>
+    decimal CallMarginPaid,
+    /// <summary>
+    /// What calls paid with bonus/promo credits and trial calls cost us: marketing spend, not a loss on the margin.
+    /// </summary>
+    decimal PromoCost,
+    /// <summary>The admin's own top-ups (tests): left out of revenue.</summary>
+    decimal AdminPaid);
 
 public sealed record AdminCalls(int Calls, decimal Charged, decimal Cost, decimal TwilioVoice, decimal TwilioRelay, decimal Gemini, decimal TextAi);
 
@@ -199,7 +205,7 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
         var fromText = from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var toText = to.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-        var payments = new List<(DateOnly Day, decimal Amount, decimal? Fee)>();
+        var payments = new List<(DateOnly Day, decimal Amount, decimal? Fee, string Client)>();
         var otherAi = new Dictionary<DateOnly, decimal>();
         var twilio = new List<(DateOnly Day, string Category, decimal Usage, string? Unit, decimal Amount)>();
         await using (var connection = database.OpenConnection())
@@ -207,10 +213,10 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
             await using (var command = connection.CreateCommand())
             {
                 command.CommandText = """
-                    SELECT COALESCE(confirmed_at, created_at), credits_amount, fee_usd FROM stripe_payments
+                    SELECT COALESCE(confirmed_at, created_at), credits_amount, fee_usd, client_id FROM stripe_payments
                     WHERE status = 'Confirmed' AND COALESCE(confirmed_at, created_at) >= $from AND COALESCE(confirmed_at, created_at) < $to
                     UNION ALL
-                    SELECT COALESCE(confirmed_at, received_at, created_at), credits_amount, '0' FROM ton_payments
+                    SELECT COALESCE(confirmed_at, received_at, created_at), credits_amount, '0', client_id FROM ton_payments
                     WHERE COALESCE(status, 'Confirmed') = 'Confirmed'
                       AND COALESCE(confirmed_at, received_at, created_at) >= $from AND COALESCE(confirmed_at, received_at, created_at) < $to
                     """;
@@ -222,7 +228,8 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
                     payments.Add((
                         DateOnly.FromDateTime(DateTimeOffset.Parse(reader.GetString(0), CultureInfo.InvariantCulture).UtcDateTime),
                         Money(reader.GetValue(1)) ?? 0m,
-                        reader.IsDBNull(2) ? null : Money(reader.GetValue(2))));
+                        reader.IsDBNull(2) ? null : Money(reader.GetValue(2)),
+                        reader.GetString(3)));
                 }
             }
 
@@ -271,6 +278,9 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
         }
 
         bool IsAdmin(CallMoney call) => call.UserId is not null && adminIds.Contains(call.UserId);
+        var adminClients = adminIds.Select(id => Guid.TryParse(id, out var guid) ? $"user-{guid:N}" : id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var adminPaid = payments.Where(payment => adminClients.Contains(payment.Client)).Sum(payment => payment.Amount);
+        payments = payments.Where(payment => !adminClients.Contains(payment.Client)).ToList();
         var calls = all.Where(call => !IsAdmin(call)).ToList();
         var admin = all.Where(IsAdmin).ToList();
 
@@ -308,7 +318,11 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
             }
         }
 
-        var chargedPaid = Math.Round(calls.Sum(call => call.Charged * (call.UserId is null ? 0m : paidShare.GetValueOrDefault(call.UserId))), 2, MidpointRounding.AwayFromZero);
+        // A trial call is free, so it is promotion whoever makes it.
+        decimal ShareOf(CallMoney call) => call.Trial || call.UserId is null ? 0m : paidShare.GetValueOrDefault(call.UserId);
+        var chargedPaid = Math.Round(calls.Sum(call => call.Charged * ShareOf(call)), 2, MidpointRounding.AwayFromZero);
+        var costPaid = calls.Sum(call => call.Cost * ShareOf(call));
+        var promoCost = calls.Sum(call => call.Cost) - costPaid;
         var chargedAll = calls.Sum(call => call.Charged);
 
         // Twilio's categories nest ("calls" holds "calls-outbound"); "totalprice" is the whole bill of the day.
@@ -375,7 +389,9 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
                 admin.Sum(call => call.TextAi)),
             chargedPaid,
             chargedAll - chargedPaid,
-            chargedPaid - callCost);
+            Math.Round(chargedPaid - costPaid, 4),
+            Math.Round(promoCost, 4),
+            adminPaid);
     }
 
     private static decimal? Money(object? value) =>
