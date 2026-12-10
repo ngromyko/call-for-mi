@@ -352,6 +352,7 @@ export const messages = {
       decline: "Отклонить"
     },
     auth: {
+      tooManyAttempts: "Слишком много попыток. Подождите немного и попробуйте снова.",
       callReason: "Чтобы позвонить, войдите в аккаунт.",
       eyebrow: "Аккаунт",
       loginTitle: "Вход",
@@ -1221,6 +1222,7 @@ export const messages = {
       decline: "Decline"
     },
     auth: {
+      tooManyAttempts: "Too many attempts. Please wait a little and try again.",
       callReason: "Sign in to make the call.",
       eyebrow: "Account",
       loginTitle: "Log in",

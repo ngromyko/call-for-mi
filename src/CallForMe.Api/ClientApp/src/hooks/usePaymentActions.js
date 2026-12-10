@@ -1,6 +1,6 @@
 import { trackPurchase } from "../utils/adsTracking.js";
 import { useCallback } from "react";
-import { apiClient } from "../api/client.js";
+import { apiClient, errorText } from "../api/client.js";
 import { wait } from "../utils/callMetrics.js";
 import { formatBalance, getClientId } from "../utils/format.js";
 
@@ -26,7 +26,7 @@ export function usePaymentActions({
       afterSuccess?.();
       showToast(t("promo.applied"));
     } catch (error) {
-      showToast(error.message || t("promo.failed"), "error");
+      showToast(errorText(error, t) || t("promo.failed"), "error");
     }
   }, [authRef, setBalance, showToast, t]);
 

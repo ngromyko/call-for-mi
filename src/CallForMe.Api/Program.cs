@@ -136,6 +136,7 @@ builder.Services.AddHttpClient<TonApiClient>();
 builder.Services.AddHttpClient(nameof(TonPriceClient));
 builder.Services.AddHttpClient(nameof(FxRates));
 builder.Services.AddSingleton<FxRates>();
+builder.Services.AddRequestLimits();
 builder.Services.AddSingleton<TonPriceClient>();
 builder.Services.AddHttpClient<StripeCheckoutClient>();
 builder.Services.AddHttpClient<VoicePreviewService>();
@@ -241,6 +242,8 @@ app.Use(async (context, next) =>
 
     await next();
 });
+// Password, sign-up and promo code tries are limited per visitor (see RequestLimits).
+app.UseRateLimiter();
 app.UseWebSockets();
 app.UseDefaultFiles();
 app.UseStaticFiles(new StaticFileOptions

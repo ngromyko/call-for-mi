@@ -1,3 +1,4 @@
+import { errorText } from "../api/client.js";
 import { useEffect, useRef, useState } from "react";
 import { Dialog, Icon } from "./Dialog.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
@@ -214,7 +215,7 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
       await onSubmit({ username: username.trim(), password });
       onClose();
     } catch (apiError) {
-      setError(apiError.message || t("auth.failed"));
+      setError(errorText(apiError, t) || t("auth.failed"));
     }
   }
 

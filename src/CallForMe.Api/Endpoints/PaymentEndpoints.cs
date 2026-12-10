@@ -51,6 +51,13 @@ public static class PaymentEndpoints
                 return Results.ValidationProblem(errors);
             }
 
+            // A promo code goes on an account. A guest's balance can't pay for a call and isn't carried over on sign-up,
+            // so redeeming one as a guest would only burn the code.
+            if (CurrentUserId(context) is null)
+            {
+                return UserRequired();
+            }
+
             if (!CanUseBalance(context, request.ClientId.Trim(), admin.CurrentValue))
             {
                 return Results.Problem(title: "Forbidden", detail: "Промокод можно применить только к своему аккаунту.", statusCode: StatusCodes.Status403Forbidden);

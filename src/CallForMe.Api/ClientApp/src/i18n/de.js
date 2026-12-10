@@ -342,6 +342,7 @@ export const de = {
     decline: "Ablehnen"
   },
   auth: {
+    tooManyAttempts: "Zu viele Versuche. Bitte warte kurz und versuche es erneut.",
     callReason: "Melde dich an, um anzurufen.",
     eyebrow: "Konto",
     loginTitle: "Anmelden",

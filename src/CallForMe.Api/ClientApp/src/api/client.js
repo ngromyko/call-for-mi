@@ -17,6 +17,7 @@ export function errorText(error, t) {
   if (error?.status === 402 && problem?.code === "balance_required" && Number.isFinite(Number(problem.price))) {
     return t("call.oneMinuteCostProfile", { price: formatBalance(problem.price) });
   }
+  if (error?.status === 429) return t("auth.tooManyAttempts");
   return error?.message || "";
 }
 

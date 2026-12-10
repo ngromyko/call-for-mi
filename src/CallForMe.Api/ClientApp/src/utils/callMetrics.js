@@ -14,10 +14,27 @@ function normalizeNumber(phoneNumber, homeCountryCode = "+48") {
   return `+${full}`;
 }
 
+// The country codes the server knows (CallLanguages.ByCountry), longest first.
+const COUNTRY_CODES = ["+48", "+49", "+43", "+41", "+423", "+380", "+7", "+375", "+996", "+34", "+52", "+54", "+56", "+57",
+  "+51", "+58", "+593", "+598", "+506", "+33", "+32", "+352", "+377", "+39", "+378", "+420", "+44", "+1", "+61", "+64",
+  "+353", "+91", "+65", "+27", "+356"].sort((a, b) => b.length - a.length);
+
+// The country code a number without one gets: the country of the user's most recent call, as on the server
+// (CallEndpoints: "a number with no country code is taken to be in the country this user called last").
+export function homeCountryCode(calls) {
+  let last = null;
+  for (const call of calls || []) {
+    if (call?.id === "demo-call" || call?.isDemo || !call?.phoneNumber) continue;
+    if (!last || String(call.createdAt || "") > String(last.createdAt || "")) last = call;
+  }
+  const phone = String(last?.phoneNumber || "").trim();
+  return COUNTRY_CODES.find(code => phone.startsWith(code)) || "+48";
+}
+
 // The pricier destination this number goes to ({ code, perMinute }), or null at the base price.
-export function pricierDestination(config, phoneNumber) {
+export function pricierDestination(config, phoneNumber, home) {
   if (String(phoneNumber || "").replace(/\D/g, "").length < 3) return null;
-  const normalized = normalizeNumber(phoneNumber);
+  const normalized = normalizeNumber(phoneNumber, home || undefined);
   let best = null;
   for (const item of config?.callPrices || []) {
     for (const prefix of item.prefixes || []) {
@@ -31,9 +48,9 @@ export function pricierDestination(config, phoneNumber) {
 
 // The base price per minute, or, given a phone number, the price for that destination
 // (calls to the former USSR countries cost more; the server sends their prices in config.callPrices).
-export function callPrice(config, phoneNumber) {
+export function callPrice(config, phoneNumber, home) {
   const base = Number.isFinite(Number(config?.callPricePerMinute)) ? Number(config.callPricePerMinute) : 0.35;
-  const normalized = normalizeNumber(phoneNumber);
+  const normalized = normalizeNumber(phoneNumber, home || undefined);
   if (!normalized) return base;
   let best = null;
   for (const item of config?.callPrices || []) {

@@ -342,6 +342,7 @@ export const es = {
     decline: "Rechazar"
   },
   auth: {
+    tooManyAttempts: "Demasiados intentos. Espera un poco y vuelve a intentarlo.",
     callReason: "Inicia sesión para llamar.",
     eyebrow: "Cuenta",
     loginTitle: "Iniciar sesión",

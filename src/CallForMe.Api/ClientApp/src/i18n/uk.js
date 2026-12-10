@@ -342,6 +342,7 @@ export const uk = {
     decline: "Відхилити"
   },
   auth: {
+    tooManyAttempts: "Забагато спроб. Зачекайте трохи й спробуйте ще раз.",
     callReason: "Щоб зателефонувати, увійдіть в акаунт.",
     eyebrow: "Акаунт",
     loginTitle: "Вхід",

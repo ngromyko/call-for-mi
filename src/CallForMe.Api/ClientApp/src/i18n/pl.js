@@ -342,6 +342,7 @@ export const pl = {
     decline: "Odrzuć"
   },
   auth: {
+    tooManyAttempts: "Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.",
     callReason: "Zaloguj się, aby zadzwonić.",
     eyebrow: "Konto",
     loginTitle: "Logowanie",

@@ -5,7 +5,7 @@ import { DictationButton } from "./DictationButton.jsx";
 import { Dialog, Icon } from "./Dialog.jsx";
 import { callLanguages, defaultUserLanguage, rememberUserLanguage, remoteLanguages } from "../data/languages.js";
 import { callErrorText } from "../utils/callState.js";
-import { callPrice, pricierDestination } from "../utils/callMetrics.js";
+import { callPrice, homeCountryCode, pricierDestination } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
 import { saveDraft, takeDraft, takeRedial } from "../utils/redial.js";
 import { apiClient } from "../api/client.js";
@@ -27,8 +27,10 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
   const [summary, setSummary] = useState("");
   const [files, setFiles] = useState([]);
   const reading = files.some(file => file.status === "loading");
-  const pricePerMinute = callPrice(config, form.phoneNumber);
-  const pricier = pricierDestination(config, form.phoneNumber);
+  // A number typed without a country code is read in the country of the last call, as the server does.
+  const home = homeCountryCode(calls);
+  const pricePerMinute = callPrice(config, form.phoneNumber, home);
+  const pricier = pricierDestination(config, form.phoneNumber, home);
   // Not enough for a real minute: the main button leads to the top-up, a free trial still works.
   // A guest has no balance yet; signing in comes first, and new accounts get a welcome bonus.
   const lowBalance = !guest && Number(balance?.balance || 0) < pricePerMinute;
