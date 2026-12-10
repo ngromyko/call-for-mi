@@ -6,6 +6,7 @@ import "./styles/index.css";
 import { startAdsTracking } from "./utils/adsTracking.js";
 import { trackViewportBottom } from "./utils/viewportBottom.js";
 import { readFacebookRedirect } from "./utils/facebookLogin.js";
+import { readGoogleRedirect } from "./utils/googleRedirect.js";
 import { readTelegramRedirect } from "./utils/telegramRedirect.js";
 import { returnToConsentPage } from "./utils/oauthConsent.js";
 import { prepareTelegramMiniApp } from "./utils/telegramMiniApp.js";
@@ -15,6 +16,7 @@ startAdsTracking();
 prepareTelegramMiniApp();
 // Before the app starts and rewrites the address: back from Facebook's login page with a token after "#".
 readFacebookRedirect();
+readGoogleRedirect();
 // Back from Telegram's sign-in page with ?code=… (the way in on phones).
 readTelegramRedirect();
 // An AI assistant asking to connect (OAuth consent), also when a sign-in it started just came back to the root.

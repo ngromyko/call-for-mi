@@ -6,7 +6,8 @@ import { isAdminPath, onHistoryView, showView, startHistory } from "../utils/rou
 import { syncPush } from "../utils/device.js";
 import { isInAppBrowser } from "../utils/inAppBrowser.js";
 import { takeFacebookRedirect } from "../utils/facebookLogin.js";
-import { takeTelegramRedirect, telegramRedirectUri } from "../utils/telegramRedirect.js";
+import { startGoogleRedirect, takeGoogleRedirect } from "../utils/googleRedirect.js";
+import { startTelegramRedirect, takeTelegramRedirect, telegramRedirectUri } from "../utils/telegramRedirect.js";
 import { applyTelegramStartParam, telegramInitData } from "../utils/telegramMiniApp.js";
 import { useAdminActions } from "./useAdminActions.js";
 import { useAppData } from "./useAppData.js";
@@ -232,7 +233,8 @@ export function useCallForMeApp() {
 
     async function boot() {
       try {
-        if (!await loadConfigPatiently()) {
+        const bootConfig = await loadConfigPatiently();
+        if (!bootConfig) {
           showToast(t("boot.configFailed"), "error");
           // Keep trying quietly; everything else still loads.
           const retry = setInterval(() => data.loadConfig().then(() => clearInterval(retry)).catch(() => {}), 5000);
@@ -240,6 +242,30 @@ export function useCallForMeApp() {
         const nextAuth = await apiClient.currentUser().catch(() => defaultAuth);
         data.setAuth(nextAuth);
         data.authRef.current = nextAuth;
+
+        // Sent here from Instagram or Facebook to sign in with Google: go straight to Google's account chooser
+        // (?signin=google), Telegram's sign-in page (?signin=telegram), or at least open the sign-in window (?signin=1).
+        const signInQuery = new URLSearchParams(window.location.search);
+        if (signInQuery.has("signin")) {
+          const target = signInQuery.get("signin");
+          signInQuery.delete("signin");
+          const rest = signInQuery.toString();
+          window.history.replaceState(window.history.state, "", window.location.pathname + (rest ? `?${rest}` : "") + window.location.hash);
+          if (!nextAuth?.authenticated && !isInAppBrowser()) {
+            const googleClientId = bootConfig?.googleAuth?.enabled ? bootConfig.googleAuth.clientId : "";
+            const telegramClientId = bootConfig?.telegramAuth?.enabled && bootConfig.telegramAuth.redirect ? bootConfig.telegramAuth.clientId : "";
+            if (target === "google" && googleClientId) {
+              startGoogleRedirect(googleClientId);
+              return;
+            }
+            if (target === "telegram" && telegramClientId) {
+              await startTelegramRedirect(telegramClientId);
+              return;
+            }
+            openAuth("login");
+          }
+        }
+
         await data.loadBalance(nextAuth).catch(() => {});
         await data.loadTonDepositInfo().catch(() => {});
         await data.loadCalls();
@@ -265,13 +291,13 @@ export function useCallForMeApp() {
           showToast(t("auth.facebookFailed"), "error");
         }
 
-        // Sent here from Instagram or Facebook to sign in with Google: open the sign-in window straight away.
-        const signInQuery = new URLSearchParams(window.location.search);
-        if (signInQuery.has("signin")) {
-          signInQuery.delete("signin");
-          const rest = signInQuery.toString();
-          window.history.replaceState(window.history.state, "", window.location.pathname + (rest ? `?${rest}` : "") + window.location.hash);
-          if (!nextAuth?.authenticated && !isInAppBrowser()) openAuth("login");
+        // Back from Google's own page (the way in from Instagram and Facebook): finish signing in.
+        const google = takeGoogleRedirect();
+        if (google.token) {
+          await authActionsRef.current.submitGoogleAuth({ accessToken: google.token })
+            .catch(error => showToast(error.message || t("auth.googleFailed"), "error"));
+        } else if (google.error) {
+          showToast(t("auth.googleFailed"), "error");
         }
 
         // Back from Telegram's sign-in page (the way in on phones): the server trades the code for the id_token.

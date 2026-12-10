@@ -27,5 +27,9 @@ public static class AdminPageEndpoints
         app.MapGet("/auth/facebook/callback", () => File.Exists(adminHtmlPath)
             ? Results.File(adminHtmlPath, "text/html")
             : Results.NotFound());
+        // Google's own page (the way in from Instagram and Facebook) comes back here the same way.
+        app.MapGet("/auth/google/callback", () => File.Exists(adminHtmlPath)
+            ? Results.File(adminHtmlPath, "text/html")
+            : Results.NotFound());
     }
 }

@@ -27,9 +27,9 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
   const [inApp] = useState(isInAppBrowser);
   const [inAppHint, setInAppHint] = useState(false);
 
-  const leaveInAppBrowser = async () => {
+  const leaveInAppBrowser = async (provider = "google") => {
     setError("");
-    const tried = openInExternalBrowser({ signIn: true });
+    const tried = openInExternalBrowser({ signIn: provider });
     // If the phone stayed here (old iOS, blocked intent), copy the link and say how to open it by hand.
     window.setTimeout(async () => {
       if (!tried || document.visibilityState === "visible") {
@@ -170,11 +170,10 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
 
   async function submitTelegram() {
     setError("");
-    // Inside Instagram or Facebook neither Telegram's popup nor its page hears back from the Telegram app. The Mini
-    // App does: it opens in Telegram and signs in by itself. An invite saved here goes along as the start parameter.
-    if (inApp && telegramAuth.miniAppUrl) {
-      const invite = (document.cookie.match(/(?:^|;\s*)cfm_ref=([A-Z0-9]{4,16})/) || [])[1];
-      window.location.href = `${telegramAuth.miniAppUrl}?startapp=${invite ? `ref_${invite}` : "ig"}`;
+    // Inside Instagram or Facebook Telegram's sign-in page never hears back from the Telegram app: the site reopens
+    // in the phone's own browser and goes straight on to Telegram's page there, like Google.
+    if (inApp && telegramClientId && telegramAuth.redirect) {
+      await leaveInAppBrowser("telegram");
       return;
     }
     // On a phone Telegram's popup turns into a separate view (inside Instagram and Facebook always) whose answer
@@ -261,7 +260,7 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
               <button
                 type="button"
                 className="social-login-button google-login"
-                onClick={inApp ? leaveInAppBrowser : submitGoogle}
+                onClick={inApp ? () => leaveInAppBrowser("google") : submitGoogle}
                 disabled={submitting || (!inApp && !googleReady)}
               >
                 <svg className="google-mark" viewBox="0 0 48 48" aria-hidden="true">

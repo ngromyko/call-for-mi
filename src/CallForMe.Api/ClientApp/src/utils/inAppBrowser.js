@@ -23,10 +23,11 @@ export function isIos() {
  * iOS 17+: Safari through its x-safari scheme.
  * Returns false when nothing could be tried; the caller then shows how to do it by hand.
  */
-export function openInExternalBrowser({ signIn = false } = {}) {
-  // ?signin=1 opens the sign-in window right away in the browser, so the person does not land on a bare home page.
+export function openInExternalBrowser({ signIn = "" } = {}) {
+  // ?signin=google (or telegram) goes straight on to that provider's sign-in page in the browser, ?signin=1 opens
+  // the sign-in window, so the person does not land on a bare home page.
   const url = new URL(window.location.href);
-  if (signIn) url.searchParams.set("signin", "1");
+  if (signIn) url.searchParams.set("signin", signIn === true ? "1" : signIn);
   const { href, host, pathname, search, hash } = url;
   // Telegram opens the phone's browser itself; an intent or x-safari link would stay inside its webview.
   if (openOutsideTelegram(href)) return true;
