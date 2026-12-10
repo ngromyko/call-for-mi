@@ -101,7 +101,6 @@ export function AppView({ app }) {
         <AuthDialog
           open={app.authDialog.open}
           mode={app.authDialog.mode}
-          reason={app.authDialog.reason}
           config={app.config}
           submitting={app.authSubmitting}
           onModeChange={mode => app.setAuthDialog(current => ({ ...current, mode }))}
@@ -198,7 +197,6 @@ export function AppView({ app }) {
       <AuthDialog
         open={app.authDialog.open}
         mode={app.authDialog.mode}
-        reason={app.authDialog.reason}
         config={app.config}
         submitting={app.authSubmitting}
         onModeChange={mode => app.setAuthDialog(current => ({ ...current, mode }))}

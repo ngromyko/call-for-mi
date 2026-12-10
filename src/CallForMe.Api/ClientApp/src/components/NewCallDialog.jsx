@@ -295,6 +295,13 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
           <span><strong>{t("newCall.autoPilot")}</strong><small>{t("newCall.autoPilotHelp")}</small></span>
         </label>
 
+        {/* A guest learns before pressing Call that signing in comes first, and that what they typed is kept. */}
+        {guest ? (
+          <p className="guest-call-note">
+            <Icon>lock</Icon>
+            <span>{t("auth.callReason")}</span>
+          </p>
+        ) : null}
         <div className="modal-actions">
           <button type="button" className="secondary-button" onClick={onClose}>{t("dialogs.cancel")}</button>
           {lowBalance ? (

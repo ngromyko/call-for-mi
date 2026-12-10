@@ -339,7 +339,7 @@ export const pl = {
     decline: "Odrzuć"
   },
   auth: {
-    callReason: "Aby zadzwonić, zaloguj się lub załóż konto. Numer i cel zapisaliśmy — po zalogowaniu formularz otworzy się wypełniony.",
+    callReason: "Zaloguj się, aby zadzwonić — numer i cel zostaną zachowane.",
     eyebrow: "Konto",
     loginTitle: "Logowanie",
     registerTitle: "Rejestracja",
