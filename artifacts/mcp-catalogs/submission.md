@@ -34,11 +34,12 @@ Do these first on the server:
 |---|---|---|---|
 | create_call | Start a phone call | write, openWorld | Start a phone call. The AI assistant phones the number and pursues the goal. |
 | get_call | Get a call | readOnly | Status, live transcript, questions for the user, summary of one call. |
-| list_calls | List calls | readOnly | The account's recent calls (without transcripts). |
+| list_calls | List calls | readOnly | The account's calls, newest first, without transcripts; limit, offset, status and search filters. |
 | send_call_message | Message the assistant on a call | write, openWorld | Tell the assistant on a live call what to say or answer its question. |
 | set_autopilot | Turn autopilot on or off | write, idempotent | Turn the assistant's autopilot on a live call on or off. |
 | end_call | Hang up a call | **destructive**, idempotent | Hang up a live call. |
 | get_balance | Get credit balance | readOnly | Credit balance of the account. |
+| get_stats | Get call statistics | readOnly | Totals over all calls: count, by status, minutes, credits spent, top destinations. |
 | top_up | Get top-up payment details | readOnly | Payment details to add credits: GRAM (Toncoin) or USDT on TON. |
 | check_payment | Check for a payment | write, idempotent | Look for the user's incoming payment now; returns balance and recent top-ups. |
 | redeem_promo_code | Redeem a promo code | write | Apply a promo code to the account. |

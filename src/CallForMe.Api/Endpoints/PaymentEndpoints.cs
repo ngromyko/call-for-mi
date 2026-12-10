@@ -17,9 +17,16 @@ public static class PaymentEndpoints
     {
         app.MapGet("/api/balance/{clientId}", async (
             string clientId,
+            HttpContext context,
+            IOptionsMonitor<AdminOptions> admin,
             IBillingRepository billing,
             CancellationToken cancellationToken) =>
         {
+            if (!CanUseBalance(context, clientId.Trim(), admin.CurrentValue))
+            {
+                return Results.Problem(title: "Forbidden", detail: "Это не ваш баланс.", statusCode: StatusCodes.Status403Forbidden);
+            }
+
             if (!IsValidClientId(clientId))
             {
                 return Results.ValidationProblem(new Dictionary<string, string[]>
@@ -33,6 +40,8 @@ public static class PaymentEndpoints
 
         app.MapPost("/api/promocodes/redeem", async (
             RedeemPromoCodeRequest request,
+            HttpContext context,
+            IOptionsMonitor<AdminOptions> admin,
             IBillingRepository billing,
             CancellationToken cancellationToken) =>
         {
@@ -40,6 +49,11 @@ public static class PaymentEndpoints
             if (errors.Count > 0)
             {
                 return Results.ValidationProblem(errors);
+            }
+
+            if (!CanUseBalance(context, request.ClientId.Trim(), admin.CurrentValue))
+            {
+                return Results.Problem(title: "Forbidden", detail: "Промокод можно применить только к своему аккаунту.", statusCode: StatusCodes.Status403Forbidden);
             }
 
             var (balance, error) = await billing.RedeemPromoCodeAsync(

@@ -11,6 +11,11 @@ namespace CallForMe.Api.Endpoints;
 
 public static class CallEndpoints
 {
+    internal const int MaxParallelCalls = 3;
+
+    internal static bool IsLiveStatus(CallStatus status) =>
+        status is CallStatus.Created or CallStatus.Queued or CallStatus.Calling or CallStatus.Ringing or CallStatus.InProgress;
+
     public static void MapCallEndpoints(this WebApplication app)
     {
         app.MapGet("/api/calls", async (HttpContext context, ICallRepository repository, CancellationToken cancellationToken) =>
@@ -59,7 +64,20 @@ public static class CallEndpoints
 
             // People type numbers as they see them: with spaces, without "+", without the country code.
             // A number with no country code is taken to be in the country this user called last.
-            var lastCall = (await repository.ListForUserAsync(userId.Value, cancellationToken)).FirstOrDefault();
+            var userCalls = await repository.ListForUserAsync(userId.Value, cancellationToken);
+            var lastCall = userCalls.FirstOrDefault();
+
+            // An assistant told to "call twenty shops" must not open twenty paid lines at once. Calls stuck in a live
+            // status for hours (a lost webhook) do not count.
+            var liveCalls = userCalls.Count(call => IsLiveStatus(call.Status) && call.CreatedAt > DateTimeOffset.UtcNow.AddHours(-2));
+            if (liveCalls >= MaxParallelCalls)
+            {
+                return Results.Problem(
+                    title: "Too many calls at once",
+                    detail: $"Сейчас идёт {liveCalls} звонка: одновременно можно не больше {MaxParallelCalls}. Дождитесь, пока один закончится.",
+                    statusCode: StatusCodes.Status429TooManyRequests);
+            }
+
             if (PhoneNumbers.Normalize(request.PhoneNumber, CallLanguages.CountryCode(lastCall?.PhoneNumber)) is { } phoneNumber)
             {
                 request = request with { PhoneNumber = phoneNumber };

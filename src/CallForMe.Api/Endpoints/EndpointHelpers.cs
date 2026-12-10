@@ -76,6 +76,18 @@ internal static class EndpointHelpers
 
     internal static string BalanceClientId(Guid userId) => $"user-{userId:N}";
 
+    /// <summary>
+    /// An account's balance ("user-…") is only for that account (or the admin). A guest's balance id is a random id
+    /// made on their device, which nobody else knows, so it stays open as before.
+    /// </summary>
+    internal static bool CanUseBalance(HttpContext context, string clientId, AdminOptions admin)
+    {
+        if (!clientId.StartsWith("user-", StringComparison.OrdinalIgnoreCase)) return true;
+        var userId = CurrentUserId(context);
+        return userId is not null && string.Equals(clientId, BalanceClientId(userId.Value), StringComparison.OrdinalIgnoreCase)
+               || IsAdmin(context.Request, admin);
+    }
+
     internal static bool CanAccessCall(CallSession call, Guid? userId) =>
         userId is not null && call.UserId == userId;
 

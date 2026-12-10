@@ -116,9 +116,15 @@ builder.Services.AddAuthentication(UserCookieScheme)
     });
 builder.Services.AddSignalR()
     .AddJsonProtocol(options =>
-        options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+    {
+        options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        options.PayloadSerializerOptions.TypeInfoResolver = CallForMe.Api.Contracts.PublicJson.Resolver();
+    });
 builder.Services.ConfigureHttpJsonOptions(options =>
-    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    options.SerializerOptions.TypeInfoResolver = CallForMe.Api.Contracts.PublicJson.Resolver();
+});
 builder.Services.AddHttpClient<TwilioCallService>();
 builder.Services.AddHttpClient<TwilioBrowserCalls>();
 builder.Services.AddHttpClient<UserAvatars>();
