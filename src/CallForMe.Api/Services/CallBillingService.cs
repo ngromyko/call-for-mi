@@ -27,7 +27,7 @@ public sealed class CallBillingService
         // A call nobody answered costs the user nothing (its prepaid minute is refunded), and Twilio does not bill it either.
         var durationSeconds = call.AnsweredAt is null ? 0 : call.DurationSeconds ?? EstimateDurationSeconds(call);
         var billedSeconds = durationSeconds <= 0 ? 0 : Math.Max(60, durationSeconds);
-        // Users pay, and Twilio bills, per started minute.
+        // Twilio bills per started minute; users pay per second (rounded up to the cent).
         var billedMinutes = billedSeconds <= 0 ? 0 : (billedSeconds + 59) / 60;
         // ConversationRelay runs only on the text engine; the AI is counted from tokens (see CallEconomics).
         if (string.Equals(call.Engine, CallEngineOptions.GeminiLive, StringComparison.Ordinal))
@@ -39,7 +39,7 @@ public sealed class CallBillingService
             destination.TwilioConversationRelayRatePerMinute +
             destination.AiEstimatedRatePerMinute;
         var providerCost = Money(providerRate * billedMinutes);
-        var customerCost = Money(destination.CustomerRatePerMinute * billedMinutes);
+        var customerCost = billedSeconds <= 0 ? 0m : Math.Ceiling(destination.CustomerRatePerMinute * billedSeconds / 60m * 100m) / 100m;
 
         return new CallBilling
         {

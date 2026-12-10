@@ -101,13 +101,13 @@ public class CostTrackingTests
             var day = DateOnly.FromDateTime(DateTime.UtcNow);
             var when = DateTimeOffset.UtcNow.ToString("O");
 
-            // A Gemini call to Belarus, 2 started minutes at 1.45 = 2.90, with Twilio's price and Gemini tokens.
+            // A Gemini call to Belarus, 90 s at 1.45 per minute, per second: 2.175, rounded up to 2.18; with Twilio's price and Gemini tokens.
             var gemini = await AddCallAsync(database, "+375291234567", 90, "GeminiLive", null);
             await ledger.SetAsync(gemini, CostComponents.TwilioVoice, 1.242m, CostSources.Actual, null, CancellationToken.None);
             await ledger.SetGeminiAsync(gemini, new GeminiTokenUsage { AudioInput = 100_000, AudioOutput = 10_000 }, "gemini-4-live", CancellationToken.None);
-            // A ConversationRelay call to the US, 1 minute at 0.50, no price from Twilio: its rate is used.
+            // A ConversationRelay call to the US, 40 s at 0.35 per minute: 0.2333, rounded up to 0.24; no price from Twilio: its rate is used.
             var usCall = await AddCallAsync(database, "+12025550100", 40, "ConversationRelay", """{"twilioVoiceRatePerMinute":0.014}""");
-            // Its client paid 0.25 of real money for 0.50 spent: half of that call was paid for, the rest is bonus.
+            // Its client paid 0.12 of real money for 0.24 spent: half of that call was paid for, the rest is bonus.
             var payer = Guid.NewGuid();
             await ledger.AddTextAiAsync(CallCostLedger.OtherKey(DateTimeOffset.UtcNow), 1_000_000, 0, 0, "gpt-5.4-mini", CancellationToken.None);
             // The admin's own test call: left out of the figures, shown apart.
@@ -120,7 +120,7 @@ public class CostTrackingTests
                 UPDATE calls SET user_id = '{adminId}' WHERE id = '{adminCall}';
                 UPDATE calls SET user_id = '{payer}' WHERE id = '{usCall}';
                 INSERT INTO stripe_payments (id, client_id, reference, session_id, currency, amount_minor, credits_amount, status, created_at, confirmed_at)
-                VALUES ('p0', 'user-{payer:N}', 'R0', 'cs0', 'usd', 25, '0.25', 'Confirmed', '2020-01-01T00:00:00Z', '2020-01-01T00:00:00Z');
+                VALUES ('p0', 'user-{payer:N}', 'R0', 'cs0', 'usd', 12, '0.12', 'Confirmed', '2020-01-01T00:00:00Z', '2020-01-01T00:00:00Z');
                 INSERT INTO stripe_payments (id, client_id, reference, session_id, currency, amount_minor, credits_amount, status, created_at, confirmed_at, fee_usd)
                 VALUES ('p1', 'user-x', 'R1', 'cs1', 'usd', 1000, '10', 'Confirmed', '{when}', '{when}', '0.59');
                 INSERT INTO ton_payments (id, client_id, external_id, comment, wallet_address, ton_amount, credits_amount, status, created_at, received_at)
@@ -136,24 +136,24 @@ public class CostTrackingTests
             Assert.Equal(15m, report.Revenue);
             Assert.Equal(0.59m, report.StripeFees);
             Assert.Equal(2, report.Calls);
-            Assert.Equal(3.40m, report.Charged);
+            Assert.Equal(2.42m, report.Charged);              // 2.18 + 0.24
             Assert.Equal(1.256m, report.TwilioVoice);            // 1.242 actual + 0.014 by rate
             Assert.Equal(0.014m, report.TwilioVoiceTariff);
             Assert.Equal(1, report.CallsWithTariffVoice);
             Assert.Equal(0.078m, report.TwilioRelay);            // relay 0.07 on the ConversationRelay call, a 2-minute stream 0.008 on Gemini
             Assert.Equal(0.42m, report.Gemini);                  // 100k × 3 + 10k × 12, per million
             Assert.Equal(0.75m, report.OtherAi);
-            Assert.Equal(3.40m - 1.256m - 0.078m - 0.42m, report.CallMargin);
+            Assert.Equal(2.42m - 1.256m - 0.078m - 0.42m, report.CallMargin);
             Assert.Equal(3.5m, report.TwilioBilled);
             Assert.Equal(1.312m, report.TwilioBilledCalls);
             Assert.Equal(1.15m, report.TwilioBilledNumbers);
-            Assert.Equal(0.25m, report.ChargedPaid);
-            Assert.Equal(3.15m, report.ChargedBonus);
-            // The US call (cost 0.014 voice + 0.07 relay) is half real money: 0.25 − 0.042 is margin, the rest promo.
-            Assert.Equal(0.208m, report.CallMarginPaid);
+            Assert.Equal(0.12m, report.ChargedPaid);
+            Assert.Equal(2.30m, report.ChargedBonus);
+            // The US call (cost 0.014 voice + 0.07 relay) is half real money: 0.12 − 0.042 is margin, the rest promo.
+            Assert.Equal(0.078m, report.CallMarginPaid);
             Assert.Equal(1.256m + 0.078m + 0.42m - 0.042m, report.PromoCost);
             Assert.Equal(1, report.Admin.Calls);
-            Assert.Equal(0.50m, report.Admin.Charged);
+            Assert.Equal(0.35m, report.Admin.Charged);        // 60 s to Poland at 0.35
             Assert.Equal(0.0715m, report.Admin.TwilioVoice);
             Assert.Equal(0.023m, report.Admin.Gemini);              // no tokens recorded: Google's per-minute estimate
         });

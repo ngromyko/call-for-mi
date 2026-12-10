@@ -1,7 +1,6 @@
 import { Icon } from "./Dialog.jsx";
 import { RecordingPlayer } from "./RecordingPlayer.jsx";
 import { callDurationSeconds, callErrorText, callStatusMeta, isDemoCall, isLive, statusName } from "../utils/callState.js";
-import { formatDuration } from "../utils/format.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
 const verdicts = {
@@ -66,13 +65,11 @@ export function CallSummary({ call, onRedial, openedWith = null }) {
   }
 
   const verdict = verdicts[summary.result];
-  const duration = callDurationSeconds(call);
   return (
     <section key="result" className={`result-card verdict-${verdict ? summary.result : "neutral"}${settled}`}>
       <div className="result-verdict">
         <Icon>{verdict ? verdict.icon : "summarize"}</Icon>
         <span>{verdict ? t(verdict.key) : t("conversation.summaryTitle")}</span>
-        {duration > 0 ? <time>{formatDuration(duration)}</time> : null}
       </div>
       <h2>{summary.outcome || t("conversation.summaryFallbackOutcome")}</h2>
       {summary.keyPoint ? <p className="result-point">{summary.keyPoint}</p> : null}

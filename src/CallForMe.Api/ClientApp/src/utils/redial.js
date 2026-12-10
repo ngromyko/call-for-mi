@@ -41,12 +41,27 @@ export function saveDraft(form) {
 function readDraft() {
   try {
     const value = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
-    if (value?.form && Date.now() - Number(value.at || 0) < DRAFT_TTL_MS) return value.form;
+    if (value?.form && Date.now() - Number(value.at || 0) < DRAFT_TTL_MS) {
+      const form = cleanDraft(value.form);
+      if (form) return form;
+    }
     localStorage.removeItem(DRAFT_KEY);
   } catch {
     // Nothing usable.
   }
   return null;
+}
+
+// The draft goes straight into the form, which calls string methods on its fields: a stored value of the
+// wrong shape (edited by hand, left by an older version) is dropped rather than allowed to break the page.
+function cleanDraft(form) {
+  if (typeof form !== "object" || Array.isArray(form)) return null;
+  if (typeof form.phoneNumber !== "string" || typeof form.prompt !== "string") return null;
+  const draft = { phoneNumber: form.phoneNumber, prompt: form.prompt };
+  if (typeof form.userLanguage === "string" && form.userLanguage) draft.userLanguage = form.userLanguage;
+  if (typeof form.language === "string" && form.language) draft.language = form.language;
+  if (typeof form.autoPilot === "boolean") draft.autoPilot = form.autoPilot;
+  return draft;
 }
 
 export function hasDraft() {

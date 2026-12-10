@@ -1,3 +1,4 @@
+import { DISPLAY_CURRENCIES } from "../utils/money.js";
 import { useState } from "react";
 import { Dialog, Icon } from "./Dialog.jsx";
 import { InvitePanel } from "./InvitePanel.jsx";
@@ -11,7 +12,7 @@ import { useDevice } from "../hooks/useDevice.js";
 import { isTelegramMiniApp } from "../utils/telegramMiniApp.js";
 
 // The account tab: who is signed in, the balance, a few settings, and the assistant connection.
-export function AccountPanel({ auth, balance, config, isAdmin, onOpenAuth, onLogout, onOpenSettings, onOpenTopup, onCopy }) {
+export function AccountPanel({ money, auth, balance, config, isAdmin, onOpenAuth, onLogout, onOpenSettings, onOpenTopup, onCopy }) {
   const { locale, locales, setLocale, t } = useI18n();
   const authenticated = !!auth?.authenticated;
   const name = authenticated ? (auth.user.displayName || auth.user.username) : t("sidebar.guest");
@@ -83,6 +84,16 @@ export function AccountPanel({ auth, balance, config, isAdmin, onOpenAuth, onLog
             ))}
           </select>
         </label>
+        {money ? (
+          <label className="acct-row">
+            <Icon>payments</Icon>
+            <span>{t("account.currency")}</span>
+            <select className="acct-select" value={money.chosenCurrency} onChange={event => money.chooseCurrency(event.target.value)}>
+              <option value="">{t("account.currencyAuto", { currency: money.autoCurrency })}</option>
+              {DISPLAY_CURRENCIES.map(code => <option key={code} value={code}>{code}</option>)}
+            </select>
+          </label>
+        ) : null}
         {authenticated && config.voices?.length ? <VoicePicker voices={config.voices} preview={Boolean(config.voicePreview)} /> : null}
         {showPush ? (
           <div className="acct-row">

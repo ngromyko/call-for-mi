@@ -1,3 +1,4 @@
+import { formatMoney } from "./money.js";
 export function formatPhone(phone, t) {
   return phone || t("call.chooseNumber");
 }
@@ -57,7 +58,13 @@ export function formatShortDate(value) {
   }).format(new Date(value));
 }
 
+// A balance or price for the user: credits shown as money in their currency (see money.js).
 export function formatBalance(value) {
+  return formatMoney(value);
+}
+
+// Credits as a plain number, for the admin pages, which count in credits.
+export function formatCredits(value) {
   const amount = Number(value || 0);
   return Number.isFinite(amount)
     ? amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -78,13 +85,25 @@ export function getClientId(auth) {
   if (auth?.authenticated && auth.balanceClientId) return auth.balanceClientId;
 
   const key = "callforme_client_id";
-  let clientId = localStorage.getItem(key);
+  let clientId = memoryClientId;
+  try {
+    clientId = localStorage.getItem(key) || memoryClientId;
+  } catch {
+    // Site data blocked: reading throws. The id then lives in memory for this visit.
+  }
   if (!clientId) {
     clientId = crypto.randomUUID ? crypto.randomUUID() : `client-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-    localStorage.setItem(key, clientId);
+    try {
+      localStorage.setItem(key, clientId);
+    } catch {
+      // Kept in memory below.
+    }
   }
+  memoryClientId = clientId;
   return clientId;
 }
+
+let memoryClientId = "";
 
 export const USDT_TON_JETTON_MASTER = "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs";
 

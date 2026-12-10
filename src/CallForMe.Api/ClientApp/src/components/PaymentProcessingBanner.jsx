@@ -19,7 +19,8 @@ export function PaymentProcessingBanner({ payments, checking, onRefresh, onCopyC
             <strong>{t("topup.processingTitle")}</strong>
             <span>{t("topup.processingText", {
               amount: amountText(item),
-              currency: item.currency,
+              // The server still calls the coin TON; everywhere else in the wallet it is named GRAM.
+              currency: item.currency === "USDT" ? "USDT" : "GRAM",
               credits: formatBalance(item.creditsAmount)
             })}</span>
             <button type="button" className="inline-copy-button" onClick={() => onCopyComment(item.comment)}>

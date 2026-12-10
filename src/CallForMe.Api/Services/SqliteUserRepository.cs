@@ -520,7 +520,7 @@ public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonito
         return (Guid.Parse(reader.GetString(0)), reader.GetString(1).StartsWith("f-", StringComparison.Ordinal));
     }
 
-    public static string NormalizeUsername(string username) => username.Trim().ToLowerInvariant();
+    public static string NormalizeUsername(string? username) => (username ?? "").Trim().ToLowerInvariant();
 
     private static bool IsValidUsername(string username) =>
         username.Length is >= 3 and <= 24 &&

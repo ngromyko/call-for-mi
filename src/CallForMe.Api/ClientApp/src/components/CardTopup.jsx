@@ -3,21 +3,30 @@ import { Icon } from "./Dialog.jsx";
 import { apiClient } from "../api/client.js";
 import { callPrice } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
+import { moneyCurrency } from "../utils/money.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { openOutsideTelegram } from "../utils/telegramMiniApp.js";
 
 const packs = [5, 10, 20, 50];
 
-function formatMoney(amount, currency, locale) {
+function formatMoney(amount, currency, locale, digits = 2) {
   try {
-    return new Intl.NumberFormat(locale, { style: "currency", currency: String(currency || "usd").toUpperCase() }).format(amount);
+    // A trailing dot ("грн.") would double up where the sum ends a sentence.
+    return new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: String(currency || "usd").toUpperCase(),
+      minimumFractionDigits: digits,
+      maximumFractionDigits: 2
+    }).format(amount).replace(/\.$/, "");
   } catch {
     return `${amount.toFixed(2)} ${String(currency || "").toUpperCase()}`;
   }
 }
 
-// Buying credits by card, Apple Pay, Google Pay or BLIK. The person picks how many credits they want and
+// Topping up by card, Apple Pay, Google Pay or BLIK. The person picks how much to add (in credits, 1 credit = 1 USD) and
 // is sent to Stripe's own payment page; the card is never typed on this site.
+// The amount is picked in dollars everywhere in this form (packs, field, range), since that is what the field takes;
+// the packs show the visitor's own currency beneath, and the price and Pay button show the real charge.
 export function CardTopup({ config, methodPicker }) {
   const { t, locale } = useI18n();
   const stripe = config.stripePayments || {};
@@ -35,6 +44,7 @@ export function CardTopup({ config, methodPicker }) {
   const total = formatMoney(value * price, stripe.currency, locale);
   const pricePerMinute = callPrice(config);
   const minutes = pricePerMinute > 0 ? Math.floor(value / pricePerMinute) : 0;
+  const localShown = moneyCurrency() !== "USD";
 
   async function pay(event) {
     event.preventDefault();
@@ -67,8 +77,8 @@ export function CardTopup({ config, methodPicker }) {
             aria-pressed={value === pack}
             onClick={() => setCredits(String(pack))}
           >
-            <strong>{pack}</strong>
-            <span>{t("topup.credits")}</span>
+            <strong>{formatMoney(pack, "usd", locale, 0)}</strong>
+            {localShown ? <span>≈ {formatBalance(pack)}</span> : null}
             {pricePerMinute > 0 ? <small>{t("topup.packMinutes", { minutes: Math.floor(pack / pricePerMinute) })}</small> : null}
           </button>
         ))}

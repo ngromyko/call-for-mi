@@ -4,6 +4,7 @@
 @import "./layout.css"; /* App shell and navigation */
 @import "./history.css"; /* Home screen and call history */
 @import "./call.css"; /* Call screen */
+@import "./conversation-cats.css"; /* Cats behind the conversation */
 @import "./dialogs.css"; /* Dialogs */
 @import "./new-call.css"; /* New call form */
 @import "./wallet.css"; /* Wallet and top-up */

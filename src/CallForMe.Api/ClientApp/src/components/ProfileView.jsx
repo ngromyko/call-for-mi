@@ -4,6 +4,7 @@ import { WalletPanel } from "./WalletPanel.jsx";
 // The Account or Wallet screen. On phones it fills the sidebar; on desktop it opens in the main column,
 // so the sidebar and the navigation stay where they are.
 export function ProfileView({
+  money,
   view,
   auth,
   balance,
@@ -24,6 +25,7 @@ export function ProfileView({
   if (view === "account") {
     return (
       <AccountPanel
+        money={money}
         auth={auth}
         balance={balance}
         config={config}

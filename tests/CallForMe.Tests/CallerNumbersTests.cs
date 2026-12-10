@@ -74,8 +74,8 @@ public class ElevenLabsVoicesTests
 public class CallPricingTests
 {
     [Theory]
-    [InlineData("+48571484582", 0.50)]   // Poland: base price
-    [InlineData("+12125550100", 0.50)]   // US: base price
+    [InlineData("+48571484582", 0.35)]   // Poland: base price
+    [InlineData("+12125550100", 0.35)]   // US: base price
     [InlineData("+79161234567", 1.05)]   // Russia: 2 x (0.4348 + 0.08)
     [InlineData("+77011234567", 1.20)]   // Kazakhstan shares +7
     [InlineData("+380671234567", 1.00)]  // Ukraine
@@ -83,4 +83,18 @@ public class CallPricingTests
     [InlineData("+998901234567", 0.60)]  // Uzbekistan
     public void ChargesTwiceTheCostForDearDestinations(string number, double expected) =>
         Assert.Equal((decimal)expected, CallForMe.Api.Services.CallPricing.PerMinuteFor(number));
+
+    [Theory]
+    [InlineData("+48571484582", 61, 0.36, 0.70)]   // ceil(61 x 0.35 / 60 x 100) / 100 = ceil(35.58) / 100; 2 started minutes prepaid
+    [InlineData("+48571484582", 60, 0.35, 0.35)]   // exactly a minute: nothing to give back
+    [InlineData("+48571484582", 1, 0.01, 0.35)]    // 0.0058 rounds up to a cent; the first minute is always prepaid
+    [InlineData("+48571484582", 0, 0.00, 0.35)]
+    [InlineData("+48571484582", -5, 0.00, 0.35)]   // a nonsense negative length counts as zero
+    [InlineData("+12125550100", 150, 0.88, 1.05)]  // 0.875 rounds up; 3 started minutes
+    [InlineData("+79161234567", 90, 1.58, 2.10)]   // Russia at 1.05: 1.575 rounds up; 2 started minutes
+    public void Charges_per_second_rounded_up_to_the_cent_while_minutes_are_prepaid(string number, long seconds, double charged, double prepaid)
+    {
+        Assert.Equal((decimal)charged, CallForMe.Api.Services.CallPricing.ChargeForSeconds(number, seconds));
+        Assert.Equal((decimal)prepaid, CallForMe.Api.Services.CallPricing.PrepaidForSeconds(number, seconds));
+    }
 }

@@ -18,7 +18,9 @@ export function contextText(files) {
 
 // A drop area under the call's goal: documents the assistant can consult during the call
 // (a letter from the office, a contract, a list of questions). Files are read to text on the server.
-export function ContextFiles({ files, onChange }) {
+// Reading needs an account, so a guest sees the panel with a note to sign in instead of a picker
+// that would fail on every file.
+export function ContextFiles({ files, onChange, guest = false }) {
   const { t } = useI18n();
   const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
@@ -32,6 +34,7 @@ export function ContextFiles({ files, onChange }) {
   const patch = (id, values) => set(filesRef.current.map(file => (file.id === id ? { ...file, ...values } : file)));
 
   async function add(list) {
+    if (guest) return;
     const picked = [...list].slice(0, 5);
     const entries = picked.map(file => ({ id: `${Date.now()}-${Math.random()}`, name: file.name, size: file.size, status: "loading", text: "" }));
     set([...filesRef.current, ...entries]);
@@ -49,7 +52,9 @@ export function ContextFiles({ files, onChange }) {
         const code = error.problem?.detail;
         patch(id, {
           status: "error",
-          error: code === "no_text" ? t("newCall.contextNoText")
+          // 401: the session ended while the form was open; the file itself is fine.
+          error: error.status === 401 ? t("newCall.contextSignIn")
+            : code === "no_text" ? t("newCall.contextNoText")
             : code === "unsupported" ? t("newCall.contextUnsupported")
             : code === "too_large" ? t("newCall.contextTooBig")
             : t("newCall.contextError")
@@ -67,11 +72,12 @@ export function ContextFiles({ files, onChange }) {
         className={`context-drop${dragging ? " dragging" : ""}`}
         role="button"
         tabIndex={0}
-        onClick={() => inputRef.current?.click()}
+        aria-disabled={guest || undefined}
+        onClick={() => { if (!guest) inputRef.current?.click(); }}
         onKeyDown={event => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
-            inputRef.current?.click();
+            if (!guest) inputRef.current?.click();
           }
         }}
         onDragOver={event => {
@@ -88,7 +94,7 @@ export function ContextFiles({ files, onChange }) {
         <Icon>attach_file</Icon>
         <span>
           <strong>{t("newCall.contextTitle")}</strong>
-          <small>{t("newCall.contextHint")}</small>
+          <small>{guest ? t("newCall.contextSignIn") : t("newCall.contextHint")}</small>
         </span>
         <input
           ref={inputRef}

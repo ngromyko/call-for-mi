@@ -12,6 +12,13 @@ namespace CallForMe.Api.Endpoints;
 
 public static class AuthEndpoints
 {
+    // A body without a username or password is turned away before any lookup: nulls used to crash deep in
+    // the repository, and only for a username that exists, which told anyone which usernames are taken.
+    internal static IResult? MissingCredentials(AuthRequest? request, string title) =>
+        string.IsNullOrWhiteSpace(request?.Username) || string.IsNullOrEmpty(request.Password)
+            ? Results.Problem(title: title, detail: "Введите username и пароль.", statusCode: StatusCodes.Status400BadRequest)
+            : null;
+
     public static void MapAuthEndpoints(this WebApplication app)
     {
         app.MapGet("/api/auth/me", async (
@@ -43,6 +50,11 @@ public static class AuthEndpoints
             ReferralService referrals,
             CancellationToken cancellationToken) =>
         {
+            if (MissingCredentials(request, "Регистрация не удалась") is { } missing)
+            {
+                return missing;
+            }
+
             var (user, error) = await users.RegisterAsync(request.Username, request.Password, cancellationToken);
             if (user is null)
             {
@@ -74,6 +86,11 @@ public static class AuthEndpoints
             IUserRepository users,
             CancellationToken cancellationToken) =>
         {
+            if (MissingCredentials(request, "Вход не удался") is { } missing)
+            {
+                return missing;
+            }
+
             var user = await users.ValidateLoginAsync(request.Username, request.Password, cancellationToken);
             if (user is null)
             {

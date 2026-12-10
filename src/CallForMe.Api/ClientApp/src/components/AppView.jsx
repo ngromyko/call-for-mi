@@ -52,6 +52,7 @@ export function AppView({ app }) {
       balance={app.balance}
       config={app.config}
       isAdmin={app.isAdmin}
+      money={app.money}
       tonPayments={app.tonPayments}
       processingPayments={payments.processing}
       checkingPayments={payments.checking}

@@ -152,6 +152,11 @@ public static class TwilioWebhookEndpoints
                 // Nobody picked up: the prepaid first minute goes back.
                 await refund.RefundIfUnansweredAsync(call.Id, cancellationToken);
             }
+            else if (UnansweredCallRefund.ShouldSettleSeconds(call))
+            {
+                // Billed per second: the unused part of the last prepaid minute goes back.
+                await refund.SettleSecondsAsync(call.Id, cancellationToken);
+            }
 
             if (call.UserId is { } ownerId)
             {

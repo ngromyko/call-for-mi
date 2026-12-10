@@ -105,7 +105,7 @@ export function WalletPanel({
                   <strong className="last-transaction-line">
                     <span>{paymentAmountText(lastTransaction)}</span>
                     <Icon>arrow_forward</Icon>
-                    <span>{formatBalance(lastTransaction.creditsAmount)} {t("topup.credits")}</span>
+                    <span>{formatBalance(lastTransaction.creditsAmount)}</span>
                   </strong>
                   <span className="last-transaction-meta">
                     {t("topup.creditedStatus")} · {formatShortDate(lastTransaction.receivedAt || lastTransaction.createdAt)}

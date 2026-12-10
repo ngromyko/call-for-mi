@@ -14,8 +14,9 @@ function callCostCredits(call, config, duration) {
   const pricePerMinute = callPrice(config, call.phoneNumber);
   if (!Number.isFinite(pricePerMinute) || pricePerMinute <= 0) return null;
 
-  const paidMinutes = Math.max(1, Math.ceil(Math.max(0, Number(duration) || 0) / 60));
-  return paidMinutes * pricePerMinute;
+  // Billed per second, rounded up to the cent (CallPricing.ChargeForSeconds on the server).
+  const seconds = Math.max(0, Number(duration) || 0);
+  return Math.ceil(seconds * pricePerMinute / 60 * 100) / 100;
 }
 
 export function CallHeader({ call, config, elapsedSeconds, onBack }) {
@@ -69,7 +70,8 @@ export function CallHeader({ call, config, elapsedSeconds, onBack }) {
       <div className="header-divider" />
       <div className="call-state">
         {/* During a live call the status line below the header says what is happening. */}
-        {live ? null : <span className="live-label"><i /><span>{call ? statusText : t("call.waiting")}</span></span>}
+        {/* Once the result card gives its verdict, the header does not repeat it. */}
+        {live || call?.summary?.result ? null : <span className="live-label"><i /><span>{call ? statusText : t("call.waiting")}</span></span>}
         <strong className="call-timer"><Icon>schedule</Icon>{timer}</strong>
         {cost ? <small className="call-cost"><Icon>toll</Icon>{t("call.costCredits", { amount: formatBalance(cost) })}</small> : null}
       </div>

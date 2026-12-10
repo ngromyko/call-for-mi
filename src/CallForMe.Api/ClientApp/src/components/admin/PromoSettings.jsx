@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Icon } from "../Dialog.jsx";
 import { useI18n } from "../../i18n/I18nContext.jsx";
-import { formatBalance, formatShortDate } from "../../utils/format.js";
+import { formatCredits, formatShortDate } from "../../utils/format.js";
 
 function userNameByClientId(users, clientId) {
   const id = String(clientId || "");
@@ -57,13 +57,13 @@ export function PromoSettings({ users, promoCodes, onCreate, onToggle }) {
             <article key={item.id} className={`promo-admin-item ${item.active ? "" : "disabled"}`}>
               <div>
                 <strong>{item.code}</strong>
-                <span>{t("admin.promoActivations", { amount: formatBalance(item.amount), limit: limitText })}</span>
+                <span>{t("admin.promoActivations", { amount: formatCredits(item.amount), limit: limitText })}</span>
                 {(item.redemptions || []).length ? (
                   <div className="promo-redemption-list" aria-label={t("admin.promoUsedBy")}>
                     {item.redemptions.map(redemption => (
                       <span key={redemption.id} className="promo-redemption-item">
                         <strong>{userNameByClientId(users, redemption.clientId)}</strong>
-                        <small>{formatBalance(redemption.amount)} · {formatShortDate(redemption.createdAt)}</small>
+                        <small>{formatCredits(redemption.amount)} · {formatShortDate(redemption.createdAt)}</small>
                       </span>
                     ))}
                   </div>

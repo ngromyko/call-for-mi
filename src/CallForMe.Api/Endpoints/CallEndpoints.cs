@@ -16,6 +16,19 @@ public static class CallEndpoints
     internal static bool IsLiveStatus(CallStatus status) =>
         status is CallStatus.Created or CallStatus.Queued or CallStatus.Calling or CallStatus.Ringing or CallStatus.InProgress;
 
+    // Not enough balance for a minute. The site words this in the visitor's language and currency from
+    // "code" and "price" (in credits); the Russian detail is only for clients that read nothing else.
+    internal static IResult BalanceRequired(decimal price, string detail) =>
+        Results.Problem(
+            title: "Balance required",
+            detail: detail,
+            statusCode: StatusCodes.Status402PaymentRequired,
+            extensions: new Dictionary<string, object?>
+            {
+                ["code"] = "balance_required",
+                ["price"] = price
+            });
+
     public static void MapCallEndpoints(this WebApplication app)
     {
         app.MapGet("/api/calls", async (HttpContext context, ICallRepository repository, CancellationToken cancellationToken) =>
@@ -95,10 +108,7 @@ public static class CallEndpoints
             var minutePrice = CallPricing.PerMinuteFor(request.PhoneNumber);
             if (balance.Balance < minutePrice)
             {
-                return Results.Problem(
-                    title: "Balance required",
-                    detail: $"Одна минута стоит {minutePrice:0.00} USD (кредиты). Пополните баланс, чтобы начать звонок.",
-                    statusCode: StatusCodes.Status402PaymentRequired);
+                return BalanceRequired(minutePrice, $"Одна минута стоит {minutePrice:0.00} USD. Пополните баланс, чтобы начать звонок.");
             }
 
             if (!twilio.IsConfigured)
@@ -145,10 +155,7 @@ public static class CallEndpoints
             var debit = await billing.DebitBalanceAsync(balanceClientId, minutePrice, cancellationToken);
             if (debit.Balance is null)
             {
-                return Results.Problem(
-                    title: "Balance required",
-                    detail: debit.Error ?? $"Одна минута стоит {minutePrice:0.00} USD (кредиты).",
-                    statusCode: StatusCodes.Status402PaymentRequired);
+                return BalanceRequired(minutePrice, debit.Error ?? $"Одна минута стоит {minutePrice:0.00} USD.");
             }
 
             await repository.CreateAsync(call, cancellationToken);
@@ -312,10 +319,7 @@ public static class CallEndpoints
             var balance = await billing.GetBalanceAsync(BalanceClientId(userId.Value), cancellationToken);
             if (balance.Balance < CallPrice)
             {
-                return Results.Problem(
-                    title: "Balance required",
-                    detail: $"Одна минута стоит {CallPrice:0.00} USD (кредиты). Пополните баланс, чтобы искать и звонить.",
-                    statusCode: StatusCodes.Status402PaymentRequired);
+                return BalanceRequired(CallPrice, $"Одна минута стоит {CallPrice:0.00} USD. Пополните баланс, чтобы искать и звонить.");
             }
 
             if (!PlaceSearchThrottle.TryEnter(userId.Value))

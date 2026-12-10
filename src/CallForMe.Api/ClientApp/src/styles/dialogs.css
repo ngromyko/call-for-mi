@@ -278,7 +278,7 @@
 }
 
 /* Files for the call's context: a dashed drop area under the goal, the attached files listed below it. */
-.context-files { margin: -2px 0 14px; }
+.context-files { margin: -10px 0 16px; }
 .context-drop {
   display: flex;
   align-items: center;
@@ -366,3 +366,6 @@
 /* New call as a guest: a quiet line above the buttons saying sign-in comes with Call. */
 .guest-call-note { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin: 0 0 10px; color: #5b47a8; font-size: 12px; }
 .guest-call-note > :first-child { font-size: 16px; }
+
+/* A guest can't attach files: the drop area reads as inactive, the note under it says to sign in. */
+.context-files [aria-disabled="true"] { cursor: default; opacity: .6; pointer-events: none; }

@@ -29,6 +29,8 @@ public sealed class CallSession
     public long? DurationSeconds { get; set; }
     /// <summary>When the prepaid first minute went back to the user because nobody answered (set once, so it is never refunded twice).</summary>
     public DateTimeOffset? PrepaidRefundedAt { get; set; }
+    /// <summary>When the unused seconds of the last paid minute went back to the user (set once, so it happens at most once).</summary>
+    public DateTimeOffset? SecondsSettledAt { get; set; }
     /// <summary>A trial run, not a phone call: "text" (the user types the other side's lines) or "voice" (a call into the browser). Free and never billed.</summary>
     public string? TestMode { get; set; }
     /// <summary>The engine this call was started on ("ConversationRelay" or "GeminiLive"). Null for calls made before engines were recorded.</summary>

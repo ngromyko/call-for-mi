@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { apiClient } from "../api/client.js";
+import { apiClient, errorText } from "../api/client.js";
 import { demoCall } from "../data/demoCall.js";
 import { callPrice } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
@@ -63,7 +63,14 @@ export function useCallActions({
   const submitNewCall = useCallback(async payload => {
     setNewCallSubmitting(true);
     try {
-      const call = await apiClient.createCall(payload);
+      let call;
+      try {
+        call = await apiClient.createCall(payload);
+      } catch (error) {
+        // The dialog shows error.message: out of balance, that is said in the visitor's language.
+        error.message = errorText(error, t) || error.message;
+        throw error;
+      }
       mergeCall(call);
       setActiveCall(call);
       setMobileView("call");
@@ -122,7 +129,7 @@ export function useCallActions({
         mergeCall(await apiClient.createCall(payload));
         started += 1;
       } catch (failure) {
-        error = failure.message || "";
+        error = errorText(failure, t);
         // Out of credits: the rest would fail the same way.
         if (failure.status === 402) break;
       }

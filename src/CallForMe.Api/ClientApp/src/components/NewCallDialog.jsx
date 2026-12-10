@@ -3,7 +3,7 @@ import { BatchCallFlow } from "./BatchCallFlow.jsx";
 import { ContextFiles, contextText } from "./ContextFiles.jsx";
 import { DictationButton } from "./DictationButton.jsx";
 import { Dialog, Icon } from "./Dialog.jsx";
-import { callLanguageName, callLanguages, defaultUserLanguage, rememberUserLanguage, remoteLanguages } from "../data/languages.js";
+import { callLanguages, defaultUserLanguage, rememberUserLanguage, remoteLanguages } from "../data/languages.js";
 import { callErrorText } from "../utils/callState.js";
 import { callPrice, pricierDestination } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
@@ -49,10 +49,13 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
   useEffect(() => {
     if (open) {
       const redial = takeRedial() || takeDraft();
-      setForm(current => ({
-        ...(redial ? { ...initialForm, ...redial } : current),
-        ...(redial?.userLanguage ? {} : { userLanguage: defaultUserLanguage(locale) })
-      }));
+      // The default reading language goes only into a fresh form: a form kept from the last open
+      // (closed with Cancel) keeps the language the user picked in it.
+      setForm(current => {
+        const next = redial ? { ...initialForm, ...redial } : current;
+        const pristine = redial ? !redial.userLanguage : current === initialForm;
+        return pristine ? { ...next, userLanguage: defaultUserLanguage(locale) } : next;
+      });
       setErrors({});
       setSummary("");
       setFiles([]);
@@ -257,33 +260,27 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
           </div>
         </Field>
 
-        <ContextFiles files={files} onChange={setFiles} />
+        <ContextFiles files={files} onChange={setFiles} guest={guest} />
 
-        <label>
-          <span>{t("newCall.remoteLanguage")}</span>
-          <select value={form.language} onChange={event => update("language", event.target.value)}>
-            {remoteLanguages.map(language => (
-              <option key={language.code} value={language.code}>
-                {language.labelKey ? t(language.labelKey) : language.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        {/* The user's own language is right almost every time, so it sits behind one quiet line. */}
-        <details className="lang-settings">
-          <summary>
-            <Icon>translate</Icon>
-            <span>{t("newCall.langSummaryUser", { user: callLanguageName(form.userLanguage) })}</span>
-            <em>{t("newCall.langChange")}</em>
-          </summary>
+        {/* Two languages side by side: the one spoken on the call, and the one the user reads the translation in. */}
+        <div className="lang-columns">
+          <label>
+            <span>{t("newCall.remoteLanguage")}</span>
+            <select value={form.language} onChange={event => update("language", event.target.value)}>
+              {remoteLanguages.map(language => (
+                <option key={language.code} value={language.code}>
+                  {language.labelKey ? t(language.labelKey) : language.name}
+                </option>
+              ))}
+            </select>
+          </label>
           <label>
             <span>{t("newCall.userLanguage")}</span>
             <select value={form.userLanguage} onChange={event => update("userLanguage", event.target.value)}>
               {callLanguages.map(language => <option key={language.code} value={language.code}>{language.name}</option>)}
             </select>
           </label>
-        </details>
+        </div>
 
         <label className="modal-toggle">
           <input

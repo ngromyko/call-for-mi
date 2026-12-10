@@ -136,13 +136,13 @@ public class ReferralTests
             // Topping up alone earns nothing: the share comes from calls.
             Assert.Equal(0m, Assert.Single(await partners.ListAsync(CancellationToken.None)).Earned);
 
-            // 150 s to a US number: 3 started minutes at 0.50 = 1.50 charged, 0.30 our cost, 1.20 margin.
+            // 150 s to a US number, charged per second: 150 x 0.35 / 60 = 0.875, rounded up to 0.88; 0.30 our cost, 0.58 margin.
             // An unanswered call and a trial call earn nothing.
             await AddCallAsync(database, client.Id, "+12025550100", answered: true, seconds: 150, cost: 0.288m);   // + 3 min of Media Stream 0.012 = 0.30
             await AddCallAsync(database, client.Id, "+12025550100", answered: false, seconds: 0, cost: 0m);
             await AddCallAsync(database, client.Id, "+12025550100", answered: true, seconds: 300, cost: 0.50m, testMode: "browser");
 
-            // A client of the partner who never paid and called on bonus credits only: no share.
+            // A client of the partner who never paid and called on bonus credits only (60 s = 0.35): no share.
             var (bonusOnly, _) = await users.RegisterAsync("bonus_only", "a-long-password-7", CancellationToken.None);
             var bonusContext = new DefaultHttpContext();
             bonusContext.Request.Headers.Cookie = $"{ReferralService.CookieName}=VASYA";
@@ -154,10 +154,10 @@ public class ReferralTests
             Assert.Equal(2, report.SignedUp);
             Assert.Equal(1, report.Paying);
             Assert.Equal(30m, report.Paid);
-            Assert.Equal(2.00m, report.Spent);
-            Assert.Equal(1.20m, report.Counted);
-            Assert.Equal(0.60m, report.Earned);
-            Assert.Equal(0.35m, report.Due);
+            Assert.Equal(1.23m, report.Spent);     // 0.88 + the bonus-only client's 0.35
+            Assert.Equal(0.58m, report.Counted);   // all of the paying client's margin: 30 paid covers 0.88 spent
+            Assert.Equal(0.29m, report.Earned);    // 50% of 0.58
+            Assert.Equal(0.04m, report.Due);       // 0.29 - 0.25 paid out
             Assert.Equal("partner_client", report.Clients[0].Label);
             Assert.Equal(0m, report.Clients[1].Share);
 
@@ -202,15 +202,15 @@ public class ReferralTests
             context.Request.Headers.Cookie = $"{ReferralService.CookieName}=PETYA";
             await referrals.AttachFromCookieAsync(context, client!.Id, CancellationToken.None);
 
-            // Paid 2.00, spent 4.00 (8 minutes; the rest came from a bonus): half of the 3.20 margin counts.
-            await payments.CreateAsync($"user-{client.Id:N}", "CFM-H1", "cs_half_1", "usd", 200, 2m, CancellationToken.None);
-            await payments.ConfirmAsync("cs_half_1", "usd", 200, CancellationToken.None);
+            // Paid 1.40, spent 2.80 (480 s x 0.35 / 60; the rest came from a bonus): half of the 2.00 margin counts.
+            await payments.CreateAsync($"user-{client.Id:N}", "CFM-H1", "cs_half_1", "usd", 140, 1.40m, CancellationToken.None);
+            await payments.ConfirmAsync("cs_half_1", "usd", 140, CancellationToken.None);
             await AddCallAsync(database, client.Id, "+12025550100", answered: true, seconds: 480, cost: 0.768m);   // + 8 min of Media Stream 0.032 = 0.80
 
             var report = Assert.Single(await partners.ListAsync(CancellationToken.None));
-            Assert.Equal(4.00m, report.Spent);
-            Assert.Equal(1.60m, report.Counted);
-            Assert.Equal(0.80m, report.Earned);
+            Assert.Equal(2.80m, report.Spent);
+            Assert.Equal(1.00m, report.Counted);   // (2.80 - 0.80) x 1.40 / 2.80
+            Assert.Equal(0.50m, report.Earned);
 
             // Stripe's fee for that payment comes off, for the part of it already spent (all of it here).
             await using (var connection = database.OpenConnection())
@@ -221,8 +221,8 @@ public class ReferralTests
             }
 
             report = Assert.Single(await partners.ListAsync(CancellationToken.None));
-            Assert.Equal(1.50m, report.Counted);
-            Assert.Equal(0.75m, report.Earned);
+            Assert.Equal(0.90m, report.Counted);   // 1.00 - the whole 0.10 fee
+            Assert.Equal(0.45m, report.Earned);
         }
         finally
         {

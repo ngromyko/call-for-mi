@@ -131,14 +131,14 @@ public sealed class SqliteCallRepository : ICallRepository
             INSERT INTO calls (
                 id, user_id, display_name, named_by_user, language_by_user, phone_number, prompt, context, language, user_language, auto_pilot,
                 recording_consent_confirmed, hidden, twilio_call_sid, status, created_at, updated_at,
-                ringing_at, answered_at, completed_at, duration_seconds, prepaid_refunded_at, test_mode, engine, max_minutes, max_hold_minutes, voicemail, billed_seconds,
+                ringing_at, answered_at, completed_at, duration_seconds, prepaid_refunded_at, seconds_settled_at, test_mode, engine, max_minutes, max_hold_minutes, voicemail, billed_seconds,
                 estimated_customer_cost, estimated_provider_cost, estimated_margin,
                 twilio_voice_actual_cost, final_provider_cost, final_margin, pricing_tier,
                 billing_json, usage_json, error, summary_json, transcript_json, suggestions_json, agent_json
             ) VALUES (
                 $id, $user_id, $display_name, $named_by_user, $language_by_user, $phone_number, $prompt, $context, $language, $user_language, $auto_pilot,
                 $recording_consent_confirmed, $hidden, $twilio_call_sid, $status, $created_at, $updated_at,
-                $ringing_at, $answered_at, $completed_at, $duration_seconds, $prepaid_refunded_at, $test_mode, $engine, $max_minutes, $max_hold_minutes, $voicemail, $billed_seconds,
+                $ringing_at, $answered_at, $completed_at, $duration_seconds, $prepaid_refunded_at, $seconds_settled_at, $test_mode, $engine, $max_minutes, $max_hold_minutes, $voicemail, $billed_seconds,
                 $estimated_customer_cost, $estimated_provider_cost, $estimated_margin,
                 $twilio_voice_actual_cost, $final_provider_cost, $final_margin, $pricing_tier,
                 $billing_json, $usage_json, $error, $summary_json, $transcript_json, $suggestions_json, $agent_json
@@ -165,6 +165,7 @@ public sealed class SqliteCallRepository : ICallRepository
                 completed_at = excluded.completed_at,
                 duration_seconds = excluded.duration_seconds,
                 prepaid_refunded_at = excluded.prepaid_refunded_at,
+                seconds_settled_at = excluded.seconds_settled_at,
                 test_mode = excluded.test_mode,
                 engine = excluded.engine,
                 max_minutes = excluded.max_minutes,
@@ -208,6 +209,7 @@ public sealed class SqliteCallRepository : ICallRepository
         command.Parameters.AddWithValue("$completed_at", call.CompletedAt is null ? DBNull.Value : call.CompletedAt.Value.ToString("O"));
         command.Parameters.AddWithValue("$duration_seconds", call.DurationSeconds is null ? DBNull.Value : call.DurationSeconds);
         command.Parameters.AddWithValue("$prepaid_refunded_at", call.PrepaidRefundedAt is null ? DBNull.Value : call.PrepaidRefundedAt.Value.ToString("O"));
+        command.Parameters.AddWithValue("$seconds_settled_at", call.SecondsSettledAt is null ? DBNull.Value : call.SecondsSettledAt.Value.ToString("O"));
         command.Parameters.AddWithValue("$test_mode", (object?)call.TestMode ?? DBNull.Value);
         command.Parameters.AddWithValue("$engine", (object?)call.Engine ?? DBNull.Value);
         command.Parameters.AddWithValue("$max_minutes", call.MaxMinutes is null ? DBNull.Value : call.MaxMinutes.Value);
@@ -254,6 +256,7 @@ public sealed class SqliteCallRepository : ICallRepository
         AnsweredAt = ReadNullableDateTimeOffset(reader, "answered_at"),
         CompletedAt = ReadNullableDateTimeOffset(reader, "completed_at"),
         PrepaidRefundedAt = ReadNullableDateTimeOffset(reader, "prepaid_refunded_at"),
+        SecondsSettledAt = ReadNullableDateTimeOffset(reader, "seconds_settled_at"),
         TestMode = ReadNullableString(reader, "test_mode"),
         Engine = ReadNullableString(reader, "engine"),
         MaxMinutes = ReadNullableInt(reader, "max_minutes"),

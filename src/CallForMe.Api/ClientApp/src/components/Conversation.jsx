@@ -1,10 +1,12 @@
+import { ConversationCats } from "./ConversationCats.jsx";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CallSummary, resultKind } from "./CallSummary.jsx";
 import { callErrorText, callStatusMeta, isLive, shouldShowTranslation, speakerName, statusName, systemMessage, TRANSLATION_WAIT_MS, translationPending } from "../utils/callState.js";
-import { formatTime } from "../utils/format.js";
+import { formatDuration, formatTime } from "../utils/format.js";
 import { useLivePartial } from "../utils/livePartial.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { UserPhoto } from "../utils/userAvatar.js";
+import { callLanguageName } from "../data/languages.js";
 
 // Speech-to-text delivers the other side one sentence at a time; shown as separate bubbles it reads like a chat
 // flood. Consecutive lines of the other side (nothing said or done in between) are shown as one bubble.
@@ -77,13 +79,15 @@ export function Conversation({ call, config, isAdmin, onEnsureSummary, onRedial 
           openedWith={opened.current.result}
         />
       </div>
+      <div className="conversation-stage">
+      <ConversationCats call={call} />
       <div
         className={`conversation ${transcript.length ? "has-messages" : ""}`}
         ref={ref}
         aria-live="polite"
       >
-        {transcript.length ? transcript.map((entry, index) => (
-          <Message key={entry.id || `${entry.timestamp}-${entry.text}`} entry={entry} call={call} settled={index < opened.current.lines} />
+        {transcript.length ? withHoldGaps(transcript).map(({ entry, index, holdSeconds }) => (
+          <Message key={entry.id || `${entry.timestamp}-${entry.text}`} entry={entry} call={call} holdSeconds={holdSeconds} settled={index < opened.current.lines} />
         )) : livePartial ? null : (
           <div className="empty-state">
             <div>
@@ -115,11 +119,12 @@ export function Conversation({ call, config, isAdmin, onEnsureSummary, onRedial 
           </div>
         ) : null}
       </div>
+      </div>
     </>
   );
 }
 
-function Message({ entry, call, settled }) {
+function Message({ entry, call, holdSeconds, settled }) {
   const { t } = useI18n();
   const speaker = speakerName(entry);
   if (speaker === "System") {
@@ -128,6 +133,10 @@ function Message({ entry, call, settled }) {
       <div className={`system-message source-${entry.source || "info"}${settled ? " settled" : ""}`}>
         <span className="material-symbols-rounded" aria-hidden="true">{system.icon}</span>
         <span>{system.text}</span>
+        {/* "The wait is over" says how long the hold lasted. */}
+        {holdSeconds != null ? (
+          <time className="system-duration" aria-label={t("system.holdLasted", { time: formatDuration(holdSeconds) })}>{formatDuration(holdSeconds)}</time>
+        ) : null}
       </div>
     );
   }
@@ -160,7 +169,14 @@ function SpokenMessage({ entry, call, assistant, settled, t }) {
             </>
           ) : shouldShowTranslation(entry, call) ? (
             <>
-              <div className="message-original">{entry.translation}</div>
+              {/* Top: the translation for the user. Bottom: the words as they were said on the call. */}
+              <div className="message-original">
+                {/* The translation is marked with the translate sign and the user's language. */}
+                <span className="lang-code is-translation" title={t("conversation.tagTranslation")} aria-label={t("conversation.tagTranslation")}>
+                  <span className="material-symbols-rounded" aria-hidden="true">translate</span>
+                </span>
+                {entry.translation}
+              </div>
               <div className="message-translation">{entry.text}</div>
             </>
           ) : (
@@ -194,3 +210,24 @@ function useTranslationPending(entry, call) {
   }, [pending, entry.timestamp]);
   return pending;
 }
+
+// Each "the wait is over" line learns how long the hold before it lasted.
+function withHoldGaps(transcript) {
+  let holdStart = null;
+  return transcript.map((entry, index) => {
+    let holdSeconds = null;
+    if (entry.source === "hold-start") holdStart = entry.timestamp;
+    else if (entry.source === "hold-end" && holdStart) {
+      const seconds = Math.round((new Date(entry.timestamp) - new Date(holdStart)) / 1000);
+      if (seconds > 0) holdSeconds = seconds;
+      holdStart = null;
+    }
+    return { entry, index, holdSeconds };
+  });
+}
+
+// "As said · Polski"; the language is left out while it is still being detected.
+function langTag(label, code) {
+  return code && code !== "auto" ? `${label} · ${callLanguageName(code)}` : label;
+}
+

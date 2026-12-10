@@ -101,7 +101,10 @@ export function openLayer(close) {
   layers.push(close);
   const count = layers.length;
   queue(async () => {
-    window.history.pushState({ ...state(), layers: count }, "");
+    // One window taking another's place in the same render (New call -> Sign in and back): the closing one's
+    // entry is still there, so it is reused. Pushing another would leave an entry that Back has nothing to close on.
+    if ((state().layers || 0) >= count) window.history.replaceState({ ...state(), layers: count }, "");
+    else window.history.pushState({ ...state(), layers: count }, "");
   });
 }
 

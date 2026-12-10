@@ -1,6 +1,6 @@
 import { Icon } from "../Dialog.jsx";
 import { useI18n } from "../../i18n/I18nContext.jsx";
-import { formatBalance, formatDuration, formatShortDate } from "../../utils/format.js";
+import { formatCredits, formatDuration, formatShortDate } from "../../utils/format.js";
 
 function signInLabel(user, t) {
   if (user.signIn === "google") {
@@ -40,7 +40,7 @@ export function AdminUsers({ users, onRefresh }) {
                 <span>{signInLabel(user, t)}</span>
               </div>
               <div className="admin-user-stats">
-                <span><strong>{formatBalance(user.balance)}</strong><small>{t("admin.credits")}</small></span>
+                <span><strong>{formatCredits(user.balance)}</strong><small>{t("admin.credits")}</small></span>
                 <span><strong>{user.totalCalls || 0}</strong><small>{t("admin.calls")}</small></span>
                 <span><strong>{user.completedCalls || 0}</strong><small>{t("admin.completed")}</small></span>
                 <span><strong>{user.missedCalls || 0}</strong><small>{t("admin.missed")}</small></span>

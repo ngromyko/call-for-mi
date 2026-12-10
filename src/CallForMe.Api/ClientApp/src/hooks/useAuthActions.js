@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import { apiClient } from "../api/client.js";
 import { disablePush } from "../utils/device.js";
 import { defaultAuth } from "../data/defaults.js";
+import { formatBalance } from "../utils/format.js";
 
 export function useAuthActions({
   authDialogMode,
@@ -52,7 +53,7 @@ export function useAuthActions({
       if (nextAuth?.newAccount) trackSignUp(nextAuth?.user?.id);
       // A new Google, Facebook or Telegram account gets free credits for a first call.
       showToast(nextAuth?.welcomeCredits > 0
-        ? t("auth.welcomeBonus", { credits: nextAuth.welcomeCredits })
+        ? t("auth.welcomeBonus", { credits: formatBalance(nextAuth.welcomeCredits) })
         : doneMessage);
     } finally {
       setAuthSubmitting(false);

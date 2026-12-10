@@ -134,6 +134,8 @@ builder.Services.AddHttpClient<AiConversationService>();
 builder.Services.AddHttpClient<TonApiClient>();
 // One shared instance, so its price cache is shared too.
 builder.Services.AddHttpClient(nameof(TonPriceClient));
+builder.Services.AddHttpClient(nameof(FxRates));
+builder.Services.AddSingleton<FxRates>();
 builder.Services.AddSingleton<TonPriceClient>();
 builder.Services.AddHttpClient<StripeCheckoutClient>();
 builder.Services.AddHttpClient<VoicePreviewService>();

@@ -107,8 +107,7 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
               disabled={!(rate > 0)}
               onClick={() => setPack(credits)}
             >
-              <strong>{credits}</strong>
-              <span>{t("topup.credits")}</span>
+              <strong>{formatBalance(credits)}</strong>
               {pricePerMinute > 0 ? <small>{t("topup.packMinutes", { minutes: Math.floor(credits / pricePerMinute) })}</small> : null}
             </button>
           ))}

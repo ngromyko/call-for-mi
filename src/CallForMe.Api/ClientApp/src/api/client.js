@@ -1,3 +1,5 @@
+import { formatBalance } from "../utils/format.js";
+
 export class ApiError extends Error {
   constructor(message, problem = null, status = 0) {
     super(message);
@@ -6,6 +8,16 @@ export class ApiError extends Error {
     this.status = status;
     this.errors = problem?.errors || {};
   }
+}
+
+// What to show for a failed request. Out of balance, the server sends a code and the price in credits:
+// the words and the currency are the visitor's own, its Russian detail is only the fallback.
+export function errorText(error, t) {
+  const problem = error?.problem;
+  if (error?.status === 402 && problem?.code === "balance_required" && Number.isFinite(Number(problem.price))) {
+    return t("call.oneMinuteCostProfile", { price: formatBalance(problem.price) });
+  }
+  return error?.message || "";
 }
 
 export async function api(url, options = {}) {

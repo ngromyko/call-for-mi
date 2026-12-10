@@ -105,7 +105,7 @@
   gap: 0;
 }
 .wallet-balance-card:has(.wallet-balance-part.minutes) {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .wallet-balance-part {
   display: flex;
@@ -121,6 +121,16 @@
 }
 .wallet-balance-card .wallet-balance-part.minutes strong {
   color: #6b4fd8;
+}
+/* A long single-word label (German "Gesprächsminuten") must stay inside its half of the card on a phone:
+   a little less spacing and type there lets it fit at 360px, and past that it hyphenates rather than overflow. */
+.wallet-balance-part > span {
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 420px) {
+  .wallet-balance-part.minutes { padding-left: 12px; margin-left: 12px; }
+  body.mobile-view-wallet .wallet-balance-card .wallet-balance-part > span { font-size: 13px; }
 }
 .wallet-balance-card strong small {
   margin-left: 4px;

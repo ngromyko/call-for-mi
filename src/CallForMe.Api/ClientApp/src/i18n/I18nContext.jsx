@@ -9,8 +9,17 @@ const browserLocaleMap = { ru: "ru", be: "ru", kk: "ru", uk: "uk", pl: "pl", en:
 
 const I18nContext = createContext(null);
 
+// With site data blocked, even reading localStorage throws; the app must still start, with the browser's language.
+function savedLocale() {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 function getInitialLocale() {
-  const saved = localStorage.getItem(STORAGE_KEY);
+  const saved = savedLocale();
   if (saved && isKnownLocale(saved)) return saved;
 
   const browserLanguages = navigator.languages?.length ? navigator.languages : [navigator.language];
@@ -57,7 +66,11 @@ export function I18nProvider({ children }) {
       // Fetch the language first, so the app never blanks out while switching.
       loadLocale(safeLocale)
         .then(() => {
-          localStorage.setItem(STORAGE_KEY, safeLocale);
+          try {
+            localStorage.setItem(STORAGE_KEY, safeLocale);
+          } catch {
+            // Not remembered: the switch still applies to this visit.
+          }
           document.documentElement.lang = safeLocale;
           setLocaleState(safeLocale);
         })

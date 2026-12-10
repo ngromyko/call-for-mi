@@ -98,7 +98,7 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
     /// destination's price. An unanswered call is refunded; a trial call is free.
     /// </summary>
     public static decimal ChargedFor(string phone, bool answered, long seconds, bool trial) =>
-        !answered || trial ? 0m : StartedMinutes(seconds) * CallPricing.PerMinuteFor(phone);
+        !answered || trial ? 0m : CallPricing.ChargeForSeconds(phone, seconds);
 
     private static long StartedMinutes(long seconds) => Math.Max(1L, (seconds + 59) / 60);
 

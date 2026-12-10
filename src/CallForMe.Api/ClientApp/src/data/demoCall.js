@@ -17,7 +17,7 @@ export const demoCall = {
       id: "demo-0",
       speaker: "Remote",
       source: "conversation-relay",
-      text: "Witamy w przychodni. Aby umowic wizyte, wybierz jeden.",
+      text: "Witamy w przychodni. Aby umówić wizytę, wybierz jeden.",
       translation: "Добро пожаловать в клинику. Чтобы записаться на приём, нажмите один.",
       timestamp: new Date(demoStartedAt).toISOString()
     },
@@ -46,7 +46,7 @@ export const demoCall = {
       id: "demo-1",
       speaker: "Assistant",
       source: "autopilot",
-      text: "Dzien dobry. Jestem asystentem AI i dzwonie w imieniu klienta, aby zapytac o wolny termin.",
+      text: "Dzień dobry. Jestem asystentem AI i dzwonię w imieniu klienta, aby zapytać o wolny termin.",
       translation: "Здравствуйте. Я ИИ-ассистент и звоню от имени клиента, чтобы узнать свободное время для записи.",
       timestamp: new Date(demoStartedAt + 34 * 1000).toISOString()
     },
@@ -54,7 +54,7 @@ export const demoCall = {
       id: "demo-2",
       speaker: "Remote",
       source: "conversation-relay",
-      text: "Mamy wolne miejsce jutro o 10:30 albo w piatek po poludniu.",
+      text: "Mamy wolne miejsce jutro o 10:30 albo w piątek po południu.",
       translation: "Есть свободное место завтра в 10:30 или в пятницу после обеда.",
       timestamp: new Date(demoStartedAt + 48 * 1000).toISOString()
     },
@@ -62,7 +62,7 @@ export const demoCall = {
       id: "demo-3",
       speaker: "Assistant",
       source: "operator",
-      text: "Prosze potwierdzic piatek po poludniu i wyslac SMS z adresem.",
+      text: "Proszę potwierdzić piątek po południu i wysłać SMS z adresem.",
       translation: "Подтвердите, пожалуйста, пятницу после обеда и отправьте SMS с адресом.",
       timestamp: new Date(demoStartedAt + 62 * 1000).toISOString()
     }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Icon } from "./Dialog.jsx";
-import { apiClient } from "../api/client.js";
+import { apiClient, errorText } from "../api/client.js";
 import { callLanguageName, callLanguages, defaultUserLanguage, rememberUserLanguage, remoteLanguages } from "../data/languages.js";
 import { callPrice } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
@@ -47,7 +47,7 @@ export function BatchCallFlow({ config, balance, onStart, onClose, onTopUp }) {
       setPicked(result.places.map(place => place.phone));
       setStep("review");
     } catch (failure) {
-      setError(failure.message || t("batch.searchFailed"));
+      setError(errorText(failure, t) || t("batch.searchFailed"));
       setStep("ask");
     }
   }
@@ -79,7 +79,7 @@ export function BatchCallFlow({ config, balance, onStart, onClose, onTopUp }) {
       setPicked(current => [...current, ...fresh.map(place => place.phone)]);
       setMore("idle");
     } catch (failure) {
-      setError(failure.message || t("batch.searchFailed"));
+      setError(errorText(failure, t) || t("batch.searchFailed"));
       setMore("idle");
     }
   }

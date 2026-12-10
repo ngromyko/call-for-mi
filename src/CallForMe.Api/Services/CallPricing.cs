@@ -5,7 +5,7 @@ namespace CallForMe.Api.Services;
 // so there the price is twice our own cost per minute (a 50% margin), rounded up to 0.05.
 public static class CallPricing
 {
-    public const decimal CreditsPerMinuteUsd = 0.50m;
+    public const decimal CreditsPerMinuteUsd = 0.35m;
 
     // Our cost per minute besides the line itself: Twilio ConversationRelay and the AI.
     public const decimal ConversationRelayRatePerMinute = 0.07m;
@@ -58,4 +58,16 @@ public static class CallPricing
     /// <summary>Credits per minute for a call to this number.</summary>
     public static decimal PerMinuteFor(string? phoneNumber) =>
         SurchargedDestination(phoneNumber)?.CreditsPerMinute ?? CreditsPerMinuteUsd;
+
+    /// <summary>
+    /// What an answered call of this length costs: per second, rounded up to the cent. Minutes are still taken
+    /// in advance while the call runs (so it can be cut off when the balance runs out); the unused part of the
+    /// last minute goes back when the call ends.
+    /// </summary>
+    public static decimal ChargeForSeconds(string? phoneNumber, long seconds) =>
+        Math.Ceiling(Math.Max(0, seconds) * PerMinuteFor(phoneNumber) / 60m * 100m) / 100m;
+
+    /// <summary>What the minute-by-minute billing has taken for an answered call of this length: every started minute.</summary>
+    public static decimal PrepaidForSeconds(string? phoneNumber, long seconds) =>
+        Math.Max(1L, (Math.Max(0, seconds) + 59) / 60) * PerMinuteFor(phoneNumber);
 }

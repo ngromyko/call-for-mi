@@ -46,6 +46,8 @@
 .acct {
   grid-column: 1 / -1;
   display: grid;
+  /* minmax(0, 1fr), not the implicit auto track: a long unbreakable line in a card must not widen the page past a phone screen. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   width: 100%;
   max-width: 560px;
@@ -237,9 +239,12 @@
 .invite-actions { align-items: center; }
 .invite-stats { color: var(--muted); font-size: 13px; font-weight: 600; }
 .invite-card .mcp-head .invite-amount { display: inline; color: #8a5300; font-weight: 800; font-size: inherit; }
-.invite-bonuses { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 4px; }
+/* minmax(0, 1fr): the amount ("+90,29 грн.") never wraps, and a plain 1fr would let it widen the cards past the screen. */
+.invite-bonuses { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0 4px; }
 .invite-bonus {
   display: grid;
+  min-width: 0;
+  container-type: inline-size;
   justify-items: start;
   gap: 2px;
   padding: 12px 14px;
@@ -248,7 +253,8 @@
   border: 1px solid #f6d79c;
 }
 .invite-bonus span { color: #7a4a00; font-size: 12px; font-weight: 700; }
-.invite-bonus strong { color: #8a5300; font-size: 28px; line-height: 1.1; font-weight: 800; }
+/* The amount carries its currency now, so it scales with the card's width (cqi) and stays on one line on a phone. */
+.invite-bonus strong { max-width: 100%; color: #8a5300; font-size: clamp(17px, 18cqi, 28px); line-height: 1.1; font-weight: 800; white-space: nowrap; }
 .invite-bonus small { color: #7a4a00; font-size: 12px; font-weight: 600; }
 .invite-bonus.you { background: linear-gradient(135deg, #f1ebff, #e4d9ff); border-color: #d6c7fb; }
 .invite-bonus.you span, .invite-bonus.you small { color: #5a3aa8; }

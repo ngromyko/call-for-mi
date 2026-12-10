@@ -3,6 +3,7 @@ import { Icon } from "./Dialog.jsx";
 import { CopyField } from "./McpConnectPanel.jsx";
 import { apiClient } from "../api/client.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
+import { formatBalance } from "../utils/format.js";
 
 // The amounts in the sentence are drawn bold: they are marked while translating, then split out.
 const MARK = "";
@@ -11,7 +12,7 @@ function withBold(text) {
   return text.split(MARK).map((part, index) => index % 2 ? <strong key={index} className="invite-amount">{part}</strong> : part);
 }
 
-// "Invite a friend": a personal link. When the friend first tops up with real money, both get credits.
+// "Invite a friend": a personal link. When the friend first tops up with real money, both get money on their balance.
 // A visitor without an account sees the same offer with "Log in" in place of the link: an advert for signing up.
 export function InvitePanel({ onCopy, authenticated = true, onLogin }) {
   const { t } = useI18n();
@@ -35,20 +36,18 @@ export function InvitePanel({ onCopy, authenticated = true, onLogin }) {
         <span className="mcp-icon invite-icon"><Icon>redeem</Icon></span>
         <div>
           <div className="mcp-title"><strong>{t("invite.title")}</strong></div>
-          <span>{withBold(t("invite.about", { friend: mark(friend), you: mark(you) }))}</span>
+          <span>{withBold(t("invite.about", { friend: mark(formatBalance(friend)), you: mark(formatBalance(you)) }))}</span>
         </div>
       </div>
 
       <div className="invite-bonuses" aria-hidden="true">
         <div className="invite-bonus">
           <span>{t("invite.friendGets")}</span>
-          <strong>+{friend}</strong>
-          <small>{t("invite.creditsUnit")}</small>
+          <strong>+{formatBalance(friend)}</strong>
         </div>
         <div className="invite-bonus you">
           <span>{t("invite.youGet")}</span>
-          <strong>+{you}</strong>
-          <small>{t("invite.creditsUnit")}</small>
+          <strong>+{formatBalance(you)}</strong>
         </div>
       </div>
 

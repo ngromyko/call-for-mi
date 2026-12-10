@@ -390,6 +390,15 @@ body.mobile-view-admin .main { display: none; }
 .find-call-button:disabled { opacity: .55; cursor: not-allowed; }
 .start-card .find-call-button { width: 100%; margin-top: 10px; background: rgba(255,255,255,.7); }
 .find-call-button { font-size: 15px; white-space: nowrap; gap: 10px; }
+/* The sidebar is only 250px wide up to 1100px, and some translations ("Znajdź miejsca i zadzwoń") are longer than that:
+   the label wraps to a second line inside the button instead of pushing it past the sidebar's edge. */
+.call-actions { grid-template-columns: minmax(0, 1fr); }
+.call-actions .new-call-button,
+.call-actions .find-call-button { white-space: normal; text-align: center; line-height: 1.25; padding-block: 8px; }
+/* In the narrow sidebar a little less side padding keeps the English and Russian labels on one line. */
+@media (min-width: 781px) and (max-width: 1100px) {
+  .call-actions .find-call-button { padding-inline: 8px; gap: 8px; }
+}
 @media (max-width: 780px) {
   /* On phones the start card and the navigation bar carry both actions. */
   .call-actions { display: none; }

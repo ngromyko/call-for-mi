@@ -89,8 +89,9 @@ public sealed class CallMinuteBillingService(
                 if (!IsLiveStatus(call.Status))
                 {
                     // Safety net for a missed status webhook: an ended call nobody answered gets its minute back.
-                    await scope.ServiceProvider.GetRequiredService<UnansweredCallRefund>()
-                        .RefundIfUnansweredAsync(call.Id, cancellationToken);
+                    var refunds = scope.ServiceProvider.GetRequiredService<UnansweredCallRefund>();
+                    await refunds.RefundIfUnansweredAsync(call.Id, cancellationToken);
+                    await refunds.SettleSecondsAsync(call.Id, cancellationToken);
                     return;
                 }
 

@@ -17,6 +17,13 @@ public static class ConfigEndpoints
 
     public static void MapConfigEndpoints(this WebApplication app)
     {
+        // Rates from USD for showing prices in the visitor's currency. Public and the same for everyone.
+        app.MapGet("/api/fx", async (FxRates fx, CancellationToken ct) =>
+        {
+            var (rates, asOf) = await fx.GetAsync(ct);
+            return Results.Ok(new { @base = "USD", rates, asOf });
+        });
+
         app.MapGet("/api/config", (HttpRequest request, IOptionsMonitor<TwilioOptions> twilio, IOptionsMonitor<AiOptions> ai, IOptionsMonitor<AdminOptions> admin, IOptionsMonitor<TelegramAuthOptions> telegram, IOptionsMonitor<GoogleAuthOptions> google, IOptionsMonitor<FacebookAuthOptions> facebook, IOptionsMonitor<MetaConversionsOptions> metaConversions, IOptionsMonitor<TonPaymentsOptions> ton, IOptionsMonitor<UsdtPaymentsOptions> usdt, IOptionsMonitor<StripePaymentsOptions> stripe, IOptionsMonitor<CallEngineOptions> engine, IOptionsMonitor<GeminiLiveOptions> gemini, TonPriceClient tonPrice, VoicePreviewService voicePreviews) =>
         {
             var twilioOptions = twilio.CurrentValue;

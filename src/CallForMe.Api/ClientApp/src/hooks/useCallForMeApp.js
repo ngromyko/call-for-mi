@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiClient } from "../api/client.js";
 import { defaultAuth } from "../data/defaults.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
+import { useMoney } from "./useMoney.js";
 import { isAdminPath, onHistoryView, showView, startHistory } from "../utils/routing.js";
 import { syncPush } from "../utils/device.js";
 import { isInAppBrowser } from "../utils/inAppBrowser.js";
@@ -41,7 +42,7 @@ function saveMobileView(view) {
 }
 
 export function useCallForMeApp() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { toast, toastType, showToast } = useToast();
   const [mobileView, setMobileView] = useState(() => {
     const view = isAdminPath() ? "admin" : storedMobileView();
@@ -64,6 +65,8 @@ export function useCallForMeApp() {
   const summaryRequestsRef = useRef(new Set());
 
   const data = useAppData({ showToast, t });
+  // Prices in the visitor's currency; set before anything below renders a sum.
+  const money = useMoney(data.config, locale);
   const realtime = useRealtimeCalls({
     activeCall: data.activeCall,
     activeCallRef: data.activeCallRef,
@@ -101,9 +104,18 @@ export function useCallForMeApp() {
     }
   }, [data]);
 
+  // Sign-in opened from a guest's Call button: closing it goes back to the call form, with what was typed.
+  // Also after signing in through any other way in while a typed call waits: the form opens only now that the
+  // sign-in has finished loading the account and closed, not on top of it.
   const closeAuth = useCallback(() => {
-    setAuthDialog(current => ({ ...current, open: false }));
-  }, []);
+    setAuthDialog(current => {
+      if (current.open && (current.reason === "call" || (data.authRef.current?.authenticated && hasDraft()))) {
+        setNewCallMode("single");
+        setNewCallOpen(true);
+      }
+      return { ...current, open: false, reason: null };
+    });
+  }, [data.authRef]);
 
   const openSettings = useCallback(async ({ fromRoute = false } = {}) => {
     if (fromRoute) {
@@ -194,8 +206,9 @@ export function useCallForMeApp() {
   const signedIn = !!data.auth?.authenticated;
   useEffect(() => {
     if (signedIn) syncPush();
-    // Signed in to place the call they had typed as a guest: back to that form, filled in.
-    if (signedIn && hasDraft()) {
+    // Signed in to place the call they had typed as a guest: back to that form, filled in. While the sign-in
+    // dialog is still open (it is loading the account), closing it opens the form instead (closeAuth).
+    if (signedIn && hasDraft() && !authDialog.open) {
       setNewCallMode("single");
       setNewCallOpen(true);
     }
@@ -378,6 +391,7 @@ export function useCallForMeApp() {
   }, [data, navigate, openSettings, showToast, t]);
 
   return {
+    money,
     admin: {
       actions: adminActions,
       tonPayments: data.adminTonPayments,
