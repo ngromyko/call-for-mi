@@ -14,6 +14,12 @@
   overflow-x: hidden;
 }
 .modal::backdrop { background: rgba(34,26,60,.42); backdrop-filter: blur(6px); }
+/* Desktop: the dialog frame keeps its rounded corners and the card inside scrolls, with a thin quiet scrollbar,
+   instead of the whole dialog showing a full-height scrollbar that runs over the corners. */
+@media (min-width: 781px) {
+  .modal[open] { display: flex; flex-direction: column; max-height: calc(100vh - 48px); overflow: hidden; }
+  .modal > .modal-card { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #d3cde0 transparent; }
+}
 .modal-card { width: 100%; max-width: 100%; padding: 26px; overflow-x: clip; }
 .modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
 .modal-header h2 { margin: 5px 0 8px; font-size: 25px; }
