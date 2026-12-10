@@ -2,7 +2,6 @@ import { errorText } from "../api/client.js";
 import { useEffect, useRef, useState } from "react";
 import { Dialog, Icon } from "./Dialog.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
-import { useSlidingThumb } from "../hooks/useSlidingThumb.js";
 import { copyPageLink, isAndroid, isInAppBrowser, isIos, openInExternalBrowser } from "../utils/inAppBrowser.js";
 import { startTelegramRedirect } from "../utils/telegramRedirect.js";
 import { isTelegramMiniApp } from "../utils/telegramMiniApp.js";
@@ -24,9 +23,7 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
   const hasSocial = providers.length > 0;
   // A new account made with one of these gets a free first call; the window says so, and with which ones
   // (an account with a username and password gets none).
-  const gift = isRegister && hasSocial ? freeCallOffer(config) : 0;
-  const switchRef = useRef(null);
-  useSlidingThumb(switchRef, mode);
+  const gift = hasSocial && (isRegister || !knownDevice()) ? freeCallOffer(config) : 0;
   const googleClient = useRef(null);
   const [googleReady, setGoogleReady] = useState(false);
   // Inside Instagram or Facebook Google refuses to sign in (disallowed_useragent): the same button reopens the site
@@ -239,10 +236,6 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
             <Icon>close</Icon>
           </button>
         </div>
-        <div className="auth-switch" role="tablist" ref={switchRef}>
-          <button type="button" role="tab" aria-selected={!isRegister} className={!isRegister ? "active" : ""} onClick={() => onModeChange("login")}>{t("auth.login")}</button>
-          <button type="button" role="tab" aria-selected={isRegister} className={isRegister ? "active" : ""} onClick={() => onModeChange("register")}>{t("auth.register")}</button>
-        </div>
         <div className="form-error-summary" hidden={!error}>{error}</div>
         {hasSocial ? (
           <div className="telegram-auth-block auth-social">
@@ -299,6 +292,12 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
         <button type="submit" className="primary-button auth-submit" disabled={submitting}>
           <span>{isRegister ? t("auth.registerSubmit") : t("auth.loginSubmit")}</span>
         </button>
+        <p className="auth-mode-toggle">
+          {isRegister ? t("auth.haveAccount") : t("auth.noAccount")}{" "}
+          <button type="button" className="link-button" onClick={() => { setError(""); onModeChange(isRegister ? "login" : "register"); }}>
+            {isRegister ? t("auth.toLogin") : t("auth.toRegister")}
+          </button>
+        </p>
       </form>
     </Dialog>
   );
@@ -310,5 +309,13 @@ function listOf(names, locale) {
     return new Intl.ListFormat(locale, { type: "disjunction" }).format(names);
   } catch {
     return names.join(", ");
+  }
+}
+
+function knownDevice() {
+  try {
+    return !!localStorage.getItem("cfm-known-user");
+  } catch {
+    return false;
   }
 }

@@ -359,6 +359,10 @@ export const es = {
     decline: "Rechazar"
   },
   auth: {
+    noAccount: "¿No tienes cuenta?",
+    toRegister: "Crear una",
+    haveAccount: "¿Ya tienes cuenta?",
+    toLogin: "Entrar",
     tooManyAttempts: "Demasiados intentos. Espera un poco y vuelve a intentarlo.",
     callReason: "Inicia sesión para llamar.",
     eyebrow: "Cuenta",

@@ -15,8 +15,8 @@ test.describe("Guest New call form", () => {
     await expect(dialog.locator(".guest-call-note")).toContainText("First call free");
     await submit.click();
 
-    // Sign-in opens in place of the form: for a first-time visitor, on "New account".
-    const signIn = page.locator("dialog[open]").filter({ has: page.getByRole("button", { name: "Create account", exact: true }) });
+    // Sign-in opens in place of the form.
+    const signIn = page.locator("dialog[open]").filter({ has: page.getByLabel("Username") });
     await expect(signIn).toBeVisible();
     await expect(dialog).toBeHidden();
 

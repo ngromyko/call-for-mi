@@ -369,6 +369,10 @@ export const messages = {
       decline: "Отклонить"
     },
     auth: {
+      noAccount: "Нет аккаунта?",
+      toRegister: "Создать",
+      haveAccount: "Уже есть аккаунт?",
+      toLogin: "Войти",
       tooManyAttempts: "Слишком много попыток. Подождите немного и попробуйте снова.",
       callReason: "Чтобы позвонить, войдите в аккаунт.",
       eyebrow: "Аккаунт",
@@ -1262,6 +1266,10 @@ export const messages = {
       decline: "Decline"
     },
     auth: {
+      noAccount: "No account yet?",
+      toRegister: "Create one",
+      haveAccount: "Already have an account?",
+      toLogin: "Log in",
       tooManyAttempts: "Too many attempts. Please wait a little and try again.",
       callReason: "Sign in to make the call.",
       eyebrow: "Account",

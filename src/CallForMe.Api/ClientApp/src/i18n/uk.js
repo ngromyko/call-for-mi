@@ -359,6 +359,10 @@ export const uk = {
     decline: "Відхилити"
   },
   auth: {
+    noAccount: "Немає акаунта?",
+    toRegister: "Створити",
+    haveAccount: "Вже є акаунт?",
+    toLogin: "Увійти",
     tooManyAttempts: "Забагато спроб. Зачекайте трохи й спробуйте ще раз.",
     callReason: "Щоб зателефонувати, увійдіть в акаунт.",
     eyebrow: "Акаунт",

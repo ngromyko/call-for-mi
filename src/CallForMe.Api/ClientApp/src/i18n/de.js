@@ -359,6 +359,10 @@ export const de = {
     decline: "Ablehnen"
   },
   auth: {
+    noAccount: "Noch kein Konto?",
+    toRegister: "Erstellen",
+    haveAccount: "Schon ein Konto?",
+    toLogin: "Anmelden",
     tooManyAttempts: "Zu viele Versuche. Bitte warte kurz und versuche es erneut.",
     callReason: "Melde dich an, um anzurufen.",
     eyebrow: "Konto",

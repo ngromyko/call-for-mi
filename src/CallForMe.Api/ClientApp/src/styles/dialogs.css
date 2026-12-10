@@ -394,3 +394,8 @@
 
 /* A guest can't attach files: the drop area reads as inactive, the note under it says to sign in. */
 .context-files [aria-disabled="true"] { cursor: default; opacity: .6; pointer-events: none; }
+
+/* "No account yet? Create one" under the sign-in button: one form, switched by a link instead of tabs. */
+.auth-mode-toggle { margin: 2px 0 0; color: var(--muted); font-size: 13px; text-align: center; }
+.auth-mode-toggle .link-button { padding: 0; border: 0; background: none; color: var(--violet, #6542ad); font: inherit; font-weight: 700; cursor: pointer; }
+.auth-mode-toggle .link-button:hover { text-decoration: underline; }

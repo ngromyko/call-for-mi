@@ -33,15 +33,12 @@ function storedMobileView() {
   }
 }
 
-// A device nobody has signed in on opens the sign-in window on "New account"; one that has, on "Log in".
+// Remembers that someone has signed in on this device (the sign-in window then skips the free-call pitch).
 const knownUserKey = "cfm-known-user";
 
+// The username form starts on "Log in", so the browser offers the saved password; "Create one" is a link below.
 function defaultAuthMode() {
-  try {
-    return localStorage.getItem(knownUserKey) ? "login" : "register";
-  } catch {
-    return "register";
-  }
+  return "login";
 }
 
 function rememberKnownUser() {
@@ -73,7 +70,7 @@ export function useCallForMeApp() {
     showView(view);
   }, []);
   const [draft, setDraft] = useState("");
-  const [authDialog, setAuthDialog] = useState({ open: false, mode: "register" });
+  const [authDialog, setAuthDialog] = useState({ open: false, mode: "login" });
   const [newCallOpen, setNewCallOpen] = useState(false);
   const [newCallMode, setNewCallMode] = useState("single");
   const [helpOpen, setHelpOpen] = useState(false);

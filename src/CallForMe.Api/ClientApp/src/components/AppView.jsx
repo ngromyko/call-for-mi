@@ -129,7 +129,7 @@ export function AppView({ app }) {
           desktop={desktop}
           profile={profile}
           guest={app.authChecked && !app.auth?.authenticated}
-          onTryFree={() => app.openAuth("register", "try")}
+          onTryFree={() => app.openAuth("login", "try")}
           onNewCall={app.callActions.openNewCall}
           onFindCall={app.callActions.openFindCall}
           onRefreshCalls={app.onRefreshCalls}

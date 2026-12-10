@@ -3,7 +3,7 @@ import { test, expect, LIVE_HOST_URL, asSignedIn, isMobileProject, newCallDialog
 // A visitor from an ad, without an account: sees that the first call is free, and gets to sign-up in one tap.
 // Nothing here creates an account: the sign-up window is only opened and looked at.
 
-const signUpWindow = page => page.locator("dialog[open]").filter({ has: page.getByRole("tab", { name: "New account" }) });
+const signUpWindow = page => page.locator("dialog[open]").filter({ has: page.getByLabel("Username") });
 const tryFree = page => page.locator("[data-try-free]").filter({ visible: true });
 
 test.describe("Guest start screen", () => {
@@ -21,13 +21,16 @@ test.describe("Guest start screen", () => {
     await expect(terms).not.toContainText("$1.00");
   });
 
-  test("Try it free opens sign-up on New account, one-tap sign-ins first", async ({ page }) => {
+  test("Try it free opens one sign-in window: one-tap sign-ins first, the form on Log in so saved passwords fill in", async ({ page }) => {
     await openHome(page);
     await tryFree(page).click();
 
     const signUp = signUpWindow(page);
     await expect(signUp).toBeVisible();
-    await expect(signUp.getByRole("tab", { name: "New account" })).toHaveAttribute("aria-selected", "true");
+    // No tabs: the form starts on Log in (current-password), and a link switches it to a new account.
+    await expect(signUp.getByRole("tab")).toHaveCount(0);
+    await expect(signUp.getByLabel("Password")).toHaveAttribute("autocomplete", "current-password");
+    await expect(signUp.getByRole("button", { name: "Log in", exact: true }).first()).toBeVisible();
     await expect(signUp.getByRole("heading", { name: "First call free" })).toBeVisible();
     // Which sign-ins give the free call is said in so many words.
     await expect(signUp.locator(".modal-header p")).toContainText(/Google, Facebook,? or Telegram/);
@@ -40,9 +43,12 @@ test.describe("Guest start screen", () => {
     await expect(signUp.getByRole("button", { name: /Facebook/ })).toBeVisible();
     await expect(signUp.getByRole("button", { name: /Telegram/ })).toBeVisible();
 
-    // "Log in" says nothing about a gift: that account exists already.
-    await signUp.getByRole("tab", { name: "I have an account" }).click();
-    await expect(signUp.getByRole("heading", { name: "First call free" })).toHaveCount(0);
+    // "Create one" turns the form into sign-up; "Log in" turns it back.
+    await signUp.getByRole("button", { name: "Create one" }).click();
+    await expect(signUp.getByRole("button", { name: "Create account", exact: true })).toBeVisible();
+    await expect(signUp.getByLabel("Password")).toHaveAttribute("autocomplete", "new-password");
+    await signUp.locator(".auth-mode-toggle").getByRole("button", { name: "Log in" }).click();
+    await expect(signUp.getByLabel("Password")).toHaveAttribute("autocomplete", "current-password");
 
     // Closed without signing up: back on the start screen, no form opens by itself.
     await signUp.getByRole("button", { name: "Close" }).click();
@@ -54,18 +60,19 @@ test.describe("Guest start screen", () => {
   test.describe("a device that has signed in before", () => {
     test.use({ appStorage: { "cfm-known-user": "1" } });
 
-    test("opens sign-in on Log in from Account, and still on New account from Try it free", async ({ page }) => {
+    test("opens sign-in on Log in, without the free-call pitch, from Account and from Try it free", async ({ page }) => {
       await openHome(page);
       await page.locator(".mobile-nav .mobile-nav-button").last().click();
       await page.locator(".acct .acct-profile").getByRole("button").click();
       const window = signUpWindow(page);
-      await expect(window.getByRole("tab", { name: "I have an account" })).toHaveAttribute("aria-selected", "true");
+      await expect(window.getByLabel("Password")).toHaveAttribute("autocomplete", "current-password");
+      await expect(window.getByRole("heading", { name: "First call free" })).toHaveCount(0);
       await window.getByRole("button", { name: "Close" }).click();
       await expect(window).toBeHidden();
 
       await page.locator(".mobile-nav .mobile-nav-button").first().click();
       await tryFree(page).click();
-      await expect(window.getByRole("tab", { name: "New account" })).toHaveAttribute("aria-selected", "true");
+      await expect(window.getByLabel("Password")).toHaveAttribute("autocomplete", "current-password");
     });
   });
 
@@ -116,7 +123,7 @@ test.describe("Guest New call form", () => {
 
     const signUp = signUpWindow(page);
     await expect(signUp).toBeVisible();
-    await expect(signUp.getByRole("tab", { name: "New account" })).toHaveAttribute("aria-selected", "true");
+    await expect(signUp.getByRole("heading", { name: "First call free" })).toBeVisible();
     await expect(dialog).toBeHidden();
 
     await signUp.getByRole("button", { name: "Close" }).click();
