@@ -2,6 +2,10 @@
 
 .history-heading { display: flex; align-items: center; justify-content: space-between; padding: 0 8px 12px; color: var(--muted); font-size: 13px; }
 .call-history { min-height: 0; overflow-y: auto; padding-right: 4px; }
+/* Desktop: the scrollbar sits in the sidebar's right margin, clear of the cards. */
+@media (min-width: 781px) {
+  .call-history { margin-right: -14px; padding-right: 10px; }
+}
 .history-group-label { color: var(--subtle); margin: 14px 8px 6px; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; }
 .history-item {
   position: relative;

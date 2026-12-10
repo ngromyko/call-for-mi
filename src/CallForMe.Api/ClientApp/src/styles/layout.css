@@ -2,7 +2,7 @@
 
 /* ---- Shell, sidebar and screens -------------------------------------------- */
 
-.app-shell { min-height: 100vh; display: grid; grid-template-columns: 318px 1fr; }
+.app-shell { min-height: 100vh; display: grid; grid-template-columns: 356px 1fr; }
 .sidebar {
   height: 100vh;
   display: flex;
@@ -278,7 +278,7 @@ body.mobile-view-admin .main { display: none; }
   .mobile-nav {
     left: 20px;
     bottom: 20px;
-    width: 278px;
+    width: 316px;
     grid-template-columns: repeat(4, 1fr);
     transform: none;
     box-shadow: none;
