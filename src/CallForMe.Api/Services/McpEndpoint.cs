@@ -254,12 +254,23 @@ public static class McpEndpoint
                 reply = await api.GetAsync("/api/calls");
                 if (reply.Ok && reply.Body is JsonArray calls)
                 {
-                    // Transcripts make the list huge; get_call returns them for one call.
-                    foreach (var call in calls.OfType<JsonObject>())
+                    // Only what tells the calls apart, the 20 newest: transcripts, billing and usage make the list
+                    // huge (100+ KB), and the reply is sent as text, so the trimmed list replaces it. get_call has
+                    // the full call.
+                    string[] keep = ["id", "displayName", "phoneNumber", "prompt", "language", "status", "createdAt", "durationSeconds", "summary", "error"];
+                    var brief = new JsonArray();
+                    foreach (var call in calls.OfType<JsonObject>().Take(20))
                     {
-                        call.Remove("transcript");
-                        call.Remove("suggestions");
+                        var item = new JsonObject();
+                        foreach (var key in keep)
+                        {
+                            if (call[key] is { } value) item[key] = value.DeepClone();
+                        }
+
+                        brief.Add(item);
                     }
+
+                    reply = reply with { Body = brief, Text = brief.ToJsonString(new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) };
                 }
 
                 break;
