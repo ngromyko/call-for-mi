@@ -212,7 +212,13 @@ public static class McpEndpoint
                 ("autoPilot", "boolean", "true (default): the assistant talks by itself. false: it only speaks what send_call_message sends"))),
         Tool("get_call", "Get one call: status, live transcript, questions the assistant has for the user, summary.",
             Schema(["id"], ("id", "string", "Call id"))),
-        Tool("list_calls", "List the account's recent calls (without transcripts).", Schema([])),
+        Tool("list_calls", "List the account's calls, newest first, without transcripts (get_call has them), plus totals " +
+                           "for all calls: how many, by status, minutes and credits spent.",
+            Schema([],
+                ("limit", "number", "How many calls to return, 1-100. Default 20"),
+                ("offset", "number", "How many of the newest matching calls to skip, for paging. Default 0"),
+                ("status", "string", "Only calls with this status: active (still going), Completed, Failed, Busy, NoAnswer or Canceled"),
+                ("query", "string", "Only calls whose number, name, goal or summary contains this text"))),
         Tool("send_call_message", "Tell the assistant on a live call what to say or answer its question to the user.",
             Schema(["id", "text"],
                 ("id", "string", "Call id"),
@@ -254,23 +260,8 @@ public static class McpEndpoint
                 reply = await api.GetAsync("/api/calls");
                 if (reply.Ok && reply.Body is JsonArray calls)
                 {
-                    // Only what tells the calls apart, the 20 newest: transcripts, billing and usage make the list
-                    // huge (100+ KB), and the reply is sent as text, so the trimmed list replaces it. get_call has
-                    // the full call.
-                    string[] keep = ["id", "displayName", "phoneNumber", "prompt", "language", "status", "createdAt", "durationSeconds", "summary", "error"];
-                    var brief = new JsonArray();
-                    foreach (var call in calls.OfType<JsonObject>().Take(20))
-                    {
-                        var item = new JsonObject();
-                        foreach (var key in keep)
-                        {
-                            if (call[key] is { } value) item[key] = value.DeepClone();
-                        }
-
-                        brief.Add(item);
-                    }
-
-                    reply = reply with { Body = brief, Text = brief.ToJsonString(new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) };
+                    var brief = BriefCallList(calls.OfType<JsonObject>().ToList(), arguments);
+                    reply = reply with { Body = brief, Text = brief.ToJsonString(RelaxedJson) };
                 }
 
                 break;
@@ -412,11 +403,96 @@ public static class McpEndpoint
             ? value
             : throw new InvalidOperationException($"Argument '{name}' is required.");
 
+    private static readonly System.Text.Json.JsonSerializerOptions RelaxedJson =
+        new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    private static readonly string[] ActiveStatuses = ["Created", "Queued", "Calling", "Ringing", "InProgress"];
+
+    /// <summary>
+    /// list_calls: the full call list is huge (transcripts, billing details), so only what tells the calls apart goes
+    /// out, filtered and paged, with totals over all the account's calls.
+    /// </summary>
+    internal static JsonObject BriefCallList(List<JsonObject> calls, JsonObject arguments)
+    {
+        static string Str(JsonObject call, string key) =>
+            call[key] is JsonValue value && value.TryGetValue<string>(out var text) ? text : "";
+        static decimal Num(JsonNode? node) =>
+            node is JsonValue value ? DecimalOf(value) ?? 0m : 0m;
+
+        var byStatus = new JsonObject();
+        foreach (var group in calls.GroupBy(call => Str(call, "status")).OrderByDescending(group => group.Count()))
+        {
+            byStatus[group.Key == "" ? "Unknown" : group.Key] = group.Count();
+        }
+
+        var stats = new JsonObject
+        {
+            ["totalCalls"] = calls.Count,
+            ["byStatus"] = byStatus,
+            ["totalMinutes"] = Math.Round(calls.Sum(call => Num(call["durationSeconds"])) / 60m, 1),
+            ["creditsSpent"] = Math.Round(calls.Sum(call => Num(call["billing"]?["estimatedCustomerCost"])), 2),
+            ["firstCallAt"] = calls.Count == 0 ? null : calls.Min(call => Str(call, "createdAt")),
+            ["lastCallAt"] = calls.Count == 0 ? null : calls.Max(call => Str(call, "createdAt"))
+        };
+
+        IEnumerable<JsonObject> matching = calls;
+        var status = Text(arguments, "status");
+        if (!string.IsNullOrEmpty(status))
+        {
+            matching = status.Equals("active", StringComparison.OrdinalIgnoreCase)
+                ? matching.Where(call => ActiveStatuses.Contains(Str(call, "status")))
+                : matching.Where(call => Str(call, "status").Equals(status, StringComparison.OrdinalIgnoreCase));
+        }
+
+        var query = Text(arguments, "query");
+        if (!string.IsNullOrEmpty(query))
+        {
+            matching = matching.Where(call =>
+                new[] { Str(call, "phoneNumber"), Str(call, "displayName"), Str(call, "prompt"), call["summary"]?.ToJsonString() ?? "" }
+                    .Any(field => field.Contains(query, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        var filtered = matching.ToList();
+        var limit = (int)Math.Clamp(Number(arguments, "limit") ?? 20, 1, 100);
+        var offset = (int)Math.Max(Number(arguments, "offset") ?? 0, 0);
+        string[] keep = ["id", "displayName", "phoneNumber", "prompt", "language", "status", "createdAt", "durationSeconds", "summary", "error"];
+        var items = new JsonArray();
+        foreach (var call in filtered.Skip(offset).Take(limit))
+        {
+            var item = new JsonObject();
+            foreach (var key in keep)
+            {
+                if (call[key] is { } value) item[key] = value.DeepClone();
+            }
+
+            if (call["billing"]?["estimatedCustomerCost"] is { } cost) item["credits"] = cost.DeepClone();
+            items.Add(item);
+        }
+
+        return new JsonObject
+        {
+            ["stats"] = stats,
+            ["matching"] = filtered.Count,
+            ["offset"] = offset,
+            ["returned"] = items.Count,
+            ["hasMore"] = offset + items.Count < filtered.Count,
+            ["calls"] = items
+        };
+    }
+
     private static string? Text(JsonObject arguments, string name) =>
         arguments[name] is JsonValue value && value.TryGetValue<string>(out var text) ? text.Trim() : null;
 
     private static bool? Flag(JsonObject arguments, string name) =>
         arguments[name] is JsonValue value && value.TryGetValue<bool>(out var flag) ? flag : null;
+
+    // A number held as decimal, int, long or double (parsed from JSON or built in code).
+    private static decimal? DecimalOf(JsonValue value) =>
+        value.TryGetValue<decimal>(out var d) ? d
+        : value.TryGetValue<long>(out var l) ? l
+        : value.TryGetValue<int>(out var i) ? i
+        : value.TryGetValue<double>(out var f) ? (decimal)f
+        : null;
 
     private static decimal? Number(JsonObject arguments, string name)
     {
@@ -425,7 +501,7 @@ public static class McpEndpoint
             return null;
         }
 
-        if (value.TryGetValue<decimal>(out var number))
+        if (DecimalOf(value) is { } number)
         {
             return number;
         }
