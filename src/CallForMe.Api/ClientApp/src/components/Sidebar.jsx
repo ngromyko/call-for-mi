@@ -54,7 +54,8 @@ export function Sidebar({
   // The price stays in sight, after the free minutes.
   const freeTerms = offer ? (
     <p className="free-terms">
-      {t("free.terms", { minutes: freeMinutes(freeSeconds) })} <span>{t("free.then", { price: formatBalance(callPrice(config)) })}</span>
+      <Icon>timer</Icon>
+      <span>{t("free.terms", { minutes: freeMinutes(freeSeconds) })} <span>{t("free.then", { price: formatBalance(callPrice(config)) })}</span></span>
     </p>
   ) : null;
 

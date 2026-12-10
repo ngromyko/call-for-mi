@@ -365,9 +365,10 @@ body.is-live-call .history-item.active .history-duration {
   line-height: 1.2;
 }
 .free-badge .material-symbols-rounded { font-size: 17px; }
-.free-terms { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.free-terms { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; text-wrap: balance; }
+.free-terms > .material-symbols-rounded { margin-right: 4px; color: var(--green); font-size: 16px; vertical-align: -3px; }
 /* The price after the gift: in sight, a step quieter, and never broken in the middle. */
-.free-terms span { color: var(--subtle); white-space: nowrap; }
+.free-terms span span { color: var(--subtle); white-space: nowrap; }
 .free-button { width: 100%; min-height: 48px; gap: 8px; border-radius: 14px; font-size: 14px; font-weight: 700; }
 .free-button .material-symbols-rounded { font-size: 20px; }
 /* The free first call still waiting on an account: under its balance (account tab, wallet). */

@@ -342,10 +342,10 @@ export const de = {
   free: {
     badge: "Erster Anruf gratis",
     cta: "Kostenlos testen",
-    terms: "Bis zu {{minutes}} Minuten, in jedes Land. Ohne Karte.",
+    terms: "Bis zu {{minutes}} Minuten, in jedes Land.",
     then: "Danach {{price}} pro Minute.",
-    formNote: "Erster Anruf gratis: bis zu {{minutes}} Minuten, ohne Karte.",
-    signUpHelp: "Melde dich mit {{providers}} an, und dein erster Anruf ist gratis: bis zu {{minutes}} Minuten, in jedes Land. Keine Karte nötig.",
+    formNote: "Erster Anruf gratis: bis zu {{minutes}} Minuten.",
+    signUpHelp: "Melde dich mit {{providers}} an, und dein erster Anruf ist gratis: bis zu {{minutes}} Minuten, in jedes Land.",
     welcome: "Willkommen! Dein erster Anruf ist gratis: bis zu {{minutes}} Minuten, in jedes Land.",
     yourCall: "Dieser Anruf ist gratis: bis zu {{minutes}} Minuten.",
     endsThere: "Nach {{minutes}} Minuten endet der Anruf von selbst. Für längere Gespräche lade vorher Guthaben auf: danach {{price}} pro Minute.",

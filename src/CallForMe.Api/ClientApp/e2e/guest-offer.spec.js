@@ -15,7 +15,7 @@ test.describe("Guest start screen", () => {
     await expect(tryFree(page)).toBeInViewport();
     const terms = page.locator(".free-terms").filter({ visible: true });
     await expect(terms).toContainText("Up to 3 minutes, to any country");
-    await expect(terms).toContainText("No card needed");
+    await expect(terms).not.toContainText("card");
     await expect(terms).toContainText("$0.35 per minute");
     // No sum of money is given away any more: one call is.
     await expect(terms).not.toContainText("$1.00");
@@ -32,7 +32,7 @@ test.describe("Guest start screen", () => {
     // Which sign-ins give the free call is said in so many words.
     await expect(signUp.locator(".modal-header p")).toContainText(/Google, Facebook,? or Telegram/);
     await expect(signUp.locator(".modal-header p")).toContainText("up to 3 minutes, to any country");
-    await expect(signUp.locator(".modal-header p")).toContainText("No card needed");
+    await expect(signUp.locator(".modal-header p")).not.toContainText("card");
 
     const google = await signUp.getByRole("button", { name: "Sign in with Google" }).boundingBox();
     const username = await signUp.getByLabel("Username").boundingBox();
@@ -95,7 +95,7 @@ test.describe("Guest New call form", () => {
   test("shows the free call above the button, in sight without scrolling, and the price after it", async ({ page }) => {
     const dialog = await openNewCall(page);
     const note = dialog.locator(".guest-call-note");
-    await expect(note).toHaveText(/First call free: up to 3 minutes, no card needed\.$/);
+    await expect(note).toHaveText(/First call free: up to 3 minutes\.$/);
     await expect(note).toBeInViewport();
     await expect(dialog.getByRole("button", { name: "Sign in and call" })).toBeInViewport();
     await expect(dialog.locator(".call-price-note")).toHaveText(/Then \$0\.35 per minute of the call$/);
