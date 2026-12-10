@@ -339,7 +339,7 @@ export const de = {
     decline: "Ablehnen"
   },
   auth: {
-    callReason: "Melde dich an, um anzurufen — Nummer und Ziel bleiben erhalten.",
+    callReason: "Melde dich an, um anzurufen.",
     eyebrow: "Konto",
     loginTitle: "Anmelden",
     registerTitle: "Registrieren",

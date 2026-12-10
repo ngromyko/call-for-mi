@@ -349,7 +349,7 @@ export const messages = {
       decline: "Отклонить"
     },
     auth: {
-      callReason: "Чтобы позвонить, войдите — номер и задача сохранятся.",
+      callReason: "Чтобы позвонить, войдите в аккаунт.",
       eyebrow: "Аккаунт",
       loginTitle: "Вход",
       registerTitle: "Регистрация",
@@ -1216,7 +1216,7 @@ export const messages = {
       decline: "Decline"
     },
     auth: {
-      callReason: "Sign in to make the call — your number and goal are kept.",
+      callReason: "Sign in to make the call.",
       eyebrow: "Account",
       loginTitle: "Log in",
       registerTitle: "Register",

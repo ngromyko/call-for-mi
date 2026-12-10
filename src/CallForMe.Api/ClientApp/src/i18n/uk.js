@@ -339,7 +339,7 @@ export const uk = {
     decline: "Відхилити"
   },
   auth: {
-    callReason: "Щоб зателефонувати, увійдіть — номер і завдання збережуться.",
+    callReason: "Щоб зателефонувати, увійдіть в акаунт.",
     eyebrow: "Акаунт",
     loginTitle: "Вхід",
     registerTitle: "Реєстрація",

@@ -339,7 +339,7 @@ export const es = {
     decline: "Rechazar"
   },
   auth: {
-    callReason: "Inicia sesión para llamar: el número y el objetivo se guardan.",
+    callReason: "Inicia sesión para llamar.",
     eyebrow: "Cuenta",
     loginTitle: "Iniciar sesión",
     registerTitle: "Registrarse",
