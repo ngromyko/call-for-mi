@@ -186,7 +186,7 @@ the app (Account → Connect an AI assistant) and gets a personal link `https://
 paste as a custom connector; clients that send headers can use `https://callforme.xyz/mcp` with
 `Authorization: Bearer cfm_…`. The key is stored only as a hash, is shown once, and can be replaced or
 revoked in the app. Tools: `create_call`, `get_call`, `list_calls`, `send_call_message`, `set_autopilot`,
-`end_call`, `get_balance`, `top_up` (GRAM / USDT payment details and wallet links), `check_payment`,
+`end_call`, `get_balance`, `get_stats`, `top_up` (GRAM / USDT payment details and wallet links), `check_payment`,
 `redeem_promo_code`. The same key also works as a bearer token for the HTTP API.
 
 ### Local stdio

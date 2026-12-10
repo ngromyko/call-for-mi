@@ -22,18 +22,26 @@ public class McpListCallsTests
         ["createdAt"] = $"2026-12-0{id[1]}T10:00:00Z",
         ["durationSeconds"] = seconds,
         ["transcript"] = new JsonArray("a long transcript"),
-        ["billing"] = new JsonObject { ["estimatedCustomerCost"] = cost, ["estimatedMargin"] = 0.5m }
+        ["billing"] = new JsonObject { ["estimatedCustomerCost"] = cost, ["estimatedMargin"] = 0.5m, ["destinationCountry"] = id == "c2" ? "Poland" : null }
     };
 
     [Fact]
-    public void Lists_only_brief_fields_with_totals_over_all_calls()
+    public void Stats_total_all_calls()
+    {
+        var stats = McpEndpoint.CallStats(Calls());
+
+        Assert.Equal(3, stats["totalCalls"]!.GetValue<int>());
+        Assert.Equal(1, stats["byStatus"]!["Failed"]!.GetValue<int>());
+        Assert.Equal(2.0m, stats["totalMinutes"]!.GetValue<decimal>());
+        Assert.Equal(0.98m, stats["creditsSpent"]!.GetValue<decimal>());
+        Assert.Equal(1, stats["topDestinations"]!["Poland"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public void Lists_only_brief_fields()
     {
         var result = McpEndpoint.BriefCallList(Calls(), new JsonObject());
 
-        Assert.Equal(3, result["stats"]!["totalCalls"]!.GetValue<int>());
-        Assert.Equal(1, result["stats"]!["byStatus"]!["Failed"]!.GetValue<int>());
-        Assert.Equal(2.0m, result["stats"]!["totalMinutes"]!.GetValue<decimal>());
-        Assert.Equal(0.98m, result["stats"]!["creditsSpent"]!.GetValue<decimal>());
         var first = result["calls"]![0]!.AsObject();
         Assert.Equal("c3", first["id"]!.GetValue<string>());
         Assert.False(first.ContainsKey("transcript"));

@@ -212,8 +212,7 @@ public static class McpEndpoint
                 ("autoPilot", "boolean", "true (default): the assistant talks by itself. false: it only speaks what send_call_message sends"))),
         Tool("get_call", "Get one call: status, live transcript, questions the assistant has for the user, summary.",
             Schema(["id"], ("id", "string", "Call id"))),
-        Tool("list_calls", "List the account's calls, newest first, without transcripts (get_call has them), plus totals " +
-                           "for all calls: how many, by status, minutes and credits spent.",
+        Tool("list_calls", "List the account's calls, newest first, without transcripts (get_call has them).",
             Schema([],
                 ("limit", "number", "How many calls to return, 1-100. Default 20"),
                 ("offset", "number", "How many of the newest matching calls to skip, for paging. Default 0"),
@@ -227,6 +226,8 @@ public static class McpEndpoint
             Schema(["id", "enabled"], ("id", "string", "Call id"), ("enabled", "boolean", "true = the assistant talks by itself"))),
         Tool("end_call", "Hang up a live call.", Schema(["id"], ("id", "string", "Call id"))),
         Tool("get_balance", "Credit balance of the account.", Schema([])),
+        Tool("get_stats", "Totals over all the account's calls: how many, by status, minutes talked, credits spent, " +
+                          "busiest destinations, first and last call.", Schema([])),
         Tool("top_up", "Payment details to add credits: crypto transfer in GRAM (Toncoin) or USDT on the TON network. " +
                        "Show the user the link or the address with the comment; the comment is mandatory. Credits arrive within a minute or two after the transfer.",
             Schema([],
@@ -279,6 +280,15 @@ public static class McpEndpoint
                 break;
             case "end_call":
                 reply = await api.PostAsync($"/api/calls/{CallId(arguments)}/end", new JsonObject());
+                break;
+            case "get_stats":
+                reply = await api.GetAsync("/api/calls");
+                if (reply.Ok && reply.Body is JsonArray allCalls)
+                {
+                    var stats = CallStats(allCalls.OfType<JsonObject>().ToList());
+                    reply = reply with { Body = stats, Text = stats.ToJsonString(RelaxedJson) };
+                }
+
                 break;
             case "get_balance":
                 reply = await api.GetAsync($"/api/balance/{api.ClientId}");
@@ -408,32 +418,45 @@ public static class McpEndpoint
 
     private static readonly string[] ActiveStatuses = ["Created", "Queued", "Calling", "Ringing", "InProgress"];
 
-    /// <summary>
-    /// list_calls: the full call list is huge (transcripts, billing details), so only what tells the calls apart goes
-    /// out, filtered and paged, with totals over all the account's calls.
-    /// </summary>
-    internal static JsonObject BriefCallList(List<JsonObject> calls, JsonObject arguments)
+    /// <summary>get_stats: totals over all the account's calls.</summary>
+    internal static JsonObject CallStats(List<JsonObject> calls)
     {
-        static string Str(JsonObject call, string key) =>
-            call[key] is JsonValue value && value.TryGetValue<string>(out var text) ? text : "";
-        static decimal Num(JsonNode? node) =>
-            node is JsonValue value ? DecimalOf(value) ?? 0m : 0m;
-
         var byStatus = new JsonObject();
         foreach (var group in calls.GroupBy(call => Str(call, "status")).OrderByDescending(group => group.Count()))
         {
             byStatus[group.Key == "" ? "Unknown" : group.Key] = group.Count();
         }
 
-        var stats = new JsonObject
+        var destinations = new JsonObject();
+        foreach (var group in calls.GroupBy(call => Str(call["billing"]?.AsObject(), "destinationCountry"))
+                     .Where(group => group.Key != "").OrderByDescending(group => group.Count()).Take(5))
+        {
+            destinations[group.Key] = group.Count();
+        }
+
+        return new JsonObject
         {
             ["totalCalls"] = calls.Count,
             ["byStatus"] = byStatus,
             ["totalMinutes"] = Math.Round(calls.Sum(call => Num(call["durationSeconds"])) / 60m, 1),
             ["creditsSpent"] = Math.Round(calls.Sum(call => Num(call["billing"]?["estimatedCustomerCost"])), 2),
+            ["topDestinations"] = destinations,
             ["firstCallAt"] = calls.Count == 0 ? null : calls.Min(call => Str(call, "createdAt")),
             ["lastCallAt"] = calls.Count == 0 ? null : calls.Max(call => Str(call, "createdAt"))
         };
+    }
+
+    private static string Str(JsonObject? call, string key) =>
+        call?[key] is JsonValue value && value.TryGetValue<string>(out var text) ? text : "";
+
+    private static decimal Num(JsonNode? node) => node is JsonValue value ? DecimalOf(value) ?? 0m : 0m;
+
+    /// <summary>
+    /// list_calls: the full call list is huge (transcripts, billing details), so only what tells the calls apart goes
+    /// out, filtered and paged.
+    /// </summary>
+    internal static JsonObject BriefCallList(List<JsonObject> calls, JsonObject arguments)
+    {
 
         IEnumerable<JsonObject> matching = calls;
         var status = Text(arguments, "status");
@@ -471,7 +494,6 @@ public static class McpEndpoint
 
         return new JsonObject
         {
-            ["stats"] = stats,
             ["matching"] = filtered.Count,
             ["offset"] = offset,
             ["returned"] = items.Count,
@@ -523,6 +545,7 @@ public static class McpEndpoint
         ["set_autopilot"] = ("Turn autopilot on or off", false, false, true, true),
         ["end_call"] = ("Hang up a call", false, true, true, true),
         ["get_balance"] = ("Get credit balance", true, false, true, false),
+        ["get_stats"] = ("Get call statistics", true, false, true, false),
         ["top_up"] = ("Get top-up payment details", true, false, true, false),
         ["check_payment"] = ("Check for a payment", false, false, true, false),
         ["redeem_promo_code"] = ("Redeem a promo code", false, false, false, false)
