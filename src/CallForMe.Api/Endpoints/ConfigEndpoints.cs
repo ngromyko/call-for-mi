@@ -58,7 +58,7 @@ public static class ConfigEndpoints
                 hasAiKey = !string.IsNullOrWhiteSpace(aiOptions.ApiKey),
                 adminConfigured = admin.CurrentValue.IsConfigured,
                 adminAuthenticated = IsAdmin(request, admin.CurrentValue),
-                telegramBot = new { hasToken = !string.IsNullOrWhiteSpace(telegramOptions.BotToken) },
+                telegramBot = new { hasToken = !string.IsNullOrWhiteSpace(telegramOptions.BotToken), hasLoginSecret = !string.IsNullOrWhiteSpace(telegramOptions.ClientSecret) },
                 // The Gemini key never leaves the server: the page only learns whether it is set.
                 callEngine = new
                 {

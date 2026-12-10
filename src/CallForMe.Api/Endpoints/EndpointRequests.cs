@@ -70,7 +70,8 @@ public sealed record SaveGoogleAuthRequest(string? ClientId);
 public sealed record FacebookLoginRequest(string? AccessToken, string? Language = null);
 // An empty AppSecret keeps the saved one; an empty AppId switches Facebook sign-in off.
 public sealed record SaveFacebookAuthRequest(string? AppId, string? AppSecret);
-public sealed record SaveTelegramBotRequest(string? BotToken);
+// Each field left out (null) keeps what is saved; LoginSecret is the client secret of Telegram's web login.
+public sealed record SaveTelegramBotRequest(string? BotToken, string? LoginSecret = null);
 // Engine: "ConversationRelay" or "GeminiLive". An empty GeminiApiKey keeps the saved key.
 // GeminiVoicesByLanguage: optional voice per language ("ru", "pl"…); null keeps the saved ones, an empty map clears them.
 public sealed record SaveCallEngineRequest(

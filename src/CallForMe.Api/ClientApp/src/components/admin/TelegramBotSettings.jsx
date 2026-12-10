@@ -9,6 +9,8 @@ export function TelegramBotSettings({ config, onSave }) {
   const { t } = useI18n();
   const hasToken = Boolean(config.telegramBot?.hasToken);
   const [token, setToken] = useState("");
+  const hasLoginSecret = Boolean(config.telegramBot?.hasLoginSecret);
+  const [loginSecret, setLoginSecret] = useState("");
 
   return (
     <AdminCard
@@ -30,13 +32,33 @@ export function TelegramBotSettings({ config, onSave }) {
             onChange={event => setToken(event.target.value)}
           />
         </label>
+        {/* The client secret of the bot's Web Login: with it sign-in on phones goes through Telegram's page and back. */}
+        <label className="admin-field-wide">
+          <span>{t("admin.telegramLoginSecret")}</span>
+          <input
+            type="password"
+            autoComplete="off"
+            spellCheck="false"
+            placeholder={hasLoginSecret ? t("admin.stripeKeySaved") : "Client Secret"}
+            value={loginSecret}
+            onChange={event => setLoginSecret(event.target.value)}
+          />
+        </label>
       </div>
       <div className="admin-actions">
         <button
           type="button"
           className="primary-button"
-          disabled={!token.trim()}
-          onClick={() => onSave({ botToken: token.trim() }).then(ok => ok && setToken(""))}
+          disabled={!token.trim() && !loginSecret.trim()}
+          onClick={() => onSave({
+            ...(token.trim() ? { botToken: token.trim() } : {}),
+            ...(loginSecret.trim() ? { loginSecret: loginSecret.trim() } : {})
+          }).then(ok => {
+            if (ok) {
+              setToken("");
+              setLoginSecret("");
+            }
+          })}
         >
           <Icon>smart_toy</Icon>
           {t("admin.saveGoogle")}

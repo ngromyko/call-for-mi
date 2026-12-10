@@ -55,7 +55,26 @@ public static class TelegramBotEndpoints
                 return AdminRequired();
             }
 
-            var token = (request.BotToken ?? "").Trim();
+            var secret = (request.LoginSecret ?? "").Trim();
+            if (request.LoginSecret is not null)
+            {
+                if (secret.Length is < 8 or > 256 || secret.Any(char.IsWhiteSpace))
+                {
+                    return Results.ValidationProblem(new Dictionary<string, string[]>
+                    {
+                        ["loginSecret"] = ["Секрет входа выдаёт @BotFather в настройках Web Login бота."]
+                    });
+                }
+
+                await writer.SaveTelegramLoginSecretAsync(secret, cancellationToken);
+            }
+
+            if (request.BotToken is null)
+            {
+                return Results.Ok(new { saved = true });
+            }
+
+            var token = request.BotToken.Trim();
             if (token.Length > 0 && !System.Text.RegularExpressions.Regex.IsMatch(token, @"^\d{5,}:[A-Za-z0-9_-]{30,}$"))
             {
                 return Results.ValidationProblem(new Dictionary<string, string[]>
