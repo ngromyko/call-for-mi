@@ -253,7 +253,7 @@ export const de = {
   },
   trial: {
     title: "Ohne Anruf ausprobieren",
-    help: "Du spielst die Gegenseite: Sprich ins Mikrofon und hör, wie die KI das Gespräch führt. Es wird keine Nummer gewählt.",
+    help: "Du spielst die Gegenseite: Sprich ins Mikrofon und hör, wie die KI das Gespräch führt.",
     voiceFree: "Per Stimme — kostenlos",
     voicePaid: "Per Stimme · {{price}} Credits",
     textAdmin: "Per Text (Admin)",

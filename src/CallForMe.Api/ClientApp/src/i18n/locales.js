@@ -263,7 +263,7 @@ export const messages = {
     },
     trial: {
       title: "Проверить без звонка",
-      help: "Вы — собеседник: говорите в микрофон за него и послушайте, как ИИ ведёт разговор. Номер не набирается.",
+      help: "Вы — собеседник: говорите в микрофон за него и послушайте, как ИИ ведёт разговор.",
       voiceFree: "Голосом — бесплатно",
       voicePaid: "Голосом · {{price}} кредита",
       textAdmin: "Текстом (админ)",
@@ -1128,7 +1128,7 @@ export const messages = {
     },
     trial: {
       title: "Try it without a call",
-      help: "You play the other side: speak into the microphone and hear how the AI handles the conversation. No number is dialled.",
+      help: "You play the other side: speak into the microphone and hear how the AI handles the conversation.",
       voiceFree: "By voice — free",
       voicePaid: "By voice · {{price}} credits",
       textAdmin: "By text (admin)",
