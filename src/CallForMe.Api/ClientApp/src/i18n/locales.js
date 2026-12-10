@@ -373,6 +373,7 @@ export const messages = {
       googleDone: "Вы вошли через Google",
       welcomeBonus: "Добро пожаловать! Дарим {{credits}} кредит на первый звонок — это пара минут разговора.",
       googleFailed: "Не удалось войти через Google.",
+      inAppHint: "Ссылка скопирована. Нажмите ⋯ вверху и выберите «Открыть в браузере» или вставьте ссылку в Safari / Chrome.",
       failed: "Не удалось войти."
     },
     liveBar: {
@@ -1188,6 +1189,7 @@ export const messages = {
       googleDone: "You are logged in with Google",
       welcomeBonus: "Welcome! Here is {{credits}} free credit for your first call: a couple of minutes of talk.",
       googleFailed: "Could not log in with Google.",
+      inAppHint: "Link copied. Tap ⋯ at the top and choose “Open in browser”, or paste the link into Safari / Chrome.",
       failed: "Could not log in."
     },
     liveBar: {

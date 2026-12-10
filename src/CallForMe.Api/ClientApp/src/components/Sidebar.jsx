@@ -28,7 +28,8 @@ export function Sidebar({
   onSelectCall,
   onHideCall,
   onOpenSettings,
-  onOpenHelp
+  onOpenHelp,
+  onHome
 }) {
   const { t } = useI18n();
   // On desktop Account and Wallet open in the main column, and the sidebar keeps showing the calls.
@@ -38,7 +39,8 @@ export function Sidebar({
 
   return (
     <aside className="sidebar">
-      <Brand />
+      {/* Desktop: the logo goes back to the start screen, as on any site. Phones have the Calls tab for that. */}
+      <Brand onHome={desktop ? onHome : undefined} />
 
       {!profileVisible ? (
         <div className="start-card">

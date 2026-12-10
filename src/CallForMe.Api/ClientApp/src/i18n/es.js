@@ -363,6 +363,7 @@ export const es = {
     googleDone: "Has iniciado sesión con Google",
     welcomeBonus: "¡Bienvenido! Aquí tienes {{credits}} crédito gratis para tu primera llamada: un par de minutos de conversación.",
     googleFailed: "No se pudo entrar con Google.",
+    inAppHint: "Enlace copiado. Toca ⋯ arriba y elige «Abrir en el navegador», o pega el enlace en Safari / Chrome.",
     failed: "No se pudo iniciar sesión."
   },
   liveBar: {

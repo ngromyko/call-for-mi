@@ -363,6 +363,7 @@ export const pl = {
     googleDone: "Zalogowano przez Google",
     welcomeBonus: "Witaj! Masz {{credits}} darmowy kredyt na pierwszą rozmowę: to kilka minut rozmowy.",
     googleFailed: "Nie udało się zalogować przez Google.",
+    inAppHint: "Link skopiowany. Stuknij ⋯ u góry i wybierz „Otwórz w przeglądarce” albo wklej link do Safari / Chrome.",
     failed: "Nie udało się zalogować."
   },
   liveBar: {

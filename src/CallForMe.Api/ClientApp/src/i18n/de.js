@@ -363,6 +363,7 @@ export const de = {
     googleDone: "Du bist mit Google angemeldet",
     welcomeBonus: "Willkommen! Hier ist {{credits}} Gratis-Credit für deinen ersten Anruf: ein paar Minuten Gespräch.",
     googleFailed: "Anmeldung mit Google hat nicht geklappt.",
+    inAppHint: "Link kopiert. Tippe oben auf ⋯ und wähle „Im Browser öffnen“ oder füge den Link in Safari / Chrome ein.",
     failed: "Anmeldung hat nicht geklappt."
   },
   liveBar: {

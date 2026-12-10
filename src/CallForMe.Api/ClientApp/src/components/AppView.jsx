@@ -131,6 +131,10 @@ export function AppView({ app }) {
           onHideCall={app.callActions.hideCall}
           onOpenSettings={app.openSettings}
           onOpenHelp={() => app.setHelpOpen(true)}
+          onHome={() => {
+            app.setNewCallOpen(false);
+            app.setMobileView("history");
+          }}
         />
         {desktop && profileView ? <main className="main profile-main">{profile}</main> : null}
         <CallWorkspace

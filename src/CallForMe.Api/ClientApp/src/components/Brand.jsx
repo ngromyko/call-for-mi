@@ -5,13 +5,28 @@ import { registerBrand, useToastHost } from "../hooks/toastHost.js";
 import { useToastState } from "./Toast.jsx";
 
 // The logo row. A notification slides in here in place of the name, next to the logo.
-export function Brand({ className = "" }) {
+// onHome: a click on the row goes back to the start screen (desktop sidebar).
+export function Brand({ className = "", onHome }) {
   const { t } = useI18n();
   const ref = useRef(null);
   const slot = useToastSlot(ref);
+  const homeProps = onHome
+    ? {
+        role: "link",
+        tabIndex: 0,
+        title: t("navigation.history"),
+        onClick: onHome,
+        onKeyDown: event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            onHome();
+          }
+        }
+      }
+    : {};
 
   return (
-    <div ref={ref} className={`brand ${slot.notifying ? "notifying" : ""} ${className}`.trim()}>
+    <div ref={ref} className={`brand ${onHome ? "brand-home" : ""} ${slot.notifying ? "notifying" : ""} ${className}`.trim()} {...homeProps}>
       <img className="brand-mark" src="/brand-mark.webp?v=1" alt="" width="54" height="54" />
       <div className="brand-text">
         <div className="brand-label" aria-hidden={slot.notifying || undefined}>

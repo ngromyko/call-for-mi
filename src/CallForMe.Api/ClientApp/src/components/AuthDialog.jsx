@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Dialog, Icon } from "./Dialog.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { useSlidingThumb } from "../hooks/useSlidingThumb.js";
+import { copyPageLink, isInAppBrowser, openInExternalBrowser } from "../utils/inAppBrowser.js";
 
 export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit, onTelegramSubmit, onGoogleSubmit, submitting }) {
   const { t } = useI18n();
@@ -16,6 +17,22 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
   useSlidingThumb(switchRef, mode);
   const googleClient = useRef(null);
   const [googleReady, setGoogleReady] = useState(false);
+  // Inside Instagram or Facebook Google refuses to sign in (disallowed_useragent): the same button reopens the site
+  // in the phone's own browser, where it works. A note appears only if the phone could not be sent there.
+  const [inApp] = useState(isInAppBrowser);
+  const [inAppHint, setInAppHint] = useState(false);
+
+  const leaveInAppBrowser = async () => {
+    setError("");
+    const tried = openInExternalBrowser();
+    // If the phone stayed here (old iOS, blocked intent), copy the link and say how to open it by hand.
+    window.setTimeout(async () => {
+      if (!tried || document.visibilityState === "visible") {
+        await copyPageLink();
+        setInAppHint(true);
+      }
+    }, tried ? 900 : 0);
+  };
 
   // Our own button opens Google's account chooser (never "Continue as ...") and returns an access token;
   // the server asks Google whom it was issued to and opens a session.
@@ -36,7 +53,7 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
   googleHandler.current = finishGoogle;
 
   useEffect(() => {
-    if (!open || !googleClientId) {
+    if (!open || !googleClientId || inApp) {
       return undefined;
     }
 
@@ -74,7 +91,7 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
       cancelled = true;
       script?.removeEventListener("load", setup);
     };
-  }, [open, googleClientId]);
+  }, [open, googleClientId, inApp]);
 
   const submitGoogle = () => {
     setError("");
@@ -86,6 +103,7 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
       setUsername("");
       setPassword("");
       setError("");
+      setInAppHint(false);
     }
   }, [open, mode]);
 
@@ -181,8 +199,14 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
         {telegramClientId || googleClientId ? (
           <div className="telegram-auth-block">
             <span>{t("auth.orTelegram")}</span>
+            {googleClientId && inAppHint ? <p className="in-app-note">{t("auth.inAppHint")}</p> : null}
             {googleClientId ? (
-              <button type="button" className="social-login-button google-login" onClick={submitGoogle} disabled={submitting || !googleReady}>
+              <button
+                type="button"
+                className="social-login-button google-login"
+                onClick={inApp ? leaveInAppBrowser : submitGoogle}
+                disabled={submitting || (!inApp && !googleReady)}
+              >
                 <svg className="google-mark" viewBox="0 0 48 48" aria-hidden="true">
                   <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
                   <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>

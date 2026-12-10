@@ -124,6 +124,20 @@
   font-size: 11px;
   font-weight: 700;
 }
+/* Desktop sidebar: the logo row goes back to the start screen. */
+.brand.brand-home { cursor: pointer; border-radius: 16px; }
+.brand.brand-home:focus-visible { outline: 2px solid var(--accent, #7c5cff); outline-offset: 4px; }
+/* Inside Instagram or Facebook: why the Google button opens the real browser. */
+.telegram-auth-block .in-app-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-soft, rgba(124,92,255,.08));
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+}
 /* Google and Telegram: our own pair of buttons, in the app's style. */
 .social-login-button {
   width: 100%;
