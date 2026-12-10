@@ -6,11 +6,11 @@ export function isInAppBrowser() {
   return typeof navigator !== "undefined" && IN_APP.test(navigator.userAgent || "");
 }
 
-function isAndroid() {
+export function isAndroid() {
   return /Android/i.test(navigator.userAgent || "");
 }
 
-function isIos() {
+export function isIos() {
   return /iPhone|iPad|iPod/i.test(navigator.userAgent || "");
 }
 

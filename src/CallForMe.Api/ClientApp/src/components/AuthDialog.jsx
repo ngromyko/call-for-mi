@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Dialog, Icon } from "./Dialog.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { useSlidingThumb } from "../hooks/useSlidingThumb.js";
-import { copyPageLink, isInAppBrowser, openInExternalBrowser } from "../utils/inAppBrowser.js";
+import { copyPageLink, isAndroid, isInAppBrowser, isIos, openInExternalBrowser } from "../utils/inAppBrowser.js";
 import { facebookLoginOptions, facebookSdkReady, loadFacebookSdk, startFacebookRedirect } from "../utils/facebookLogin.js";
 
 export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit, onTelegramSubmit, onGoogleSubmit, onFacebookSubmit, submitting }) {
@@ -117,7 +117,9 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
 
   const submitFacebook = () => {
     setError("");
-    if (!facebookSdkReady(facebookAppId)) {
+    // On a phone the SDK's popup hands over to the Facebook app, which then does not come back to the browser
+    // tab: there the same tab goes to Facebook's page and returns to /auth/facebook/callback.
+    if (isAndroid() || isIos() || !facebookSdkReady(facebookAppId)) {
       startFacebookRedirect(facebookAppId);
       return;
     }
