@@ -124,12 +124,12 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
 
     private async Task<IReadOnlyList<CallMoney>> LoadAsync(string where, Action<Microsoft.Data.Sqlite.SqliteCommand> bind, CancellationToken cancellationToken)
     {
-        var rows = new List<(string Id, string? User, string Phone, bool Answered, long Seconds, bool Trial, string? Engine, DateOnly Day, string? BillingJson)>();
+        var rows = new List<(string Id, string? User, string Phone, bool Answered, long Seconds, bool Trial, string? Engine, DateOnly Day, string? BillingJson, int? FreeSeconds, long? Duration)>();
         await using (var connection = database.OpenConnection())
         await using (var command = connection.CreateCommand())
         {
             command.CommandText = $"""
-                SELECT id, user_id, phone_number, answered_at, COALESCE(billed_seconds, duration_seconds, 0), test_mode, engine, completed_at, billing_json
+                SELECT id, user_id, phone_number, answered_at, COALESCE(billed_seconds, duration_seconds, 0), test_mode, engine, completed_at, billing_json, free_seconds, duration_seconds
                 FROM calls WHERE completed_at IS NOT NULL AND ({where})
                 """;
             bind(command);
@@ -145,7 +145,9 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
                     !reader.IsDBNull(5),
                     reader.IsDBNull(6) ? null : reader.GetString(6),
                     DateOnly.FromDateTime(DateTimeOffset.Parse(reader.GetString(7), CultureInfo.InvariantCulture).UtcDateTime),
-                    reader.IsDBNull(8) ? null : reader.GetString(8)));
+                    reader.IsDBNull(8) ? null : reader.GetString(8),
+                    reader.IsDBNull(9) ? null : reader.GetInt32(9),
+                    reader.IsDBNull(10) ? null : reader.GetInt64(10)));
             }
         }
 
@@ -180,7 +182,10 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
                 row.User,
                 row.Day,
                 row.Trial,
-                ChargedFor(row.Phone, row.Answered, row.Seconds, row.Trial),
+                // An account's free first call is charged only for what ran past its free seconds.
+                row.FreeSeconds is > 0
+                    ? ChargedFor(row.Phone, row.Answered, CallPricing.BillableSeconds(row.Duration ?? row.Seconds, row.FreeSeconds), row.Trial)
+                    : ChargedFor(row.Phone, row.Answered, row.Seconds, row.Trial),
                 Math.Round(voice, 4),
                 actualVoice is not null || !row.Answered,
                 relay,

@@ -145,6 +145,7 @@ builder.Services.AddSingleton<SqliteDatabase>();
 builder.Services.AddSingleton<ICallRepository, SqliteCallRepository>();
 builder.Services.AddSingleton<IBillingRepository, SqliteBillingRepository>();
 builder.Services.AddSingleton<IUserRepository, SqliteUserRepository>();
+builder.Services.AddSingleton<FreeCalls>();
 builder.Services.AddSingleton<ReferralService>();
 builder.Services.AddSingleton<PartnerService>();
 builder.Services.AddSingleton<CallCostLedger>();

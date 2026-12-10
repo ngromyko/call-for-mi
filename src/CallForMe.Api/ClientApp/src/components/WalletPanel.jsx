@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Icon } from "./Dialog.jsx";
 import { PaymentProcessingBanner } from "./PaymentProcessingBanner.jsx";
 import { TopupPanel } from "./TopupPanel.jsx";
-import { callPrice } from "../utils/callMetrics.js";
+import { callPrice, freeMinutes, ownFreeCall } from "../utils/callMetrics.js";
 import { formatBalance, formatShortDate, formatTon, formatUsdt } from "../utils/format.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
@@ -37,6 +37,7 @@ export function WalletPanel({
   const pricePerMinute = callPrice(config);
   const credits = Number(balance?.balance) || 0;
   const minutes = pricePerMinute > 0 ? Math.max(0, Math.floor(credits / pricePerMinute)) : null;
+  const freeSeconds = authenticated ? ownFreeCall(balance) : 0;
 
   return (
     <section className="wallet-card" aria-label={t("navigation.wallet")}>
@@ -53,8 +54,13 @@ export function WalletPanel({
         ) : null}
       </section>
 
+      {/* A zero balance does not stop the free first call: said right under it. */}
+      {freeSeconds > 0 ? (
+        <p className="free-note wallet-free"><Icon>redeem</Icon>{t("free.balanceNote", { minutes: freeMinutes(freeSeconds) })}</p>
+      ) : null}
+
       {!authenticated ? (
-        <button type="button" className="account-button" onClick={() => onOpenAuth("login")}>
+        <button type="button" className="account-button" onClick={() => onOpenAuth()}>
           <Icon>login</Icon>
           {t("sidebar.login")}
         </button>

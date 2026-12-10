@@ -127,6 +127,8 @@ export const messages = {
       remoteHangup: "Собеседник положил трубку.",
       userHangup: "Вы завершили звонок.",
       callTooLong: "Звонок длился слишком долго и был завершён.",
+      freeCallOver: "Бесплатные минуты закончились — звонок завершён. Чтобы говорить дольше, пополните баланс.",
+      outOfCredits: "На балансе закончились деньги — звонок завершён.",
       aiError: "ИИ не смог ответить. Напишите ответ сами или завершите звонок.",
       languageSwitch: "Собеседник говорит на другом языке. Ассистент перешёл на {{language}}."
     },
@@ -324,6 +326,7 @@ export const messages = {
       autoPilot: "Разрешить ИИ отвечать самостоятельно",
       autoPilotHelp: "Вы сможете вмешаться в любой момент",
       pricePerMinute: "{{price}} за минуту разговора",
+      priceAfterFree: "Потом {{price}} за минуту разговора",
       pricierDestination: "Звонок в страну «{{country}}» дороже: {{price}}/мин вместо {{base}}. Связь туда стоит нам в несколько раз больше.",
       submit: "Позвонить за меня",
       submitGuest: "Войти и позвонить",
@@ -345,9 +348,23 @@ export const messages = {
       step3Text: "Выберите готовый ответ или напишите свой на удобном языке.",
       done: "Понятно"
     },
+    // The gift a new account gets, said to a visitor before signing up.
+    free: {
+      badge: "Первый звонок бесплатно",
+      cta: "Попробовать бесплатно",
+      terms: "До {{minutes}} минут, в любую страну. Без карты.",
+      then: "Потом {{price}} за минуту.",
+      formNote: "Первый звонок бесплатно — до {{minutes}} минут, без карты.",
+      signUpHelp: "Войдите через {{providers}} — и первый звонок бесплатный: до {{minutes}} минут, в любую страну. Карта не нужна.",
+      welcome: "Добро пожаловать! Первый звонок бесплатный — до {{minutes}} минут, в любую страну.",
+      yourCall: "Этот звонок бесплатный — до {{minutes}} минут.",
+      endsThere: "Через {{minutes}} минуты звонок завершится сам. Чтобы говорить дольше, пополните баланс: потом {{price}} за минуту.",
+      callTag: "Бесплатно · до {{minutes}} мин",
+      balanceNote: "Первый звонок бесплатно — до {{minutes}} минут"
+    },
     consent: {
       title: "Файлы cookie для рекламы",
-      text: "Мы используем cookie Google и Meta, чтобы понимать, какая реклама приводит к нам людей. Разрешить?",
+      text: "Разрешить cookie Google и Meta для оценки рекламы?",
       accept: "Разрешить",
       decline: "Отклонить"
     },
@@ -367,6 +384,7 @@ export const messages = {
       registerSubmit: "Создать аккаунт",
       missing: "Введите username и пароль.",
       orTelegram: "или через",
+      orPassword: "или с логином и паролем",
       googleButton: "Войти через Google",
       telegramLogin: "Войти через Telegram",
       loginDone: "Вы вошли",
@@ -450,6 +468,8 @@ export const messages = {
       stats: "Пришли: {{invited}} · пополнили: {{paid}}"
     },
     mcp: {
+      personalLink: "Личная ссылка",
+      personalLinkFor: "Cursor, Claude Code и другие ассистенты",
       title: "Подключить ИИ-ассистента",
       about: "Claude, ChatGPT и другие смогут звонить за вас.",
       connected: "Подключён",
@@ -581,6 +601,9 @@ export const messages = {
       signInFacebook: "Facebook",
       signInTelegram: "Telegram",
       signInPassword: "Логин и пароль",
+      freeCallAvailable: "Бесплатный звонок: ещё не использован",
+      freeCallInUse: "Бесплатный звонок: идёт сейчас",
+      freeCallUsed: "Бесплатный звонок: использован {{date}}",
       credits: "кредиты",
       calls: "звонки",
       completed: "завершено",
@@ -997,6 +1020,8 @@ export const messages = {
       remoteHangup: "The other side hung up.",
       userHangup: "You ended the call.",
       callTooLong: "The call ran too long and was ended.",
+      freeCallOver: "The free minutes ran out, so the call was ended. Top up to talk longer.",
+      outOfCredits: "The balance ran out, so the call was ended.",
       aiError: "AI could not answer. Type a reply yourself or end the call.",
       languageSwitch: "They speak another language. The assistant switched to {{language}}."
     },
@@ -1194,6 +1219,7 @@ export const messages = {
       autoPilot: "Allow AI to answer independently",
       autoPilotHelp: "You can interrupt at any time",
       pricePerMinute: "{{price}} per minute of the call",
+      priceAfterFree: "Then {{price}} per minute of the call",
       pricierDestination: "Calls to {{country}} cost more: {{price}}/min instead of {{base}}. The line there costs us several times as much.",
       submit: "Call for me",
       submitGuest: "Sign in and call",
@@ -1215,9 +1241,23 @@ export const messages = {
       step3Text: "Choose a suggested reply or write your own.",
       done: "Got it"
     },
+    // The gift a new account gets, said to a visitor before signing up.
+    free: {
+      badge: "First call free",
+      cta: "Try it free",
+      terms: "Up to {{minutes}} minutes, to any country. No card needed.",
+      then: "Then {{price}} per minute.",
+      formNote: "First call free: up to {{minutes}} minutes, no card needed.",
+      signUpHelp: "Sign in with {{providers}} and your first call is free: up to {{minutes}} minutes, to any country. No card needed.",
+      welcome: "Welcome! Your first call is free: up to {{minutes}} minutes, to any country.",
+      yourCall: "This call is free: up to {{minutes}} minutes.",
+      endsThere: "The call ends by itself after {{minutes}} minutes. To talk longer, top up first: then {{price}} per minute.",
+      callTag: "Free · up to {{minutes}} min",
+      balanceNote: "First call free: up to {{minutes}} minutes"
+    },
     consent: {
       title: "Advertising cookies",
-      text: "We use Google and Meta cookies to see which ads bring people to us. Allow them?",
+      text: "Allow Google and Meta cookies to measure our ads?",
       accept: "Allow",
       decline: "Decline"
     },
@@ -1237,6 +1277,7 @@ export const messages = {
       registerSubmit: "Create account",
       missing: "Enter username and password.",
       orTelegram: "or continue with",
+      orPassword: "or with a username and password",
       googleButton: "Sign in with Google",
       telegramLogin: "Log in with Telegram",
       loginDone: "You are logged in",
@@ -1320,6 +1361,8 @@ export const messages = {
       stats: "Joined: {{invited}} · topped up: {{paid}}"
     },
     mcp: {
+      personalLink: "Personal link",
+      personalLinkFor: "Cursor, Claude Code and other assistants",
       title: "Connect an AI assistant",
       about: "Claude, ChatGPT and others can place calls for you.",
       connected: "Connected",
@@ -1451,6 +1494,9 @@ export const messages = {
       signInFacebook: "Facebook",
       signInTelegram: "Telegram",
       signInPassword: "Username and password",
+      freeCallAvailable: "Free call: not used yet",
+      freeCallInUse: "Free call: in progress",
+      freeCallUsed: "Free call: used {{date}}",
       credits: "credits",
       calls: "calls",
       completed: "completed",

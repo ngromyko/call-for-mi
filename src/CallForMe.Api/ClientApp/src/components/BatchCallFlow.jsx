@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Icon } from "./Dialog.jsx";
 import { apiClient, errorText } from "../api/client.js";
 import { callLanguageName, callLanguages, defaultUserLanguage, rememberUserLanguage, remoteLanguages } from "../data/languages.js";
-import { callPrice } from "../utils/callMetrics.js";
+import { callPrice, ownFreeCall } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
 import { DictationButton } from "./DictationButton.jsx";
 import { SearchScene } from "./SearchScene.jsx";
@@ -118,7 +118,10 @@ export function BatchCallFlow({ config, balance, onStart, onClose, onTopUp }) {
 
   // Every call pays its first minute when it starts, so the balance decides how many of the picked calls can begin.
   // Prices differ by country, so they are added up place by place.
-  const pickedPrices = (found?.places || []).filter(place => picked.includes(place.phone)).map(place => callPrice(config, place.phone));
+  // The account's free first call pays for nothing at the start: the first of the picked calls takes it.
+  const freeFirst = ownFreeCall(balance) > 0;
+  const pickedPrices = (found?.places || []).filter(place => picked.includes(place.phone))
+    .map((place, index) => (freeFirst && index === 0 ? 0 : callPrice(config, place.phone)));
   const totalPerMinute = pickedPrices.reduce((sum, value) => sum + value, 0);
   const available = Number(balance?.balance || 0);
   let canStart = 0;

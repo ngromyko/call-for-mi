@@ -421,3 +421,11 @@
 .install-steps li { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; font-size: 15px; line-height: 1.35; }
 .install-steps li .material-symbols-rounded { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #f0eafe; color: var(--violet); font-size: 22px; }
 .install-guide .primary-button { width: 100%; min-height: 48px; }
+
+/* Icon buttons at the end of a connected-app row; their names are in the tooltip and for screen readers. */
+.mcp-row-actions { display: flex; gap: 6px; flex: none; }
+.mcp-row-action { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border: 1px solid var(--line-soft); border-radius: 50%; background: var(--surface); color: var(--muted); cursor: pointer; }
+.mcp-row-action:hover:not(:disabled) { color: var(--text); border-color: var(--line); }
+.mcp-row-action.danger:hover:not(:disabled) { color: #b4232f; border-color: #f0c4c8; background: #fdf3f4; }
+.mcp-row-action:disabled { opacity: .5; cursor: default; }
+.mcp-row-action .material-symbols-rounded { font-size: 19px; }

@@ -229,7 +229,19 @@ public sealed class WelcomeBonusOptions
 {
     public const string SectionName = "WelcomeBonus";
 
+    /// <summary>
+    /// Credits put on a new account's balance. Given only while the free first call is off: the free call replaces them.
+    /// </summary>
     public decimal Credits { get; set; } = 1m;
+
+    /// <summary>A new Google, Facebook or Telegram account gets one free first call instead of credits.</summary>
+    public bool FreeCallEnabled { get; set; } = true;
+
+    /// <summary>How much of that first answered call is free, in seconds, to any destination.</summary>
+    public int FreeCallSeconds { get; set; } = 180;
+
+    /// <summary>Seconds of the free first call a new account gets now; 0 when the offer is off.</summary>
+    public int EffectiveFreeCallSeconds => FreeCallEnabled && FreeCallSeconds > 0 ? FreeCallSeconds : 0;
 }
 
 public sealed class AdminOptions

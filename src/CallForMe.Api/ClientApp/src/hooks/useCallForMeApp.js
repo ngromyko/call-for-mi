@@ -15,7 +15,7 @@ import { useAppData } from "./useAppData.js";
 import { useAuthActions } from "./useAuthActions.js";
 import { useBodyClasses } from "./useBodyClasses.js";
 import { useCallActions } from "./useCallActions.js";
-import { hasDraft } from "../utils/redial.js";
+import { hasDraft, setCallAfterSignUp, wantsCallAfterSignUp } from "../utils/redial.js";
 import { usePaymentActions } from "./usePaymentActions.js";
 import { useRealtimeCalls } from "./useRealtimeCalls.js";
 import { useServiceWorker } from "./useServiceWorker.js";
@@ -30,6 +30,24 @@ function storedMobileView() {
     return mobileViews.has(view) ? view : "history";
   } catch {
     return "history";
+  }
+}
+
+// A device nobody has signed in on opens the sign-in window on "New account"; one that has, on "Log in".
+const knownUserKey = "cfm-known-user";
+
+function defaultAuthMode() {
+  try {
+    return localStorage.getItem(knownUserKey) ? "login" : "register";
+  } catch {
+    return "register";
+  }
+}
+
+function rememberKnownUser() {
+  try {
+    localStorage.setItem(knownUserKey, "1");
+  } catch {
   }
 }
 
@@ -55,12 +73,14 @@ export function useCallForMeApp() {
     showView(view);
   }, []);
   const [draft, setDraft] = useState("");
-  const [authDialog, setAuthDialog] = useState({ open: false, mode: "login" });
+  const [authDialog, setAuthDialog] = useState({ open: false, mode: "register" });
   const [newCallOpen, setNewCallOpen] = useState(false);
   const [newCallMode, setNewCallMode] = useState("single");
   const [helpOpen, setHelpOpen] = useState(false);
   const [newCallSubmitting, setNewCallSubmitting] = useState(false);
   const [authSubmitting, setAuthSubmitting] = useState(false);
+  // False until the server has said who this is: nobody is offered a sign-up while their session is still loading.
+  const [authChecked, setAuthChecked] = useState(false);
   const bootedRef = useRef(false);
   const summaryRequestsRef = useRef(new Set());
 
@@ -95,9 +115,12 @@ export function useCallForMeApp() {
     }
   }, [mobileView]);
 
-  // reason "call": the guest pressed Call, so the dialog says why it asks to sign in.
-  const openAuth = useCallback((mode = "login", reason = null) => {
-    setAuthDialog({ open: true, mode, reason });
+  // No mode given: "New account" for a first-time visitor, "Log in" on a device that has signed in before.
+  // reason "call": the guest pressed Call in the new call form, which comes back when the window closes.
+  // reason "try": "Try it free" on the start screen; the new call form opens once the account is there.
+  const openAuth = useCallback((mode = null, reason = null) => {
+    setAuthDialog({ open: true, mode: mode === "login" || mode === "register" ? mode : defaultAuthMode(), reason });
+    if (reason === "try") setCallAfterSignUp(true);
     // Without the settings the Google, Facebook and Telegram buttons have nothing to start: fetch them now.
     if (!data.config?.googleAuth?.clientId && !data.config?.facebookAuth?.appId && !data.config?.telegramAuth?.clientId) {
       data.loadConfig().catch(() => {});
@@ -108,8 +131,11 @@ export function useCallForMeApp() {
   // Also after signing in through any other way in while a typed call waits: the form opens only now that the
   // sign-in has finished loading the account and closed, not on top of it.
   const closeAuth = useCallback(() => {
+    // "Try it free" ends here either way: with an account the form opens, without one the visitor changed their mind.
+    const callNext = hasDraft() || wantsCallAfterSignUp();
+    setCallAfterSignUp(false);
     setAuthDialog(current => {
-      if (current.open && (current.reason === "call" || (data.authRef.current?.authenticated && hasDraft()))) {
+      if (current.open && (current.reason === "call" || (data.authRef.current?.authenticated && callNext))) {
         setNewCallMode("single");
         setNewCallOpen(true);
       }
@@ -205,10 +231,15 @@ export function useCallForMeApp() {
 
   const signedIn = !!data.auth?.authenticated;
   useEffect(() => {
-    if (signedIn) syncPush();
-    // Signed in to place the call they had typed as a guest: back to that form, filled in. While the sign-in
-    // dialog is still open (it is loading the account), closing it opens the form instead (closeAuth).
-    if (signedIn && hasDraft() && !authDialog.open) {
+    if (signedIn) {
+      syncPush();
+      rememberKnownUser();
+    }
+    // Signed in to place the call they had typed as a guest: back to that form, filled in. The same after
+    // "Try it free" came back from Google, Facebook or Telegram with an account: the empty form opens. While the
+    // sign-in dialog is still open (it is loading the account), closing it opens the form instead (closeAuth).
+    if (signedIn && !authDialog.open && (hasDraft() || wantsCallAfterSignUp())) {
+      setCallAfterSignUp(false);
       setNewCallMode("single");
       setNewCallOpen(true);
     }
@@ -262,6 +293,7 @@ export function useCallForMeApp() {
         const nextAuth = await apiClient.currentUser().catch(() => defaultAuth);
         data.setAuth(nextAuth);
         data.authRef.current = nextAuth;
+        setAuthChecked(true);
 
         // Sent here from Instagram or Facebook to sign in with Google: go straight to Google's account chooser
         // (?signin=google), Telegram's sign-in page (?signin=telegram), or at least open the sign-in window (?signin=1).
@@ -282,7 +314,7 @@ export function useCallForMeApp() {
               await startTelegramRedirect(telegramClientId);
               return;
             }
-            openAuth("login");
+            openAuth();
           }
         }
 
@@ -399,6 +431,7 @@ export function useCallForMeApp() {
       promoCodes: data.promoCodes
     },
     auth: data.auth,
+    authChecked,
     authDialog,
     authSubmitting,
     balance: data.balance,

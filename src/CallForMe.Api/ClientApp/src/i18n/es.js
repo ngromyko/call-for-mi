@@ -117,6 +117,8 @@ export const es = {
     remoteHangup: "La otra persona colgó.",
     userHangup: "Terminaste la llamada.",
     callTooLong: "La llamada duró demasiado y se cortó.",
+    freeCallOver: "Se acabaron los minutos gratis y la llamada terminó. Para hablar más tiempo, recarga el saldo.",
+    outOfCredits: "Se acabó el saldo y la llamada terminó.",
     aiError: "La IA no pudo responder. Escribe tú la respuesta o cuelga.",
     languageSwitch: "Hablan otro idioma. El asistente cambió a {{language}}."
   },
@@ -314,6 +316,7 @@ export const es = {
     autoPilot: "Dejar que la IA responda sola",
     autoPilotHelp: "Puedes intervenir cuando quieras",
     pricePerMinute: "{{price}} por minuto de llamada",
+    priceAfterFree: "Después, {{price}} por minuto de llamada",
     pricierDestination: "Las llamadas a {{country}} cuestan más: {{price}}/min en lugar de {{base}}. La línea allí nos cuesta varias veces más.",
     submit: "Llama por mí",
     submitGuest: "Inicia sesión y llama",
@@ -335,9 +338,23 @@ export const es = {
     step3Text: "Elige una respuesta sugerida o escribe la tuya.",
     done: "Entendido"
   },
+  // The gift a new account gets, said to a visitor before signing up.
+  free: {
+    badge: "Primera llamada gratis",
+    cta: "Probar gratis",
+    terms: "Hasta {{minutes}} minutos, a cualquier país. Sin tarjeta.",
+    then: "Después, {{price}} por minuto.",
+    formNote: "Primera llamada gratis: hasta {{minutes}} minutos, sin tarjeta.",
+    signUpHelp: "Entra con {{providers}} y tu primera llamada es gratis: hasta {{minutes}} minutos, a cualquier país. Sin tarjeta.",
+    welcome: "¡Bienvenido! Tu primera llamada es gratis: hasta {{minutes}} minutos, a cualquier país.",
+    yourCall: "Esta llamada es gratis: hasta {{minutes}} minutos.",
+    endsThere: "A los {{minutes}} minutos la llamada termina sola. Para hablar más tiempo, recarga antes el saldo: después, {{price}} por minuto.",
+    callTag: "Gratis · hasta {{minutes}} min",
+    balanceNote: "Primera llamada gratis: hasta {{minutes}} minutos"
+  },
   consent: {
     title: "Cookies publicitarias",
-    text: "Usamos cookies de Google y Meta para saber qué anuncios nos traen visitantes. ¿Las permites?",
+    text: "¿Permitir cookies de Google y Meta para medir nuestros anuncios?",
     accept: "Permitir",
     decline: "Rechazar"
   },
@@ -357,6 +374,7 @@ export const es = {
     registerSubmit: "Crear cuenta",
     missing: "Introduce usuario y contraseña.",
     orTelegram: "o continúa con",
+    orPassword: "o con usuario y contraseña",
     googleButton: "Entrar con Google",
     telegramLogin: "Entrar con Telegram",
     loginDone: "Has iniciado sesión",
@@ -440,6 +458,8 @@ export const es = {
     stats: "Se unieron: {{invited}} · recargaron: {{paid}}"
   },
   mcp: {
+    personalLink: "Enlace personal",
+    personalLinkFor: "Cursor, Claude Code y otros asistentes",
     title: "Conecta un asistente de IA",
     about: "Claude, ChatGPT y otros pueden hacer llamadas por ti.",
     connected: "Conectado",
@@ -571,6 +591,9 @@ export const es = {
     signInFacebook: "Facebook",
     signInTelegram: "Telegram",
     signInPassword: "Usuario y contraseña",
+    freeCallAvailable: "Llamada gratis: sin usar",
+    freeCallInUse: "Llamada gratis: en curso",
+    freeCallUsed: "Llamada gratis: usada el {{date}}",
     credits: "créditos",
     calls: "llamadas",
     completed: "completadas",

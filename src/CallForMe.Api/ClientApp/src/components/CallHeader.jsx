@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { Icon } from "./Dialog.jsx";
 import { useToastSlot } from "./Brand.jsx";
 import { agentPhase, callDurationSeconds, callErrorText, callStatusMeta, contactName, isFailedCall, isLive } from "../utils/callState.js";
-import { callPrice } from "../utils/callMetrics.js";
+import { callPrice, freeMinutes } from "../utils/callMetrics.js";
 import { formatBalance, formatDuration, formatPhone, callLine } from "../utils/format.js";
 import { callLanguageName } from "../data/languages.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
@@ -15,7 +15,8 @@ function callCostCredits(call, config, duration) {
   if (!Number.isFinite(pricePerMinute) || pricePerMinute <= 0) return null;
 
   // Billed per second, rounded up to the cent (CallPricing.ChargeForSeconds on the server).
-  const seconds = Math.max(0, Number(duration) || 0);
+  // The free first call costs nothing for its free seconds.
+  const seconds = Math.max(0, (Number(duration) || 0) - (Number(call.freeSeconds) || 0));
   return Math.ceil(seconds * pricePerMinute / 60 * 100) / 100;
 }
 
@@ -74,6 +75,10 @@ export function CallHeader({ call, config, elapsedSeconds, onBack }) {
         {live || call?.summary?.result ? null : <span className="live-label"><i /><span>{call ? statusText : t("call.waiting")}</span></span>}
         <strong className="call-timer"><Icon>schedule</Icon>{timer}</strong>
         {cost ? <small className="call-cost"><Icon>toll</Icon>{t("call.costCredits", { amount: formatBalance(cost) })}</small> : null}
+        {/* The free first call, while it has cost nothing: said where the cost would be. */}
+        {!cost && call?.freeSeconds > 0 && (live || call.answeredAt) ? (
+          <small className="call-cost free"><Icon>redeem</Icon>{t("free.callTag", { minutes: freeMinutes(call.freeSeconds) })}</small>
+        ) : null}
       </div>
     </header>
   );

@@ -77,3 +77,24 @@ export function takeDraft() {
   }
   return form;
 }
+
+// "Try it free" on the start screen: once the sign-up is done (it may leave the page for Google, Facebook or
+// Telegram and come back), the new call form opens, as it does for a typed draft. Kept for this tab only.
+const CALL_AFTER_SIGN_UP_KEY = "cfm-call-after-signup";
+
+export function setCallAfterSignUp(on) {
+  try {
+    if (on) sessionStorage.setItem(CALL_AFTER_SIGN_UP_KEY, "1");
+    else sessionStorage.removeItem(CALL_AFTER_SIGN_UP_KEY);
+  } catch {
+    // Private mode: the form simply does not open by itself.
+  }
+}
+
+export function wantsCallAfterSignUp() {
+  try {
+    return sessionStorage.getItem(CALL_AFTER_SIGN_UP_KEY) === "1";
+  } catch {
+    return false;
+  }
+}

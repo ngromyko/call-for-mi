@@ -46,4 +46,7 @@ public sealed record AdminUserStatsView(
     DateTimeOffset? LastCallAt,
     // How the account signs in: "google", "facebook", "telegram" or "password"; Email only for Google and Facebook accounts.
     string SignIn = "password",
-    string? Email = null);
+    string? Email = null,
+    // The free first call: "available" (given, not used), "inUse" (a call holds it now), "used"; null when never given.
+    string? FreeCall = null,
+    DateTimeOffset? FreeCallUsedAt = null);

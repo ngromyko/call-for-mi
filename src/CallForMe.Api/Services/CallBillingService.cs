@@ -39,7 +39,10 @@ public sealed class CallBillingService
             destination.TwilioConversationRelayRatePerMinute +
             destination.AiEstimatedRatePerMinute;
         var providerCost = Money(providerRate * billedMinutes);
-        var customerCost = billedSeconds <= 0 ? 0m : Math.Ceiling(destination.CustomerRatePerMinute * billedSeconds / 60m * 100m) / 100m;
+        // The account's free first call: its free seconds cost the user nothing (they still cost us), the rest per second.
+        var customerCost = call.FreeSeconds is > 0
+            ? CallPricing.ChargeForSeconds(call.PhoneNumber, CallPricing.BillableSeconds(durationSeconds, call.FreeSeconds))
+            : billedSeconds <= 0 ? 0m : Math.Ceiling(destination.CustomerRatePerMinute * billedSeconds / 60m * 100m) / 100m;
 
         return new CallBilling
         {

@@ -329,6 +329,12 @@ public sealed class SqliteDatabase
         AddColumnIfMissing(connection, "stripe_payments", "fee_usd", "TEXT NULL");
         AddColumnIfMissing(connection, "stripe_payments", "payment_intent_id", "TEXT NULL");
         AddColumnIfMissing(connection, "users", "partner_joined_at", "TEXT NULL");
+        // The free first call (see FreeCalls): seconds granted at sign-up, the call holding it, and when that call was answered.
+        AddColumnIfMissing(connection, "users", "free_call_seconds", "INTEGER NULL");
+        AddColumnIfMissing(connection, "users", "free_call_id", "TEXT NULL");
+        AddColumnIfMissing(connection, "users", "free_call_used_at", "TEXT NULL");
+        AddColumnIfMissing(connection, "calls", "free_seconds", "INTEGER NULL");
+        AddColumnIfMissing(connection, "calls", "paid_minutes", "INTEGER NULL");
 
         using var referralIndex = connection.CreateCommand();
         referralIndex.CommandText = """

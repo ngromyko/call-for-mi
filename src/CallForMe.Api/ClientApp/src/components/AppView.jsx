@@ -128,6 +128,8 @@ export function AppView({ app }) {
           view={app.mobileView}
           desktop={desktop}
           profile={profile}
+          guest={app.authChecked && !app.auth?.authenticated}
+          onTryFree={() => app.openAuth("register", "try")}
           onNewCall={app.callActions.openNewCall}
           onFindCall={app.callActions.openFindCall}
           onRefreshCalls={app.onRefreshCalls}
@@ -193,7 +195,7 @@ export function AppView({ app }) {
         onTrial={app.callActions.submitTrial}
         onTopUp={() => app.setMobileView("wallet")}
         onSubmitBatch={app.callActions.submitBatch}
-        onSignIn={() => { app.setNewCallOpen(false); app.openAuth("login", "call"); }}
+        onSignIn={() => { app.setNewCallOpen(false); app.openAuth(null, "call"); }}
       />
       <AuthDialog
         open={app.authDialog.open}

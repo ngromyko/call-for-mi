@@ -58,7 +58,7 @@ public class UnansweredCallRefundTests
             var database = new SqliteDatabase(storage, host);
             var calls = new SqliteCallRepository(database, storage, host);
             var billing = new SqliteBillingRepository(database);
-            var refund = new UnansweredCallRefund(calls, billing, NullLogger<UnansweredCallRefund>.Instance);
+            var refund = new UnansweredCallRefund(calls, billing, new FreeCalls(database), NullLogger<UnansweredCallRefund>.Instance);
 
             var call = Call(CallStatus.NoAnswer, answered: false);
             var clientId = $"user-{call.UserId!.Value:N}";
@@ -158,7 +158,7 @@ public class UnansweredCallRefundTests
             var database = new SqliteDatabase(storage, host);
             var calls = new SqliteCallRepository(database, storage, host);
             var billing = new SqliteBillingRepository(database);
-            await test(calls, billing, new UnansweredCallRefund(calls, billing, NullLogger<UnansweredCallRefund>.Instance));
+            await test(calls, billing, new UnansweredCallRefund(calls, billing, new FreeCalls(database), NullLogger<UnansweredCallRefund>.Instance));
         }
         finally
         {

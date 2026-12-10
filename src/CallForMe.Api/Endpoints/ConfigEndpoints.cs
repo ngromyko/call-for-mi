@@ -24,7 +24,7 @@ public static class ConfigEndpoints
             return Results.Ok(new { @base = "USD", rates, asOf });
         });
 
-        app.MapGet("/api/config", (HttpRequest request, IOptionsMonitor<TwilioOptions> twilio, IOptionsMonitor<AiOptions> ai, IOptionsMonitor<AdminOptions> admin, IOptionsMonitor<TelegramAuthOptions> telegram, IOptionsMonitor<GoogleAuthOptions> google, IOptionsMonitor<FacebookAuthOptions> facebook, IOptionsMonitor<MetaConversionsOptions> metaConversions, IOptionsMonitor<TonPaymentsOptions> ton, IOptionsMonitor<UsdtPaymentsOptions> usdt, IOptionsMonitor<StripePaymentsOptions> stripe, IOptionsMonitor<CallEngineOptions> engine, IOptionsMonitor<GeminiLiveOptions> gemini, TonPriceClient tonPrice, VoicePreviewService voicePreviews) =>
+        app.MapGet("/api/config", (HttpRequest request, IOptionsMonitor<TwilioOptions> twilio, IOptionsMonitor<AiOptions> ai, IOptionsMonitor<AdminOptions> admin, IOptionsMonitor<TelegramAuthOptions> telegram, IOptionsMonitor<GoogleAuthOptions> google, IOptionsMonitor<FacebookAuthOptions> facebook, IOptionsMonitor<MetaConversionsOptions> metaConversions, IOptionsMonitor<TonPaymentsOptions> ton, IOptionsMonitor<UsdtPaymentsOptions> usdt, IOptionsMonitor<StripePaymentsOptions> stripe, IOptionsMonitor<CallEngineOptions> engine, IOptionsMonitor<GeminiLiveOptions> gemini, IOptionsMonitor<WelcomeBonusOptions> welcome, TonPriceClient tonPrice, VoicePreviewService voicePreviews) =>
         {
             var twilioOptions = twilio.CurrentValue;
             var aiOptions = ai.CurrentValue;
@@ -43,6 +43,10 @@ public static class ConfigEndpoints
                 aiEnabled = aiOptions.IsConfigured,
                 readyForRealCalls,
                 callPricePerMinute = CallPrice,
+                // What a new Google, Facebook or Telegram account gets: one free first call of this many seconds, to any
+                // country (0: the offer is off). The site promises exactly this. Welcome credits are given only without it.
+                freeCallSeconds = welcome.CurrentValue.EffectiveFreeCallSeconds,
+                welcomeCredits = welcome.CurrentValue.EffectiveFreeCallSeconds > 0 ? 0m : Math.Max(0m, welcome.CurrentValue.Credits),
                 // Destinations that cost more than the base price per minute; the client shows the price for the typed number.
                 callPrices = CallPricing.Surcharged.Select(item => new { country = item.Country, code = item.Code, prefixes = item.Prefixes, perMinute = item.CreditsPerMinute }),
                 setupReason,

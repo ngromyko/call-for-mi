@@ -74,3 +74,22 @@ export function hasCallChanged(left, right) {
 export function wait(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
+
+// The free first call a new Google, Facebook or Telegram account gets, in seconds; 0 when the site has nothing
+// to promise (the offer is off, or none of those sign-ins is on). The site says "first call free" only from this.
+export function freeCallOffer(config) {
+  const seconds = Number(config?.freeCallSeconds);
+  const social = config?.googleAuth?.enabled || config?.facebookAuth?.enabled || config?.telegramAuth?.enabled;
+  return social && Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
+}
+
+// The free first call still waiting on this account, in seconds (it comes with the balance); 0 when there is none.
+export function ownFreeCall(balance) {
+  const seconds = Number(balance?.freeCallSeconds);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
+}
+
+// "3" for 180 seconds: the minutes of the free call as the texts say them.
+export function freeMinutes(seconds) {
+  return String(Math.round((Number(seconds) || 0) / 6) / 10);
+}

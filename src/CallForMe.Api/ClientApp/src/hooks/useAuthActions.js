@@ -4,6 +4,7 @@ import { apiClient } from "../api/client.js";
 import { disablePush } from "../utils/device.js";
 import { defaultAuth } from "../data/defaults.js";
 import { formatBalance } from "../utils/format.js";
+import { freeMinutes } from "../utils/callMetrics.js";
 
 export function useAuthActions({
   authDialogMode,
@@ -51,10 +52,12 @@ export function useAuthActions({
       await loadTonDepositInfo().catch(() => {});
       await loadCalls();
       if (nextAuth?.newAccount) trackSignUp(nextAuth?.user?.id);
-      // A new Google, Facebook or Telegram account gets free credits for a first call.
-      showToast(nextAuth?.welcomeCredits > 0
-        ? t("auth.welcomeBonus", { credits: formatBalance(nextAuth.welcomeCredits) })
-        : doneMessage);
+      // A new Google, Facebook or Telegram account gets a free first call (or, with that offer off, credits).
+      showToast(nextAuth?.freeCallSeconds > 0
+        ? t("free.welcome", { minutes: freeMinutes(nextAuth.freeCallSeconds) })
+        : nextAuth?.welcomeCredits > 0
+          ? t("auth.welcomeBonus", { credits: formatBalance(nextAuth.welcomeCredits) })
+          : doneMessage);
     } finally {
       setAuthSubmitting(false);
     }

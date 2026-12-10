@@ -1183,7 +1183,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             QueueJournal(async ct =>
             {
                 var call = await _services.Journal.GetCallAsync(_callId, ct);
-                if (call is { TestMode: null } && !call.Transcript.Any(entry => entry.Source == AgentSources.UserHangup))
+                if (call is { TestMode: null } && !call.Transcript.Any(entry => entry.Source is AgentSources.UserHangup or AgentSources.OutOfCredits or AgentSources.FreeCallOver))
                 {
                     await _services.Journal.AddSystemAsync(_callId, "Собеседник положил трубку.", AgentSources.RemoteHangup, ct);
                 }

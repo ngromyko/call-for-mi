@@ -24,6 +24,7 @@ public static class AuthEndpoints
         app.MapGet("/api/auth/me", async (
             HttpContext context,
             IUserRepository users,
+            FreeCalls freeCalls,
             CancellationToken cancellationToken) =>
         {
             var userId = CurrentUserId(context);
@@ -39,7 +40,9 @@ public static class AuthEndpoints
                 {
                     authenticated = true,
                     user,
-                    balanceClientId = BalanceClientId(user.Id)
+                    balanceClientId = BalanceClientId(user.Id),
+                    // Seconds of the free first call still waiting for this account; 0 when there is none.
+                    freeCallSeconds = await freeCalls.AvailableSecondsAsync(user.Id, cancellationToken)
                 });
         });
 
@@ -109,6 +112,7 @@ public static class AuthEndpoints
             IOptionsMonitor<TelegramAuthOptions> telegram,
             IBillingRepository billing,
             IOptionsMonitor<WelcomeBonusOptions> welcome,
+            FreeCalls freeCalls,
             ReferralService referrals,
             UserAvatars avatars,
             ILogger<Program> logger,
@@ -178,10 +182,10 @@ public static class AuthEndpoints
                 {
                     await referrals.AttachFromCookieAsync(context, user.Id, cancellationToken);
                 }
-                var welcomeCredits = created ? await GiveWelcomeBonusAsync(billing, welcome.CurrentValue, user, logger, cancellationToken) : 0m;
+                var gift = created ? await GiveWelcomeBonusAsync(billing, freeCalls, welcome.CurrentValue, user, logger, cancellationToken) : WelcomeGift.None;
                 await (MetaConversions.Of(context)?.SignedInAsync(context, user.Id, created, cancellationToken) ?? Task.CompletedTask);
                 await SignInUserAsync(context, user);
-                return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id), welcomeCredits, newAccount = created });
+                return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id), welcomeCredits = gift.Credits, freeCallSeconds = gift.FreeCallSeconds, newAccount = created });
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
@@ -200,6 +204,7 @@ public static class AuthEndpoints
             IOptionsMonitor<GoogleAuthOptions> google,
             IBillingRepository billing,
             IOptionsMonitor<WelcomeBonusOptions> welcome,
+            FreeCalls freeCalls,
             ReferralService referrals,
             WelcomeEmailService welcomeEmail,
             UserAvatars avatars,
@@ -243,13 +248,13 @@ public static class AuthEndpoints
             {
                 await referrals.AttachFromCookieAsync(context, user.Id, cancellationToken);
             }
-            var welcomeCredits = created ? await GiveWelcomeBonusAsync(billing, welcome.CurrentValue, user, logger, cancellationToken) : 0m;
+            var gift = created ? await GiveWelcomeBonusAsync(billing, freeCalls, welcome.CurrentValue, user, logger, cancellationToken) : WelcomeGift.None;
             await RememberLanguageAsync(users, user.Id, request.Language, logger, cancellationToken);
             await (MetaConversions.Of(context)?.SignedInAsync(context, user.Id, created, cancellationToken) ?? Task.CompletedTask);
             await SignInUserAsync(context, user);
             // The welcome mail goes once, in the background: sign-in never waits for it.
             welcomeEmail.Queue(user.Id);
-            return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id), welcomeCredits, newAccount = created });
+            return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id), welcomeCredits = gift.Credits, freeCallSeconds = gift.FreeCallSeconds, newAccount = created });
         });
 
         app.MapPost("/api/auth/facebook", async (
@@ -259,6 +264,7 @@ public static class AuthEndpoints
             IOptionsMonitor<FacebookAuthOptions> facebook,
             IBillingRepository billing,
             IOptionsMonitor<WelcomeBonusOptions> welcome,
+            FreeCalls freeCalls,
             ReferralService referrals,
             WelcomeEmailService welcomeEmail,
             UserAvatars avatars,
@@ -301,13 +307,13 @@ public static class AuthEndpoints
             {
                 await referrals.AttachFromCookieAsync(context, user.Id, cancellationToken);
             }
-            var welcomeCredits = created ? await GiveWelcomeBonusAsync(billing, welcome.CurrentValue, user, logger, cancellationToken) : 0m;
+            var gift = created ? await GiveWelcomeBonusAsync(billing, freeCalls, welcome.CurrentValue, user, logger, cancellationToken) : WelcomeGift.None;
             await RememberLanguageAsync(users, user.Id, request.Language, logger, cancellationToken);
             await (MetaConversions.Of(context)?.SignedInAsync(context, user.Id, created, cancellationToken) ?? Task.CompletedTask);
             await SignInUserAsync(context, user);
             // The welcome mail goes once, in the background: sign-in never waits for it.
             welcomeEmail.Queue(user.Id);
-            return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id), welcomeCredits, newAccount = created });
+            return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id), welcomeCredits = gift.Credits, freeCallSeconds = gift.FreeCallSeconds, newAccount = created });
         });
 
         // Meta calls this when someone removes the app in Facebook (Settings → Apps and websites).
@@ -504,28 +510,41 @@ public static class AuthEndpoints
         }
     }
 
-    // A failed bonus must not block the sign-in: the account is created either way.
-    internal static async Task<decimal> GiveWelcomeBonusAsync(
+    /// <summary>What a new account was given: a free first call (its free seconds), or credits when that offer is off.</summary>
+    internal readonly record struct WelcomeGift(decimal Credits, int FreeCallSeconds)
+    {
+        public static readonly WelcomeGift None = new(0m, 0);
+    }
+
+    // A new Google, Facebook or Telegram account gets one free first call; with that offer switched off, the
+    // welcome credits instead. A failed gift must not block the sign-in: the account is created either way.
+    internal static async Task<WelcomeGift> GiveWelcomeBonusAsync(
         IBillingRepository billing,
+        FreeCalls freeCalls,
         WelcomeBonusOptions options,
         UserAccountView user,
         ILogger logger,
         CancellationToken cancellationToken)
     {
-        if (options.Credits <= 0)
-        {
-            return 0m;
-        }
-
         try
         {
+            if (options.EffectiveFreeCallSeconds is > 0 and var seconds)
+            {
+                return await freeCalls.GrantAsync(user.Id, seconds, cancellationToken) ? new WelcomeGift(0m, seconds) : WelcomeGift.None;
+            }
+
+            if (options.Credits <= 0)
+            {
+                return WelcomeGift.None;
+            }
+
             await billing.CreditBalanceAsync(BalanceClientId(user.Id), options.Credits, cancellationToken);
-            return options.Credits;
+            return new WelcomeGift(options.Credits, 0);
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             logger.LogError(exception, "Could not give the welcome bonus to new user {UserId}.", user.Id);
-            return 0m;
+            return WelcomeGift.None;
         }
     }
 }

@@ -117,6 +117,8 @@ export const pl = {
     remoteHangup: "Rozmówca się rozłączył.",
     userHangup: "Rozmowa zakończona przez Ciebie.",
     callTooLong: "Rozmowa trwała zbyt długo i została zakończona.",
+    freeCallOver: "Darmowe minuty się skończyły, więc połączenie zostało zakończone. Aby rozmawiać dłużej, doładuj saldo.",
+    outOfCredits: "Skończyły się środki na saldzie, więc połączenie zostało zakończone.",
     aiError: "AI nie zdołało odpowiedzieć. Napisz odpowiedź sam albo zakończ rozmowę.",
     languageSwitch: "Rozmówca mówi w innym języku. Asystent przeszedł na {{language}}."
   },
@@ -314,6 +316,7 @@ export const pl = {
     autoPilot: "Pozwól AI odpowiadać samodzielnie",
     autoPilotHelp: "Możesz przerwać w każdej chwili",
     pricePerMinute: "{{price}} za minutę rozmowy",
+    priceAfterFree: "Potem {{price}} za minutę rozmowy",
     pricierDestination: "Połączenia do kraju {{country}} są droższe: {{price}}/min zamiast {{base}}. Linia tam kosztuje nas kilka razy więcej.",
     submit: "Zadzwoń za mnie",
     submitGuest: "Zaloguj się i zadzwoń",
@@ -335,9 +338,23 @@ export const pl = {
     step3Text: "Wybierz proponowaną odpowiedź albo napisz własną.",
     done: "Rozumiem"
   },
+  // The gift a new account gets, said to a visitor before signing up.
+  free: {
+    badge: "Pierwsze połączenie gratis",
+    cta: "Wypróbuj za darmo",
+    terms: "Do {{minutes}} minut, do dowolnego kraju. Bez karty.",
+    then: "Potem {{price}} za minutę.",
+    formNote: "Pierwsze połączenie gratis: do {{minutes}} minut, bez karty.",
+    signUpHelp: "Zaloguj się przez {{providers}}, a pierwsze połączenie masz gratis: do {{minutes}} minut, do dowolnego kraju. Karta nie jest potrzebna.",
+    welcome: "Witaj! Pierwsze połączenie masz gratis: do {{minutes}} minut, do dowolnego kraju.",
+    yourCall: "To połączenie jest darmowe: do {{minutes}} minut.",
+    endsThere: "Po {{minutes}} minutach połączenie samo się zakończy. Aby rozmawiać dłużej, doładuj saldo: potem {{price}} za minutę.",
+    callTag: "Gratis · do {{minutes}} min",
+    balanceNote: "Pierwsze połączenie gratis: do {{minutes}} minut"
+  },
   consent: {
     title: "Pliki cookie reklam",
-    text: "Używamy plików cookie Google i Meta, aby wiedzieć, które reklamy przyprowadzają do nas ludzi. Zezwolić?",
+    text: "Zezwolić na pliki cookie Google i Meta do pomiaru reklam?",
     accept: "Zezwól",
     decline: "Odrzuć"
   },
@@ -357,6 +374,7 @@ export const pl = {
     registerSubmit: "Utwórz konto",
     missing: "Wpisz login i hasło.",
     orTelegram: "lub kontynuuj przez",
+    orPassword: "albo z loginem i hasłem",
     googleButton: "Zaloguj przez Google",
     telegramLogin: "Zaloguj się przez Telegram",
     loginDone: "Zalogowano",
@@ -440,6 +458,8 @@ export const pl = {
     stats: "Dołączyło: {{invited}} · doładowało: {{paid}}"
   },
   mcp: {
+    personalLink: "Osobisty link",
+    personalLinkFor: "Cursor, Claude Code i inni asystenci",
     title: "Podłącz asystenta AI",
     about: "Claude, ChatGPT i inne mogą dzwonić za Ciebie.",
     connected: "Podłączono",
@@ -571,6 +591,9 @@ export const pl = {
     signInFacebook: "Facebook",
     signInTelegram: "Telegram",
     signInPassword: "Login i hasło",
+    freeCallAvailable: "Darmowe połączenie: jeszcze niewykorzystane",
+    freeCallInUse: "Darmowe połączenie: trwa teraz",
+    freeCallUsed: "Darmowe połączenie: wykorzystane {{date}}",
     credits: "kredytów",
     calls: "rozmów",
     completed: "zakończonych",

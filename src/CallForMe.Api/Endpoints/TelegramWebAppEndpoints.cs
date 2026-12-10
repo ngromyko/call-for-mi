@@ -20,6 +20,7 @@ public static class TelegramWebAppEndpoints
             IOptionsMonitor<TelegramAuthOptions> telegram,
             IBillingRepository billing,
             IOptionsMonitor<WelcomeBonusOptions> welcome,
+            FreeCalls freeCalls,
             ReferralService referrals,
             UserAvatars avatars,
             ILogger<Program> logger,
@@ -55,12 +56,12 @@ public static class TelegramWebAppEndpoints
                     await RememberLanguageAsync(users, user.Id, webAppUser.LanguageCode, logger, cancellationToken);
                 }
 
-                var welcomeCredits = created
-                    ? await AuthEndpoints.GiveWelcomeBonusAsync(billing, welcome.CurrentValue, user, logger, cancellationToken)
-                    : 0m;
+                var gift = created
+                    ? await AuthEndpoints.GiveWelcomeBonusAsync(billing, freeCalls, welcome.CurrentValue, user, logger, cancellationToken)
+                    : AuthEndpoints.WelcomeGift.None;
                 await (MetaConversions.Of(context)?.SignedInAsync(context, user.Id, created, cancellationToken) ?? Task.CompletedTask);
                 await SignInUserAsync(context, user);
-                return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id), welcomeCredits, newAccount = created });
+                return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id), welcomeCredits = gift.Credits, freeCallSeconds = gift.FreeCallSeconds, newAccount = created });
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {

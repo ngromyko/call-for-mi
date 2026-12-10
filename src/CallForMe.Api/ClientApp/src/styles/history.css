@@ -350,3 +350,67 @@ body.is-live-call .history-item.active .history-duration {
 }
 @keyframes history-nudge { 0%, 100% { transform: none; } 50% { transform: translateY(3px); } }
 @media (prefers-reduced-motion: reduce) { .history-jump .material-symbols-rounded:last-child { animation: none; } }
+
+/* ---- "First call free": what a new account gets, shown to a visitor without one ---------------------- */
+.free-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px 5px 9px;
+  border-radius: 999px;
+  background: #e2f4ea;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.free-badge .material-symbols-rounded { font-size: 17px; }
+.free-terms { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+/* The price after the gift: in sight, a step quieter, and never broken in the middle. */
+.free-terms span { color: var(--subtle); white-space: nowrap; }
+.free-button { width: 100%; min-height: 48px; gap: 8px; border-radius: 14px; font-size: 14px; font-weight: 700; }
+.free-button .material-symbols-rounded { font-size: 20px; }
+/* The free first call still waiting on an account: under its balance (account tab, wallet). */
+.free-note { display: inline-flex; align-items: center; gap: 5px; color: var(--green); font-size: 12px; font-weight: 700; line-height: 1.35; }
+.acct-balance small.free-note { color: var(--green); }
+.free-note .material-symbols-rounded { flex: none; font-size: 16px; }
+.wallet-free { display: flex; margin: 10px 2px 0; padding: 9px 12px; border-radius: 12px; background: #e2f4ea; font-size: 13px; }
+/* Desktop: a card in the sidebar, above the call buttons. */
+.free-offer {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin: 24px 8px 0;
+  padding: 14px;
+  border: 1px solid #d9cdf0;
+  border-radius: 18px;
+  background: linear-gradient(160deg, #ffffff 0%, var(--violet-soft) 100%);
+}
+.free-offer + .call-actions { margin-top: 12px; }
+/* One filled button at a time: next to the offer, "New call" is the quieter of the two. */
+.free-offer + .call-actions .new-call-button:not(:disabled) {
+  min-height: 48px;
+  border-color: #d9cdf0;
+  background: var(--surface);
+  color: var(--violet);
+  box-shadow: none;
+}
+@media (max-width: 780px) {
+  /* Phones: the badge heads the start card and the button follows the two lines of text, so it is on the first
+     screen even in a short in-app browser. */
+  .free-offer { display: none; }
+  .start-card .free-badge { margin-bottom: 12px; }
+  .start-card .free-cta { display: grid; gap: 9px; margin: 16px 0 2px; }
+  .start-card .free-terms { margin: 0; font-size: 12px; line-height: 1.45; text-align: center; text-wrap: balance; }
+  .start-card .free-button { font-size: 16px; border-radius: 15px; }
+  .start-card .start-new-call {
+    width: 100%;
+    min-height: 50px;
+    border-color: #d9cdf0;
+    border-radius: 15px;
+    background: rgba(255,255,255,.7);
+    color: var(--violet);
+    font-size: 15px;
+    font-weight: 600;
+  }
+}

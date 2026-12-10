@@ -20,6 +20,7 @@ public static class PaymentEndpoints
             HttpContext context,
             IOptionsMonitor<AdminOptions> admin,
             IBillingRepository billing,
+            FreeCalls freeCalls,
             CancellationToken cancellationToken) =>
         {
             if (!CanUseBalance(context, clientId.Trim(), admin.CurrentValue))
@@ -35,7 +36,12 @@ public static class PaymentEndpoints
                 });
             }
 
-            return Results.Ok(await billing.GetBalanceAsync(clientId, cancellationToken));
+            var balance = await billing.GetBalanceAsync(clientId, cancellationToken);
+            // An account's free first call is shown next to its balance: a zero balance does not stop that call.
+            var freeCallSeconds = clientId.StartsWith("user-", StringComparison.OrdinalIgnoreCase) && Guid.TryParse(clientId[5..], out var owner)
+                ? await freeCalls.AvailableSecondsAsync(owner, cancellationToken)
+                : 0;
+            return Results.Ok(new { clientId = balance.ClientId, balance = balance.Balance, freeCallSeconds });
         });
 
         app.MapPost("/api/promocodes/redeem", async (

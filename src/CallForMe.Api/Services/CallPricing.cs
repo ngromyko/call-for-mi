@@ -67,6 +67,13 @@ public static class CallPricing
     public static decimal ChargeForSeconds(string? phoneNumber, long seconds) =>
         Math.Ceiling(Math.Max(0, seconds) * PerMinuteFor(phoneNumber) / 60m * 100m) / 100m;
 
+    /// <summary>
+    /// Seconds of an answered call that are paid for: all of them, or for an account's free first call only those
+    /// after its free seconds.
+    /// </summary>
+    public static long BillableSeconds(long seconds, int? freeSeconds) =>
+        Math.Max(0, Math.Max(0, seconds) - Math.Max(0, freeSeconds ?? 0));
+
     /// <summary>What the minute-by-minute billing has taken for an answered call of this length: every started minute.</summary>
     public static decimal PrepaidForSeconds(string? phoneNumber, long seconds) =>
         Math.Max(1L, (Math.Max(0, seconds) + 59) / 60) * PerMinuteFor(phoneNumber);

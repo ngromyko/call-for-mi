@@ -5,7 +5,7 @@ import { InvitePanel } from "./InvitePanel.jsx";
 import { UserPhoto } from "../utils/userAvatar.js";
 import { McpConnectPanel } from "./McpConnectPanel.jsx";
 import { VoicePicker } from "./VoicePicker.jsx";
-import { callPrice } from "../utils/callMetrics.js";
+import { callPrice, freeMinutes, ownFreeCall } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { useDevice } from "../hooks/useDevice.js";
@@ -19,6 +19,8 @@ export function AccountPanel({ money, auth, balance, config, isAdmin, onOpenAuth
   const price = callPrice(config);
   const credits = Number(balance?.balance || 0);
   const minutes = price > 0 ? Math.floor(credits / price) : 0;
+  // The free first call still waiting on this account: said under the balance, which may well be zero.
+  const freeSeconds = authenticated ? ownFreeCall(balance) : 0;
   const device = useDevice(authenticated);
   // Telegram's webview can neither install the site nor get web push (and its service worker is removed):
   // inside the Mini App both rows would only lead nowhere.
@@ -48,7 +50,7 @@ export function AccountPanel({ money, auth, balance, config, isAdmin, onOpenAuth
             {t("sidebar.logout")}
           </button>
         ) : (
-          <button type="button" className="acct-primary" onClick={() => onOpenAuth("login")}>
+          <button type="button" className="acct-primary" onClick={() => onOpenAuth()}>
             <Icon>login</Icon>
             {t("sidebar.login")}
           </button>
@@ -56,16 +58,20 @@ export function AccountPanel({ money, auth, balance, config, isAdmin, onOpenAuth
       </section>
 
       {/* Not logged in yet: the invite bonus right under "Log in", as a reason to make an account. */}
-      {!authenticated ? <InvitePanel authenticated={false} onLogin={() => onOpenAuth("login")} /> : null}
+      {!authenticated ? <InvitePanel authenticated={false} onLogin={() => onOpenAuth()} /> : null}
 
       {authenticated ? (
         <section className="acct-card acct-balance" aria-label={t("sidebar.credits")}>
           <div>
             <span>{t("sidebar.credits")}</span>
             <strong>{formatBalance(balance?.balance)}</strong>
-            <small>
-              {minutes > 0 ? t("account.minutesLeft", { minutes }) : t("call.pricePerMinute", { price: formatBalance(price) })}
-            </small>
+            {freeSeconds > 0 ? (
+              <small className="free-note"><Icon>redeem</Icon>{t("free.balanceNote", { minutes: freeMinutes(freeSeconds) })}</small>
+            ) : (
+              <small>
+                {minutes > 0 ? t("account.minutesLeft", { minutes }) : t("call.pricePerMinute", { price: formatBalance(price) })}
+              </small>
+            )}
           </div>
           <button type="button" className="acct-primary" onClick={onOpenTopup}>
             <Icon>account_balance_wallet</Icon>

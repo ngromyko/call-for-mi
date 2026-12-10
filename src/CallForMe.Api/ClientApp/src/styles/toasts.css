@@ -88,46 +88,68 @@
   .brand-note { transition: opacity var(--dur-fast) ease; transform: translateY(-50%) !important; clip-path: none !important; animation: none !important; }
 }
 
-/* Cookie notice for ad measurement: a small card above everything, over the phone menu bar. */
+/* Cookie notice for ad measurement: a slim bar, the question on the left and the two answers on the right.
+   On a phone it sits right above the menu bar, clear of the page's main button; on desktop in the corner.
+   Both answers are the same size, side by side: saying no is as easy as saying yes. */
 .cookie-consent {
   position: fixed;
   right: 18px;
   bottom: 18px;
   z-index: 90;
-  width: min(380px, calc(100vw - 36px));
-  display: grid;
+  width: min(440px, calc(100vw - 36px));
+  display: flex;
+  align-items: center;
   gap: 12px;
-  padding: 16px;
+  padding: 9px 9px 9px 14px;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 16px;
   background: var(--surface);
-  box-shadow: 0 18px 50px rgba(40, 20, 90, 0.18);
+  box-shadow: 0 12px 34px rgba(40, 20, 90, 0.16);
   animation: cookie-in 0.35s ease both;
 }
 
 .cookie-consent p {
+  flex: 1;
+  min-width: 0;
   margin: 0;
-  font-size: 14px;
-  line-height: 1.45;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
 }
 
 .cookie-consent-actions {
+  flex: none;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 6px;
+}
+.cookie-consent-actions button {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 @keyframes cookie-in {
   from { opacity: 0; transform: translateY(12px); }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 780px) {
   .cookie-consent {
     left: 12px;
     right: 12px;
     width: auto;
-    bottom: calc(96px + env(safe-area-inset-bottom));
+    gap: 10px;
+    padding-left: 12px;
+    /* The menu bar ends 80px above the bottom edge. */
+    bottom: calc(86px + env(safe-area-inset-bottom) + var(--hidden-bottom, 0px));
   }
+  .cookie-consent p { font-size: 11.5px; }
+  .cookie-consent-actions button { padding: 0 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

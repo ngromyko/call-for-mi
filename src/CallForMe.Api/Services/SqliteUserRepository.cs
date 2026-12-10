@@ -201,11 +201,14 @@ public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonito
                 u.google_id,
                 u.telegram_id,
                 u.email,
-                u.facebook_id
+                u.facebook_id,
+                u.free_call_seconds,
+                u.free_call_id,
+                u.free_call_used_at
             FROM users u
             LEFT JOIN calls c ON c.user_id = u.id
             LEFT JOIN client_balances b ON b.client_id = 'user-' || lower(replace(u.id, '-', ''))
-            GROUP BY u.id, u.username, u.display_name, u.created_at, b.balance, u.google_id, u.telegram_id, u.email, u.facebook_id
+            GROUP BY u.id, u.username, u.display_name, u.created_at, b.balance, u.google_id, u.telegram_id, u.email, u.facebook_id, u.free_call_seconds, u.free_call_id, u.free_call_used_at
             ORDER BY last_call_at IS NULL, last_call_at DESC, u.created_at DESC
             """;
 
@@ -226,7 +229,12 @@ public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonito
                 reader.GetInt64(8),
                 lastCall,
                 !reader.IsDBNull(10) ? "google" : !reader.IsDBNull(13) ? "facebook" : !reader.IsDBNull(11) ? "telegram" : "password",
-                reader.IsDBNull(12) ? null : reader.GetString(12)));
+                reader.IsDBNull(12) ? null : reader.GetString(12),
+                reader.IsDBNull(14) || reader.GetInt64(14) <= 0 ? null
+                    : !reader.IsDBNull(16) ? "used"
+                    : !reader.IsDBNull(15) ? "inUse"
+                    : "available",
+                reader.IsDBNull(16) ? null : DateTimeOffset.Parse(reader.GetString(16))));
         }
 
         return users;

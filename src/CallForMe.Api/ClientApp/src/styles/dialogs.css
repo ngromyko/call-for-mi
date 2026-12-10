@@ -364,8 +364,33 @@
 .trial-engine { margin: 0; }
 
 /* New call as a guest: a quiet line above the buttons saying sign-in comes with Call. */
-.guest-call-note { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin: 0 0 10px; color: #5b47a8; font-size: 12px; }
-.guest-call-note > :first-child { font-size: 16px; }
+.guest-call-note { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin: 0; color: #5b47a8; font-size: 12px; line-height: 1.35; }
+.guest-call-note > :first-child { flex: none; font-size: 16px; }
+/* It sits in the pinned row of buttons, on a line of its own above them. */
+.modal-actions:has(> .guest-call-note) { flex-wrap: wrap; }
+.modal-actions > .guest-call-note { flex: 0 0 100%; }
+/* "First call free": the gift for a new account. */
+.guest-call-note.free { color: var(--green); font-weight: 700; }
+.guest-call-note.free > :first-child { font-size: 18px; }
+@media (max-width: 780px) {
+  .modal-actions > .guest-call-note { justify-content: center; }
+}
+
+/* Sign-in window: Google, Facebook and Telegram first, then a line, then the username form. */
+.telegram-auth-block.auth-social { border-top: 0; padding-top: 0; }
+.auth-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 14px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+/* The gift is explained in the window's first lines: large enough to be read. */
+.small-modal .modal-header p { font-size: 13px; line-height: 1.5; }
+.auth-or::before,
+.auth-or::after { content: ""; flex: 1; height: 1px; background: var(--line-soft); }
 
 /* A guest can't attach files: the drop area reads as inactive, the note under it says to sign in. */
 .context-files [aria-disabled="true"] { cursor: default; opacity: .6; pointer-events: none; }

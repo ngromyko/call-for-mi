@@ -63,6 +63,9 @@ export function callErrorText(error, t) {
   if (/not authorized to call|geo-permissions|international permissions/i.test(error)) return t("callErrors.country");
   if (/is not valid|not a valid phone|invalid phone/i.test(error)) return t("callErrors.number");
   if (/authenticate|account sid|auth token/i.test(error)) return t("callErrors.service");
+  // The service ended the call itself (CallMinuteBillingService): the same words as its line in the conversation.
+  if (/Бесплатные минуты закончились/.test(error)) return t("system.freeCallOver");
+  if (/Недостаточно кредитов/.test(error)) return t("system.outOfCredits");
   return error;
 }
 
@@ -159,6 +162,8 @@ const systemSources = {
   "remote-hangup": { icon: "call_end", key: "system.remoteHangup" },
   "user-hangup": { icon: "call_end", key: "system.userHangup" },
   "call-too-long": { icon: "timer_off", key: "system.callTooLong" },
+  "free-call-over": { icon: "redeem", key: "system.freeCallOver" },
+  "out-of-credits": { icon: "account_balance_wallet", key: "system.outOfCredits" },
   "ai-error": { icon: "error", key: "system.aiError" },
   "language-switch": { icon: "translate", key: "system.languageSwitch" }
 };

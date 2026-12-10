@@ -59,6 +59,7 @@ public static class CallEndpoints
             HttpContext context,
             ICallRepository repository,
             IBillingRepository billing,
+            FreeCalls freeCalls,
             TwilioCallService twilio,
             CallAgentManager agents,
             ConversationOrchestrator orchestrator,
@@ -106,7 +107,8 @@ public static class CallEndpoints
             var balanceClientId = BalanceClientId(userId.Value);
             var balance = await billing.GetBalanceAsync(balanceClientId, cancellationToken);
             var minutePrice = CallPricing.PerMinuteFor(request.PhoneNumber);
-            if (balance.Balance < minutePrice)
+            // An account's free first call needs no balance, to any destination.
+            if (balance.Balance < minutePrice && await freeCalls.AvailableSecondsAsync(userId.Value, cancellationToken) <= 0)
             {
                 return BalanceRequired(minutePrice, $"Одна минута стоит {minutePrice:0.00} USD. Пополните баланс, чтобы начать звонок.");
             }
@@ -152,14 +154,46 @@ public static class CallEndpoints
                 UpdatedAt = DateTimeOffset.UtcNow
             };
 
-            var debit = await billing.DebitBalanceAsync(balanceClientId, minutePrice, cancellationToken);
-            if (debit.Balance is null)
+            // The account's free first call is taken here, in one statement: of two calls started at once only one is
+            // free. Nothing is prepaid for it; any other call pays its first minute now.
+            var freeSeconds = await freeCalls.TryTakeAsync(userId.Value, call.Id, cancellationToken);
+            if (freeSeconds > 0)
             {
-                return BalanceRequired(minutePrice, debit.Error ?? $"Одна минута стоит {minutePrice:0.00} USD.");
+                call.FreeSeconds = freeSeconds;
+            }
+            else
+            {
+                var debit = await billing.DebitBalanceAsync(balanceClientId, minutePrice, cancellationToken);
+                if (debit.Balance is null)
+                {
+                    return BalanceRequired(minutePrice, debit.Error ?? $"Одна минута стоит {minutePrice:0.00} USD.");
+                }
             }
 
-            await repository.CreateAsync(call, cancellationToken);
-            // The first minute is paid above; from here the call is charged minute by minute.
+            // A call that never started gives back what it took: the free call, or the prepaid minute.
+            async Task UndoStartAsync()
+            {
+                if (freeSeconds > 0)
+                {
+                    await freeCalls.GiveBackAsync(userId.Value, call.Id, CancellationToken.None);
+                }
+                else
+                {
+                    await billing.CreditBalanceAsync(balanceClientId, minutePrice, CancellationToken.None);
+                }
+            }
+
+            try
+            {
+                await repository.CreateAsync(call, cancellationToken);
+            }
+            catch
+            {
+                await UndoStartAsync();
+                throw;
+            }
+
+            // The first minute is paid above (or free); from here the call is charged minute by minute.
             minuteBilling.Track(call.Id);
 
             try
@@ -185,7 +219,7 @@ public static class CallEndpoints
             }
             catch (TwilioApiException exception)
             {
-                await billing.CreditBalanceAsync(balanceClientId, minutePrice, CancellationToken.None);
+                await UndoStartAsync();
                 await repository.MutateAsync(call.Id, stored =>
                 {
                     stored.PrepaidRefundedAt ??= DateTimeOffset.UtcNow;
@@ -201,7 +235,7 @@ public static class CallEndpoints
             }
             catch (Exception exception)
             {
-                await billing.CreditBalanceAsync(balanceClientId, minutePrice, CancellationToken.None);
+                await UndoStartAsync();
                 await repository.MutateAsync(call.Id, stored =>
                 {
                     stored.PrepaidRefundedAt ??= DateTimeOffset.UtcNow;
@@ -290,6 +324,7 @@ public static class CallEndpoints
             PlaceSearchRequest request,
             HttpContext context,
             IBillingRepository billing,
+            FreeCalls freeCalls,
             AiConversationService aiService,
             IOptionsMonitor<AiOptions> ai,
             ILoggerFactory loggerFactory,
@@ -315,9 +350,10 @@ public static class CallEndpoints
                 return Results.Problem(title: "AI is not configured", statusCode: StatusCodes.Status503ServiceUnavailable);
             }
 
-            // A search costs the service money, so it is for accounts that can pay for at least one call.
+            // A search costs the service money, so it is for accounts that can make at least one call:
+            // with credits for a minute, or with their free first call still waiting.
             var balance = await billing.GetBalanceAsync(BalanceClientId(userId.Value), cancellationToken);
-            if (balance.Balance < CallPrice)
+            if (balance.Balance < CallPrice && await freeCalls.AvailableSecondsAsync(userId.Value, cancellationToken) <= 0)
             {
                 return BalanceRequired(CallPrice, $"Одна минута стоит {CallPrice:0.00} USD. Пополните баланс, чтобы искать и звонить.");
             }

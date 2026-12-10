@@ -10,6 +10,8 @@ namespace CallForMe.Api.Services;
 /// Each live call gets its own timer that wakes exactly when the next paid minute starts
 /// (no polling of the database every few seconds). A call is tracked from the moment it is created
 /// (<see cref="Track"/>); after a restart the calls still live are picked up once.
+/// An account's free first call (<see cref="CallSession.FreeSeconds"/>) prepaid nothing: its first paid minute starts
+/// when the free seconds are over, and with an empty balance the call ends right there.
 /// </summary>
 public sealed class CallMinuteBillingService(
     IServiceScopeFactory scopeFactory,
@@ -17,6 +19,7 @@ public sealed class CallMinuteBillingService(
 {
     private readonly ConcurrentDictionary<Guid, decimal> _chargedMinutesByCall = new();
     private readonly ConcurrentDictionary<Guid, Task> _tracked = new();
+    private readonly ConcurrentDictionary<Guid, bool> _freeCallMarkedUsed = new();
     private CancellationToken _stopping = CancellationToken.None;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -64,6 +67,7 @@ public sealed class CallMinuteBillingService(
                 {
                     _tracked.TryRemove(callId, out _);
                     _chargedMinutesByCall.TryRemove(callId, out _);
+                    _freeCallMarkedUsed.TryRemove(callId, out _);
                     run.TrySetResult();
                 }
             });
@@ -95,6 +99,12 @@ public sealed class CallMinuteBillingService(
                     return;
                 }
 
+                // Somebody answered the free first call: it is spent from this moment, whatever happens next.
+                if (call.FreeSeconds is > 0 && call.AnsweredAt is not null && _freeCallMarkedUsed.TryAdd(call.Id, true))
+                {
+                    await scope.ServiceProvider.GetRequiredService<FreeCalls>().MarkUsedAsync(call.UserId.Value, call.Id, cancellationToken);
+                }
+
                 var ended = await EnsureBalanceOrEndCallAsync(
                     call,
                     scope.ServiceProvider.GetRequiredService<IBillingRepository>(),
@@ -108,7 +118,7 @@ public sealed class CallMinuteBillingService(
                     return;
                 }
 
-                wait = UntilNextMinute(call, _chargedMinutesByCall.GetValueOrDefault(call.Id, 1m), DateTimeOffset.UtcNow);
+                wait = UntilNextMinute(call, _chargedMinutesByCall.GetValueOrDefault(call.Id, PrepaidAtStart(call)), DateTimeOffset.UtcNow);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -128,6 +138,7 @@ public sealed class CallMinuteBillingService(
     /// Time until the next paid minute begins. Capped at 20 seconds so the call's end is noticed soon;
     /// never shorter than half a second. While the call is still ringing nothing is charged, so the
     /// check simply comes back every 10 seconds to see whether it was answered or ended.
+    /// On the free first call the paid minutes begin after its free seconds.
     /// </summary>
     public static TimeSpan UntilNextMinute(CallSession call, decimal chargedMinutes, DateTimeOffset now)
     {
@@ -136,7 +147,7 @@ public sealed class CallMinuteBillingService(
             return TimeSpan.FromSeconds(10);
         }
 
-        var due = start + TimeSpan.FromMinutes((double)chargedMinutes) + TimeSpan.FromMilliseconds(200);
+        var due = start + TimeSpan.FromSeconds(FreeSecondsOf(call)) + TimeSpan.FromMinutes((double)chargedMinutes) + TimeSpan.FromMilliseconds(200);
         var wait = due - now;
         if (wait < TimeSpan.FromMilliseconds(500))
         {
@@ -160,33 +171,33 @@ public sealed class CallMinuteBillingService(
             return true;
         }
 
-        var chargedMinutes = _chargedMinutesByCall.GetOrAdd(call.Id, 1m);
-        var requiredMinutes = RequiredMinutes(call, DateTimeOffset.UtcNow);
-        if (requiredMinutes <= chargedMinutes)
+        var chargedMinutes = _chargedMinutesByCall.GetOrAdd(call.Id, PrepaidAtStart(call));
+        var (paidUp, nowCharged, error) = await ChargeDueMinutesAsync(call, chargedMinutes, DateTimeOffset.UtcNow, billing, repository, cancellationToken);
+        if (paidUp)
         {
-            return false;
-        }
-
-        var extraMinutes = requiredMinutes - chargedMinutes;
-        var amountToDebit = Math.Round(extraMinutes * CallPricing.PerMinuteFor(call.PhoneNumber), 2, MidpointRounding.AwayFromZero);
-        if (amountToDebit <= 0)
-        {
-            return false;
-        }
-
-        var clientId = BalanceClientId(call.UserId.Value);
-        var (updatedBalance, error) = await billing.DebitBalanceAsync(clientId, amountToDebit, cancellationToken);
-        if (updatedBalance is not null)
-        {
-            _chargedMinutesByCall[call.Id] = requiredMinutes;
-            await repository.MutateAsync(call.Id, stored =>
-            {
-                stored.UpdatedAt = DateTimeOffset.UtcNow;
-            }, cancellationToken);
+            _chargedMinutesByCall[call.Id] = nowCharged;
             return false;
         }
 
         logger.LogInformation("Auto-ending call {CallId} due to insufficient balance. Error: {Error}.", call.Id, error);
+
+        // The free first call that paid nothing yet ends where its free minutes end; any other call ran out of credits.
+        var freeCallOver = call.FreeSeconds is > 0 && chargedMinutes == 0;
+        var reason = freeCallOver ? FreeCallOverError : OutOfCreditsError;
+        var lineClosed = false;
+        try
+        {
+            // Said in the conversation, so the user sees why the call stopped (the final status webhook clears Error).
+            await orchestrator.AddSystemAsync(call.Id, reason, freeCallOver ? AgentSources.FreeCallOver : AgentSources.OutOfCredits, cancellationToken);
+            // The line goes first: ending the call locally also writes its summary, which takes seconds,
+            // and the call must not run on unpaid meanwhile.
+            await twilio.EndCallAsync(call, cancellationToken);
+            lineClosed = true;
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogDebug(exception, "Could not close the line of call {CallId} before ending it.", call.Id);
+        }
 
         var ended = await orchestrator.EndAsync(call.Id, cancellationToken);
         if (ended is null)
@@ -200,9 +211,13 @@ public sealed class CallMinuteBillingService(
         {
             await repository.MutateAsync(ended.Id, stored =>
             {
-                stored.Error = "Недостаточно кредитов. Звонок автоматически завершён.";
+                stored.Error = reason;
             }, cancellationToken);
-            await twilio.EndCallAsync(ended, cancellationToken);
+            if (!lineClosed)
+            {
+                await twilio.EndCallAsync(ended, cancellationToken);
+            }
+
             costRefresh.Queue(ended.Id);
         }
         catch
@@ -213,9 +228,63 @@ public sealed class CallMinuteBillingService(
         return true;
     }
 
+    /// <summary>Shown to the user when the balance ran out during a call. The site matches these to its own wording.</summary>
+    public const string OutOfCreditsError = "Недостаточно кредитов. Звонок автоматически завершён.";
+    public const string FreeCallOverError = "Бесплатные минуты закончились, а на балансе нет кредитов. Звонок автоматически завершён.";
+
+    /// <summary>Minutes paid before the call began: the first one, or none on an account's free first call.</summary>
+    public static decimal PrepaidAtStart(CallSession call) => call.FreeSeconds is > 0 ? call.PaidMinutes ?? 0 : 1m;
+
+    private static int FreeSecondsOf(CallSession call) => call.FreeSeconds is > 0 ? call.FreeSeconds.Value : 0;
+
+    /// <summary>
+    /// Takes from the balance every minute the call has started and not yet paid for. PaidUp is false when the
+    /// balance cannot cover them: the call has to end now. Nothing is taken while the call rings, nor during the
+    /// free seconds of a free first call.
+    /// </summary>
+    public static async Task<(bool PaidUp, decimal ChargedMinutes, string? Error)> ChargeDueMinutesAsync(
+        CallSession call,
+        decimal chargedMinutes,
+        DateTimeOffset now,
+        IBillingRepository billing,
+        ICallRepository repository,
+        CancellationToken cancellationToken)
+    {
+        var requiredMinutes = RequiredMinutes(call, now);
+        if (call.UserId is null || requiredMinutes <= chargedMinutes)
+        {
+            return (true, chargedMinutes, null);
+        }
+
+        var amountToDebit = Math.Round((requiredMinutes - chargedMinutes) * CallPricing.PerMinuteFor(call.PhoneNumber), 2, MidpointRounding.AwayFromZero);
+        if (amountToDebit <= 0)
+        {
+            return (true, chargedMinutes, null);
+        }
+
+        var (updatedBalance, error) = await billing.DebitBalanceAsync(BalanceClientId(call.UserId.Value), amountToDebit, cancellationToken);
+        if (updatedBalance is null)
+        {
+            return (false, chargedMinutes, error);
+        }
+
+        await repository.MutateAsync(call.Id, stored =>
+        {
+            // The free call remembers what it paid: when it ends, only those minutes are settled per second.
+            if (stored.FreeSeconds is > 0)
+            {
+                stored.PaidMinutes = (int)requiredMinutes;
+            }
+
+            stored.UpdatedAt = DateTimeOffset.UtcNow;
+        }, cancellationToken);
+        return (true, requiredMinutes, null);
+    }
+
     /// <summary>
     /// Minutes the call has to be paid for so far. Ringing is free: time counts only from the answer,
-    /// so a call that is still ringing needs nothing beyond the prepaid first minute.
+    /// so a call that is still ringing needs nothing beyond the prepaid first minute. On an account's free
+    /// first call time counts only after its free seconds.
     /// </summary>
     public static decimal RequiredMinutes(CallSession call, DateTimeOffset now)
     {
@@ -224,7 +293,7 @@ public sealed class CallMinuteBillingService(
             return 0m;
         }
 
-        var elapsed = Math.Max(0, (now - start).TotalSeconds);
+        var elapsed = Math.Max(0, (now - start).TotalSeconds) - FreeSecondsOf(call);
         if (elapsed <= 0)
         {
             return 0m;

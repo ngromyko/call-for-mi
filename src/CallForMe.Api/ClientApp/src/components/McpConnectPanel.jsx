@@ -71,7 +71,8 @@ export function McpConnectPanel({ onCopy }) {
       <CopyField label={t("oauth.serverUrl")} value={serverUrl} onCopy={onCopy} copyLabel={t("mcp.copy")} />
       <p className="mcp-note">{t("oauth.serverHowTo")}</p>
 
-      {apps.length ? (
+      {/* Everything connected, one row each: the apps that signed in, and the personal link if there is one. */}
+      {apps.length || connected ? (
         <div className="mcp-apps">
           <span className="mcp-apps-title">{t("oauth.connectedApps")}</span>
           {apps.map(app => (
@@ -84,16 +85,32 @@ export function McpConnectPanel({ onCopy }) {
                   {t("oauth.connectedOn", { date: new Date(app.createdAt).toLocaleDateString() })}
                 </span>
               </div>
-              <button type="button" className="acct-quiet danger" disabled={busy} onClick={() => disconnect(app.id)}>
+              <button type="button" className="mcp-row-action danger" disabled={busy} onClick={() => disconnect(app.id)}
+                title={t("oauth.disconnect")} aria-label={`${t("oauth.disconnect")}: ${app.clientName}`}>
                 <Icon>link_off</Icon>
-                {t("oauth.disconnect")}
               </button>
             </div>
           ))}
+          {connected ? (
+            <div className="mcp-app">
+              <div>
+                <strong>{t("mcp.personalLink")}</strong>
+                <span>{t("mcp.personalLinkFor")}</span>
+              </div>
+              <div className="mcp-row-actions">
+                <button type="button" className="mcp-row-action" disabled={busy} onClick={create}
+                  title={t("mcp.recreate")} aria-label={t("mcp.recreate")}>
+                  <Icon>refresh</Icon>
+                </button>
+                <button type="button" className="mcp-row-action danger" disabled={busy} onClick={revoke}
+                  title={t("mcp.revoke")} aria-label={`${t("mcp.revoke")}: ${t("mcp.personalLink")}`}>
+                  <Icon>link_off</Icon>
+                </button>
+              </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
-
-      <span className="mcp-apps-title">{t("oauth.otherAssistants")}</span>
 
       {key ? (
         <>
@@ -109,25 +126,17 @@ export function McpConnectPanel({ onCopy }) {
 
       {error ? <p className="mcp-note mcp-error" role="alert">{error}</p> : null}
 
-      <div className="mcp-actions">
-        {!connected ? (
-          <button type="button" className="acct-primary" disabled={busy || !info} onClick={create}>
-            <Icon>link</Icon>
-            {t("mcp.create")}
-          </button>
-        ) : (
-          <>
-            <button type="button" className="acct-quiet" disabled={busy} onClick={create}>
-              <Icon>refresh</Icon>
-              {t("mcp.recreate")}
+      {!connected ? (
+        <>
+          <span className="mcp-apps-title">{t("oauth.otherAssistants")}</span>
+          <div className="mcp-actions">
+            <button type="button" className="acct-primary" disabled={busy || !info} onClick={create}>
+              <Icon>link</Icon>
+              {t("mcp.create")}
             </button>
-            <button type="button" className="acct-quiet danger" disabled={busy} onClick={revoke}>
-              <Icon>link_off</Icon>
-              {t("mcp.revoke")}
-            </button>
-          </>
-        )}
-      </div>
+          </div>
+        </>
+      ) : null}
     </section>
   );
 }

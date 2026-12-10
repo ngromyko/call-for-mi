@@ -117,6 +117,8 @@ export const de = {
     remoteHangup: "Die Gegenseite hat aufgelegt.",
     userHangup: "Sie haben den Anruf beendet.",
     callTooLong: "Der Anruf hat zu lange gedauert und wurde beendet.",
+    freeCallOver: "Die Gratisminuten sind aufgebraucht, der Anruf wurde beendet. Für längere Gespräche lade Guthaben auf.",
+    outOfCredits: "Das Guthaben ist aufgebraucht, der Anruf wurde beendet.",
     aiError: "Die KI konnte nicht antworten. Schreib selbst eine Antwort oder beende den Anruf.",
     languageSwitch: "Die Gegenseite spricht eine andere Sprache. Der Assistent ist zu {{language}} gewechselt."
   },
@@ -314,6 +316,7 @@ export const de = {
     autoPilot: "KI darf selbst antworten",
     autoPilotHelp: "Du kannst jederzeit eingreifen",
     pricePerMinute: "{{price}} pro Gesprächsminute",
+    priceAfterFree: "Danach {{price}} pro Gesprächsminute",
     pricierDestination: "Anrufe nach {{country}} kosten mehr: {{price}}/Min. statt {{base}}. Die Leitung dorthin kostet uns ein Vielfaches.",
     submit: "Ruf für mich an",
     submitGuest: "Anmelden und anrufen",
@@ -335,9 +338,23 @@ export const de = {
     step3Text: "Wähle eine vorgeschlagene Antwort oder schreib deine eigene.",
     done: "Verstanden"
   },
+  // The gift a new account gets, said to a visitor before signing up.
+  free: {
+    badge: "Erster Anruf gratis",
+    cta: "Kostenlos testen",
+    terms: "Bis zu {{minutes}} Minuten, in jedes Land. Ohne Karte.",
+    then: "Danach {{price}} pro Minute.",
+    formNote: "Erster Anruf gratis: bis zu {{minutes}} Minuten, ohne Karte.",
+    signUpHelp: "Melde dich mit {{providers}} an, und dein erster Anruf ist gratis: bis zu {{minutes}} Minuten, in jedes Land. Keine Karte nötig.",
+    welcome: "Willkommen! Dein erster Anruf ist gratis: bis zu {{minutes}} Minuten, in jedes Land.",
+    yourCall: "Dieser Anruf ist gratis: bis zu {{minutes}} Minuten.",
+    endsThere: "Nach {{minutes}} Minuten endet der Anruf von selbst. Für längere Gespräche lade vorher Guthaben auf: danach {{price}} pro Minute.",
+    callTag: "Gratis · bis {{minutes}} Min.",
+    balanceNote: "Erster Anruf gratis: bis zu {{minutes}} Minuten"
+  },
   consent: {
     title: "Werbe-Cookies",
-    text: "Wir nutzen Cookies von Google und Meta, um zu sehen, welche Werbung Menschen zu uns bringt. Erlauben?",
+    text: "Cookies von Google und Meta zur Messung unserer Werbung erlauben?",
     accept: "Erlauben",
     decline: "Ablehnen"
   },
@@ -357,6 +374,7 @@ export const de = {
     registerSubmit: "Konto erstellen",
     missing: "Gib Benutzername und Passwort ein.",
     orTelegram: "oder weiter mit",
+    orPassword: "oder mit Benutzername und Passwort",
     googleButton: "Mit Google anmelden",
     telegramLogin: "Mit Telegram anmelden",
     loginDone: "Du bist angemeldet",
@@ -440,6 +458,8 @@ export const de = {
     stats: "Beigetreten: {{invited}} · aufgeladen: {{paid}}"
   },
   mcp: {
+    personalLink: "Persönlicher Link",
+    personalLinkFor: "Cursor, Claude Code und andere Assistenten",
     title: "KI-Assistenten verbinden",
     about: "Claude, ChatGPT und andere können für dich anrufen.",
     connected: "Verbunden",
@@ -571,6 +591,9 @@ export const de = {
     signInFacebook: "Facebook",
     signInTelegram: "Telegram",
     signInPassword: "Benutzername und Passwort",
+    freeCallAvailable: "Gratisanruf: noch nicht genutzt",
+    freeCallInUse: "Gratisanruf: läuft gerade",
+    freeCallUsed: "Gratisanruf: genutzt am {{date}}",
     credits: "Credits",
     calls: "Anrufe",
     completed: "beendet",

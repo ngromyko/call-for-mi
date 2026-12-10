@@ -5,7 +5,7 @@ import { DictationButton } from "./DictationButton.jsx";
 import { Dialog, Icon } from "./Dialog.jsx";
 import { callLanguages, defaultUserLanguage, rememberUserLanguage, remoteLanguages } from "../data/languages.js";
 import { callErrorText } from "../utils/callState.js";
-import { callPrice, homeCountryCode, pricierDestination } from "../utils/callMetrics.js";
+import { callPrice, freeCallOffer, freeMinutes, homeCountryCode, ownFreeCall, pricierDestination } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
 import { saveDraft, takeDraft, takeRedial } from "../utils/redial.js";
 import { apiClient } from "../api/client.js";
@@ -31,9 +31,14 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
   const home = homeCountryCode(calls);
   const pricePerMinute = callPrice(config, form.phoneNumber, home);
   const pricier = pricierDestination(config, form.phoneNumber, home);
-  // Not enough for a real minute: the main button leads to the top-up, a free trial still works.
-  // A guest has no balance yet; signing in comes first, and new accounts get a welcome bonus.
-  const lowBalance = !guest && Number(balance?.balance || 0) < pricePerMinute;
+  // The free first call: promised to a guest (a new account gets it), or still waiting on this account.
+  // It goes to any country and needs nothing on the balance.
+  const freeSeconds = guest ? freeCallOffer(config) : ownFreeCall(balance);
+  const firstCallFree = freeSeconds > 0;
+  const emptyBalance = !guest && Number(balance?.balance || 0) < pricePerMinute;
+  // Not enough for a real minute and no free call: the main button leads to the top-up, a free trial still works.
+  // A guest has no balance yet; signing in comes first.
+  const lowBalance = emptyBalance && !firstCallFree;
   const [trialEngine, setTrialEngine] = useState("");
   const [phoneFocused, setPhoneFocused] = useState(false);
   const recent = recentNumbers(calls, form.phoneNumber);
@@ -77,6 +82,15 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
       prompt: form.prompt.trim(),
       context: contextText(files) || null
     };
+
+    // A guest who pressed the button on an empty form wants in, not a list of what is missing: sign-up first.
+    // Closing that window brings the form back.
+    if (guest && !payload.phoneNumber && !payload.prompt) {
+      setErrors({});
+      setSummary("");
+      onSignIn?.();
+      return;
+    }
 
     const localErrors = {};
     const phoneDigits = payload.phoneNumber.replace(/\D/g, "").length;
@@ -294,14 +308,18 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
           <span><strong>{t("newCall.autoPilot")}</strong><small>{t("newCall.autoPilotHelp")}</small></span>
         </label>
 
-        {/* A guest learns before pressing Call that signing in comes first, and that what they typed is kept. */}
-        {guest ? (
-          <p className="guest-call-note">
-            <Icon>lock</Icon>
-            <span>{t("auth.callReason")}</span>
-          </p>
-        ) : null}
         <div className="modal-actions">
+          {/* A guest learns before pressing Call that signing in comes first, and what a new account gets;
+              someone whose free first call is still waiting, that this call is the one.
+              Inside the pinned row, so on a phone it is in sight from the start, right above the button. */}
+          {guest || firstCallFree ? (
+            <p className={firstCallFree ? "guest-call-note free" : "guest-call-note"}>
+              <Icon>{firstCallFree ? "redeem" : "lock"}</Icon>
+              <span>{firstCallFree
+                ? t(guest ? "free.formNote" : "free.yourCall", { minutes: freeMinutes(freeSeconds) })
+                : t("auth.callReason")}</span>
+            </p>
+          ) : null}
           <button type="button" className="secondary-button" onClick={onClose}>{t("dialogs.cancel")}</button>
           {lowBalance ? (
             <button type="button" className="primary-button" onClick={() => { onClose(); onTopUp?.(); }}>
@@ -318,7 +336,10 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
         {/* The price is a caption of the button above. */}
         <p className="call-price-note">
           <Icon>payments</Icon>
-          <span>{t("newCall.pricePerMinute", { price: formatBalance(pricePerMinute) })}</span>
+          {/* With nothing on the balance the free call stops when its free minutes end: said before it starts. */}
+          <span>{firstCallFree && emptyBalance
+            ? t("free.endsThere", { minutes: freeMinutes(freeSeconds), price: formatBalance(pricePerMinute) })
+            : t(firstCallFree ? "newCall.priceAfterFree" : "newCall.pricePerMinute", { price: formatBalance(pricePerMinute) })}</span>
         </p>
 
         {/* Try the assistant before paying: the user plays the other side, typed or by voice. */}

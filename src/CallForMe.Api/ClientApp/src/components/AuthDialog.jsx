@@ -6,10 +6,11 @@ import { useSlidingThumb } from "../hooks/useSlidingThumb.js";
 import { copyPageLink, isAndroid, isInAppBrowser, isIos, openInExternalBrowser } from "../utils/inAppBrowser.js";
 import { startTelegramRedirect } from "../utils/telegramRedirect.js";
 import { isTelegramMiniApp } from "../utils/telegramMiniApp.js";
+import { freeCallOffer, freeMinutes } from "../utils/callMetrics.js";
 import { facebookLoginOptions, facebookSdkReady, loadFacebookSdk, startFacebookRedirect } from "../utils/facebookLogin.js";
 
 export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit, onTelegramSubmit, onGoogleSubmit, onFacebookSubmit, submitting }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -19,6 +20,11 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
   const telegramClientId = telegramAuth.enabled && telegramAuth.clientId && !isTelegramMiniApp() ? Number(telegramAuth.clientId) : 0;
   const googleClientId = config?.googleAuth?.enabled ? config.googleAuth.clientId : "";
   const facebookAppId = config?.facebookAuth?.enabled ? config.facebookAuth.appId : "";
+  const providers = [googleClientId && "Google", facebookAppId && "Facebook", telegramClientId && "Telegram"].filter(Boolean);
+  const hasSocial = providers.length > 0;
+  // A new account made with one of these gets a free first call; the window says so, and with which ones
+  // (an account with a username and password gets none).
+  const gift = isRegister && hasSocial ? freeCallOffer(config) : 0;
   const switchRef = useRef(null);
   useSlidingThumb(switchRef, mode);
   const googleClient = useRef(null);
@@ -224,8 +230,10 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
       <form className="modal-card" noValidate onSubmit={submit}>
         <div className="modal-header">
           <div>
-            <h2>{t("auth.eyebrow")}</h2>
-            <p>{t("auth.help")}</p>
+            <h2>{gift > 0 ? t("free.badge") : t("auth.eyebrow")}</h2>
+            <p>{gift > 0
+              ? t("free.signUpHelp", { minutes: freeMinutes(gift), providers: listOf(providers, locale) })
+              : t("auth.help")}</p>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label={t("dialogs.close")}>
             <Icon>close</Icon>
@@ -236,26 +244,8 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
           <button type="button" role="tab" aria-selected={isRegister} className={isRegister ? "active" : ""} onClick={() => onModeChange("register")}>{t("auth.register")}</button>
         </div>
         <div className="form-error-summary" hidden={!error}>{error}</div>
-        <label>
-          <span>{t("auth.username")}</span>
-          <input type="text" autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} />
-        </label>
-        <label>
-          <span>{t("auth.password")}</span>
-          <input
-            type="password"
-            autoComplete={isRegister ? "new-password" : "current-password"}
-            placeholder={isRegister ? t("auth.passwordPlaceholder") : ""}
-            value={password}
-            onChange={event => setPassword(event.target.value)}
-          />
-        </label>
-        <button type="submit" className="primary-button auth-submit" disabled={submitting}>
-          <span>{isRegister ? t("auth.registerSubmit") : t("auth.loginSubmit")}</span>
-        </button>
-        {telegramClientId || googleClientId || facebookAppId ? (
-          <div className="telegram-auth-block">
-            <span>{t("auth.orTelegram")}</span>
+        {hasSocial ? (
+          <div className="telegram-auth-block auth-social">
             {googleClientId && inAppHint ? <p className="in-app-note">{t("auth.inAppHint")}</p> : null}
             {googleClientId ? (
               <button
@@ -290,7 +280,35 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
             ) : null}
           </div>
         ) : null}
+        {/* One tap with Google, Facebook or Telegram comes first; the username form is the other way in. */}
+        {hasSocial ? <div className="auth-or"><span>{t("auth.orPassword")}</span></div> : null}
+        <label>
+          <span>{t("auth.username")}</span>
+          <input type="text" autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} />
+        </label>
+        <label>
+          <span>{t("auth.password")}</span>
+          <input
+            type="password"
+            autoComplete={isRegister ? "new-password" : "current-password"}
+            placeholder={isRegister ? t("auth.passwordPlaceholder") : ""}
+            value={password}
+            onChange={event => setPassword(event.target.value)}
+          />
+        </label>
+        <button type="submit" className="primary-button auth-submit" disabled={submitting}>
+          <span>{isRegister ? t("auth.registerSubmit") : t("auth.loginSubmit")}</span>
+        </button>
       </form>
     </Dialog>
   );
+}
+
+// "Google, Facebook or Telegram" in the site language.
+function listOf(names, locale) {
+  try {
+    return new Intl.ListFormat(locale, { type: "disjunction" }).format(names);
+  } catch {
+    return names.join(", ");
+  }
 }

@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { apiClient, errorText } from "../api/client.js";
 import { demoCall } from "../data/demoCall.js";
-import { callPrice } from "../utils/callMetrics.js";
+import { callPrice, ownFreeCall } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
 import { isDemoCall, isLive } from "../utils/callState.js";
 import { hangUpBrowserCall, prepareBrowserCall } from "../utils/browserCall.js";
@@ -33,14 +33,15 @@ export function useCallActions({
         setNewCallMode(mode);
         setNewCallOpen(true);
       } else {
-        openAuth("login");
+        openAuth();
       }
       return;
     }
 
     const price = callPrice(config);
     // One number opens anyway: a trial run is free, and the dialog itself sends a real call to the top-up.
-    if (mode !== "single" && Number(balance?.balance || 0) < price) {
+    // The free first call needs nothing on the balance.
+    if (mode !== "single" && Number(balance?.balance || 0) < price && !ownFreeCall(balance)) {
       // Take the person straight to the top-up instead of only telling them where it is.
       setMobileView("wallet");
       showToast(t("call.oneMinuteCostProfile", { price: formatBalance(price) }));
@@ -54,7 +55,7 @@ export function useCallActions({
 
     setNewCallMode(mode);
     setNewCallOpen(true);
-  }, [auth.authenticated, balance?.balance, config, isAdmin, openAuth, setMobileView, setNewCallMode, setNewCallOpen, showToast, t]);
+  }, [auth.authenticated, balance, config, isAdmin, openAuth, setMobileView, setNewCallMode, setNewCallOpen, showToast, t]);
 
   // Two ways in: one number the user types, or "find the places and call them all".
   const openNewCall = useCallback(() => openCallDialog("single"), [openCallDialog]);

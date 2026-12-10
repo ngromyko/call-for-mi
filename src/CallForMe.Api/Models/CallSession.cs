@@ -41,6 +41,13 @@ public sealed class CallSession
     public int? MaxHoldMinutes { get; set; }
     /// <summary>What to do on voicemail: "leave_message" or "hang_up". Null (or "auto"): leave a message only if it serves the goal.</summary>
     public string? Voicemail { get; set; }
+    /// <summary>
+    /// The account's free first call: this many seconds from the answer cost nothing, and nothing was prepaid for it.
+    /// Null for every other call.
+    /// </summary>
+    public int? FreeSeconds { get; set; }
+    /// <summary>Free call only: minutes taken from the balance once the free seconds were over.</summary>
+    public int? PaidMinutes { get; set; }
     public CallBilling? Billing { get; set; }
     public CallUsageMetrics Usage { get; set; } = new();
     public string? Error { get; set; }

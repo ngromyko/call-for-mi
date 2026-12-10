@@ -131,14 +131,14 @@ public sealed class SqliteCallRepository : ICallRepository
             INSERT INTO calls (
                 id, user_id, display_name, named_by_user, language_by_user, phone_number, prompt, context, language, user_language, auto_pilot,
                 recording_consent_confirmed, hidden, twilio_call_sid, status, created_at, updated_at,
-                ringing_at, answered_at, completed_at, duration_seconds, prepaid_refunded_at, seconds_settled_at, test_mode, engine, max_minutes, max_hold_minutes, voicemail, billed_seconds,
+                ringing_at, answered_at, completed_at, duration_seconds, prepaid_refunded_at, seconds_settled_at, test_mode, engine, max_minutes, max_hold_minutes, voicemail, free_seconds, paid_minutes, billed_seconds,
                 estimated_customer_cost, estimated_provider_cost, estimated_margin,
                 twilio_voice_actual_cost, final_provider_cost, final_margin, pricing_tier,
                 billing_json, usage_json, error, summary_json, transcript_json, suggestions_json, agent_json
             ) VALUES (
                 $id, $user_id, $display_name, $named_by_user, $language_by_user, $phone_number, $prompt, $context, $language, $user_language, $auto_pilot,
                 $recording_consent_confirmed, $hidden, $twilio_call_sid, $status, $created_at, $updated_at,
-                $ringing_at, $answered_at, $completed_at, $duration_seconds, $prepaid_refunded_at, $seconds_settled_at, $test_mode, $engine, $max_minutes, $max_hold_minutes, $voicemail, $billed_seconds,
+                $ringing_at, $answered_at, $completed_at, $duration_seconds, $prepaid_refunded_at, $seconds_settled_at, $test_mode, $engine, $max_minutes, $max_hold_minutes, $voicemail, $free_seconds, $paid_minutes, $billed_seconds,
                 $estimated_customer_cost, $estimated_provider_cost, $estimated_margin,
                 $twilio_voice_actual_cost, $final_provider_cost, $final_margin, $pricing_tier,
                 $billing_json, $usage_json, $error, $summary_json, $transcript_json, $suggestions_json, $agent_json
@@ -171,6 +171,8 @@ public sealed class SqliteCallRepository : ICallRepository
                 max_minutes = excluded.max_minutes,
                 max_hold_minutes = excluded.max_hold_minutes,
                 voicemail = excluded.voicemail,
+                free_seconds = excluded.free_seconds,
+                paid_minutes = excluded.paid_minutes,
                 billed_seconds = excluded.billed_seconds,
                 estimated_customer_cost = excluded.estimated_customer_cost,
                 estimated_provider_cost = excluded.estimated_provider_cost,
@@ -215,6 +217,8 @@ public sealed class SqliteCallRepository : ICallRepository
         command.Parameters.AddWithValue("$max_minutes", call.MaxMinutes is null ? DBNull.Value : call.MaxMinutes.Value);
         command.Parameters.AddWithValue("$max_hold_minutes", call.MaxHoldMinutes is null ? DBNull.Value : call.MaxHoldMinutes.Value);
         command.Parameters.AddWithValue("$voicemail", DbValue(call.Voicemail));
+        command.Parameters.AddWithValue("$free_seconds", call.FreeSeconds is null ? DBNull.Value : call.FreeSeconds.Value);
+        command.Parameters.AddWithValue("$paid_minutes", call.PaidMinutes is null ? DBNull.Value : call.PaidMinutes.Value);
         command.Parameters.AddWithValue("$billed_seconds", call.Billing is null ? DBNull.Value : call.Billing.BilledSeconds);
         command.Parameters.AddWithValue("$estimated_customer_cost", call.Billing is null ? DBNull.Value : MoneyString(call.Billing.EstimatedCustomerCost));
         command.Parameters.AddWithValue("$estimated_provider_cost", call.Billing is null ? DBNull.Value : MoneyString(call.Billing.EstimatedProviderCost));
@@ -262,6 +266,8 @@ public sealed class SqliteCallRepository : ICallRepository
         MaxMinutes = ReadNullableInt(reader, "max_minutes"),
         MaxHoldMinutes = ReadNullableInt(reader, "max_hold_minutes"),
         Voicemail = ReadNullableString(reader, "voicemail"),
+        FreeSeconds = ReadNullableInt(reader, "free_seconds"),
+        PaidMinutes = ReadNullableInt(reader, "paid_minutes"),
         DurationSeconds = reader.IsDBNull(reader.GetOrdinal("duration_seconds")) ? null : reader.GetInt64(reader.GetOrdinal("duration_seconds")),
         Billing = ReadJson<CallBilling>(reader, "billing_json"),
         Usage = ReadJson<CallUsageMetrics>(reader, "usage_json") ?? new(),

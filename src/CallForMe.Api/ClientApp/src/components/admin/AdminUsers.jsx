@@ -14,6 +14,14 @@ function signInLabel(user, t) {
   return user.signIn === "telegram" ? t("admin.signInTelegram") : t("admin.signInPassword");
 }
 
+// Accounts that were given the free first call: whether it is still waiting, running, or spent.
+function freeCallLabel(user, t) {
+  if (user.freeCall === "available") return t("admin.freeCallAvailable");
+  if (user.freeCall === "inUse") return t("admin.freeCallInUse");
+  if (user.freeCall === "used") return t("admin.freeCallUsed", { date: formatShortDate(user.freeCallUsedAt) });
+  return "";
+}
+
 export function AdminUsers({ users, onRefresh }) {
   const { t } = useI18n();
 
@@ -38,6 +46,7 @@ export function AdminUsers({ users, onRefresh }) {
                 <strong>{user.displayName || user.username}</strong>
                 <span>{t("admin.created", { date: formatShortDate(user.createdAt) })}</span>
                 <span>{signInLabel(user, t)}</span>
+                {user.freeCall ? <span>{freeCallLabel(user, t)}</span> : null}
               </div>
               <div className="admin-user-stats">
                 <span><strong>{formatCredits(user.balance)}</strong><small>{t("admin.credits")}</small></span>

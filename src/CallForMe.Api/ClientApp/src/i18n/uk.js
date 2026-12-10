@@ -117,6 +117,8 @@ export const uk = {
     remoteHangup: "Співрозмовник поклав слухавку.",
     userHangup: "Ви завершили дзвінок.",
     callTooLong: "Дзвінок тривав надто довго і був завершений.",
+    freeCallOver: "Безкоштовні хвилини закінчилися — дзвінок завершено. Щоб говорити довше, поповніть баланс.",
+    outOfCredits: "На балансі закінчилися гроші — дзвінок завершено.",
     aiError: "ШІ не зміг відповісти. Напишіть відповідь самі або завершіть дзвінок.",
     languageSwitch: "Співрозмовник говорить іншою мовою. Помічник перейшов на {{language}}."
   },
@@ -314,6 +316,7 @@ export const uk = {
     autoPilot: "Дозволити ШІ відповідати самостійно",
     autoPilotHelp: "Ви можете втрутитися будь-коли",
     pricePerMinute: "{{price}} за хвилину дзвінка",
+    priceAfterFree: "Далі {{price}} за хвилину дзвінка",
     pricierDestination: "Дзвінок до країни «{{country}}» дорожчий: {{price}}/хв замість {{base}}. Зв’язок туди коштує нам у кілька разів більше.",
     submit: "Зателефонуйте за мене",
     submitGuest: "Увійти й зателефонувати",
@@ -335,9 +338,23 @@ export const uk = {
     step3Text: "Оберіть запропоновану відповідь або напишіть свою.",
     done: "Зрозуміло"
   },
+  // The gift a new account gets, said to a visitor before signing up.
+  free: {
+    badge: "Перший дзвінок безкоштовно",
+    cta: "Спробувати безкоштовно",
+    terms: "До {{minutes}} хвилин, у будь-яку країну. Без картки.",
+    then: "Далі {{price}} за хвилину.",
+    formNote: "Перший дзвінок безкоштовно — до {{minutes}} хвилин, без картки.",
+    signUpHelp: "Увійдіть через {{providers}} — і перший дзвінок безкоштовний: до {{minutes}} хвилин, у будь-яку країну. Картка не потрібна.",
+    welcome: "Вітаємо! Перший дзвінок безкоштовний — до {{minutes}} хвилин, у будь-яку країну.",
+    yourCall: "Цей дзвінок безкоштовний — до {{minutes}} хвилин.",
+    endsThere: "Через {{minutes}} хвилини дзвінок завершиться сам. Щоб говорити довше, поповніть баланс: далі {{price}} за хвилину.",
+    callTag: "Безкоштовно · до {{minutes}} хв",
+    balanceNote: "Перший дзвінок безкоштовно — до {{minutes}} хвилин"
+  },
   consent: {
     title: "Файли cookie для реклами",
-    text: "Ми використовуємо cookie Google і Meta, щоб розуміти, яка реклама приводить до нас людей. Дозволити?",
+    text: "Дозволити cookie Google і Meta для оцінки реклами?",
     accept: "Дозволити",
     decline: "Відхилити"
   },
@@ -357,6 +374,7 @@ export const uk = {
     registerSubmit: "Створити акаунт",
     missing: "Введіть логін і пароль.",
     orTelegram: "або продовжте через",
+    orPassword: "або з логіном і паролем",
     googleButton: "Увійти через Google",
     telegramLogin: "Увійти через Telegram",
     loginDone: "Ви увійшли",
@@ -440,6 +458,8 @@ export const uk = {
     stats: "Прийшли: {{invited}} · поповнили: {{paid}}"
   },
   mcp: {
+    personalLink: "Особисте посилання",
+    personalLinkFor: "Cursor, Claude Code та інші асистенти",
     title: "Підключити ШІ-асистента",
     about: "Claude, ChatGPT та інші можуть дзвонити за вас.",
     connected: "Підключено",
@@ -571,6 +591,9 @@ export const uk = {
     signInFacebook: "Facebook",
     signInTelegram: "Telegram",
     signInPassword: "Логін і пароль",
+    freeCallAvailable: "Безкоштовний дзвінок: ще не використано",
+    freeCallInUse: "Безкоштовний дзвінок: триває зараз",
+    freeCallUsed: "Безкоштовний дзвінок: використано {{date}}",
     credits: "кредити",
     calls: "дзвінки",
     completed: "завершено",

@@ -3,6 +3,8 @@ import { Icon } from "./Dialog.jsx";
 import { HistoryPanel } from "./HistoryPanel.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { setPrefill } from "../utils/redial.js";
+import { callPrice, freeCallOffer, freeMinutes } from "../utils/callMetrics.js";
+import { formatBalance } from "../utils/format.js";
 
 const startExamples = [
   { key: "bank", icon: "account_balance" },
@@ -22,6 +24,8 @@ export function Sidebar({
   view,
   desktop,
   profile,
+  guest = false,
+  onTryFree,
   onNewCall,
   onFindCall,
   onRefreshCalls,
@@ -36,6 +40,23 @@ export function Sidebar({
   const profileVisible = !desktop && (view === "account" || view === "wallet");
   const ready = !!config.readyForRealCalls;
   const setupReason = config.setupReason || t("setup.checkBeforeCall");
+  // A visitor without an account is told about the free first call, and gets one button straight to
+  // signing up. Only when the server really gives it (see freeCallOffer).
+  const freeSeconds = guest ? freeCallOffer(config) : 0;
+  const offer = freeSeconds > 0;
+  const freeBadge = offer ? <span className="free-badge"><Icon>redeem</Icon>{t("free.badge")}</span> : null;
+  const freeButton = offer ? (
+    <button type="button" className="primary-button free-button" data-try-free onClick={onTryFree}>
+      <span>{t("free.cta")}</span>
+      <Icon>arrow_forward</Icon>
+    </button>
+  ) : null;
+  // The price stays in sight, after the free minutes.
+  const freeTerms = offer ? (
+    <p className="free-terms">
+      {t("free.terms", { minutes: freeMinutes(freeSeconds) })} <span>{t("free.then", { price: formatBalance(callPrice(config)) })}</span>
+    </p>
+  ) : null;
 
   return (
     <aside className="sidebar">
@@ -43,9 +64,12 @@ export function Sidebar({
       <Brand onHome={desktop ? onHome : undefined} />
 
       {!profileVisible ? (
-        <div className="start-card">
+        <div className={offer ? "start-card has-offer" : "start-card"}>
+          {freeBadge}
           <h2>{t("start.title")}</h2>
           <p>{t("start.text")}</p>
+          {/* A guest's main button comes first, above the fold of a short in-app screen. */}
+          {offer ? <div className="free-cta">{freeButton}{freeTerms}</div> : null}
           <ul>
             <li><Icon>dialpad</Icon>{t("start.pointMenu")}</li>
             <li><Icon>hourglass_top</Icon>{t("start.pointHold")}</li>
@@ -71,7 +95,7 @@ export function Sidebar({
               ))}
             </div>
           </div>
-          <button type="button" className="primary-button" onClick={onNewCall}>
+          <button type="button" className={offer ? "secondary-button start-new-call" : "primary-button"} onClick={onNewCall}>
             <Icon>add_call</Icon>
             <span>{t("sidebar.newCall")}</span>
           </button>
@@ -91,6 +115,15 @@ export function Sidebar({
               <Icon>expand_more</Icon>
             </button>
           ) : null}
+        </div>
+      ) : null}
+
+      {/* Desktop: the same offer, above the call buttons (phones have it in the start card). */}
+      {offer && !profileVisible ? (
+        <div className="free-offer">
+          {freeBadge}
+          {freeTerms}
+          {freeButton}
         </div>
       ) : null}
 

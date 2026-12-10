@@ -6,6 +6,12 @@ export const FX_RATES = { USD: 1, EUR: 0.92, PLN: 4, UAH: 40, GBP: 0.8, CZK: 25 
 // The prices the tests count with. The live server's own prices may change; these do not.
 export const BASE_PRICE = 0.35;
 export const UKRAINE_PRICE = 1;
+// Three times the base price: the free first call goes there too.
+export const RUSSIA_PRICE = 1.05;
+// The free first call of a new account, in seconds.
+export const FREE_CALL_SECONDS = 180;
+// The live host name, which playwright.config.js points at the local server inside the test browser.
+export const LIVE_HOST_URL = "http://callforme.xyz/";
 
 export const LOCALE_KEY = "callforme_locale"; // src/i18n/I18nContext.jsx
 export const CURRENCY_KEY = "cfm-currency"; // src/utils/money.js
@@ -24,10 +30,17 @@ function testConfig(baseURL) {
       callPricePerMinute: BASE_PRICE,
       callPrices: [
         { country: "Ukraine", code: "UA", prefixes: ["+380"], perMinute: UKRAINE_PRICE },
-        { country: "Russia", code: "RU", prefixes: ["+7"], perMinute: 1.05 }
+        { country: "Russia", code: "RU", prefixes: ["+7"], perMinute: RUSSIA_PRICE }
       ],
       readyForRealCalls: true,
-      stripePayments: { ...(config.stripePayments || {}), enabled: false }
+      stripePayments: { ...(config.stripePayments || {}), enabled: false },
+      // As on the live site: a new Google, Facebook or Telegram account gets one free first call.
+      // The ids are made up, and the three sign-in scripts are never fetched (see the page fixture).
+      freeCallSeconds: FREE_CALL_SECONDS,
+      welcomeCredits: 0,
+      googleAuth: { enabled: true, clientId: "e2e-google" },
+      facebookAuth: { enabled: true, appId: "e2e-facebook" },
+      telegramAuth: { enabled: true, clientId: "1", redirect: true }
     }));
   return configPromise;
 }
@@ -37,6 +50,7 @@ function testConfig(baseURL) {
  * - appLocale: the site language written to localStorage before the app starts ("en" by default; null leaves it).
  * - appStorage: other localStorage entries to write before the app starts, raw strings.
  * - mockApi: false sends /api/fx, /api/config and /api/demo-call to the real server.
+ * - configPatch: fields laid over the mocked /api/config for this test (e.g. { freeCallSeconds: 0 }).
  *
  * Whatever the mocks, anything that is not a GET to the server's API is stopped and recorded in `blockedWrites`:
  * a guest test never creates a call, a payment or an account, even by mistake.
@@ -45,12 +59,13 @@ export const test = base.extend({
   appLocale: ["en", { option: true }],
   appStorage: [{}, { option: true }],
   mockApi: [true, { option: true }],
+  configPatch: [{}, { option: true }],
 
   blockedWrites: async ({}, use) => {
     await use([]);
   },
 
-  page: async ({ page, baseURL, appLocale, appStorage, mockApi, blockedWrites }, use) => {
+  page: async ({ page, baseURL, appLocale, appStorage, mockApi, configPatch, blockedWrites }, use) => {
     const entries = { ...appStorage };
     if (appLocale) entries[LOCALE_KEY] = appLocale;
     // Written once per tab, before the first page script; a reload keeps what the app itself stored since.
@@ -75,8 +90,10 @@ export const test = base.extend({
         json: { base: "USD", rates: FX_RATES, asOf: "2026-01-01T00:00:00Z" }
       }));
       // The real config, with fixed prices and card payments off (an enabled card currency replaces its rate).
-      const config = await testConfig(baseURL);
+      const config = { ...(await testConfig(baseURL)), ...configPatch };
       await page.route("**/api/config", route => route.fulfill({ json: config }));
+      // The sign-in window loads Google's, Facebook's and Telegram's scripts when it opens: not in a test.
+      await page.route(/^https:\/\/(accounts\.google\.com|connect\.facebook\.net|telegram\.org)\//, route => route.abort());
       // No recorded sample call: the app shows its written sample (src/data/demoCall.js), the same on every server.
       await page.route(/\/api\/demo-call(\?|$)/, route => route.fulfill({ json: {} }));
       // The bonuses Account shows a guest, in money.
@@ -89,6 +106,32 @@ export const test = base.extend({
 });
 
 export { expect };
+
+/**
+ * Makes the page a signed-in account, by answering the server's reads from memory: nobody signs in, and no
+ * account exists. `balance` is in credits; `freeCallSeconds` is the account's free first call still waiting (0: none).
+ * Call before the page is opened.
+ */
+export async function asSignedIn(page, { balance = 0, freeCallSeconds = 0 } = {}) {
+  const id = "00000000-0000-4000-8000-0000000000e2";
+  const clientId = `user-${id.replaceAll("-", "")}`;
+  // Every other read an account makes at start (payments, invites, devices) is not these tests' subject.
+  await page.route("**/api/**", route => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (request.method() !== "GET" || ["/api/config", "/api/fx", "/api/demo-call", "/api/referral/terms"].includes(path)) {
+      return route.fallback();
+    }
+    if (path === "/api/auth/me") {
+      return route.fulfill({
+        json: { authenticated: true, user: { id, username: "e2e", displayName: "E2E Tester" }, balanceClientId: clientId, freeCallSeconds }
+      });
+    }
+    if (path.startsWith("/api/balance/")) return route.fulfill({ json: { clientId, balance, freeCallSeconds } });
+    const lists = ["/api/calls", "/api/ton/deposits", "/api/account/oauth-apps"];
+    return route.fulfill({ json: lists.includes(path) ? [] : {} });
+  });
+}
 
 /** The visible one of the several "New call" buttons (sidebar on desktop, start card or round button on a phone). */
 export function newCallButton(page, label = "New call") {

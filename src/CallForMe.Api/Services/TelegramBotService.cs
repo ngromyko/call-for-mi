@@ -192,9 +192,10 @@ public sealed class TelegramBotService : BackgroundService
             null), CancellationToken.None);
         if (newAccount)
         {
-            // An account first made by the bot gets the same welcome credits as one made by Telegram sign-in on the site.
+            // An account first made by the bot gets the same free first call as one made by Telegram sign-in on the site.
             await AuthEndpoints.GiveWelcomeBonusAsync(
                 scope.ServiceProvider.GetRequiredService<IBillingRepository>(),
+                scope.ServiceProvider.GetRequiredService<FreeCalls>(),
                 scope.ServiceProvider.GetRequiredService<IOptionsMonitor<WelcomeBonusOptions>>().CurrentValue,
                 user,
                 _logger,
@@ -225,7 +226,7 @@ public sealed class TelegramBotService : BackgroundService
             return;
         }
 
-        var balance = await api.BalanceAsync();
+        var (balance, freeCallSeconds) = await api.BalanceAsync();
         if (command == "/balance")
         {
             await SendAsync(chatId, texts.Balance(balance));
@@ -247,7 +248,7 @@ public sealed class TelegramBotService : BackgroundService
         }
 
         var ai = scope.ServiceProvider.GetRequiredService<AiConversationService>();
-        var turn = await ai.BotTurnAsync(BotInstructions(texts.Locale), BotInput(conversation, balance, live), CancellationToken.None);
+        var turn = await ai.BotTurnAsync(BotInstructions(texts.Locale), BotInput(conversation, balance, live, freeCallSeconds), CancellationToken.None);
         if (turn is null)
         {
             await SendAsync(chatId, texts.Failed);
@@ -313,10 +314,15 @@ public sealed class TelegramBotService : BackgroundService
         Do not promise what the assistant cannot do (it cannot send documents, pay, or visit places).
         """;
 
-    private static string BotInput(Conversation conversation, decimal? balance, JsonObject? live)
+    private static string BotInput(Conversation conversation, decimal? balance, JsonObject? live, int freeCallSeconds = 0)
     {
         var builder = new StringBuilder();
         builder.AppendLine($"Balance: {(balance is null ? "unknown" : balance.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))} credits.");
+        if (freeCallSeconds > 0)
+        {
+            // The free first call needs no balance: without this line the rule about topping up would refuse it.
+            builder.AppendLine($"The user's first call is free for its first {freeCallSeconds / 60} minutes, to any country: start it whatever the balance is, and do not ask them to top up first.");
+        }
         if (live is null)
         {
             builder.AppendLine("No call is live right now.");
@@ -455,10 +461,12 @@ public sealed class TelegramBotService : BackgroundService
     /// <summary>This server's own HTTP API, called as the user (the same path the site and AI assistants use).</summary>
     private sealed class BotApi(TelegramBotService bot, Guid userId, string baseUrl)
     {
-        public async Task<decimal?> BalanceAsync()
+        public async Task<(decimal? Balance, int FreeCallSeconds)> BalanceAsync()
         {
             var (ok, body) = await SendAsync(HttpMethod.Get, $"/api/balance/user-{userId:N}", null);
-            return ok && body?["balance"] is JsonValue value && value.TryGetValue<decimal>(out var balance) ? balance : null;
+            decimal? balance = ok && body?["balance"] is JsonValue value && value.TryGetValue<decimal>(out var credits) ? credits : null;
+            var freeSeconds = ok && body?["freeCallSeconds"] is JsonValue free && free.TryGetValue<int>(out var seconds) ? seconds : 0;
+            return (balance, freeSeconds);
         }
 
         public async Task<JsonObject?> GetCallAsync(Guid callId)

@@ -31,6 +31,10 @@ public static class AgentSources
     public const string RemoteHangup = "remote-hangup";
     /// <summary>The user ended the call from the app.</summary>
     public const string UserHangup = "user-hangup";
+    /// <summary>The balance ran out mid-call and the service ended it.</summary>
+    public const string OutOfCredits = "out-of-credits";
+    /// <summary>The free first call reached the end of its free minutes with nothing on the balance.</summary>
+    public const string FreeCallOver = "free-call-over";
     public const string SilenceHangup = "silence-hangup";
     public const string CallTooLong = "call-too-long";
     public const string AiError = "ai-error";

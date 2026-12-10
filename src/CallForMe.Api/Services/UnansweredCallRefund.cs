@@ -7,10 +7,13 @@ namespace CallForMe.Api.Services;
 /// (no answer, busy, failed, or the user hung up while it was still ringing), that minute goes back.
 /// The call remembers the refund (<see cref="CallSession.PrepaidRefundedAt"/>), so it happens at most once
 /// however many status webhooks or checks see the ended call.
+/// An account's free first call prepaid nothing: unanswered, it gives the free call back to the account instead,
+/// so only a call somebody answered uses it up.
 /// </summary>
 public sealed class UnansweredCallRefund(
     ICallRepository calls,
     IBillingRepository billing,
+    FreeCalls freeCalls,
     ILogger<UnansweredCallRefund> logger)
 {
     public static bool ShouldRefund(CallSession call) =>
@@ -36,6 +39,21 @@ public sealed class UnansweredCallRefund(
         if (!refunded || call?.UserId is not { } userId)
         {
             return false;
+        }
+
+        if (call.FreeSeconds is > 0)
+        {
+            try
+            {
+                await freeCalls.GiveBackAsync(userId, call.Id, CancellationToken.None);
+                logger.LogInformation("Unanswered call {CallId} ({Status}) did not use up the free first call.", call.Id, call.Status);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "Failed to give the free first call back after unanswered call {CallId}.", call.Id);
+                return false;
+            }
         }
 
         var amount = CallPricing.PerMinuteFor(call.PhoneNumber);
@@ -81,7 +99,22 @@ public sealed class UnansweredCallRefund(
             return 0m;
         }
 
-        var amount = CallPricing.PrepaidForSeconds(call.PhoneNumber, seconds) - CallPricing.ChargeForSeconds(call.PhoneNumber, seconds);
+        decimal amount;
+        if (call.FreeSeconds is > 0)
+        {
+            // Somebody answered: the free call is spent. Only the minutes taken after the free seconds were paid
+            // (none if the call ended inside them, or was cut off there for an empty balance), and of those only
+            // the seconds really used are kept.
+            await freeCalls.MarkUsedAsync(userId, call.Id, CancellationToken.None);
+            var prepaid = (call.PaidMinutes ?? 0) * CallPricing.PerMinuteFor(call.PhoneNumber);
+            var charge = Math.Min(prepaid, CallPricing.ChargeForSeconds(call.PhoneNumber, CallPricing.BillableSeconds(seconds, call.FreeSeconds)));
+            amount = prepaid - charge;
+        }
+        else
+        {
+            amount = CallPricing.PrepaidForSeconds(call.PhoneNumber, seconds) - CallPricing.ChargeForSeconds(call.PhoneNumber, seconds);
+        }
+
         if (amount <= 0)
         {
             return 0m;

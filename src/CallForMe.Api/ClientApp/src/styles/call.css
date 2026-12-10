@@ -142,6 +142,8 @@ body.call-status-failed .live-label i { background: var(--red); box-shadow: 0 0 
   font-variant-numeric: tabular-nums;
 }
 .call-cost .material-symbols-rounded { font-size: 15px; }
+/* The free first call: where the cost would be. */
+.call-cost.free { background: #e2f4ea; color: var(--green); }
 body:not(.has-active-call) .call-state strong { display: none; }
 body:not(.has-active-call) .live-label i { background: var(--subtle); box-shadow: none; }
 .live-label.hold i { background: var(--amber); }
