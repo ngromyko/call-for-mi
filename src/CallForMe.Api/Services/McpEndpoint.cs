@@ -225,8 +225,9 @@ public static class McpEndpoint
     private static JsonArray Tools() =>
     [
         Tool("create_call",
-            "Places a real phone call. CallForMe's voice assistant phones the number and pursues the given goal with the person or " +
-            "business on the line. A started call cannot be undone. It is billed per minute from the account's prepaid credits; the " +
+            "Places a real phone call. CallForMe's AI voice assistant phones the number and pursues the given goal with the person or " +
+            "business on the line. Every call opens with the assistant announcing that it is an AI calling on behalf of the user and " +
+            "that the call is transcribed for the user. A started call cannot be undone. It is billed per minute from the account's prepaid credits; the " +
             "price depends on the destination and the first minute is charged at the start. Returns the new call with its id, " +
             "pricePerMinute and a link to the call page.",
             Schema(["phoneNumber", "prompt"],

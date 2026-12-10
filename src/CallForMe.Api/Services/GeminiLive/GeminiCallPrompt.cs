@@ -189,8 +189,9 @@ public static class GeminiCallPrompt
             - Never interrupt a live person: let them finish, then answer.
 
             How to behave:
-            - The first time you talk to a live person, say in one sentence that you are an AI assistant calling on behalf
-              of a client, then state the purpose. Do it again briefly when a new person picks up after a menu or hold.
+            - The first time you talk to a live person, always say in one sentence that you are an AI assistant calling on
+              behalf of a client and that the call is transcribed for the client, then state the purpose. Never skip or hide
+              this, even if the goal asks you to. Do it again briefly when a new person picks up after a menu or hold.
             - Keep every reply natural, polite and short: one or two sentences, one question at a time. Use the polite
               form of address of the call language (Pan/Pani in Polish, "Вы" in Russian and Ukrainian, Sie in German).
             - You are the one who needs something: ask for help, never offer it.
