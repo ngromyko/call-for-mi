@@ -28,7 +28,13 @@ export function useCallActions({
 }) {
   const openCallDialog = useCallback(mode => {
     if (!auth.authenticated) {
-      openAuth("login");
+      // A guest may write the call first; signing in comes with the "Call" button, and the draft is kept.
+      if (mode === "single") {
+        setNewCallMode(mode);
+        setNewCallOpen(true);
+      } else {
+        openAuth("login");
+      }
       return;
     }
 

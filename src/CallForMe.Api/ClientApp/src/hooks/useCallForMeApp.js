@@ -14,6 +14,7 @@ import { useAppData } from "./useAppData.js";
 import { useAuthActions } from "./useAuthActions.js";
 import { useBodyClasses } from "./useBodyClasses.js";
 import { useCallActions } from "./useCallActions.js";
+import { hasDraft } from "../utils/redial.js";
 import { usePaymentActions } from "./usePaymentActions.js";
 import { useRealtimeCalls } from "./useRealtimeCalls.js";
 import { useServiceWorker } from "./useServiceWorker.js";
@@ -192,6 +193,11 @@ export function useCallForMeApp() {
   const signedIn = !!data.auth?.authenticated;
   useEffect(() => {
     if (signedIn) syncPush();
+    // Signed in to place the call they had typed as a guest: back to that form, filled in.
+    if (signedIn && hasDraft()) {
+      setNewCallMode("single");
+      setNewCallOpen(true);
+    }
   }, [signedIn]);
 
   const paymentActions = usePaymentActions({

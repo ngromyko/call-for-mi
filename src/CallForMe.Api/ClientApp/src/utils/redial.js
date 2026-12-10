@@ -24,3 +24,41 @@ export function takeRedial() {
 export function setPrefill(prompt) {
   pending = { phoneNumber: "", prompt, language: "auto", autoPilot: true };
 }
+
+// A guest's unfinished call: typed before signing in, kept on this device through the sign-in (which may leave the
+// page for Google or Telegram), and put back into the form afterwards. Old drafts are dropped.
+const DRAFT_KEY = "cfm-call-draft";
+const DRAFT_TTL_MS = 2 * 60 * 60 * 1000;
+
+export function saveDraft(form) {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), form }));
+  } catch {
+    // Private mode: the draft lives only as long as the form stays open.
+  }
+}
+
+function readDraft() {
+  try {
+    const value = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+    if (value?.form && Date.now() - Number(value.at || 0) < DRAFT_TTL_MS) return value.form;
+    localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Nothing usable.
+  }
+  return null;
+}
+
+export function hasDraft() {
+  return readDraft() !== null;
+}
+
+export function takeDraft() {
+  const form = readDraft();
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Ignore.
+  }
+  return form;
+}

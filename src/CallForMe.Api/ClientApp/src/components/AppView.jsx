@@ -184,6 +184,7 @@ export function AppView({ app }) {
         config={app.config}
         balance={app.balance}
         isAdmin={app.isAdmin}
+        guest={!app.auth?.authenticated}
         calls={app.calls}
         submitting={app.newCallSubmitting}
         onClose={() => app.setNewCallOpen(false)}
@@ -191,6 +192,7 @@ export function AppView({ app }) {
         onTrial={app.callActions.submitTrial}
         onTopUp={() => app.setMobileView("wallet")}
         onSubmitBatch={app.callActions.submitBatch}
+        onSignIn={() => { app.setNewCallOpen(false); app.openAuth("login"); }}
       />
       <AuthDialog
         open={app.authDialog.open}

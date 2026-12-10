@@ -7,7 +7,7 @@ import { callLanguageName, callLanguages, defaultUserLanguage, rememberUserLangu
 import { callErrorText } from "../utils/callState.js";
 import { callPrice, pricierDestination } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
-import { takeRedial } from "../utils/redial.js";
+import { saveDraft, takeDraft, takeRedial } from "../utils/redial.js";
 import { apiClient } from "../api/client.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
@@ -19,7 +19,7 @@ const initialForm = {
   autoPilot: true
 };
 
-export function NewCallDialog({ open, mode = "single", config, balance, isAdmin, calls = [], onClose, onSubmit, onSubmitBatch, onTrial, onTopUp, submitting }) {
+export function NewCallDialog({ open, mode = "single", config, balance, isAdmin, guest = false, calls = [], onClose, onSubmit, onSubmitBatch, onTrial, onTopUp, onSignIn, submitting }) {
   const { locale, t } = useI18n();
   const phone = usePhone();
   const [form, setForm] = useState(initialForm);
@@ -30,7 +30,8 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
   const pricePerMinute = callPrice(config, form.phoneNumber);
   const pricier = pricierDestination(config, form.phoneNumber);
   // Not enough for a real minute: the main button leads to the top-up, a free trial still works.
-  const lowBalance = Number(balance?.balance || 0) < pricePerMinute;
+  // A guest has no balance yet; signing in comes first, and new accounts get a welcome bonus.
+  const lowBalance = !guest && Number(balance?.balance || 0) < pricePerMinute;
   const [trialEngine, setTrialEngine] = useState("");
   const [phoneFocused, setPhoneFocused] = useState(false);
   const recent = recentNumbers(calls, form.phoneNumber);
@@ -47,7 +48,7 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
 
   useEffect(() => {
     if (open) {
-      const redial = takeRedial();
+      const redial = takeRedial() || takeDraft();
       setForm(current => ({
         ...(redial ? { ...initialForm, ...redial } : current),
         ...(redial?.userLanguage ? {} : { userLanguage: defaultUserLanguage(locale) })
@@ -99,6 +100,13 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
       return;
     }
 
+    if (guest) {
+      // Keep what they typed and sign in; the form comes back filled in afterwards.
+      saveDraft(form);
+      onSignIn?.();
+      return;
+    }
+
     try {
       await onSubmit(payload);
       rememberUserLanguage(payload.userLanguage);
@@ -128,6 +136,12 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
       setErrors({ prompt: [t("newCall.invalidPrompt")] });
       setSummary("");
       document.querySelector('.new-call-form [name="prompt"]')?.focus();
+      return;
+    }
+
+    if (guest) {
+      saveDraft(form);
+      onSignIn?.();
       return;
     }
 
