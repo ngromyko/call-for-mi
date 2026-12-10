@@ -285,6 +285,9 @@ body.mobile-view-admin .main { display: none; }
     background: var(--surface);
   }
   .mobile-nav-action { display: none; }
+  /* Nothing floats over the call on desktop (the navigation sits in the sidebar), so the conversation reaches
+     down to the navigation's bottom edge instead of stopping a bar's height above it. */
+  .main:not(.profile-main) { padding-bottom: 20px; }
 }
 
 @media (min-width: 781px) and (max-width: 1100px) {

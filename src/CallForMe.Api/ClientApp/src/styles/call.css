@@ -538,7 +538,18 @@ body.remote-speaking .conversation-card {
   padding: 18px 20px;
   border-radius: 18px;
   background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line), inset 4px 0 0 var(--tone);
+  box-shadow: inset 0 0 0 1px var(--line);
+  /* The verdict stripe: a straight bar clipped by the rounded corner, not an inset shadow that steps along it. */
+  position: relative;
+  overflow: hidden;
+}
+.result-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--tone);
+  pointer-events: none;
 }
 .result-card.verdict-achieved { --tone: var(--green); --tone-soft: #e6f5ed; }
 .result-card.verdict-partial { --tone: var(--amber); --tone-soft: var(--amber-soft); }
@@ -623,7 +634,7 @@ body.remote-speaking .conversation-card {
     margin-bottom: 6px;
     padding: 16px;
     border-radius: 18px;
-    box-shadow: inset 0 0 0 1px var(--line), inset 4px 0 0 var(--tone), var(--shadow);
+    box-shadow: inset 0 0 0 1px var(--line), var(--shadow);
   }
   .result-verdict { font-size: 14px; letter-spacing: 0; text-transform: none; }
   .result-card h2 { font-size: 19px; }
