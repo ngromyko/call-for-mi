@@ -5,6 +5,7 @@ import { useI18n } from "../i18n/I18nContext.jsx";
 import { isAdminPath, onHistoryView, showView, startHistory } from "../utils/routing.js";
 import { syncPush } from "../utils/device.js";
 import { takeFacebookRedirect } from "../utils/facebookLogin.js";
+import { takeTelegramRedirect, telegramRedirectUri } from "../utils/telegramRedirect.js";
 import { useAdminActions } from "./useAdminActions.js";
 import { useAppData } from "./useAppData.js";
 import { useAuthActions } from "./useAuthActions.js";
@@ -251,6 +252,15 @@ export function useCallForMeApp() {
             .catch(error => showToast(error.message || t("auth.facebookFailed"), "error"));
         } else if (facebook.error) {
           showToast(t("auth.facebookFailed"), "error");
+        }
+
+        // Back from Telegram's sign-in page (the way in on phones): the server trades the code for the id_token.
+        const telegram = takeTelegramRedirect();
+        if (telegram.code) {
+          await authActionsRef.current.submitTelegramAuth({ code: telegram.code, code_verifier: telegram.verifier, redirect_uri: telegramRedirectUri() })
+            .catch(error => showToast(error.message || t("auth.telegramFailed"), "error"));
+        } else if (telegram.error) {
+          showToast(t("auth.telegramFailed"), "error");
         }
 
         // Opened from a notification ("?call=…"), the app icon's "New call" shortcut or a button in an email.

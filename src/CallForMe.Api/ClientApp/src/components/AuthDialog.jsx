@@ -3,6 +3,7 @@ import { Dialog, Icon } from "./Dialog.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { useSlidingThumb } from "../hooks/useSlidingThumb.js";
 import { copyPageLink, isAndroid, isInAppBrowser, isIos, openInExternalBrowser } from "../utils/inAppBrowser.js";
+import { startTelegramRedirect } from "../utils/telegramRedirect.js";
 import { facebookLoginOptions, facebookSdkReady, loadFacebookSdk, startFacebookRedirect } from "../utils/facebookLogin.js";
 
 export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit, onTelegramSubmit, onGoogleSubmit, onFacebookSubmit, submitting }) {
@@ -167,6 +168,12 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
 
   async function submitTelegram() {
     setError("");
+    // On a phone Telegram's popup turns into a separate view (inside Instagram and Facebook always) whose answer
+    // never reaches this page: there the same tab goes to Telegram's page and comes back.
+    if (telegramClientId && telegramAuth.redirect && (isAndroid() || isIos() || inApp)) {
+      await startTelegramRedirect(telegramClientId);
+      return;
+    }
     if (!telegramClientId || !window.Telegram?.Login?.auth) {
       setError(t("auth.telegramUnavailable"));
       return;

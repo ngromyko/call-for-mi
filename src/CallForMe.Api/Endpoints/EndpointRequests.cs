@@ -18,7 +18,11 @@ public sealed record TelegramLoginRequest(
     [property: JsonPropertyName("username")] string? Username,
     [property: JsonPropertyName("photo_url")] string? PhotoUrl,
     [property: JsonPropertyName("auth_date")] long AuthDate,
-    [property: JsonPropertyName("hash")] string? Hash);
+    [property: JsonPropertyName("hash")] string? Hash,
+    // The phone way in: the code from Telegram's page, the PKCE verifier and the address it returned to.
+    [property: JsonPropertyName("code")] string? Code = null,
+    [property: JsonPropertyName("code_verifier")] string? CodeVerifier = null,
+    [property: JsonPropertyName("redirect_uri")] string? RedirectUri = null);
 
 public sealed record SaveTwilioSettingsRequest(
     string AccountSid,

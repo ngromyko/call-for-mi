@@ -332,4 +332,55 @@ internal static class TelegramLoginValidator
 
         return bytes;
     }
+
+    // The phone way in: Telegram's page sent the browser back with ?code=…, and only our client secret (plus the
+    // PKCE verifier the browser kept) turns that code into the signed id_token, which is then checked as usual.
+    internal static async Task<(string? IdToken, string Error)> ExchangeTelegramCodeAsync(
+        string code,
+        string codeVerifier,
+        string redirectUri,
+        TelegramAuthOptions options,
+        CancellationToken cancellationToken)
+    {
+        if (!options.IsConfigured || string.IsNullOrWhiteSpace(options.ClientSecret))
+        {
+            return (null, "Вход через Telegram на телефоне не настроен.");
+        }
+
+        if (string.IsNullOrWhiteSpace(code) || code.Length > 2048 || string.IsNullOrWhiteSpace(codeVerifier) || codeVerifier.Length > 256)
+        {
+            return (null, "Некорректный ответ Telegram. Войдите ещё раз.");
+        }
+
+        using var http = new HttpClient(new HttpClientHandler { AutomaticDecompression = System.Net.DecompressionMethods.All })
+        {
+            Timeout = TimeSpan.FromSeconds(10)
+        };
+        using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code",
+            ["code"] = code,
+            ["redirect_uri"] = redirectUri,
+            ["code_verifier"] = codeVerifier,
+            ["client_id"] = options.ClientId.ToString(CultureInfo.InvariantCulture),
+            ["client_secret"] = options.ClientSecret.Trim()
+        });
+        using var response = await http.PostAsync("https://oauth.telegram.org/token", form, cancellationToken);
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            return (null, "Telegram не подтвердил вход. Войдите ещё раз.");
+        }
+
+        try
+        {
+            using var json = JsonDocument.Parse(body);
+            var idToken = GetJsonString(json.RootElement, "id_token");
+            return string.IsNullOrWhiteSpace(idToken) ? (null, "Telegram не вернул id_token.") : (idToken, "");
+        }
+        catch (JsonException)
+        {
+            return (null, "Telegram не вернул id_token.");
+        }
+    }
 }

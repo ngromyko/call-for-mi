@@ -74,6 +74,8 @@ public static class ConfigEndpoints
                 {
                     enabled = telegramOptions.IsConfigured || telegramOptions.IsLegacyConfigured,
                     clientId = telegramOptions.IsConfigured ? telegramOptions.ClientId : 0,
+                    // With the client secret the server can finish Telegram's page-based sign-in, used on phones.
+                    redirect = telegramOptions.IsConfigured && !string.IsNullOrWhiteSpace(telegramOptions.ClientSecret),
                     botUsername = telegramOptions.IsLegacyConfigured
                         ? telegramOptions.BotUsername.Trim().TrimStart('@')
                         : ""

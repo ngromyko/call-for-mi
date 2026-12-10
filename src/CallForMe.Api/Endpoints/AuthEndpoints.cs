@@ -96,8 +96,29 @@ public static class AuthEndpoints
             string error;
             try
             {
-                (profile, error) = !string.IsNullOrWhiteSpace(request.IdToken)
-                    ? await ValidateTelegramIdTokenAsync(request.IdToken, options, cancellationToken)
+                var idToken = request.IdToken;
+                if (!string.IsNullOrWhiteSpace(request.Code))
+                {
+                    // Telegram returns only to this site's root. The scheme is not compared: behind the proxy the
+                    // request may arrive as http; Telegram itself checks the address against the one it sent back to.
+                    var redirectUri = (request.RedirectUri ?? "").Trim();
+                    if (!Uri.TryCreate(redirectUri, UriKind.Absolute, out var returnedTo) ||
+                        !string.Equals(returnedTo.Authority, context.Request.Host.Value, StringComparison.OrdinalIgnoreCase) ||
+                        returnedTo.AbsolutePath != "/")
+                    {
+                        return Results.Problem(title: "Telegram login failed", detail: "Некорректный адрес возврата.", statusCode: StatusCodes.Status400BadRequest);
+                    }
+
+                    (idToken, error) = await ExchangeTelegramCodeAsync(request.Code, request.CodeVerifier ?? "", redirectUri, options, cancellationToken);
+                    if (idToken is null)
+                    {
+                        logger.LogWarning("Telegram code exchange rejected: {Error}", error);
+                        return Results.Problem(title: "Telegram login failed", detail: error, statusCode: StatusCodes.Status401Unauthorized);
+                    }
+                }
+
+                (profile, error) = !string.IsNullOrWhiteSpace(idToken)
+                    ? await ValidateTelegramIdTokenAsync(idToken, options, cancellationToken)
                     : ValidateLegacyTelegramLogin(request, options);
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
