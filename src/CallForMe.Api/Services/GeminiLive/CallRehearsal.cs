@@ -836,6 +836,15 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
             case "mark":
                 _agentOut.Enqueue(root.GetProperty("mark").GetProperty("name").GetString() ?? "");
                 break;
+            case "dtmf":
+                // Twilio plays the digits as tones on the line, in order with the audio: do the same here.
+                var tones = MuLaw.Encode(DtmfTones.Generate(root.GetProperty("dtmf").GetProperty("digits").GetString() ?? ""));
+                for (var offset = 0; offset < tones.Length; offset += 160)
+                {
+                    _agentOut.Enqueue(tones.AsSpan(offset, Math.Min(160, tones.Length - offset)).ToArray());
+                }
+
+                break;
             case "clear":
                 // Twilio drops what it has not played yet; marks are echoed at once.
                 var marks = new List<object>();

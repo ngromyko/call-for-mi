@@ -1274,19 +1274,16 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
     private async Task PlayDigitsAsync(string digits)
     {
+        // The tones are still made here, for the rehearsal recording and to know how long the digits take.
         var generated = DtmfTones.Generate(digits);
         Recording?.AddAgent(generated);
-        var tones = MuLaw.Encode(generated);
         var now = DateTimeOffset.UtcNow;
         var from = _playbackEndsAt > now ? _playbackEndsAt : now;
-        _playbackEndsAt = from + TimeSpan.FromSeconds(tones.Length / 8000.0);
+        _playbackEndsAt = from + TimeSpan.FromSeconds(generated.Length / 8000.0);
+        // While the digits play, nothing may send "clear": it would drop the ones not yet played.
         _tonesUntil = _playbackEndsAt;
-        // 20 ms frames, the size Twilio itself uses.
-        for (var offset = 0; offset < tones.Length; offset += 160)
-        {
-            var length = Math.Min(160, tones.Length - offset);
-            await SendToPhoneAsync(MediaStreamProtocol.Media(_streamSid, tones.AsSpan(offset, length)));
-        }
+        // Twilio plays real DTMF (Media Streams "dtmf" message): menus did not recognise tones mixed into our audio.
+        await SendToPhoneAsync(MediaStreamProtocol.Dtmf(_streamSid, digits.Replace('W', 'w')));
 
         _quietSince = DateTimeOffset.UtcNow;
     }

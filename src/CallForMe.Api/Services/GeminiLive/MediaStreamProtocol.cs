@@ -119,6 +119,13 @@ public static class MediaStreamProtocol
         JsonSerializer.SerializeToUtf8Bytes(new { @event = "clear", streamSid });
 
     /// <summary>
+    /// Keypad digits played into the call by Twilio itself as real DTMF (0-9, *, #, "w" = half-second pause). Phone
+    /// menus recognise these reliably, unlike tones mixed into our own audio. Played in order with media messages.
+    /// </summary>
+    public static byte[] Dtmf(string streamSid, string digits) =>
+        JsonSerializer.SerializeToUtf8Bytes(new { @event = "dtmf", streamSid, dtmf = new { digits } });
+
+    /// <summary>
     /// Proof that a stream was started by our own TwiML for this call: Twilio does not allow a query string on the
     /// stream URL, so the token travels as a custom parameter and is checked on the "start" message.
     /// </summary>

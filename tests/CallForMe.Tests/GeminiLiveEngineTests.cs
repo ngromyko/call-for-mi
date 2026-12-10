@@ -513,7 +513,9 @@ public class GeminiCallBridgeTests
         });
 
         await Eventually(() => harness.Journal.System.Contains($"{AgentSources.DigitsSent}:2"));
-        Assert.Equal(DtmfTones.Generate("2").Length, harness.Phone.MediaBytes);
+        // Twilio plays real DTMF: the digits go as a "dtmf" message, not as tones in our audio.
+        Assert.Equal(["dtmf:2"], harness.Phone.Events.Where(e => e.StartsWith("dtmf:")));
+        Assert.Equal(0, harness.Phone.MediaBytes);
         Assert.Equal(CallPhase.Menu, harness.Journal.Phase);
     }
 
@@ -574,7 +576,7 @@ public class GeminiCallBridgeTests
         await harness.Bridge.HandleAsync(new GeminiServerMessage { FunctionCalls = [new GeminiFunctionCall("c2", GeminiCallTools.PressDigits, press)] });
 
         await Eventually(() => harness.Gemini.Sent.Count(json => json.Contains("toolResponse")) == 2);
-        Assert.Equal(DtmfTones.Generate("2").Length, harness.Phone.MediaBytes);
+        Assert.Single(harness.Phone.Events, e => e.StartsWith("dtmf:"));
         Assert.Contains(harness.Gemini.Sent, json => json.Contains("\"c2\"") && json.Contains("Already pressed"));
     }
 
@@ -585,7 +587,7 @@ public class GeminiCallBridgeTests
         await harness.Bridge.SendSecretDigitsAsync("4711", CancellationToken.None);
 
         await Eventually(() => harness.Journal.System.Contains($"{AgentSources.SecretDigits}:•••"));
-        Assert.Equal(DtmfTones.Generate("4711").Length, harness.Phone.MediaBytes);
+        await Eventually(() => harness.Phone.Events.Contains("dtmf:4711"));
         Assert.DoesNotContain(harness.Gemini.Sent, json => json.Contains("4711"));
         Assert.DoesNotContain(harness.Journal.System, line => line.Contains("4711"));
     }
@@ -796,6 +798,10 @@ public class GeminiCallBridgeTests
             else if (name == "mark")
             {
                 Events.Enqueue("mark:" + root.GetProperty("mark").GetProperty("name").GetString());
+            }
+            else if (name == "dtmf")
+            {
+                Events.Enqueue("dtmf:" + root.GetProperty("dtmf").GetProperty("digits").GetString());
             }
             else
             {
