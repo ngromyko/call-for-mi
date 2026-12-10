@@ -7,7 +7,7 @@ import { startTelegramRedirect } from "../utils/telegramRedirect.js";
 import { isTelegramMiniApp } from "../utils/telegramMiniApp.js";
 import { facebookLoginOptions, facebookSdkReady, loadFacebookSdk, startFacebookRedirect } from "../utils/facebookLogin.js";
 
-export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit, onTelegramSubmit, onGoogleSubmit, onFacebookSubmit, submitting }) {
+export function AuthDialog({ open, mode, reason, config, onModeChange, onClose, onSubmit, onTelegramSubmit, onGoogleSubmit, onFacebookSubmit, submitting }) {
   const { t } = useI18n();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -230,6 +230,12 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
             <Icon>close</Icon>
           </button>
         </div>
+        {reason === "call" ? (
+          <p className="auth-reason" role="status">
+            <Icon>lock_open</Icon>
+            <span>{t("auth.callReason")}</span>
+          </p>
+        ) : null}
         <div className="auth-switch" role="tablist" ref={switchRef}>
           <button type="button" role="tab" aria-selected={!isRegister} className={!isRegister ? "active" : ""} onClick={() => onModeChange("login")}>{t("auth.login")}</button>
           <button type="button" role="tab" aria-selected={isRegister} className={isRegister ? "active" : ""} onClick={() => onModeChange("register")}>{t("auth.register")}</button>

@@ -313,6 +313,7 @@ export const pl = {
     pricePerMinute: "{{price}} kredytów za minutę rozmowy",
     pricierDestination: "Połączenia do kraju {{country}} są droższe: {{price}} kredytu/min zamiast {{base}}. Linia tam kosztuje nas kilka razy więcej.",
     submit: "Zadzwoń za mnie",
+    submitGuest: "Zaloguj się i zadzwoń",
     submitting: "Wybieram numer...",
     invalidPhone: "To nie wygląda na numer telefonu.",
     missingPhone: "Wpisz numer albo wypróbuj poniżej bez dzwonienia.",
@@ -338,6 +339,7 @@ export const pl = {
     decline: "Odrzuć"
   },
   auth: {
+    callReason: "Aby zadzwonić, zaloguj się lub załóż konto. Numer i cel zapisaliśmy — po zalogowaniu formularz otworzy się wypełniony.",
     eyebrow: "Konto",
     loginTitle: "Logowanie",
     registerTitle: "Rejestracja",

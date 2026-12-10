@@ -101,6 +101,7 @@ export function AppView({ app }) {
         <AuthDialog
           open={app.authDialog.open}
           mode={app.authDialog.mode}
+          reason={app.authDialog.reason}
           config={app.config}
           submitting={app.authSubmitting}
           onModeChange={mode => app.setAuthDialog(current => ({ ...current, mode }))}
@@ -192,11 +193,12 @@ export function AppView({ app }) {
         onTrial={app.callActions.submitTrial}
         onTopUp={() => app.setMobileView("wallet")}
         onSubmitBatch={app.callActions.submitBatch}
-        onSignIn={() => { app.setNewCallOpen(false); app.openAuth("login"); }}
+        onSignIn={() => { app.setNewCallOpen(false); app.openAuth("login", "call"); }}
       />
       <AuthDialog
         open={app.authDialog.open}
         mode={app.authDialog.mode}
+        reason={app.authDialog.reason}
         config={app.config}
         submitting={app.authSubmitting}
         onModeChange={mode => app.setAuthDialog(current => ({ ...current, mode }))}

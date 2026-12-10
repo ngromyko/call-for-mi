@@ -323,6 +323,7 @@ export const messages = {
       pricePerMinute: "{{price}} кредитов за минуту разговора",
       pricierDestination: "Звонок в страну «{{country}}» дороже: {{price}} кредита/мин вместо {{base}}. Связь туда стоит нам в несколько раз больше.",
       submit: "Позвонить за меня",
+      submitGuest: "Войти и позвонить",
       submitting: "Дозваниваемся...",
       invalidPhone: "Это не похоже на номер телефона.",
       missingPhone: "Введите номер — или попробуйте ниже без звонка.",
@@ -348,6 +349,7 @@ export const messages = {
       decline: "Отклонить"
     },
     auth: {
+      callReason: "Чтобы позвонить, войдите или создайте аккаунт. Номер и задачу мы сохранили — после входа форма откроется заполненной.",
       eyebrow: "Аккаунт",
       loginTitle: "Вход",
       registerTitle: "Регистрация",
@@ -1188,6 +1190,7 @@ export const messages = {
       pricePerMinute: "{{price}} credits per minute of the call",
       pricierDestination: "Calls to {{country}} cost more: {{price}} credits/min instead of {{base}}. The line there costs us several times as much.",
       submit: "Call for me",
+      submitGuest: "Sign in and call",
       submitting: "Dialing...",
       invalidPhone: "This does not look like a phone number.",
       missingPhone: "Enter the number, or try it below without a call.",
@@ -1213,6 +1216,7 @@ export const messages = {
       decline: "Decline"
     },
     auth: {
+      callReason: "Sign in or create an account to make the call. Your number and goal are saved — the form opens filled in after you sign in.",
       eyebrow: "Account",
       loginTitle: "Log in",
       registerTitle: "Register",

@@ -92,8 +92,9 @@ export function useCallForMeApp() {
     }
   }, [mobileView]);
 
-  const openAuth = useCallback((mode = "login") => {
-    setAuthDialog({ open: true, mode });
+  // reason "call": the guest pressed Call, so the dialog says why it asks to sign in.
+  const openAuth = useCallback((mode = "login", reason = null) => {
+    setAuthDialog({ open: true, mode, reason });
     // Without the settings the Google, Facebook and Telegram buttons have nothing to start: fetch them now.
     if (!data.config?.googleAuth?.clientId && !data.config?.facebookAuth?.appId && !data.config?.telegramAuth?.clientId) {
       data.loadConfig().catch(() => {});

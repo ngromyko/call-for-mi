@@ -362,3 +362,19 @@
   font-weight: 600;
 }
 .trial-engine { margin: 0; }
+
+/* Sign-in opened from Call: says why it asks, and that the call is kept. */
+.auth-reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: -6px 0 18px;
+  padding: 11px 13px;
+  border: 1px solid #d9ccf5;
+  border-radius: 12px;
+  background: #f3eefe;
+  color: #4b3593;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.auth-reason .material-symbols-rounded, .auth-reason > :first-child { flex: none; font-size: 18px; }

@@ -304,8 +304,8 @@ export function NewCallDialog({ open, mode = "single", config, balance, isAdmin,
             </button>
           ) : (
             <button type="submit" className="primary-button" disabled={submitting || reading}>
-              <Icon>call</Icon>
-              <span>{submitting ? t("newCall.submitting") : t("newCall.submit")}</span>
+              <Icon>{guest ? "login" : "call"}</Icon>
+              <span>{submitting ? t("newCall.submitting") : guest ? t("newCall.submitGuest") : t("newCall.submit")}</span>
             </button>
           )}
         </div>
