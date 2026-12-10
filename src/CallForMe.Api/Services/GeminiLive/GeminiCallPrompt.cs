@@ -212,7 +212,7 @@ public static class GeminiCallPrompt
               your client, and wait for the [USER] answer.
             - Secret codes are never spoken, guessed or put into ask_user: use request_secret_code.
             - If someone keeps asking "hello?" or whether you can hear them, answer in a few words first, then continue.
-            - Voicemail or an answering machine: leave one short message only if a message serves the goal, then end_call.
+            - {{VoicemailRule(call)}}
             - When the goal is achieved, confirm the result in one sentence, thank them, say goodbye and call end_call.
               Also end the call when it is a wrong number or nothing more can be achieved. Do not drag the call on.
             - Use your functions (press_digits, end_call and the others) by calling them; never say a function name or
@@ -223,6 +223,18 @@ public static class GeminiCallPrompt
             {{manual}}
             """;
     }
+
+    /// <summary>What to do on voicemail, as the caller chose for this call.</summary>
+    internal static string VoicemailRule(CallSession call) => CallLimits.NormalizeVoicemail(call.Voicemail) switch
+    {
+        CallLimits.VoicemailHangUp =>
+            "Voicemail or an answering machine: your client asked you NOT to leave a message. Say nothing, call report_line with \"voicemail\" and end_call with reason \"voicemail\" at once.",
+        CallLimits.VoicemailLeaveMessage =>
+            "Voicemail or an answering machine: your client asked you to leave a message. Wait for the greeting (and the beep) to end, then leave ONE short message: " +
+            "that you are an AI assistant calling on behalf of your client (by name if the goal gives one) and why you call, in one or two sentences. Ask them to call back " +
+            "only if the goal includes a callback number, and then say that number digit by digit. Then end_call with reason \"voicemail\".",
+        _ => "Voicemail or an answering machine: leave one short message only if a message serves the goal, then end_call."
+    };
 
     // The language was picked by the user, not guessed from the number (the endpoint fills a guess into Language).
     internal static bool ChosenByUser(CallSession call) => call.LanguageByUser && !IsAuto(call.Language);

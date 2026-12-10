@@ -17,7 +17,7 @@ Do these first on the server:
 - **One-liner (≤ 100 chars):** AI places phone calls for you in 30+ languages and reports back.
 - **Short (≤ 30 chars, OpenAI):** AI phone calls for you
 - **Description:**
-  > CallForMe makes real phone calls for you. Tell your AI assistant who to call and what to achieve. Examples: book a doctor's appointment, check an order, ask a landlord or a shop. CallForMe's voice assistant phones the number and speaks the other person's language (30+ languages). You can follow the live transcript, answer its questions mid-call, and get a summary at the end. Calls are paid with prepaid credits (about 1 USD each). PINs and other secret codes are never handled through the assistant; only you enter them, on the site.
+  > CallForMe makes real phone calls for you. Tell your AI assistant who to call and what to achieve. Examples: book a doctor's appointment, check an order, ask a landlord or a shop. CallForMe's voice assistant phones the number and speaks the other person's language (30+ languages). You can follow the live transcript, answer its questions mid-call, and get a summary at the end. Calls are billed per minute from prepaid credits (1 credit ≈ 1 USD; the price per minute depends on the country called and is shown before and during the call). PINs and other secret codes are never handled through the assistant; only you enter them, on the site.
 - **Categories:** Productivity; Communication (Utilities as a fallback)
 - **Website / docs:** https://callforme.xyz/
 - **Privacy policy:** https://callforme.xyz/privacy/

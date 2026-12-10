@@ -163,11 +163,12 @@ public class McpToolsTests
         Assert.True(McpEndpoint.HasPendingSecret(call));
         var view = McpEndpoint.CallView(call);
         Assert.True(view["secretRequired"]!.GetValue<bool>());
-        Assert.Contains("https://callforme.xyz", view["secretNote"]!.GetValue<string>());
+        Assert.Contains("enterSecretUrl", view["secretNote"]!.GetValue<string>());
+        Assert.StartsWith("https://callforme.xyz/?call=", view["enterSecretUrl"]!.GetValue<string>());
 
         Assert.False(McpEndpoint.HasPendingSecret(Call()));
         Assert.False(McpEndpoint.HasPendingSecret(Call(status: "Completed", secret: "PIN code")));
-        Assert.Contains("do not ask for it in chat", McpEndpoint.SecretRefusal);
+        Assert.Contains("Do not ask for the code in chat", McpEndpoint.SecretRefusal);
     }
 
     [Fact]
@@ -212,5 +213,35 @@ public class McpToolsTests
         Assert.False(schema["additionalProperties"]!.GetValue<bool>());
         Assert.Equal(100m, schema["properties"]!["limit"]!["maximum"]!.GetValue<decimal>());
         Assert.Equal(2, schema["properties"]!["status"]!["enum"]!.AsArray().Count);
+    }
+}
+
+public class McpNumberCountryTests
+{
+    [Theory]
+    [InlineData("+48 123 456 789", null, "+48123456789")]
+    [InlineData("030 1234567", "DE", "+49301234567")]
+    [InlineData("123 456 789", "pl", "+48123456789")]
+    [InlineData("0048123456789", "DE", "+48123456789")]
+    public void Resolves_international_or_national_with_country(string number, string? country, string expected) =>
+        Assert.Equal(expected, CallForMe.Api.Services.McpEndpoint.ResolveNumber(number, country));
+
+    [Theory]
+    [InlineData("030 1234567", null)]
+    [InlineData("030 1234567", "XX")]
+    public void Never_guesses_the_country(string number, string? country) =>
+        Assert.Null(CallForMe.Api.Services.McpEndpoint.ResolveNumber(number, country));
+
+    [Fact]
+    public void Call_view_links_to_the_call_and_the_code_field()
+    {
+        var call = new System.Text.Json.Nodes.JsonObject
+        {
+            ["id"] = "abc", ["status"] = "InProgress",
+            ["agent"] = new System.Text.Json.Nodes.JsonObject { ["pendingSecret"] = "PIN" }
+        };
+        var view = CallForMe.Api.Services.McpEndpoint.CallView(call, siteUrl: "https://callforme.xyz");
+        Assert.Equal("https://callforme.xyz/?call=abc", view["callUrl"]!.GetValue<string>());
+        Assert.Equal("https://callforme.xyz/?call=abc", view["enterSecretUrl"]!.GetValue<string>());
     }
 }

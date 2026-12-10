@@ -204,6 +204,38 @@ public sealed class CallAgentTests
     }
 
     [Fact]
+    public async Task Hangs_up_on_voicemail_without_a_message_when_the_caller_said_so()
+    {
+        // The model wants to leave a message, but the caller chose "hang_up".
+        var world = new World(_ => new AgentDecision(AgentAction.Say, "Hello, this is an AI assistant calling about...", "", RemoteKind.Voicemail, ""));
+        world.Call.Voicemail = CallLimits.VoicemailHangUp;
+        world.Start();
+
+        world.Hear("You have reached the voicemail of the clinic. Leave a message after the tone.");
+        await world.Settle(1000);
+
+        Assert.Empty(world.Line.Spoken);
+        Assert.True(world.Hangup.Called);
+        Assert.Single(world.Call.Transcript, entry => entry.Source == AgentSources.Voicemail);
+    }
+
+    [Fact]
+    public async Task Ends_the_call_on_hold_at_once_when_the_caller_allowed_no_waiting()
+    {
+        var world = new World(_ => Wait(RemoteKind.Hold));
+        world.Call.MaxHoldMinutes = 0;
+        world.Start();
+
+        world.Hear("Please hold, all our agents are busy.");
+        await world.Settle(1000);
+
+        Assert.Empty(world.Line.Spoken);
+        Assert.True(world.Hangup.Called);
+        Assert.Single(world.Call.Transcript, entry => entry.Source == CallLimits.HoldLimitSource);
+        Assert.DoesNotContain(world.Call.Transcript, entry => entry.Source == AgentSources.HoldTimeout);
+    }
+
+    [Fact]
     public async Task Checks_the_line_after_silence_and_gives_up_eventually()
     {
         var world = new World((_, agentEvent) => agentEvent.Kind == AgentEventKind.Silence
@@ -531,6 +563,9 @@ public sealed class CallAgentTests
                     Language = call.Language,
                     Prompt = call.Prompt,
                     AutoPilot = call.AutoPilot,
+                    MaxMinutes = call.MaxMinutes,
+                    MaxHoldMinutes = call.MaxHoldMinutes,
+                    Voicemail = call.Voicemail,
                     Status = call.Status,
                     Agent = call.Agent,
                     Transcript = call.Transcript.ToList(),

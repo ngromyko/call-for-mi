@@ -54,6 +54,7 @@ public static class CallEndpoints
             CallMinuteBillingService minuteBilling,
             IOptionsMonitor<CallEngineOptions> engine,
             IOptionsMonitor<GeminiLiveOptions> geminiOptions,
+            IOptionsMonitor<CallAgentOptions> agentOptions,
             CancellationToken cancellationToken) =>
         {
             var userId = CurrentUserId(context);
@@ -83,7 +84,7 @@ public static class CallEndpoints
                 request = request with { PhoneNumber = phoneNumber };
             }
 
-            var errors = RequestValidation.Validate(request);
+            var errors = RequestValidation.Validate(request, agentOptions.CurrentValue);
             if (errors.Count > 0)
             {
                 return Results.ValidationProblem(errors);
@@ -132,6 +133,10 @@ public static class CallEndpoints
                 AutoPilot = request.AutoPilot,
                 RecordingConsentConfirmed = request.RecordingConsentConfirmed,
                 Engine = engine.CurrentValue.EffectiveEngine(geminiOptions.CurrentValue),
+                MaxMinutes = request.MaxMinutes,
+                MaxHoldMinutes = request.MaxHoldMinutes,
+                // "auto" is the default behaviour, so it is not stored.
+                Voicemail = CallLimits.NormalizeVoicemail(request.Voicemail) is { } voicemail && voicemail != CallLimits.VoicemailAuto ? voicemail : null,
                 Status = CallStatus.Queued,
                 CreatedAt = DateTimeOffset.UtcNow,
                 UpdatedAt = DateTimeOffset.UtcNow

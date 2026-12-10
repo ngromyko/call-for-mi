@@ -108,6 +108,8 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private bool _hangupRequested;
     private bool _hangupMarkSent;
     private string _hangupSource = AgentSources.AgentHangup;
+    // The global limits until the call is read, then tightened by any the caller set for this call.
+    private CallLimits _limits;
     private bool _generating;
     private bool _anyRemote;
     private bool _anyAgentAudio;
@@ -132,6 +134,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         _connectedAt = now ?? DateTimeOffset.UtcNow;
         _quietSince = _connectedAt;
         _phaseSince = _connectedAt;
+        _limits = CallLimits.Global(services.AgentOptions);
     }
 
     public Guid CallId => _callId;
@@ -278,6 +281,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 return false;
             }
 
+            _limits = CallLimits.Effective(_services.AgentOptions, call);
             var setup = GeminiCallPrompt.Setup(call, _services.Options, _resumptionHandle, _language);
             if (_currentLanguage is null)
             {
@@ -828,6 +832,14 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                     "human" => CallPhase.Talking,
                     _ => _phase == CallPhase.Connecting ? CallPhase.Talking : _phase
                 });
+                // The caller said not to leave voicemail messages: end the call now, before the model starts one.
+                if (_phase == CallPhase.Voicemail && _limits.HangUpOnVoicemail)
+                {
+                    await RequestHangupAsync(AgentSources.Voicemail, immediately: true);
+                    result = "Voicemail: your client asked not to leave a message. The call is ending now. Say nothing.";
+                    break;
+                }
+
                 var name = call.Arg("speaker_name");
                 if (name.Length is > 0 and <= 80 && !string.Equals(name, _remoteName, StringComparison.OrdinalIgnoreCase))
                 {
@@ -940,12 +952,15 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                     endSource = _hangupSource;
                 }
             }
-            else if (now - _connectedAt > TimeSpan.FromMinutes(_services.AgentOptions.MaxCallMinutes))
+            else if (now - _connectedAt > _limits.CallTime)
             {
-                endSource = AgentSources.CallTooLong;
+                endSource = _limits.CallEndSource;
             }
-            else if (_phase == CallPhase.OnHold && (now - _phaseSince > TimeSpan.FromMinutes(_services.AgentOptions.MaxHoldMinutes) ||
-                     now - _phaseSince > DeadHoldLimit && now - LastRemoteSound > DeadHoldLimit))
+            else if (_phase == CallPhase.OnHold && now - _phaseSince > _limits.HoldTime)
+            {
+                endSource = _limits.HoldEndSource;
+            }
+            else if (_phase == CallPhase.OnHold && now - _phaseSince > DeadHoldLimit && now - LastRemoteSound > DeadHoldLimit)
             {
                 // Real hold plays something; minutes of dead silence are an empty line, and each minute costs the user.
                 endSource = AgentSources.HoldTimeout;
@@ -1056,7 +1071,8 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
     // ---- ending -----------------------------------------------------------------------------------------------
 
-    private async Task RequestHangupAsync(string source)
+    /// <param name="immediately">End at the next tick instead of waiting for the last words to be played.</param>
+    private async Task RequestHangupAsync(string source, bool immediately = false)
     {
         await _gate.WaitAsync(_lifetime.Token);
         try
@@ -1068,7 +1084,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
             _hangupRequested = true;
             _hangupSource = source;
-            _hangupDeadline = DateTimeOffset.UtcNow + HangupFallback;
+            _hangupDeadline = immediately ? DateTimeOffset.UtcNow : DateTimeOffset.UtcNow + HangupFallback;
             if (source == AgentSources.Voicemail)
             {
                 _phase = CallPhase.Voicemail;
@@ -1100,7 +1116,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         }
 
         _ended = true;
-        var text = source switch
+        var text = _limits.EndText(source) ?? source switch
         {
             AgentSources.HoldTimeout => "Слишком долгое ожидание на линии. Ассистент завершил звонок.",
             AgentSources.CallTooLong => "Звонок длился слишком долго и был завершён.",

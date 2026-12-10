@@ -33,6 +33,12 @@ public sealed class CallSession
     public string? TestMode { get; set; }
     /// <summary>The engine this call was started on ("ConversationRelay" or "GeminiLive"). Null for calls made before engines were recorded.</summary>
     public string? Engine { get; set; }
+    /// <summary>The caller's own cap on the call's length, in minutes (never above the global one). Null: the global limit.</summary>
+    public int? MaxMinutes { get; set; }
+    /// <summary>The caller's own cap on waiting on hold, in minutes; 0 hangs up as soon as the call is put on hold. Null: the global limit.</summary>
+    public int? MaxHoldMinutes { get; set; }
+    /// <summary>What to do on voicemail: "leave_message" or "hang_up". Null (or "auto"): leave a message only if it serves the goal.</summary>
+    public string? Voicemail { get; set; }
     public CallBilling? Billing { get; set; }
     public CallUsageMetrics Usage { get; set; } = new();
     public string? Error { get; set; }

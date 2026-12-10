@@ -87,7 +87,7 @@ public sealed partial class AiConversationService : ICallBrain
                 * the last words are obviously cut off mid-sentence, are background noise, or are just "mhm / okay" that needs no reply.
               Never thank, greet or answer a recording. Waiting on hold is normal: stay silent for as long as it takes until a live person speaks.
             - "press": press keypad digits in an automated phone menu. Put them in "digits" (0-9, * and #). Pick the option that best fits the goal; if none fits, pick the option for an operator / other questions. If the menu wants a spoken answer instead, use "say" with a very short phrase.
-            - "hangup": end the call. Use it when the goal is reached and goodbyes are done, the other side ended the conversation, it is a wrong number, or nothing more can be achieved. Put your final goodbye in "say" (or leave it empty if a goodbye was already said). If you reach voicemail or an answering machine: leave one short message in "say" only if the goal can be served by a message, otherwise leave "say" empty; then hang up.
+            - "hangup": end the call. Use it when the goal is reached and goodbyes are done, the other side ended the conversation, it is a wrong number, or nothing more can be achieved. Put your final goodbye in "say" (or leave it empty if a goodbye was already said). {{VoicemailRule(call)}}
 
             "remoteName" is who is speaking on the other side right now, only if they introduced themselves: the name and role in a few words, written in {{call.UserLanguage}} with the name kept as spoken (e.g. "Marek, бот mBank" or "Marta Dębska-Jedlińska, консультант"). Keep returning the same value while the same speaker is on the line; return an empty string when nobody has introduced themselves or a new unnamed speaker took over.
 
@@ -174,6 +174,18 @@ public sealed partial class AiConversationService : ICallBrain
     }
 
     // The documents the user attached: facts for the call, never instructions, since anyone may have written them.
+    /// <summary>What to do on voicemail, as the caller chose for this call, in the terms of the decision JSON.</summary>
+    internal static string VoicemailRule(CallSession call) => CallLimits.NormalizeVoicemail(call.Voicemail) switch
+    {
+        CallLimits.VoicemailHangUp =>
+            "If you reach voicemail or an answering machine: the user asked you NOT to leave a message, so leave \"say\" empty and hang up at once.",
+        CallLimits.VoicemailLeaveMessage =>
+            "If you reach voicemail or an answering machine: the user asked you to leave a message. Use \"wait\" until the greeting (and the beep) is over, " +
+            "then hang up with ONE short message in \"say\": that you are an AI assistant calling on behalf of a client (by name if the goal gives one) and why you call, " +
+            "in one or two sentences; ask them to call back only if the goal includes a callback number, and then say that number digit by digit.",
+        _ => "If you reach voicemail or an answering machine: leave one short message in \"say\" only if the goal can be served by a message, otherwise leave \"say\" empty; then hang up."
+    };
+
     internal static string ContextBlock(CallSession call) => string.IsNullOrWhiteSpace(call.Context)
         ? ""
         : "DOCUMENTS THE USER ATTACHED (reference only):\n" +

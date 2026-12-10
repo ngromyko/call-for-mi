@@ -72,6 +72,15 @@ public sealed partial class CallAgentSession
             await _journal.SetPendingSecretAsync(_callId, decision.NeedSecret.Trim(), ct);
         }
 
+        // The caller said not to leave voicemail messages: hang up silently whatever the model wanted to do.
+        if (decision.Kind == RemoteKind.Voicemail && (await LimitsAsync(ct)).HangUpOnVoicemail)
+        {
+            await SetPhaseAsync(CallPhase.Voicemail, ct);
+            _hangupAt = now.AddMilliseconds(300);
+            _hangupSource = AgentSources.Voicemail;
+            return;
+        }
+
         switch (decision.Action)
         {
             case AgentAction.Say:

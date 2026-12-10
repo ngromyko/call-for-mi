@@ -54,10 +54,22 @@ public sealed partial class CallAgentSession
         await _journal.SetAgentStateAsync(_callId, phase, null, updateQuestion: false, ct);
     }
 
+    /// <summary>The call's limits, read once: they are fixed when the call is created.</summary>
+    private async Task<CallLimits> LimitsAsync(CancellationToken ct)
+    {
+        if (_limits is null)
+        {
+            var call = await _journal.GetCallAsync(_callId, ct);
+            _limits = call is null ? CallLimits.Global(_options) : CallLimits.Effective(_options, call);
+        }
+
+        return _limits;
+    }
+
     private async Task EndAsync(string source, CancellationToken ct)
     {
         _ended = true;
-        var text = source switch
+        var text = _limits?.EndText(source) ?? source switch
         {
             AgentSources.HoldTimeout => "Слишком долгое ожидание на линии. Ассистент завершил звонок.",
             AgentSources.CallTooLong => "Звонок длился слишком долго и был завершён.",

@@ -17,15 +17,17 @@ public sealed partial class CallAgentSession
             return;
         }
 
-        if (now - _connectedAt > TimeSpan.FromMinutes(_options.MaxCallMinutes))
+        // The global limits, tightened by any the caller set for this call.
+        var limits = await LimitsAsync(ct);
+        if (now - _connectedAt > limits.CallTime)
         {
-            await EndAsync(AgentSources.CallTooLong, ct);
+            await EndAsync(limits.CallEndSource, ct);
             return;
         }
 
-        if (_phase == CallPhase.OnHold && now - _phaseSince > TimeSpan.FromMinutes(_options.MaxHoldMinutes))
+        if (_phase == CallPhase.OnHold && now - _phaseSince > limits.HoldTime)
         {
-            await EndAsync(AgentSources.HoldTimeout, ct);
+            await EndAsync(limits.HoldEndSource, ct);
             return;
         }
 
