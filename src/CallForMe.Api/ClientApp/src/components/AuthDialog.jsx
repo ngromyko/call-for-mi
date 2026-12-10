@@ -4,6 +4,7 @@ import { useI18n } from "../i18n/I18nContext.jsx";
 import { useSlidingThumb } from "../hooks/useSlidingThumb.js";
 import { copyPageLink, isAndroid, isInAppBrowser, isIos, openInExternalBrowser } from "../utils/inAppBrowser.js";
 import { startTelegramRedirect } from "../utils/telegramRedirect.js";
+import { isTelegramMiniApp } from "../utils/telegramMiniApp.js";
 import { facebookLoginOptions, facebookSdkReady, loadFacebookSdk, startFacebookRedirect } from "../utils/facebookLogin.js";
 
 export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit, onTelegramSubmit, onGoogleSubmit, onFacebookSubmit, submitting }) {
@@ -13,7 +14,8 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
   const [error, setError] = useState("");
   const isRegister = mode === "register";
   const telegramAuth = config?.telegramAuth || {};
-  const telegramClientId = telegramAuth.enabled && telegramAuth.clientId ? Number(telegramAuth.clientId) : 0;
+  // Inside the Telegram Mini App the person is signed in with Telegram already: no second Telegram button.
+  const telegramClientId = telegramAuth.enabled && telegramAuth.clientId && !isTelegramMiniApp() ? Number(telegramAuth.clientId) : 0;
   const googleClientId = config?.googleAuth?.enabled ? config.googleAuth.clientId : "";
   const facebookAppId = config?.facebookAuth?.enabled ? config.facebookAuth.appId : "";
   const switchRef = useRef(null);

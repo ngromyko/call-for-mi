@@ -103,3 +103,8 @@ export function takeFacebookRedirect() {
 }
 
 export const facebookLoginOptions = { scope: SCOPE };
+
+/** True while a token (or a failure) from Facebook's page waits to be taken (the OAuth consent page checks this). */
+export function facebookRedirectPending() {
+  return Boolean(pendingToken || pendingError);
+}

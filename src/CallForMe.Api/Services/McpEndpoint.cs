@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CallForMe.Api.Endpoints;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 
@@ -11,7 +12,8 @@ namespace CallForMe.Api.Services;
 /// <summary>
 /// Remote MCP server (JSON-RPC over HTTP POST) for AI assistants. An account's connection key
 /// identifies the user: either as "Authorization: Bearer cfm_…" on /mcp, or inside the address,
-/// /mcp/cfm_…, for clients that only take a URL. Every tool goes through the ordinary HTTP API
+/// /mcp/cfm_…, for clients that only take a URL. Claude and ChatGPT can instead sign in with OAuth
+/// (see OAuthEndpoints) and send the access token they get as the Bearer on /mcp. Every tool goes through the ordinary HTTP API
 /// with that key, so the tools can do exactly what the account can do on the site and no more.
 /// Secret codes (PIN, telecode) are deliberately not reachable from here.
 /// </summary>
@@ -38,26 +40,78 @@ public static class McpEndpoint
     {
         // The cast keeps this a route handler: a bare HttpContext lambda would bind as a
         // RequestDelegate and the returned result would be dropped.
-        app.MapPost("/mcp", (Delegate)((HttpContext context) => HandleAsync(context, BearerKey(context.Request))));
-        app.MapPost("/mcp/{key}", (HttpContext context, string key) => HandleAsync(context, key));
-        // No server-initiated stream: clients that probe with GET are told so.
-        app.MapGet("/mcp", () => Results.StatusCode(StatusCodes.Status405MethodNotAllowed));
+        app.MapPost("/mcp", (Delegate)(async (HttpContext context) =>
+            await ResolveBearerAsync(context) is { } caller ? await HandleAsync(context, caller) : SignInRequired(context)));
+        app.MapPost("/mcp/{key}", async (HttpContext context, string key) =>
+        {
+            var users = context.RequestServices.GetRequiredService<IUserRepository>();
+            var user = await users.FindByApiKeyAsync(key, context.RequestAborted);
+            if (user is null)
+            {
+                // A key in the address is not OAuth: no pointer to the sign-in metadata here.
+                context.Response.Headers.WWWAuthenticate = "Bearer";
+                return KeyRejected();
+            }
+
+            return await HandleAsync(context, new Caller(user.Id, () => key));
+        });
+        // No server-initiated stream: clients that probe with GET are told so (after the same sign-in check).
+        app.MapGet("/mcp", async (HttpContext context) =>
+            await ResolveBearerAsync(context) is null ? SignInRequired(context) : Results.StatusCode(StatusCodes.Status405MethodNotAllowed));
         app.MapGet("/mcp/{key}", (string key) => Results.StatusCode(StatusCodes.Status405MethodNotAllowed));
     }
 
-    private static async Task<IResult> HandleAsync(HttpContext context, string? key)
+    /// <summary>Who is calling, and the credential the tools use on the HTTP API as that account.</summary>
+    private sealed record Caller(Guid UserId, Func<string> ApiCredential);
+
+    /// <summary>
+    /// "Authorization: Bearer …" on /mcp: a connection key (cfm_…), or an OAuth access token issued by this
+    /// site for this very resource. OAuth tokens are not accepted by the HTTP API itself, so the tools call it
+    /// with the short-lived internal key the server also uses for the Telegram bot.
+    /// </summary>
+    private static async Task<Caller?> ResolveBearerAsync(HttpContext context)
     {
-        var users = context.RequestServices.GetRequiredService<IUserRepository>();
-        var user = key is null ? null : await users.FindByApiKeyAsync(key, context.RequestAborted);
-        if (user is null)
+        if (BearerKey(context.Request) is { } key)
         {
-            context.Response.Headers.WWWAuthenticate = "Bearer";
-            return Results.Json(
-                RpcError(null, -32001, "Connection key is missing or no longer valid. Create one on the CallForMe site: Account → Connect an AI assistant."),
-                statusCode: StatusCodes.Status401Unauthorized);
+            var user = await context.RequestServices.GetRequiredService<IUserRepository>().FindByApiKeyAsync(key, context.RequestAborted);
+            return user is null ? null : new Caller(user.Id, () => key);
         }
 
-        context.Items["mcp-user-id"] = user.Id;
+        var header = context.Request.Headers.Authorization.ToString();
+        if (!header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var access = await context.RequestServices.GetRequiredService<OAuthStore>()
+            .FindAccessTokenAsync(header["Bearer ".Length..].Trim(), context.RequestAborted);
+        if (access is null || access.Resource != OAuthEndpoints.ResourceUrl(context) ||
+            await context.RequestServices.GetRequiredService<IUserRepository>().GetAsync(access.UserId, context.RequestAborted) is null)
+        {
+            return null;
+        }
+
+        var userId = access.UserId;
+        return new Caller(userId, () => context.RequestServices.GetRequiredService<TelegramBotService>().InternalKey(userId));
+    }
+
+    /// <summary>401 that starts OAuth in Claude and ChatGPT: it points to the resource metadata (RFC 9728).</summary>
+    private static IResult SignInRequired(HttpContext context)
+    {
+        var hadToken = context.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase);
+        context.Response.Headers.WWWAuthenticate =
+            $"Bearer resource_metadata=\"{OAuthEndpoints.ResourceMetadataUrl(context)}\", scope=\"{OAuthEndpoints.Scope}\"" +
+            (hadToken ? ", error=\"invalid_token\"" : "");
+        return KeyRejected();
+    }
+
+    private static IResult KeyRejected() => Results.Json(
+        RpcError(null, -32001, "Connection key is missing or no longer valid. Create one on the CallForMe site: Account → Connect an AI assistant."),
+        statusCode: StatusCodes.Status401Unauthorized);
+
+    private static async Task<IResult> HandleAsync(HttpContext context, Caller caller)
+    {
+        context.Items["mcp-user-id"] = caller.UserId;
         JsonNode? body;
         try
         {
@@ -68,7 +122,7 @@ public static class McpEndpoint
             return Results.Json(RpcError(null, -32700, "Parse error"), statusCode: StatusCodes.Status400BadRequest);
         }
 
-        var api = new ApiCaller(context, key!);
+        var api = new ApiCaller(context, caller.ApiCredential);
         if (body is JsonArray batch)
         {
             var replies = new JsonArray();
@@ -371,12 +425,41 @@ public static class McpEndpoint
             : throw new InvalidOperationException($"Argument '{name}' must be a number.");
     }
 
-    private static JsonObject Tool(string name, string description, JsonObject schema) => new()
+    // Titles and behaviour hints for each tool: Claude's and ChatGPT's directories require them, and clients use
+    // them to decide what to confirm with the user. Calls reach real phones, hence openWorldHint.
+    private static readonly Dictionary<string, (string Title, bool ReadOnly, bool Destructive, bool Idempotent, bool OpenWorld)> Hints = new()
     {
-        ["name"] = name,
-        ["description"] = description,
-        ["inputSchema"] = schema
+        ["create_call"] = ("Start a phone call", false, false, false, true),
+        ["get_call"] = ("Get a call", true, false, true, false),
+        ["list_calls"] = ("List calls", true, false, true, false),
+        ["send_call_message"] = ("Message the assistant on a call", false, false, false, true),
+        ["set_autopilot"] = ("Turn autopilot on or off", false, false, true, true),
+        ["end_call"] = ("Hang up a call", false, true, true, true),
+        ["get_balance"] = ("Get credit balance", true, false, true, false),
+        ["top_up"] = ("Get top-up payment details", true, false, true, false),
+        ["check_payment"] = ("Check for a payment", false, false, true, false),
+        ["redeem_promo_code"] = ("Redeem a promo code", false, false, false, false)
     };
+
+    private static JsonObject Tool(string name, string description, JsonObject schema)
+    {
+        var hint = Hints[name];
+        return new JsonObject
+        {
+            ["name"] = name,
+            ["title"] = hint.Title,
+            ["description"] = description,
+            ["inputSchema"] = schema,
+            ["annotations"] = new JsonObject
+            {
+                ["title"] = hint.Title,
+                ["readOnlyHint"] = hint.ReadOnly,
+                ["destructiveHint"] = hint.Destructive,
+                ["idempotentHint"] = hint.Idempotent,
+                ["openWorldHint"] = hint.OpenWorld
+            }
+        };
+    }
 
     private static JsonObject Schema(string[] required, params (string Name, string Type, string Description)[] properties)
     {
@@ -404,13 +487,13 @@ public static class McpEndpoint
     private sealed record ApiReply(bool Ok, JsonNode? Body, string Text);
 
     /// <summary>Calls this server's own HTTP API as the key's account.</summary>
-    private sealed class ApiCaller(HttpContext context, string key)
+    private sealed class ApiCaller(HttpContext context, Func<string> credential)
     {
         private readonly IHttpClientFactory _clients = context.RequestServices.GetRequiredService<IHttpClientFactory>();
         private readonly string _baseUrl = LoopbackUrl(context);
         private string? _clientId;
 
-        public string PublicBaseUrl { get; } = $"{context.Request.Scheme}://{context.Request.Host}";
+        public string PublicBaseUrl { get; } = OAuthEndpoints.Issuer(context);
 
         public string ClientId => _clientId ??= ReadClientId();
 
@@ -429,7 +512,7 @@ public static class McpEndpoint
         private async Task<ApiReply> SendAsync(HttpMethod method, string path, JsonObject? body)
         {
             using var request = new HttpRequestMessage(method, _baseUrl + path);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", credential());
             if (body is not null)
             {
                 request.Content = new StringContent(body.ToJsonString(Json), Encoding.UTF8, "application/json");

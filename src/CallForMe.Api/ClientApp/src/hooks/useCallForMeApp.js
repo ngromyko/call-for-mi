@@ -6,6 +6,7 @@ import { isAdminPath, onHistoryView, showView, startHistory } from "../utils/rou
 import { syncPush } from "../utils/device.js";
 import { takeFacebookRedirect } from "../utils/facebookLogin.js";
 import { takeTelegramRedirect, telegramRedirectUri } from "../utils/telegramRedirect.js";
+import { applyTelegramStartParam, telegramInitData } from "../utils/telegramMiniApp.js";
 import { useAdminActions } from "./useAdminActions.js";
 import { useAppData } from "./useAppData.js";
 import { useAuthActions } from "./useAuthActions.js";
@@ -243,6 +244,15 @@ export function useCallForMeApp() {
         await data.loadCalls();
         if (isAdminPath()) {
           await openSettings({ fromRoute: true });
+        }
+
+        // Opened as a Telegram Mini App: sign in with the Telegram account at once (the same account as Telegram
+        // Login). An invite in the launch link goes into the cookie first, so a new account is linked to it.
+        const miniAppData = telegramInitData();
+        if (miniAppData && !nextAuth.authenticated) {
+          applyTelegramStartParam();
+          await authActionsRef.current.submitTelegramMiniApp(miniAppData)
+            .catch(error => showToast(error.message || t("auth.telegramFailed"), "error"));
         }
 
         // Back from Facebook's login page (the way in when its popup could not open): finish signing in.

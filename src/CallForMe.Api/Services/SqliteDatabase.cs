@@ -215,6 +215,51 @@ public sealed class SqliteDatabase
                 PRIMARY KEY (provider, day, category)
             );
 
+            -- OAuth for AI assistants (Claude, ChatGPT) connecting to /mcp, next to the connection keys.
+            -- Clients registered by DCR, and Client ID Metadata Documents (client_id is an https URL) fetched and kept a while.
+            CREATE TABLE IF NOT EXISTS oauth_clients (
+                client_id TEXT PRIMARY KEY,
+                client_name TEXT NOT NULL,
+                redirect_uris_json TEXT NOT NULL,
+                source TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                fetched_at TEXT NULL
+            );
+
+            -- One sign-in in progress: made by /oauth/authorize, answered on the consent page (user_id and code_hash
+            -- appear on Allow), gone when the code is traded for tokens or the row expires.
+            CREATE TABLE IF NOT EXISTS oauth_requests (
+                id TEXT PRIMARY KEY,
+                client_id TEXT NOT NULL,
+                redirect_uri TEXT NOT NULL,
+                code_challenge TEXT NOT NULL,
+                scope TEXT NOT NULL,
+                state TEXT NULL,
+                resource TEXT NOT NULL,
+                user_id TEXT NULL,
+                code_hash TEXT NULL UNIQUE,
+                created_at TEXT NOT NULL,
+                expires_at TEXT NOT NULL
+            );
+
+            -- A connected app: one per Allow. Tokens are stored as SHA-256 hashes; a refresh swaps both.
+            CREATE TABLE IF NOT EXISTS oauth_grants (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                client_id TEXT NOT NULL,
+                client_name TEXT NOT NULL,
+                redirect_host TEXT NOT NULL,
+                scope TEXT NOT NULL,
+                resource TEXT NOT NULL,
+                access_hash TEXT NOT NULL UNIQUE,
+                access_expires_at TEXT NOT NULL,
+                refresh_hash TEXT NOT NULL UNIQUE,
+                previous_refresh_hash TEXT NULL,
+                refresh_expires_at TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                last_used_at TEXT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS partner_payouts (
                 id TEXT PRIMARY KEY,
                 partner_id TEXT NOT NULL,
@@ -281,6 +326,8 @@ public sealed class SqliteDatabase
             CREATE INDEX IF NOT EXISTS ix_stripe_payments_client ON stripe_payments(client_id);
             CREATE INDEX IF NOT EXISTS ix_users_partner ON users(partner_id) WHERE partner_id IS NOT NULL;
             CREATE INDEX IF NOT EXISTS ix_partner_payouts_partner ON partner_payouts(partner_id);
+            CREATE INDEX IF NOT EXISTS ix_oauth_grants_user ON oauth_grants(user_id);
+            CREATE INDEX IF NOT EXISTS ix_oauth_grants_previous_refresh ON oauth_grants(previous_refresh_hash) WHERE previous_refresh_hash IS NOT NULL;
             """;
         referralIndex.ExecuteNonQuery();
 

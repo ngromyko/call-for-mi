@@ -63,6 +63,11 @@ export function useAuthActions({
     payload => signInWith(() => apiClient.telegramLogin(payload), t("auth.telegramDone")),
     [signInWith, t]);
 
+  // Opened as a Telegram Mini App: Telegram already vouches for the person, so no dialog at all.
+  const submitTelegramMiniApp = useCallback(
+    initData => signInWith(() => apiClient.telegramMiniAppLogin(initData), t("auth.telegramDone")),
+    [signInWith, t]);
+
   const submitGoogleAuth = useCallback(
     // The site language goes along, so mail to this account (the welcome letter) is in it.
     payload => signInWith(() => apiClient.googleLogin({ ...payload, language: document.documentElement.lang }), t("auth.googleDone")),
@@ -90,5 +95,5 @@ export function useAuthActions({
     }
   }, [clearCallState, loadBalance, loadConfig, resetRealtime, setAuth, setMobileView, showToast, t]);
 
-  return { logout, submitAuth, submitTelegramAuth, submitGoogleAuth, submitFacebookAuth };
+  return { logout, submitAuth, submitTelegramAuth, submitTelegramMiniApp, submitGoogleAuth, submitFacebookAuth };
 }

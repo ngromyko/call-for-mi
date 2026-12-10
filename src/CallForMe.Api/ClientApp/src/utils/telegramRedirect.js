@@ -89,3 +89,8 @@ export function takeTelegramRedirect() {
   pending = null;
   return result;
 }
+
+/** True while a code from Telegram's page waits to be taken (the OAuth consent page checks this). */
+export function telegramRedirectPending() {
+  return Boolean(pending);
+}

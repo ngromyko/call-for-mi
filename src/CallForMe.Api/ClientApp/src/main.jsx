@@ -1,4 +1,4 @@
-import React from "react";
+import React, { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.jsx";
 import { I18nProvider } from "./i18n/I18nContext.jsx";
@@ -7,12 +7,19 @@ import { startAdsTracking } from "./utils/adsTracking.js";
 import { trackViewportBottom } from "./utils/viewportBottom.js";
 import { readFacebookRedirect } from "./utils/facebookLogin.js";
 import { readTelegramRedirect } from "./utils/telegramRedirect.js";
+import { returnToConsentPage } from "./utils/oauthConsent.js";
+import { prepareTelegramMiniApp } from "./utils/telegramMiniApp.js";
 
 startAdsTracking();
+// Inside Telegram: tell it the page is up (its loading placeholder goes away) and take the full height.
+prepareTelegramMiniApp();
 // Before the app starts and rewrites the address: back from Facebook's login page with a token after "#".
 readFacebookRedirect();
 // Back from Telegram's sign-in page with ?code=… (the way in on phones).
 readTelegramRedirect();
+// An AI assistant asking to connect (OAuth consent), also when a sign-in it started just came back to the root.
+const consentPage = returnToConsentPage();
+const OAuthConsentPage = lazy(() => import("./components/OAuthConsentPage.jsx").then(module => ({ default: module.OAuthConsentPage })));
 
 // After a deploy an open page still asks for the old build's lazy files, which are gone: load the new build
 // instead of going blank. Once per minute at most, so a file that is really missing cannot loop the page.
@@ -44,7 +51,7 @@ trackViewportBottom();
 const root = createRoot(document.getElementById("root"));
 root.render(
   <I18nProvider>
-    <App />
+    {consentPage ? <Suspense fallback={null}><OAuthConsentPage /></Suspense> : <App />}
   </I18nProvider>
 );
 

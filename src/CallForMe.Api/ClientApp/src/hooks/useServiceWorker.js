@@ -1,7 +1,9 @@
 import { useEffect } from "react";
+import { isTelegramMiniApp } from "../utils/telegramMiniApp.js";
 
+// The iPhone's Telegram webview has no mark in its user agent: the Mini App is recognised by its launch data.
 function isTelegramWebView() {
-  return /Telegram|TelegramBot|tgWebApp/i.test(navigator.userAgent || "");
+  return /Telegram|TelegramBot|tgWebApp/i.test(navigator.userAgent || "") || isTelegramMiniApp();
 }
 
 export function useServiceWorker() {

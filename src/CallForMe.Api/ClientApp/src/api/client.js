@@ -37,6 +37,7 @@ export const apiClient = {
   login: payload => api("/api/auth/login", { method: "POST", body: JSON.stringify(payload) }),
   register: payload => api("/api/auth/register", { method: "POST", body: JSON.stringify(payload) }),
   telegramLogin: payload => api("/api/auth/telegram", { method: "POST", body: JSON.stringify(payload) }),
+  telegramMiniAppLogin: initData => api("/api/auth/telegram-webapp", { method: "POST", body: JSON.stringify({ initData }) }),
   googleLogin: payload => api("/api/auth/google", { method: "POST", body: JSON.stringify(payload) }),
   facebookLogin: payload => api("/api/auth/facebook", { method: "POST", body: JSON.stringify(payload) }),
   logout: () => api("/api/auth/logout", { method: "POST" }),
@@ -77,6 +78,11 @@ export const apiClient = {
   mcpKey: () => api("/api/account/mcp-key"),
   createMcpKey: () => api("/api/account/mcp-key", { method: "POST" }),
   revokeMcpKey: () => api("/api/account/mcp-key", { method: "DELETE" }),
+  // Apps signed in through OAuth (Claude, ChatGPT), and the consent page that lets them in.
+  oauthApps: () => api("/api/account/oauth-apps"),
+  revokeOauthApp: id => api(`/api/account/oauth-apps/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  oauthRequest: id => api(`/api/oauth/requests/${encodeURIComponent(id)}`),
+  oauthDecision: (id, allow) => api(`/api/oauth/requests/${encodeURIComponent(id)}/decision`, { method: "POST", body: JSON.stringify({ allow }) }),
 
   tonDepositInfo: () => api("/api/ton/deposit-info"),
   usdtDepositInfo: () => api("/api/usdt/deposit-info"),

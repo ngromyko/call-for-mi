@@ -1,9 +1,12 @@
-// The browsers built into Instagram, Facebook, Messenger, Threads and TikTok. Ads open the site in them,
-// and Google refuses its sign-in there ("disallowed_useragent"), so the page offers the real browser instead.
-const IN_APP = /Instagram|Barcelona|FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger|musical_ly|TikTok|BytedanceWebview/i;
+import { isTelegramMiniApp, openOutsideTelegram } from "./telegramMiniApp.js";
+
+// The browsers built into Instagram, Facebook, Messenger, Threads, TikTok and Telegram. Ads and shared links open
+// the site in them, and Google refuses its sign-in there ("disallowed_useragent"), so the page offers the real
+// browser instead. Telegram's iPhone webview has no mark in its user agent: there only the Mini App is recognised.
+const IN_APP = /Instagram|Barcelona|FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger|musical_ly|TikTok|BytedanceWebview|Telegram/i;
 
 export function isInAppBrowser() {
-  return typeof navigator !== "undefined" && IN_APP.test(navigator.userAgent || "");
+  return typeof navigator !== "undefined" && (IN_APP.test(navigator.userAgent || "") || isTelegramMiniApp());
 }
 
 export function isAndroid() {
@@ -22,6 +25,8 @@ export function isIos() {
  */
 export function openInExternalBrowser() {
   const { href, host, pathname, search, hash } = window.location;
+  // Telegram opens the phone's browser itself; an intent or x-safari link would stay inside its webview.
+  if (openOutsideTelegram(href)) return true;
   if (isAndroid()) {
     window.location.href =
       `intent://${host}${pathname}${search}${hash}#Intent;scheme=https;package=com.android.chrome;` +

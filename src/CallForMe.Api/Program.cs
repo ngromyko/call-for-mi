@@ -169,6 +169,7 @@ builder.Services.AddSingleton<GeminiBridgeRegistry>();
 builder.Services.AddSingleton<IGeminiLiveConnector, GeminiLiveConnector>();
 builder.Services.AddSingleton<GeminiVoicePreview>();
 builder.Services.AddSingleton<DemoCallRecording>();
+builder.Services.AddOAuthServer();
 
 // Text (JS, CSS, HTML, JSON, SVG) goes out compressed: the app bundle shrinks to about a third.
 builder.Services.AddResponseCompression(options =>
@@ -186,8 +187,8 @@ builder.Services.Configure<Microsoft.AspNetCore.ResponseCompression.GzipCompress
 
 var app = builder.Build();
 
-// API answers carry session data, so they stay uncompressed (no BREACH-style guessing); pages and files are compressed.
-app.UseWhen(context => !context.Request.Path.StartsWithSegments("/api") && !context.Request.Path.StartsWithSegments("/hubs"),
+// API answers and OAuth tokens carry session data, so they stay uncompressed (no BREACH-style guessing); pages and files are compressed.
+app.UseWhen(context => !context.Request.Path.StartsWithSegments("/api") && !context.Request.Path.StartsWithSegments("/hubs") && !context.Request.Path.StartsWithSegments("/oauth"),
     branch => branch.UseResponseCompression());
 
 app.UseCors();
@@ -239,7 +240,9 @@ app.UseStaticFiles(new StaticFileOptions
 
 app.MapSystemEndpoints();
 app.MapAuthEndpoints();
+app.MapTelegramWebAppEndpoints();
 app.MapMcp();
+app.MapOAuthEndpoints();
 app.MapTelegramBotEndpoints();
 app.MapAdminEndpoints();
 app.MapPartnerEndpoints();

@@ -4,6 +4,7 @@ import { apiClient } from "../api/client.js";
 import { callPrice } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
+import { openOutsideTelegram } from "../utils/telegramMiniApp.js";
 
 const packs = [5, 10, 20, 50];
 
@@ -42,6 +43,12 @@ export function CardTopup({ config, methodPicker }) {
     setError("");
     try {
       const result = await apiClient.stripeCheckout(value);
+      // In the Telegram Mini App the payment page opens in the phone's browser (Apple Pay and Google Pay work
+      // there); the balance here updates by itself once Stripe confirms.
+      if (openOutsideTelegram(result.url)) {
+        setBusy(false);
+        return;
+      }
       window.location.assign(result.url);
     } catch (failure) {
       setError(Object.values(failure.errors || {})[0]?.[0] || failure.message || t("topup.cardFailed"));

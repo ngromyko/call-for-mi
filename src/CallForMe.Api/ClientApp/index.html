@@ -44,6 +44,18 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300,0,0&display=block" rel="stylesheet">
   <link rel="stylesheet" href="/seo.css?v=2">
   <script>document.documentElement.classList.add("js");</script>
+  <script>
+    // Telegram's Mini App script, only when opened inside Telegram (others never download it). It must run before
+    // the app, which rewrites the address and with it the "#tgWebAppData=…" it reads; on a reload it finds its
+    // saved copy in sessionStorage, hence that check.
+    (function () {
+      var inTelegram = /tgWebAppData|tgWebAppPlatform/.test(location.hash) ||
+        /[?&]tgWebAppStartParam=/.test(location.search) ||
+        /Telegram/i.test(navigator.userAgent);
+      try { inTelegram = inTelegram || !!sessionStorage.getItem("__telegram__initParams"); } catch (e) {}
+      if (inTelegram) document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
+    })();
+  </script>
   <style>.js #root > .seo-page { display: none; }</style>
   <style>
     /* Start-up splash: shown until React mounts (main.jsx fades it out). Hidden without JS so the static landing stays readable. */

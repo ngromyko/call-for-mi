@@ -8,6 +8,7 @@ import { callPrice } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { useDevice } from "../hooks/useDevice.js";
+import { isTelegramMiniApp } from "../utils/telegramMiniApp.js";
 
 // The account tab: who is signed in, the balance, a few settings, and the assistant connection.
 export function AccountPanel({ auth, balance, config, isAdmin, onOpenAuth, onLogout, onOpenSettings, onOpenTopup, onCopy }) {
@@ -18,8 +19,11 @@ export function AccountPanel({ auth, balance, config, isAdmin, onOpenAuth, onLog
   const credits = Number(balance?.balance || 0);
   const minutes = price > 0 ? Math.floor(credits / price) : 0;
   const device = useDevice(authenticated);
-  const showPush = authenticated && (device.push !== "unsupported" || device.iosHint);
-  const showInstall = device.installable || device.iosHint || device.menuHint;
+  // Telegram's webview can neither install the site nor get web push (and its service worker is removed):
+  // inside the Mini App both rows would only lead nowhere.
+  const miniApp = isTelegramMiniApp();
+  const showPush = authenticated && !miniApp && (device.push !== "unsupported" || device.iosHint);
+  const showInstall = !miniApp && (device.installable || device.iosHint || device.menuHint);
   const [installGuide, setInstallGuide] = useState(false);
   // Chrome's own install window when it offers one; otherwise the two taps that do the same.
   const installApp = async () => {

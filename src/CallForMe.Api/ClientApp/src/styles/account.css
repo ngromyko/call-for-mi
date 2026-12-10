@@ -225,6 +225,13 @@
 .mcp-more summary { color: #4f3396; font-size: 13px; font-weight: 700; cursor: pointer; }
 .mcp-more .mcp-field { margin-top: 8px; }
 .mcp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Apps signed in through OAuth (Claude, ChatGPT), each with its own "Disconnect". */
+.mcp-apps { display: grid; gap: 8px; }
+.mcp-apps-title { color: var(--muted); font-size: 12px; font-weight: 700; }
+.mcp-app { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); }
+.mcp-app > div { min-width: 0; }
+.mcp-app strong { display: block; color: var(--text); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mcp-app span { display: block; color: var(--muted); font-size: 12px; }
 /* Invite a friend: the same card as the assistant connection, in a warm accent. */
 .invite-icon { background: #fff3dc; color: #a26200; }
 .invite-actions { align-items: center; }

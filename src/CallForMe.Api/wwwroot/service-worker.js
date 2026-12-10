@@ -1,4 +1,4 @@
-const CACHE_NAME = "callforme-light-shell-v46";
+const CACHE_NAME = "callforme-light-shell-v47";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -38,7 +38,11 @@ self.addEventListener("fetch", event => {
     url.origin !== self.location.origin ||
     url.pathname.startsWith("/api/") ||
     url.pathname.startsWith("/hubs/") ||
-    url.pathname.startsWith("/twilio/")
+    url.pathname.startsWith("/twilio/") ||
+    // OAuth for AI assistants: server redirects and metadata, never a saved copy of the app.
+    url.pathname.startsWith("/oauth/") ||
+    url.pathname.startsWith("/.well-known/") ||
+    url.pathname.startsWith("/mcp")
   ) {
     return;
   }

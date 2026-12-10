@@ -3,17 +3,20 @@ import { Icon } from "./Dialog.jsx";
 import { apiClient } from "../api/client.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
-// "Connect an AI assistant": one personal link that an assistant (Claude, ChatGPT, Cursor…)
-// uses as an MCP server. The link is shown once, right after it is created.
+// "Connect an AI assistant": Claude and ChatGPT add the plain /mcp address and sign in (OAuth); the apps
+// that did are listed here and can be cut off. For other assistants (Cursor…) there is one personal link,
+// shown once, right after it is created.
 export function McpConnectPanel({ onCopy }) {
   const { t } = useI18n();
   const [info, setInfo] = useState(null);
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [apps, setApps] = useState([]);
 
   useEffect(() => {
     apiClient.mcpKey().then(setInfo).catch(() => setInfo({ exists: false }));
+    apiClient.oauthApps().then(list => setApps(Array.isArray(list) ? list : [])).catch(() => setApps([]));
   }, []);
 
   const run = async action => {
@@ -40,6 +43,12 @@ export function McpConnectPanel({ onCopy }) {
     setInfo({ exists: false });
   });
 
+  const disconnect = id => run(async () => {
+    await apiClient.revokeOauthApp(id);
+    setApps(current => current.filter(app => app.id !== id));
+  });
+
+  const serverUrl = `${window.location.origin}/mcp`;
   const link = key ? `${window.location.origin}/mcp/${key}` : "";
   const command = key
     ? `claude mcp add --transport http callforme ${window.location.origin}/mcp --header "Authorization: Bearer ${key}"`
@@ -58,6 +67,33 @@ export function McpConnectPanel({ onCopy }) {
           <span>{t("mcp.about")}</span>
         </div>
       </div>
+
+      <CopyField label={t("oauth.serverUrl")} value={serverUrl} onCopy={onCopy} copyLabel={t("mcp.copy")} />
+      <p className="mcp-note">{t("oauth.serverHowTo")}</p>
+
+      {apps.length ? (
+        <div className="mcp-apps">
+          <span className="mcp-apps-title">{t("oauth.connectedApps")}</span>
+          {apps.map(app => (
+            <div className="mcp-app" key={app.id}>
+              <div>
+                <strong>{app.clientName}</strong>
+                <span>
+                  {app.redirectHost}
+                  {" · "}
+                  {t("oauth.connectedOn", { date: new Date(app.createdAt).toLocaleDateString() })}
+                </span>
+              </div>
+              <button type="button" className="acct-quiet danger" disabled={busy} onClick={() => disconnect(app.id)}>
+                <Icon>link_off</Icon>
+                {t("oauth.disconnect")}
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      <span className="mcp-apps-title">{t("oauth.otherAssistants")}</span>
 
       {key ? (
         <>
