@@ -170,6 +170,13 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
 
   async function submitTelegram() {
     setError("");
+    // Inside Instagram or Facebook neither Telegram's popup nor its page hears back from the Telegram app. The Mini
+    // App does: it opens in Telegram and signs in by itself. An invite saved here goes along as the start parameter.
+    if (inApp && telegramAuth.miniAppUrl) {
+      const invite = (document.cookie.match(/(?:^|;\s*)cfm_ref=([A-Z0-9]{4,16})/) || [])[1];
+      window.location.href = `${telegramAuth.miniAppUrl}?startapp=${invite ? `ref_${invite}` : "ig"}`;
+      return;
+    }
     // On a phone Telegram's popup turns into a separate view (inside Instagram and Facebook always) whose answer
     // never reaches this page: there the same tab goes to Telegram's page and comes back.
     if (telegramClientId && telegramAuth.redirect && (isAndroid() || isIos() || inApp)) {

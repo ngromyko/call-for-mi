@@ -275,6 +275,9 @@ public sealed class TelegramAuthOptions
     public long ClientId { get; set; }
     public string ClientSecret { get; set; } = "";
     public string BotUsername { get; set; } = "";
+    // The bot's Mini App link (https://t.me/<bot>): inside Instagram and Facebook the Telegram button opens it, and the
+    // Mini App signs the person in by itself, where Telegram's sign-in page there never hears back from the app.
+    public string MiniAppUrl { get; set; } = "";
     public string BotToken { get; set; } = "";
     public int MaxAuthAgeSeconds { get; set; } = 86400;
 
