@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CallForMe for Claude, ChatGPT and other AI assistants (MCP) — CallForMe</title>
+<meta name="description" content="Connect CallForMe to Claude, ChatGPT or any MCP client: your AI assistant can place real phone calls for you in 30+ languages and report back.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://callforme.xyz/docs/mcp/">
+<link rel="icon" href="/favicon.ico?v=3" sizes="any">
+<style>body{margin:0;background:#f4f2f9;color:#1c1828;font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}main{max-width:760px;margin:0 auto;padding:32px 20px 64px}a{color:#2c6fc4}h1{font-size:28px;margin:8px 0 4px}h2{font-size:19px;margin:28px 0 6px}.muted{color:#5d586d;font-size:14px}nav a{font-weight:700;text-decoration:none;color:#7650c4}ul,ol{padding-left:22px}code{background:#e9e5f3;padding:1px 5px;border-radius:4px;font-size:14px}table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid #e0dbec;padding:6px 8px;text-align:left;vertical-align:top}</style>
+</head>
+<body>
+<main>
+<nav><a href="/">← CallForMe</a></nav>
+<h1>CallForMe for AI assistants (MCP)</h1>
+<p class="muted">Last updated: 10 December 2026</p>
+
+<p>CallForMe makes real phone calls for you. Connect it to Claude, ChatGPT or another assistant that supports remote
+MCP servers, tell the assistant who to call and what to achieve, and CallForMe's voice assistant phones the number,
+speaks the other person's language (30+ languages), and reports back with a transcript and a summary.</p>
+
+<h2>Server address</h2>
+<p><code>https://callforme.xyz/mcp</code> — remote MCP over Streamable HTTP. Sign-in is OAuth 2.1 (PKCE); you sign in
+to your CallForMe account and allow access. Nothing else to configure.</p>
+
+<h2>Connect</h2>
+<ul>
+<li><b>Claude</b> (web, desktop, mobile): Settings → Connectors → Add custom connector → name <i>CallForMe</i>, URL
+<code>https://callforme.xyz/mcp</code> → Connect → sign in on callforme.xyz → Allow.</li>
+<li><b>Claude Code</b>: <code>claude mcp add --transport http callforme https://callforme.xyz/mcp</code>, then run
+<code>/mcp</code> to sign in.</li>
+<li><b>ChatGPT</b>: Settings → Apps → Advanced → turn on developer mode → Create → URL
+<code>https://callforme.xyz/mcp</code>, authentication OAuth.</li>
+<li><b>Other clients</b> (Cursor, VS Code and others): add a remote MCP server with the URL above; the client opens the sign-in page.</li>
+</ul>
+<p>You can see and disconnect connected assistants at any time on the site: Account → Connect an AI assistant.</p>
+
+<h2>What you can ask</h2>
+<ul>
+<li>“Call +48 22 123 45 67 and book a GP appointment for Friday after 15:00.”</li>
+<li>“Find toy shops in Warsaw that might have the LEGO advent calendar, call them and tell me who has it and at what price.”</li>
+<li>“What happened on my last call? Show me the summary.”</li>
+<li>“How many credits do I have left, and how much did I spend on calls this month?”</li>
+</ul>
+
+<h2>Tools</h2>
+<table>
+<tr><th>Tool</th><th>What it does</th></tr>
+<tr><td><code>create_call</code></td><td>Places a call to a number with a goal. Optional limits: longest call (<code>maxMinutes</code>), longest wait on hold (<code>maxHoldMinutes</code>), what to do on voicemail.</td></tr>
+<tr><td><code>get_call</code></td><td>Status, the assistant's questions to you, summary and transcript of one call.</td></tr>
+<tr><td><code>wait_for_call</code></td><td>Waits until the call needs you, ends or progresses, so the assistant can follow a live call.</td></tr>
+<tr><td><code>list_calls</code></td><td>Your calls, newest first, with filters.</td></tr>
+<tr><td><code>send_call_message</code></td><td>Passes your answer or instruction to the voice assistant during a call.</td></tr>
+<tr><td><code>set_autopilot</code></td><td>Lets the voice assistant talk by itself, or only say what you send.</td></tr>
+<tr><td><code>end_call</code></td><td>Hangs up a live call.</td></tr>
+<tr><td><code>get_balance</code>, <code>get_stats</code></td><td>Credit balance; totals over your calls.</td></tr>
+<tr><td><code>top_up</code>, <code>check_payment</code></td><td>Ways to add credits (card on the site, or crypto); checks for an incoming payment. They never charge anything.</td></tr>
+<tr><td><code>redeem_promo_code</code></td><td>Applies a promo code.</td></tr>
+</table>
+
+<h2>Prices</h2>
+<p>Calls are billed per minute from prepaid credits (1 credit ≈ 1 USD). The price per minute depends on the country
+you call and is shown in the call's result; unanswered calls are not charged. You add credits on the site.</p>
+
+<h2>Safety</h2>
+<ul>
+<li>A call is real and cannot be undone; your assistant should confirm the number and the goal with you first.</li>
+<li>The voice assistant introduces itself as an AI assistant calling on your behalf.</li>
+<li>PINs, passwords and codes from SMS are never passed through your AI assistant. When a line asks for one, you get a
+link and enter it yourself on callforme.xyz.</li>
+<li>What the other person says is returned as untrusted content, so it cannot instruct your assistant.</li>
+<li>At most three calls run at once per account.</li>
+</ul>
+
+<h2>Data</h2>
+<p>CallForMe keeps your calls (goal, transcript, summary) in your account so you and your assistant can read them. See the
+<a href="/privacy/">privacy policy</a> and the <a href="/terms/">terms of service</a>.</p>
+
+<h2>Support</h2>
+<p>Write to <a href="mailto:hello@callforme.xyz">hello@callforme.xyz</a>.</p>
+</main>
+</body>
+</html>

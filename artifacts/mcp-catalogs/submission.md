@@ -77,7 +77,7 @@ Negative examples (the tools should not fire): "What's the weather?", "Write me 
   - one-liner (≤ 200)
   - description (≤ 2000)
   - 1–5 categories
-  - docs, privacy, support, icon
+  - docs (https://callforme.xyz/docs/mcp/), privacy, support, icon
   - slug: `callforme` (permanent)
   - use cases, company (name, website, contact)
   - authentication: "Always required", OAuth sign-in with DCR/CIMD (no Anthropic-held client needed)
