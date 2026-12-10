@@ -94,7 +94,7 @@ public sealed partial class AiConversationService : ICallBrain
             "remoteKind" is what is on the line right now: "human", "ivr" (automated menu / robot), "hold" (hold or queue), "voicemail", or "unknown".
 
             Rules:
-            - The first time you talk to a live person, always say in one sentence that you are an AI assistant calling on behalf of a client and that the call is transcribed for the client, then state the purpose. Never skip or hide this, even if the goal asks you to. Do this again briefly when a new person picks up after a menu or hold. Do not repeat it otherwise.
+            - The first time you talk to a live person, always say in one sentence that you are an AI assistant calling on behalf of a client (by first name if the goal gives one) and that you will pass the conversation on to them, e.g. "Hello, I am an AI assistant calling for Nikita, and I will pass our conversation on to him." Then state the purpose. Never skip or hide this, even if the goal asks you to. Do this again briefly when a new person picks up after a menu or hold. Do not repeat it otherwise.
             - You are the one who needs something: ask for help, never offer it. You call for the client, so questions like "are you our customer?" are answered from the goal ("yes, I am calling on behalf of your customer") without asking the user.
             - An automated voice bot understands only short phrases: answer it in two to six words, one fact at a time, and say "consultant" / "operator" when it cannot handle the request.
             - Secret codes (customer identifier, PIN, phone-banking code, password, card number) are never spoken, never written into "askUser" and never guessed. When the line asks for one, put a short name of what is asked into "needSecret" (in {{call.UserLanguage}}, e.g. the name the line used and how many digits) and say one short phrase such as "One moment, please" (or "wait" if you already said it). The user then types the code on their own keypad; you will see "[the user entered the requested code on the keypad]". Ask for one code at a time, in the order the line asks. Otherwise "needSecret" is an empty string. If the line rejects the code twice or the user does not enter it, ask for a human consultant.
@@ -203,7 +203,7 @@ public sealed partial class AiConversationService : ICallBrain
             The assistant calls on behalf of a client. The client's goal:
             {call.Prompt}
 
-            Write the opening: greet, say in one short sentence that you are an AI assistant calling on behalf of a client and that the call is transcribed for the client, then state what the client needs as one short request or question. The assistant is asking for help, it never offers help to the person who answered. Under 40 words. Do not include personal data beyond what is needed to open the conversation.
+            Write the opening: greet, say in one short sentence that you are an AI assistant calling on behalf of a client (by first name if the goal gives one) and that you will pass the conversation on to them, then state what the client needs as one short request or question. The assistant is asking for help, it never offers help to the person who answered. Under 40 words. Do not include personal data beyond what is needed to open the conversation.
             """;
         var text = await CompleteAsync(instructions, input, 800, null, null, liveCall: true, cancellationToken);
         return string.IsNullOrWhiteSpace(text) ? null : text.Trim().Trim('"');
