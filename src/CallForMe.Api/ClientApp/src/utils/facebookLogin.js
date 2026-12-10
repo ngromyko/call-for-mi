@@ -74,7 +74,8 @@ export function readFacebookRedirect() {
   const hash = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : "";
   const onCallback = window.location.pathname.replace(/\/+$/, "") === CALLBACK_PATH;
   const params = new URLSearchParams(hash);
-  const fromFacebook = params.has("access_token") || (onCallback && (params.has("error") || params.has("error_reason")));
+  // Only on our callback path: Google's page (googleRedirect.js) also comes back with #access_token=…, to its own path.
+  const fromFacebook = onCallback && (params.has("access_token") || params.has("error") || params.has("error_reason"));
   if (!fromFacebook && !onCallback) return;
 
   let saved = "";
