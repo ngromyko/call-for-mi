@@ -139,6 +139,19 @@ export function useAdminActions({
     }
   }, [loadConfig, showToast, t]);
 
+  const saveFacebook = useCallback(async payload => {
+    try {
+      await apiClient.saveFacebook(payload);
+      await loadConfig();
+      showToast(t("admin.facebookSaved"), "success");
+      return true;
+    } catch (error) {
+      const fieldError = Object.values(error.errors || {})[0]?.[0];
+      showToast(fieldError || error.message || t("admin.facebookSaveFailed"), "error");
+      return false;
+    }
+  }, [loadConfig, showToast, t]);
+
   const saveStripe = useCallback(async (payload, afterSuccess) => {
     try {
       await apiClient.saveStripe(payload);
@@ -203,6 +216,7 @@ export function useAdminActions({
     saveUsdt,
     saveVoice,
     saveGoogle,
+    saveFacebook,
     saveTelegramBot,
     saveCallEngine,
     togglePromo

@@ -26,6 +26,13 @@ public sealed record GoogleUserProfile(
     string? Name,
     string? Picture = null);
 
+// Id is the app-scoped Facebook user id: stable for our app, and the same one Meta names in deletion requests.
+public sealed record FacebookUserProfile(
+    string Id,
+    string? Email,
+    string? Name,
+    string? Picture = null);
+
 public sealed record AdminUserStatsView(
     Guid Id,
     string Username,
@@ -37,6 +44,6 @@ public sealed record AdminUserStatsView(
     int MissedCalls,
     long TotalDurationSeconds,
     DateTimeOffset? LastCallAt,
-    // How the account signs in: "google", "telegram" or "password"; Email only for Google accounts.
+    // How the account signs in: "google", "facebook", "telegram" or "password"; Email only for Google and Facebook accounts.
     string SignIn = "password",
     string? Email = null);

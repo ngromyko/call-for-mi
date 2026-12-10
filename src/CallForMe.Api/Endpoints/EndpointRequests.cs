@@ -62,6 +62,10 @@ public sealed record CreateStripeCheckoutRequest(decimal Credits);
 public sealed record GoogleLoginRequest(string? Credential, string? AccessToken = null, string? Language = null);
 
 public sealed record SaveGoogleAuthRequest(string? ClientId);
+// AccessToken: from Facebook Login (the JS SDK or the redirect back to /auth/facebook/callback).
+public sealed record FacebookLoginRequest(string? AccessToken, string? Language = null);
+// An empty AppSecret keeps the saved one; an empty AppId switches Facebook sign-in off.
+public sealed record SaveFacebookAuthRequest(string? AppId, string? AppSecret);
 public sealed record SaveTelegramBotRequest(string? BotToken);
 // Engine: "ConversationRelay" or "GeminiLive". An empty GeminiApiKey keeps the saved key.
 // GeminiVoicesByLanguage: optional voice per language ("ru", "pl"…); null keeps the saved ones, an empty map clears them.

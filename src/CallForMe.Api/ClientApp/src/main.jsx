@@ -5,8 +5,11 @@ import { I18nProvider } from "./i18n/I18nContext.jsx";
 import "./styles/index.css";
 import { startAdsTracking } from "./utils/adsTracking.js";
 import { trackViewportBottom } from "./utils/viewportBottom.js";
+import { readFacebookRedirect } from "./utils/facebookLogin.js";
 
 startAdsTracking();
+// Before the app starts and rewrites the address: back from Facebook's login page with a token after "#".
+readFacebookRedirect();
 
 // After a deploy an open page still asks for the old build's lazy files, which are gone: load the new build
 // instead of going blank. Once per minute at most, so a file that is really missing cannot loop the page.

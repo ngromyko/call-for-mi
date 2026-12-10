@@ -198,6 +198,99 @@ public static class AuthEndpoints
             return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id), welcomeCredits, newAccount = created });
         });
 
+        app.MapPost("/api/auth/facebook", async (
+            FacebookLoginRequest request,
+            HttpContext context,
+            IUserRepository users,
+            IOptionsMonitor<FacebookAuthOptions> facebook,
+            IBillingRepository billing,
+            IOptionsMonitor<WelcomeBonusOptions> welcome,
+            ReferralService referrals,
+            WelcomeEmailService welcomeEmail,
+            UserAvatars avatars,
+            ILogger<Program> logger,
+            CancellationToken cancellationToken) =>
+        {
+            if (!facebook.CurrentValue.IsConfigured)
+            {
+                return Results.Problem(
+                    title: "Facebook login is not configured",
+                    detail: "Вход через Facebook пока не настроен.",
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+
+            FacebookUserProfile? profile;
+            string error;
+            try
+            {
+                (profile, error) = await FacebookLoginValidator.ValidateAccessTokenAsync(request.AccessToken ?? "", facebook.CurrentValue, cancellationToken);
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                // Only the type: the message of a failed Graph call could carry the request URL with the token.
+                logger.LogWarning("Facebook login token validation threw {ExceptionType}.", exception.GetType().Name);
+                return Results.Problem(
+                    title: "Facebook login failed",
+                    detail: "Не удалось проверить вход через Facebook. Попробуйте ещё раз.",
+                    statusCode: StatusCodes.Status401Unauthorized);
+            }
+
+            if (profile is null)
+            {
+                logger.LogWarning("Facebook login rejected: {Error}", error);
+                return Results.Problem(title: "Facebook login failed", detail: error, statusCode: StatusCodes.Status401Unauthorized);
+            }
+
+            var (user, created) = await users.GetOrCreateFacebookAsync(profile, cancellationToken);
+            await avatars.TrySaveAsync(user.Id, profile.Picture, cancellationToken);
+            if (created)
+            {
+                await referrals.AttachFromCookieAsync(context, user.Id, cancellationToken);
+            }
+            var welcomeCredits = created ? await GiveWelcomeBonusAsync(billing, welcome.CurrentValue, user, logger, cancellationToken) : 0m;
+            await RememberLanguageAsync(users, user.Id, request.Language, logger, cancellationToken);
+            await SignInUserAsync(context, user);
+            // The welcome mail goes once, in the background: sign-in never waits for it.
+            welcomeEmail.Queue(user.Id);
+            return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id), welcomeCredits, newAccount = created });
+        });
+
+        // Meta calls this when someone removes the app in Facebook (Settings → Apps and websites).
+        // The Facebook link and what Facebook gave us go; calls and payments stay (they are accounting records).
+        // The form is read by hand: Meta posts without our antiforgery token.
+        app.MapPost("/api/auth/facebook/data-deletion", async (
+            HttpContext context,
+            IUserRepository users,
+            UserAvatars avatars,
+            IOptionsMonitor<FacebookAuthOptions> facebook,
+            ILogger<Program> logger,
+            CancellationToken cancellationToken) =>
+        {
+            if (!context.Request.HasFormContentType)
+            {
+                return Results.BadRequest();
+            }
+
+            var form = await context.Request.ReadFormAsync(cancellationToken);
+            if (FacebookLoginValidator.ReadSignedRequestUserId(form["signed_request"].ToString(), facebook.CurrentValue) is not { } facebookId)
+            {
+                return Results.BadRequest();
+            }
+
+            var code = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(5)).ToLowerInvariant();
+            if (await users.RemoveFacebookDataAsync(facebookId, cancellationToken) is { } removed && removed.CreatedByFacebook)
+            {
+                await avatars.DeleteAsync(removed.UserId, cancellationToken);
+            }
+
+            logger.LogInformation("Facebook data deletion request handled, confirmation code {Code}.", code);
+            return Results.Json(new
+            {
+                url = $"https://callforme.xyz/privacy/#facebook-deletion?code={code}",
+                confirmation_code = code
+            });
+        });
+
         app.MapPost("/api/auth/logout", async (HttpContext context) =>
         {
             await context.SignOutAsync(UserCookieScheme);
@@ -278,7 +371,7 @@ public static class AuthEndpoints
                 ? Results.Ok(await referrals.GetStatsAsync(userId, cancellationToken))
                 : UserRequired());
 
-        // The signed-in user's profile photo (from Google or Telegram sign-in), kept on our server.
+        // The signed-in user's profile photo (from Google, Facebook or Telegram sign-in), kept on our server.
         app.MapGet("/api/account/avatar", async (HttpContext context, UserAvatars avatars, CancellationToken cancellationToken) =>
         {
             if (CurrentUserId(context) is not { } userId ||

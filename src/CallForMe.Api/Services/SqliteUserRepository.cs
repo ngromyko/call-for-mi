@@ -12,9 +12,15 @@ public interface IUserRepository
     Task<IReadOnlyList<AdminUserStatsView>> ListWithStatsAsync(CancellationToken cancellationToken);
     Task<(UserAccountView? User, string? Error)> RegisterAsync(string username, string password, CancellationToken cancellationToken);
     Task<UserAccountView?> ValidateLoginAsync(string username, string password, CancellationToken cancellationToken);
-    // Created is true only the first time this Telegram or Google account signs in.
+    // Created is true only the first time this Telegram, Google or Facebook account signs in.
     Task<(UserAccountView User, bool Created)> GetOrCreateTelegramAsync(TelegramUserProfile profile, CancellationToken cancellationToken);
     Task<(UserAccountView User, bool Created)> GetOrCreateGoogleAsync(GoogleUserProfile profile, CancellationToken cancellationToken);
+    Task<(UserAccountView User, bool Created)> GetOrCreateFacebookAsync(FacebookUserProfile profile, CancellationToken cancellationToken);
+    /// <summary>
+    /// Meta's data deletion request: unlinks the Facebook id and, for an account Facebook created, clears the name
+    /// and e-mail it gave. Calls and payments stay. Returns the account, or null when no account has this id.
+    /// </summary>
+    Task<(Guid UserId, bool CreatedByFacebook)?> RemoveFacebookDataAsync(string facebookId, CancellationToken cancellationToken);
     /// <summary>Creates (or replaces) the account's connection key. The key itself is returned once and never stored.</summary>
     Task<string> CreateApiKeyAsync(Guid userId, CancellationToken cancellationToken);
     Task<string?> GetVoiceAsync(Guid userId, CancellationToken cancellationToken);
@@ -194,11 +200,12 @@ public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonito
                 MAX(c.created_at) AS last_call_at,
                 u.google_id,
                 u.telegram_id,
-                u.email
+                u.email,
+                u.facebook_id
             FROM users u
             LEFT JOIN calls c ON c.user_id = u.id
             LEFT JOIN client_balances b ON b.client_id = 'user-' || lower(replace(u.id, '-', ''))
-            GROUP BY u.id, u.username, u.display_name, u.created_at, b.balance, u.google_id, u.telegram_id, u.email
+            GROUP BY u.id, u.username, u.display_name, u.created_at, b.balance, u.google_id, u.telegram_id, u.email, u.facebook_id
             ORDER BY last_call_at IS NULL, last_call_at DESC, u.created_at DESC
             """;
 
@@ -218,7 +225,7 @@ public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonito
                 Convert.ToInt32(reader.GetInt64(7)),
                 reader.GetInt64(8),
                 lastCall,
-                !reader.IsDBNull(10) ? "google" : !reader.IsDBNull(11) ? "telegram" : "password",
+                !reader.IsDBNull(10) ? "google" : !reader.IsDBNull(13) ? "facebook" : !reader.IsDBNull(11) ? "telegram" : "password",
                 reader.IsDBNull(12) ? null : reader.GetString(12)));
         }
 
@@ -423,6 +430,94 @@ public sealed class SqliteUserRepository(SqliteDatabase database, IOptionsMonito
         }
 
         throw new InvalidOperationException("Could not create Google user.");
+    }
+
+    // A Facebook account is matched by its app-scoped id, never by e-mail, the same way as Google's.
+    public async Task<(UserAccountView User, bool Created)> GetOrCreateFacebookAsync(
+        FacebookUserProfile profile,
+        CancellationToken cancellationToken)
+    {
+        EnsureAdminUser();
+        var displayName = !string.IsNullOrWhiteSpace(profile.Name)
+            ? profile.Name.Trim()
+            : !string.IsNullOrWhiteSpace(profile.Email) ? profile.Email.Trim() : "Facebook";
+
+        // Facebook gives only confirmed addresses, and only if the person allowed it; kept for the welcome mail.
+        var email = string.IsNullOrWhiteSpace(profile.Email) ? null : profile.Email.Trim().ToLowerInvariant();
+
+        await using var connection = database.OpenConnection();
+        await using (var find = connection.CreateCommand())
+        {
+            find.CommandText = """
+                UPDATE users
+                SET display_name = $display_name, email = COALESCE($email, email)
+                WHERE facebook_id = $facebook_id
+                RETURNING id, username, display_name
+                """;
+            find.Parameters.AddWithValue("$facebook_id", profile.Id);
+            find.Parameters.AddWithValue("$display_name", displayName);
+            find.Parameters.AddWithValue("$email", (object?)email ?? DBNull.Value);
+            await using var reader = await find.ExecuteReaderAsync(cancellationToken);
+            if (await reader.ReadAsync(cancellationToken))
+            {
+                return (ToView(reader), false);
+            }
+        }
+
+        var salt = RandomNumberGenerator.GetBytes(16);
+        var hash = HashPassword(Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)), salt);
+        var suffix = profile.Id.Length > 12 ? profile.Id[^12..] : profile.Id;
+        foreach (var candidate in new[] { $"f-{suffix}", $"f-{Guid.NewGuid().ToString("N")[..12]}" })
+        {
+            var id = Guid.NewGuid();
+            await using var insert = connection.CreateCommand();
+            insert.CommandText = """
+                INSERT INTO users (id, username, display_name, password_hash, password_salt, facebook_id, email, created_at)
+                VALUES ($id, $username, $display_name, $password_hash, $password_salt, $facebook_id, $email, $created_at)
+                """;
+            insert.Parameters.AddWithValue("$id", id.ToString());
+            insert.Parameters.AddWithValue("$username", candidate);
+            insert.Parameters.AddWithValue("$display_name", displayName);
+            insert.Parameters.AddWithValue("$password_hash", Convert.ToBase64String(hash));
+            insert.Parameters.AddWithValue("$password_salt", Convert.ToBase64String(salt));
+            insert.Parameters.AddWithValue("$facebook_id", profile.Id);
+            insert.Parameters.AddWithValue("$email", (object?)email ?? DBNull.Value);
+            insert.Parameters.AddWithValue("$created_at", DateTimeOffset.UtcNow.ToString("O"));
+            try
+            {
+                await insert.ExecuteNonQueryAsync(cancellationToken);
+                return (new UserAccountView(id, candidate, displayName), true);
+            }
+            catch (SqliteException exception) when (exception.SqliteErrorCode == 19)
+            {
+            }
+        }
+
+        throw new InvalidOperationException("Could not create Facebook user.");
+    }
+
+    // The name and e-mail are cleared only on accounts Facebook created ("f-…"): on any other account they
+    // came from the person or another sign-in, not from Facebook.
+    public async Task<(Guid UserId, bool CreatedByFacebook)?> RemoveFacebookDataAsync(string facebookId, CancellationToken cancellationToken)
+    {
+        await using var connection = database.OpenConnection();
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE users
+            SET facebook_id = NULL,
+                email = CASE WHEN username LIKE 'f-%' THEN NULL ELSE email END,
+                display_name = CASE WHEN username LIKE 'f-%' THEN NULL ELSE display_name END
+            WHERE facebook_id = $facebook_id
+            RETURNING id, username
+            """;
+        command.Parameters.AddWithValue("$facebook_id", facebookId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken))
+        {
+            return null;
+        }
+
+        return (Guid.Parse(reader.GetString(0)), reader.GetString(1).StartsWith("f-", StringComparison.Ordinal));
     }
 
     public static string NormalizeUsername(string username) => username.Trim().ToLowerInvariant();

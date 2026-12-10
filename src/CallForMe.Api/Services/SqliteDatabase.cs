@@ -257,6 +257,7 @@ public sealed class SqliteDatabase
         AddColumnIfMissing(connection, "users", "display_name", "TEXT NULL");
         AddColumnIfMissing(connection, "users", "voice", "TEXT NULL");
         AddColumnIfMissing(connection, "users", "google_id", "TEXT NULL");
+        AddColumnIfMissing(connection, "users", "facebook_id", "TEXT NULL");
         AddColumnIfMissing(connection, "users", "referral_code", "TEXT NULL");
         AddColumnIfMissing(connection, "users", "referred_by", "TEXT NULL");
         AddColumnIfMissing(connection, "users", "referral_rewarded_at", "TEXT NULL");
@@ -294,6 +295,10 @@ public sealed class SqliteDatabase
         using var googleUserIndex = connection.CreateCommand();
         googleUserIndex.CommandText = "CREATE UNIQUE INDEX IF NOT EXISTS ux_users_google_id ON users(google_id) WHERE google_id IS NOT NULL";
         googleUserIndex.ExecuteNonQuery();
+
+        using var facebookUserIndex = connection.CreateCommand();
+        facebookUserIndex.CommandText = "CREATE UNIQUE INDEX IF NOT EXISTS ux_users_facebook_id ON users(facebook_id) WHERE facebook_id IS NOT NULL";
+        facebookUserIndex.ExecuteNonQuery();
     }
 
     private static void AddColumnIfMissing(SqliteConnection connection, string table, string column, string type)

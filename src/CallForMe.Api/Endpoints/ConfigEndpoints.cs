@@ -17,7 +17,7 @@ public static class ConfigEndpoints
 
     public static void MapConfigEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/config", (HttpRequest request, IOptionsMonitor<TwilioOptions> twilio, IOptionsMonitor<AiOptions> ai, IOptionsMonitor<AdminOptions> admin, IOptionsMonitor<TelegramAuthOptions> telegram, IOptionsMonitor<GoogleAuthOptions> google, IOptionsMonitor<TonPaymentsOptions> ton, IOptionsMonitor<UsdtPaymentsOptions> usdt, IOptionsMonitor<StripePaymentsOptions> stripe, IOptionsMonitor<CallEngineOptions> engine, IOptionsMonitor<GeminiLiveOptions> gemini, TonPriceClient tonPrice, VoicePreviewService voicePreviews) =>
+        app.MapGet("/api/config", (HttpRequest request, IOptionsMonitor<TwilioOptions> twilio, IOptionsMonitor<AiOptions> ai, IOptionsMonitor<AdminOptions> admin, IOptionsMonitor<TelegramAuthOptions> telegram, IOptionsMonitor<GoogleAuthOptions> google, IOptionsMonitor<FacebookAuthOptions> facebook, IOptionsMonitor<TonPaymentsOptions> ton, IOptionsMonitor<UsdtPaymentsOptions> usdt, IOptionsMonitor<StripePaymentsOptions> stripe, IOptionsMonitor<CallEngineOptions> engine, IOptionsMonitor<GeminiLiveOptions> gemini, TonPriceClient tonPrice, VoicePreviewService voicePreviews) =>
         {
             var twilioOptions = twilio.CurrentValue;
             var aiOptions = ai.CurrentValue;
@@ -82,6 +82,13 @@ public static class ConfigEndpoints
                 {
                     enabled = google.CurrentValue.IsConfigured,
                     clientId = google.CurrentValue.IsConfigured ? google.CurrentValue.ClientId.Trim() : ""
+                },
+                // The app ID is public; the secret never leaves the server, the page only learns whether it is set.
+                facebookAuth = new
+                {
+                    enabled = facebook.CurrentValue.IsConfigured,
+                    appId = facebook.CurrentValue.AppId.Trim(),
+                    hasAppSecret = !string.IsNullOrWhiteSpace(facebook.CurrentValue.AppSecret)
                 },
                 tonPayments = new
                 {
@@ -315,6 +322,41 @@ public static class ConfigEndpoints
 
             await writer.SaveGoogleAuthAsync(clientId, cancellationToken);
             return Results.Ok(new { saved = true, enabled = clientId.Length > 0 });
+        });
+
+        app.MapPost("/api/config/facebook", async (
+            HttpRequest httpRequest,
+            SaveFacebookAuthRequest request,
+            IOptionsMonitor<AdminOptions> admin,
+            LocalSettingsWriter writer,
+            CancellationToken cancellationToken) =>
+        {
+            if (!IsAdmin(httpRequest, admin.CurrentValue))
+            {
+                return AdminRequired();
+            }
+
+            // Empty App ID switches Facebook sign-in off; an empty secret keeps the saved one.
+            var appId = (request.AppId ?? "").Trim();
+            var appSecret = (request.AppSecret ?? "").Trim();
+            if (appId.Length > 0 && (appId.Length > 32 || !appId.All(char.IsAsciiDigit)))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["appId"] = ["App ID — это только цифры, например 1857952342792112."]
+                });
+            }
+
+            if (appSecret.Length > 0 && (appSecret.Length is < 16 or > 64 || !appSecret.All(char.IsAsciiHexDigit)))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["appSecret"] = ["App Secret — 32 символа 0-9 и a-f (Meta → App settings → Basic)."]
+                });
+            }
+
+            await writer.SaveFacebookAuthAsync(appId, appSecret.Length > 0 ? appSecret : null, cancellationToken);
+            return Results.Ok(new { saved = true, enabled = appId.Length > 0 });
         });
 
         app.MapPost("/api/config/voice", async (

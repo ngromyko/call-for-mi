@@ -4,6 +4,7 @@ import { defaultAuth } from "../data/defaults.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { isAdminPath, onHistoryView, showView, startHistory } from "../utils/routing.js";
 import { syncPush } from "../utils/device.js";
+import { takeFacebookRedirect } from "../utils/facebookLogin.js";
 import { useAdminActions } from "./useAdminActions.js";
 import { useAppData } from "./useAppData.js";
 import { useAuthActions } from "./useAuthActions.js";
@@ -88,8 +89,8 @@ export function useCallForMeApp() {
 
   const openAuth = useCallback((mode = "login") => {
     setAuthDialog({ open: true, mode });
-    // Without the settings the Google and Telegram buttons have nothing to start: fetch them now.
-    if (!data.config?.googleAuth?.clientId && !data.config?.telegramAuth?.clientId) {
+    // Without the settings the Google, Facebook and Telegram buttons have nothing to start: fetch them now.
+    if (!data.config?.googleAuth?.clientId && !data.config?.facebookAuth?.appId && !data.config?.telegramAuth?.clientId) {
       data.loadConfig().catch(() => {});
     }
   }, [data]);
@@ -166,6 +167,8 @@ export function useCallForMeApp() {
     t
   });
 
+  const authActionsRef = useRef(authActions);
+  authActionsRef.current = authActions;
   const linkActionsRef = useRef(callActions);
   linkActionsRef.current = callActions;
 
@@ -239,6 +242,15 @@ export function useCallForMeApp() {
         await data.loadCalls();
         if (isAdminPath()) {
           await openSettings({ fromRoute: true });
+        }
+
+        // Back from Facebook's login page (the way in when its popup could not open): finish signing in.
+        const facebook = takeFacebookRedirect();
+        if (facebook.token) {
+          await authActionsRef.current.submitFacebookAuth({ accessToken: facebook.token })
+            .catch(error => showToast(error.message || t("auth.facebookFailed"), "error"));
+        } else if (facebook.error) {
+          showToast(t("auth.facebookFailed"), "error");
         }
 
         // Opened from a notification ("?call=…"), the app icon's "New call" shortcut or a button in an email.
@@ -349,6 +361,7 @@ export function useCallForMeApp() {
     submitAuth: authActions.submitAuth,
     submitTelegramAuth: authActions.submitTelegramAuth,
     submitGoogleAuth: authActions.submitGoogleAuth,
+    submitFacebookAuth: authActions.submitFacebookAuth,
     logout: authActions.logout,
     activeCall: data.activeCall
   };

@@ -23,5 +23,9 @@ public static class AdminPageEndpoints
                 title: "Admin page is unavailable",
                 detail: "Не найден файл wwwroot/index.html.",
                 statusCode: StatusCodes.Status500InternalServerError));
+        // Facebook's login page sends people back here with the token after "#"; the app reads it and opens a session.
+        app.MapGet("/auth/facebook/callback", () => File.Exists(adminHtmlPath)
+            ? Results.File(adminHtmlPath, "text/html")
+            : Results.NotFound());
     }
 }

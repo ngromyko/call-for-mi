@@ -3,8 +3,9 @@ import { Dialog, Icon } from "./Dialog.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { useSlidingThumb } from "../hooks/useSlidingThumb.js";
 import { copyPageLink, isInAppBrowser, openInExternalBrowser } from "../utils/inAppBrowser.js";
+import { facebookLoginOptions, facebookSdkReady, loadFacebookSdk, startFacebookRedirect } from "../utils/facebookLogin.js";
 
-export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit, onTelegramSubmit, onGoogleSubmit, submitting }) {
+export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit, onTelegramSubmit, onGoogleSubmit, onFacebookSubmit, submitting }) {
   const { t } = useI18n();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -13,6 +14,7 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
   const telegramAuth = config?.telegramAuth || {};
   const telegramClientId = telegramAuth.enabled && telegramAuth.clientId ? Number(telegramAuth.clientId) : 0;
   const googleClientId = config?.googleAuth?.enabled ? config.googleAuth.clientId : "";
+  const facebookAppId = config?.facebookAuth?.enabled ? config.facebookAuth.appId : "";
   const switchRef = useRef(null);
   useSlidingThumb(switchRef, mode);
   const googleClient = useRef(null);
@@ -96,6 +98,43 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
   const submitGoogle = () => {
     setError("");
     googleClient.current?.requestAccessToken({ prompt: "select_account" });
+  };
+
+  // The SDK loads only when the dialog opens, so FB.login can open its popup right inside the click
+  // (a popup opened later, after a wait, is blocked). If it fails to load, the button uses the redirect.
+  useEffect(() => {
+    if (open && facebookAppId) loadFacebookSdk(facebookAppId).catch(() => {});
+  }, [open, facebookAppId]);
+
+  const finishFacebook = async accessToken => {
+    try {
+      await onFacebookSubmit({ accessToken });
+      onClose();
+    } catch (apiError) {
+      setError(apiError.message || t("auth.facebookFailed"));
+    }
+  };
+
+  const submitFacebook = () => {
+    setError("");
+    if (!facebookSdkReady(facebookAppId)) {
+      startFacebookRedirect(facebookAppId);
+      return;
+    }
+    try {
+      window.FB.login(response => {
+        const token = response?.authResponse?.accessToken;
+        if (token) {
+          finishFacebook(token);
+        } else if (inApp) {
+          // Inside Instagram or Facebook the popup is often blocked and comes back empty: go through the page instead.
+          startFacebookRedirect(facebookAppId);
+        }
+        // Elsewhere an empty answer means the person closed the window: nothing to say.
+      }, facebookLoginOptions);
+    } catch {
+      startFacebookRedirect(facebookAppId);
+    }
   };
 
   useEffect(() => {
@@ -196,7 +235,7 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
         <button type="submit" className="primary-button auth-submit" disabled={submitting}>
           <span>{isRegister ? t("auth.registerSubmit") : t("auth.loginSubmit")}</span>
         </button>
-        {telegramClientId || googleClientId ? (
+        {telegramClientId || googleClientId || facebookAppId ? (
           <div className="telegram-auth-block">
             <span>{t("auth.orTelegram")}</span>
             {googleClientId && inAppHint ? <p className="in-app-note">{t("auth.inAppHint")}</p> : null}
@@ -214,6 +253,15 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
                   <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
                 </svg>
                 {t("auth.googleButton")}
+              </button>
+            ) : null}
+            {facebookAppId ? (
+              <button type="button" className="social-login-button facebook-login" onClick={submitFacebook} disabled={submitting}>
+                <svg className="facebook-mark" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#0866FF" d="M24 12.07C24 5.41 18.63 0 12 0S0 5.41 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.96.93-1.96 1.89v2.26h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07z"/>
+                  <path fill="#fff" d="M16.67 15.56l.53-3.49h-3.33V9.81c0-.96.47-1.89 1.96-1.89h1.51V4.95s-1.37-.24-2.68-.24c-2.74 0-4.53 1.67-4.53 4.69v2.66H7.08v3.49h3.05V24a12.2 12.2 0 003.74 0v-8.44h2.8z"/>
+                </svg>
+                {t("auth.facebookButton")}
               </button>
             ) : null}
             {telegramClientId ? (

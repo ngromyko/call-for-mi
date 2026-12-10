@@ -158,6 +158,7 @@
 .social-login-button:hover:not(:disabled) { border-color: #cdbdf5; background: var(--surface-2); }
 .social-login-button:disabled { opacity: .55; cursor: not-allowed; }
 .google-mark { width: 20px; height: 20px; flex: none; }
+.facebook-mark { width: 20px; height: 20px; flex: none; }
 .telegram-login-button .material-symbols-rounded {
   color: #2aabee;
   font-size: 18px;

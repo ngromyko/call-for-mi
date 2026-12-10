@@ -103,6 +103,19 @@ public sealed class LocalSettingsWriter
         await SaveAsync(root, cancellationToken);
     }
 
+    /// <summary>An empty App ID switches Facebook sign-in off; a null secret keeps the saved one.</summary>
+    public async Task SaveFacebookAuthAsync(string appId, string? appSecret, CancellationToken cancellationToken)
+    {
+        var root = await LoadAsync(cancellationToken);
+        var facebook = GetSection(root, FacebookAuthOptions.SectionName);
+        facebook["AppId"] = appId;
+        if (appSecret is not null)
+        {
+            facebook["AppSecret"] = appSecret;
+        }
+        await SaveAsync(root, cancellationToken);
+    }
+
     public async Task SaveTelegramBotTokenAsync(string botToken, CancellationToken cancellationToken)
     {
         var root = await LoadAsync(cancellationToken);

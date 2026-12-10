@@ -7,6 +7,10 @@ function signInLabel(user, t) {
     return user.email ? `${t("admin.signInGoogle")} · ${user.email}` : t("admin.signInGoogle");
   }
 
+  if (user.signIn === "facebook") {
+    return user.email ? `${t("admin.signInFacebook")} · ${user.email}` : t("admin.signInFacebook");
+  }
+
   return user.signIn === "telegram" ? t("admin.signInTelegram") : t("admin.signInPassword");
 }
 

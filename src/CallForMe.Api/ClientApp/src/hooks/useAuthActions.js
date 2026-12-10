@@ -38,7 +38,7 @@ export function useAuthActions({
     }
   }, [authDialogMode, loadBalance, loadCalls, loadConfig, loadTonDepositInfo, setAuth, setAuthSubmitting, showToast, t]);
 
-  // Telegram and Google both end in the same session; only the request and the toast differ.
+  // Telegram, Google and Facebook all end in the same session; only the request and the toast differ.
   const signInWith = useCallback(async (request, doneMessage) => {
     setAuthSubmitting(true);
     try {
@@ -50,7 +50,7 @@ export function useAuthActions({
       await loadTonDepositInfo().catch(() => {});
       await loadCalls();
       if (nextAuth?.newAccount) trackSignUp();
-      // A new Google or Telegram account gets free credits for a first call.
+      // A new Google, Facebook or Telegram account gets free credits for a first call.
       showToast(nextAuth?.welcomeCredits > 0
         ? t("auth.welcomeBonus", { credits: nextAuth.welcomeCredits })
         : doneMessage);
@@ -66,6 +66,10 @@ export function useAuthActions({
   const submitGoogleAuth = useCallback(
     // The site language goes along, so mail to this account (the welcome letter) is in it.
     payload => signInWith(() => apiClient.googleLogin({ ...payload, language: document.documentElement.lang }), t("auth.googleDone")),
+    [signInWith, t]);
+
+  const submitFacebookAuth = useCallback(
+    payload => signInWith(() => apiClient.facebookLogin({ ...payload, language: document.documentElement.lang }), t("auth.facebookDone")),
     [signInWith, t]);
 
   const logout = useCallback(async () => {
@@ -86,5 +90,5 @@ export function useAuthActions({
     }
   }, [clearCallState, loadBalance, loadConfig, resetRealtime, setAuth, setMobileView, showToast, t]);
 
-  return { logout, submitAuth, submitTelegramAuth, submitGoogleAuth };
+  return { logout, submitAuth, submitTelegramAuth, submitGoogleAuth, submitFacebookAuth };
 }

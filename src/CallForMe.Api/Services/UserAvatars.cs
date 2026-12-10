@@ -3,9 +3,9 @@ using System.Globalization;
 namespace CallForMe.Api.Services;
 
 /// <summary>
-/// Profile photos from Google and Telegram sign-in. The picture is downloaded once and kept in the database:
-/// Telegram's photo links stop working after a while, and the page then never depends on someone else's server.
-/// Only images from Google's and Telegram's own hosts are fetched (the address comes from a checked sign-in).
+/// Profile photos from Google, Facebook and Telegram sign-in. The picture is downloaded once and kept in the database:
+/// Telegram's and Facebook's photo links stop working after a while, and the page then never depends on someone else's server.
+/// Only images from Google's, Facebook's and Telegram's own hosts are fetched (the address comes from a checked sign-in).
 /// </summary>
 public sealed class UserAvatars(HttpClient httpClient, SqliteDatabase database, ILogger<UserAvatars> logger)
 {
@@ -16,6 +16,8 @@ public sealed class UserAvatars(HttpClient httpClient, SqliteDatabase database, 
     private static readonly string[] AllowedHostSuffixes =
     [
         ".googleusercontent.com",
+        ".fbcdn.net",
+        ".fbsbx.com",
         "t.me",
         ".t.me",
         "telegram.org",
@@ -111,6 +113,15 @@ public sealed class UserAvatars(HttpClient httpClient, SqliteDatabase database, 
         }
 
         return (reader.GetString(0), (byte[])reader["data"], DateTimeOffset.Parse(reader.GetString(2), CultureInfo.InvariantCulture));
+    }
+
+    public async Task DeleteAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var connection = database.OpenConnection();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM user_avatars WHERE user_id = $user_id;";
+        command.Parameters.AddWithValue("$user_id", userId.ToString());
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private async Task<DateTimeOffset?> UpdatedAtAsync(Guid userId, CancellationToken cancellationToken)

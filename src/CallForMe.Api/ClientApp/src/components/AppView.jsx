@@ -22,7 +22,7 @@ import { useEffect, useState } from "react";
 export function AppView({ app }) {
   const desktop = useIsDesktop();
   const { locale } = useI18n();
-  // The profile photo from Google or Telegram sign-in, if the server saved one.
+  // The profile photo from Google, Facebook or Telegram sign-in, if the server saved one.
   const userId = app.auth?.authenticated ? app.auth.user?.id : null;
   useEffect(() => {
     setUserAvatar(userId ? `/api/account/avatar?u=${userId}` : null);
@@ -90,6 +90,7 @@ export function AppView({ app }) {
           onSaveStripe={app.admin.actions.saveStripe}
           onSaveVoice={app.admin.actions.saveVoice}
           onSaveGoogle={app.admin.actions.saveGoogle}
+          onSaveFacebook={app.admin.actions.saveFacebook}
           onSaveTelegramBot={app.admin.actions.saveTelegramBot}
           onSaveCallEngine={app.admin.actions.saveCallEngine}
           onCreatePromo={app.admin.actions.createPromo}
@@ -106,6 +107,7 @@ export function AppView({ app }) {
           onSubmit={app.submitAuth}
           onTelegramSubmit={app.submitTelegramAuth}
           onGoogleSubmit={app.submitGoogleAuth}
+          onFacebookSubmit={app.submitFacebookAuth}
         />
         <Toast message={app.toast} type={app.toastType} />
       </>
@@ -199,6 +201,7 @@ export function AppView({ app }) {
         onSubmit={app.submitAuth}
         onTelegramSubmit={app.submitTelegramAuth}
           onGoogleSubmit={app.submitGoogleAuth}
+          onFacebookSubmit={app.submitFacebookAuth}
       />
       <HelpDialog open={app.helpOpen} onClose={() => app.setHelpOpen(false)} />
       <Toast message={app.toast} type={app.toastType} />

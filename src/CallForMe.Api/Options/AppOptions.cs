@@ -212,7 +212,7 @@ public sealed class StorageOptions
 }
 
 // Free credits for a new account, so the first call can be tried before paying. Given only to accounts made
-// through Google or Telegram sign-in: those are tied to a real account and are harder to farm than a username.
+// through Google, Facebook or Telegram sign-in: those are tied to a real account and are harder to farm than a username.
 public sealed class ReferralOptions
 {
     public const string SectionName = "Referral";
@@ -251,6 +251,20 @@ public sealed class GoogleAuthOptions
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(ClientId) &&
         ClientId.Trim().EndsWith(".apps.googleusercontent.com", StringComparison.Ordinal);
+}
+
+public sealed class FacebookAuthOptions
+{
+    public const string SectionName = "FacebookAuth";
+
+    // The Meta app ID is public (the browser SDK shows it); the secret stays on the server and signs the Graph calls.
+    public string AppId { get; set; } = "";
+    public string AppSecret { get; set; } = "";
+
+    public bool IsConfigured =>
+        !string.IsNullOrWhiteSpace(AppId) &&
+        AppId.Trim().All(char.IsAsciiDigit) &&
+        !string.IsNullOrWhiteSpace(AppSecret);
 }
 
 public sealed class TelegramAuthOptions
