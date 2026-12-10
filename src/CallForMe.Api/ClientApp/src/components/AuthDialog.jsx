@@ -29,7 +29,7 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
 
   const leaveInAppBrowser = async () => {
     setError("");
-    const tried = openInExternalBrowser();
+    const tried = openInExternalBrowser({ signIn: true });
     // If the phone stayed here (old iOS, blocked intent), copy the link and say how to open it by hand.
     window.setTimeout(async () => {
       if (!tried || document.visibilityState === "visible") {

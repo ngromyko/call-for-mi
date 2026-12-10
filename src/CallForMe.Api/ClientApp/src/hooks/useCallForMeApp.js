@@ -4,6 +4,7 @@ import { defaultAuth } from "../data/defaults.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { isAdminPath, onHistoryView, showView, startHistory } from "../utils/routing.js";
 import { syncPush } from "../utils/device.js";
+import { isInAppBrowser } from "../utils/inAppBrowser.js";
 import { takeFacebookRedirect } from "../utils/facebookLogin.js";
 import { takeTelegramRedirect, telegramRedirectUri } from "../utils/telegramRedirect.js";
 import { applyTelegramStartParam, telegramInitData } from "../utils/telegramMiniApp.js";
@@ -262,6 +263,15 @@ export function useCallForMeApp() {
             .catch(error => showToast(error.message || t("auth.facebookFailed"), "error"));
         } else if (facebook.error) {
           showToast(t("auth.facebookFailed"), "error");
+        }
+
+        // Sent here from Instagram or Facebook to sign in with Google: open the sign-in window straight away.
+        const signInQuery = new URLSearchParams(window.location.search);
+        if (signInQuery.has("signin")) {
+          signInQuery.delete("signin");
+          const rest = signInQuery.toString();
+          window.history.replaceState(window.history.state, "", window.location.pathname + (rest ? `?${rest}` : "") + window.location.hash);
+          if (!nextAuth?.authenticated && !isInAppBrowser()) openAuth("login");
         }
 
         // Back from Telegram's sign-in page (the way in on phones): the server trades the code for the id_token.
