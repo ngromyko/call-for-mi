@@ -1243,8 +1243,12 @@ img.user-photo { display: block; object-fit: cover; }
 
 /* ---- Bubble tails ------------------------------------------------------------
    A curved tail at the speaker's bottom corner. The bubble's corner there is square and the tail is a
-   10x16 box hung on it: 9px outside the bubble plus the bubble's own 1px border column, so the tail
-   paints over that stretch of border and takes it over.
+   13x16 box hung on it: 9px outside the bubble, the bubble's own 1px border column, and 3px inside it.
+   The tail paints over that stretch of border and takes it over. The 3px inside are there because the
+   browser snaps the bubble's border to whole screen pixels and does not snap the tail: at 125% or 150%
+   display scaling, and on phones with a fractional pixel ratio, a body that stopped at the border left a
+   sliver of it showing as a straight line down through the tail. Inside the bubble the body has the
+   bubble's own colour, so the overlap is not seen.
    Both layers are cut from ONE path (down the border column, out along the curve to the tip, back along
    the bottom): ::before is the body, filled up to the centre of the outline; ::after is the outline, a 1px
    stroke on that same path. The stroke starts exactly on the bubble's border column and ends exactly on its
@@ -1276,23 +1280,23 @@ img.user-photo { display: block; object-fit: cover; }
   content: "";
   position: absolute;
   bottom: -1px;
-  width: 10px;
+  width: 13px;
   height: 16px;
   pointer-events: none;
   -webkit-mask-repeat: no-repeat;
           mask-repeat: no-repeat;
-  -webkit-mask-size: 10px 16px;
-          mask-size: 10px 16px;
+  -webkit-mask-size: 13px 16px;
+          mask-size: 13px 16px;
 }
 .message-bubble::before {
   background: linear-gradient(var(--tail-tint), var(--tail-tint)), var(--tail-fill);
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='16' viewBox='0 0 10 16'%3E%3Cpath d='M9.5 0C9.5 8.2 6.4 13.4 .5 15.5H10V0Z'/%3E%3C/svg%3E");
-          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='16' viewBox='0 0 10 16'%3E%3Cpath d='M9.5 0C9.5 8.2 6.4 13.4 .5 15.5H10V0Z'/%3E%3C/svg%3E");
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='16' viewBox='0 0 13 16'%3E%3Cpath d='M9.5 0C9.5 8.2 6.4 13.4 .5 15.5H13V0Z'/%3E%3C/svg%3E");
+          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='16' viewBox='0 0 13 16'%3E%3Cpath d='M9.5 0C9.5 8.2 6.4 13.4 .5 15.5H13V0Z'/%3E%3C/svg%3E");
 }
 .message-bubble::after {
   background: var(--tail-line);
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='16' viewBox='0 0 10 16'%3E%3Cpath d='M9.5 0C9.5 8.2 6.4 13.4 .5 15.5H10' fill='none' stroke='black' stroke-linejoin='round'/%3E%3C/svg%3E");
-          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='16' viewBox='0 0 10 16'%3E%3Cpath d='M9.5 0C9.5 8.2 6.4 13.4 .5 15.5H10' fill='none' stroke='black' stroke-linejoin='round'/%3E%3C/svg%3E");
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='16' viewBox='0 0 13 16'%3E%3Cpath d='M9.5 0C9.5 8.2 6.4 13.4 .5 15.5H13' fill='none' stroke='black' stroke-linejoin='round'/%3E%3C/svg%3E");
+          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='16' viewBox='0 0 13 16'%3E%3Cpath d='M9.5 0C9.5 8.2 6.4 13.4 .5 15.5H13' fill='none' stroke='black' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 .message-row.remote .message-bubble::before,
 .message-row.remote .message-bubble::after { left: -10px; }
