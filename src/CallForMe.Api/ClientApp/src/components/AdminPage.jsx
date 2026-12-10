@@ -15,6 +15,7 @@ import { CallVoiceSettings } from "./admin/CallVoiceSettings.jsx";
 import { AdminGroup } from "./admin/AdminCard.jsx";
 import { GoogleSettings } from "./admin/GoogleSettings.jsx";
 import { FacebookSettings } from "./admin/FacebookSettings.jsx";
+import { MetaConversionsSettings } from "./admin/MetaConversionsSettings.jsx";
 import { UsdtSettings } from "./admin/UsdtSettings.jsx";
 import { Brand } from "./Brand.jsx";
 import { Icon } from "./Dialog.jsx";
@@ -50,6 +51,7 @@ export function AdminPage({
   onSaveVoice,
   onSaveGoogle,
   onSaveFacebook,
+  onSaveMetaConversions,
   onSaveTelegramBot,
   onSaveCallEngine,
   onCreatePromo,
@@ -179,6 +181,9 @@ export function AdminPage({
                     <GoogleSettings config={config} onSave={onSaveGoogle} />
                     <FacebookSettings config={config} onSave={onSaveFacebook} />
                     <TelegramBotSettings config={config} onSave={onSaveTelegramBot} />
+                  </AdminGroup>
+                  <AdminGroup title={t("admin.groupAds")}>
+                    <MetaConversionsSettings config={config} onSave={onSaveMetaConversions} />
                   </AdminGroup>
                   <AdminGroup title={t("admin.groupPaymentConnectors")}>
                     <StripeSettings config={config} onSave={onSaveStripe} />

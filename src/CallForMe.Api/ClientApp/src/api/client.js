@@ -102,6 +102,7 @@ export const apiClient = {
   saveVoice: payload => api("/api/config/voice", { method: "POST", body: JSON.stringify(payload) }),
   saveGoogle: payload => api("/api/config/google", { method: "POST", body: JSON.stringify(payload) }),
   saveFacebook: payload => api("/api/config/facebook", { method: "POST", body: JSON.stringify(payload) }),
+  saveMetaConversions: payload => api("/api/config/meta-conversions", { method: "POST", body: JSON.stringify(payload) }),
   saveCallEngine: payload => api("/api/config/call-engine", { method: "POST", body: JSON.stringify(payload) }),
   saveTelegramBot: payload => api("/api/config/telegram-bot", { method: "POST", body: JSON.stringify(payload) }),
   checkTwilio: () => api("/api/config/twilio/check", { method: "POST" }),

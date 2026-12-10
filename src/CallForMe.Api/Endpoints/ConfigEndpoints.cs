@@ -17,7 +17,7 @@ public static class ConfigEndpoints
 
     public static void MapConfigEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/config", (HttpRequest request, IOptionsMonitor<TwilioOptions> twilio, IOptionsMonitor<AiOptions> ai, IOptionsMonitor<AdminOptions> admin, IOptionsMonitor<TelegramAuthOptions> telegram, IOptionsMonitor<GoogleAuthOptions> google, IOptionsMonitor<FacebookAuthOptions> facebook, IOptionsMonitor<TonPaymentsOptions> ton, IOptionsMonitor<UsdtPaymentsOptions> usdt, IOptionsMonitor<StripePaymentsOptions> stripe, IOptionsMonitor<CallEngineOptions> engine, IOptionsMonitor<GeminiLiveOptions> gemini, TonPriceClient tonPrice, VoicePreviewService voicePreviews) =>
+        app.MapGet("/api/config", (HttpRequest request, IOptionsMonitor<TwilioOptions> twilio, IOptionsMonitor<AiOptions> ai, IOptionsMonitor<AdminOptions> admin, IOptionsMonitor<TelegramAuthOptions> telegram, IOptionsMonitor<GoogleAuthOptions> google, IOptionsMonitor<FacebookAuthOptions> facebook, IOptionsMonitor<MetaConversionsOptions> metaConversions, IOptionsMonitor<TonPaymentsOptions> ton, IOptionsMonitor<UsdtPaymentsOptions> usdt, IOptionsMonitor<StripePaymentsOptions> stripe, IOptionsMonitor<CallEngineOptions> engine, IOptionsMonitor<GeminiLiveOptions> gemini, TonPriceClient tonPrice, VoicePreviewService voicePreviews) =>
         {
             var twilioOptions = twilio.CurrentValue;
             var aiOptions = ai.CurrentValue;
@@ -92,6 +92,12 @@ public static class ConfigEndpoints
                     enabled = facebook.CurrentValue.IsConfigured,
                     appId = facebook.CurrentValue.AppId.Trim(),
                     hasAppSecret = !string.IsNullOrWhiteSpace(facebook.CurrentValue.AppSecret)
+                },
+                // The token never leaves the server; the page only learns whether it is set.
+                metaConversions = new
+                {
+                    pixelId = metaConversions.CurrentValue.PixelId.Trim(),
+                    hasAccessToken = !string.IsNullOrWhiteSpace(metaConversions.CurrentValue.AccessToken)
                 },
                 tonPayments = new
                 {
@@ -362,7 +368,32 @@ public static class ConfigEndpoints
             return Results.Ok(new { saved = true, enabled = appId.Length > 0 });
         });
 
-        app.MapPost("/api/config/voice", async (
+        app.MapPost("/api/config/meta-conversions", async (
+            HttpRequest httpRequest,
+            SaveMetaConversionsRequest request,
+            IOptionsMonitor<AdminOptions> admin,
+            LocalSettingsWriter writer,
+            CancellationToken cancellationToken) =>
+        {
+            if (!IsAdmin(httpRequest, admin.CurrentValue))
+            {
+                return AdminRequired();
+            }
+
+            var token = (request.AccessToken ?? "").Trim();
+            if (token.Length > 0 && (token.Length is < 40 or > 512 || !token.All(char.IsAsciiLetterOrDigit)))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["accessToken"] = ["Маркер доступа — длинная строка из букв и цифр (Events Manager → набор данных → Настройки → Conversions API)."]
+                });
+            }
+
+            await writer.SaveMetaConversionsTokenAsync(token, cancellationToken);
+            return Results.Ok(new { saved = true, enabled = token.Length > 0 });
+        });
+
+                app.MapPost("/api/config/voice", async (
             HttpRequest httpRequest,
             SaveVoiceSettingsRequest request,
             IOptionsMonitor<AdminOptions> admin,

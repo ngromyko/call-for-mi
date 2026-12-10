@@ -165,6 +165,16 @@ public sealed class SqliteDatabase
                 value TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS meta_visitors (
+                user_id TEXT PRIMARY KEY,
+                fbc TEXT NULL,
+                fbp TEXT NULL,
+                ip TEXT NULL,
+                user_agent TEXT NULL,
+                source_url TEXT NULL,
+                updated_at TEXT NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS stripe_payments (
                 id TEXT PRIMARY KEY,
                 client_id TEXT NOT NULL,

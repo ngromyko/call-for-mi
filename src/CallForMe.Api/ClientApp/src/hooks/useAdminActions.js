@@ -139,6 +139,19 @@ export function useAdminActions({
     }
   }, [loadConfig, showToast, t]);
 
+  const saveMetaConversions = useCallback(async payload => {
+    try {
+      await apiClient.saveMetaConversions(payload);
+      await loadConfig();
+      showToast(t("admin.metaSaved"), "success");
+      return true;
+    } catch (error) {
+      const fieldError = Object.values(error.errors || {})[0]?.[0];
+      showToast(fieldError || error.message || t("admin.metaSaveFailed"), "error");
+      return false;
+    }
+  }, [loadConfig, showToast, t]);
+
   const saveFacebook = useCallback(async payload => {
     try {
       await apiClient.saveFacebook(payload);
@@ -217,6 +230,7 @@ export function useAdminActions({
     saveVoice,
     saveGoogle,
     saveFacebook,
+    saveMetaConversions,
     saveTelegramBot,
     saveCallEngine,
     togglePromo

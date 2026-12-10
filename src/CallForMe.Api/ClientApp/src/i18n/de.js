@@ -333,7 +333,7 @@ export const de = {
   },
   consent: {
     title: "Werbe-Cookies",
-    text: "Wir nutzen Google-Cookies, um zu sehen, welche Werbung Menschen zu uns bringt. Erlauben?",
+    text: "Wir nutzen Cookies von Google und Meta, um zu sehen, welche Werbung Menschen zu uns bringt. Erlauben?",
     accept: "Erlauben",
     decline: "Ablehnen"
   },

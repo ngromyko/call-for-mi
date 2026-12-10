@@ -116,6 +116,13 @@ public sealed class LocalSettingsWriter
         await SaveAsync(root, cancellationToken);
     }
 
+    public async Task SaveMetaConversionsTokenAsync(string accessToken, CancellationToken cancellationToken)
+    {
+        var root = await LoadAsync(cancellationToken);
+        GetSection(root, MetaConversionsOptions.SectionName)["AccessToken"] = accessToken;
+        await SaveAsync(root, cancellationToken);
+    }
+
     public async Task SaveTelegramLoginSecretAsync(string clientSecret, CancellationToken cancellationToken)
     {
         var root = await LoadAsync(cancellationToken);

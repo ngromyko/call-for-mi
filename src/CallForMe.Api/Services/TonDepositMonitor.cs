@@ -15,7 +15,8 @@ public sealed class TonDepositMonitor(
     IOptionsMonitor<TonPaymentsOptions> tonOptions,
     IOptionsMonitor<UsdtPaymentsOptions> usdtOptions,
     ReferralService referrals,
-    ILogger<TonDepositMonitor> logger) : BackgroundService
+    ILogger<TonDepositMonitor> logger,
+    MetaConversions? meta = null) : BackgroundService
 {
     private readonly SemaphoreSlim _checkGate = new(1, 1);
 
@@ -73,6 +74,12 @@ public sealed class TonDepositMonitor(
                 if (result.Payment.Status.Equals("Confirmed", StringComparison.OrdinalIgnoreCase))
                 {
                     await referrals.RewardAfterPaymentAsync(clientId, cancellationToken);
+                }
+
+                if (result.Created && result.Payment.Status.Equals("Confirmed", StringComparison.OrdinalIgnoreCase))
+                {
+                    // Credits are priced at about 1 USD each, which is what the deposit was worth.
+                    meta?.TrackPurchase(clientId, $"ton-{deposit.ExternalId}", credits, "USD");
                 }
 
                 if (result.Created)

@@ -91,6 +91,7 @@ export function AppView({ app }) {
           onSaveVoice={app.admin.actions.saveVoice}
           onSaveGoogle={app.admin.actions.saveGoogle}
           onSaveFacebook={app.admin.actions.saveFacebook}
+          onSaveMetaConversions={app.admin.actions.saveMetaConversions}
           onSaveTelegramBot={app.admin.actions.saveTelegramBot}
           onSaveCallEngine={app.admin.actions.saveCallEngine}
           onCreatePromo={app.admin.actions.createPromo}

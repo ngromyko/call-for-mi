@@ -253,6 +253,20 @@ public sealed class GoogleAuthOptions
         ClientId.Trim().EndsWith(".apps.googleusercontent.com", StringComparison.Ordinal);
 }
 
+public sealed class MetaConversionsOptions
+{
+    public const string SectionName = "MetaConversions";
+
+    // The pixel (dataset) id is public: the page's pixel code shows it. The access token stays on the server.
+    public string PixelId { get; set; } = "";
+    public string AccessToken { get; set; } = "";
+    // Events Manager → Test events: while set, events show up there and are not used for ads.
+    public string TestEventCode { get; set; } = "";
+
+    public bool IsConfigured =>
+        !string.IsNullOrWhiteSpace(PixelId) && PixelId.Trim().All(char.IsAsciiDigit) && !string.IsNullOrWhiteSpace(AccessToken);
+}
+
 public sealed class FacebookAuthOptions
 {
     public const string SectionName = "FacebookAuth";

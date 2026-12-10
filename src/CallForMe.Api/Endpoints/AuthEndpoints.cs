@@ -51,8 +51,21 @@ public static class AuthEndpoints
 
             await referrals.AttachFromCookieAsync(context, user.Id, cancellationToken);
 
+            await (MetaConversions.Of(context)?.SignedInAsync(context, user.Id, true, cancellationToken) ?? Task.CompletedTask);
             await SignInUserAsync(context, user);
             return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id) });
+        });
+
+        // The cookie notice was answered: keep (or drop) the visitor's ad cookies for the signed-in account.
+        app.MapPost("/api/ads/consent", async (HttpContext context, CancellationToken cancellationToken) =>
+        {
+            var userId = CurrentUserId(context);
+            if (userId is not null)
+            {
+                await (MetaConversions.Of(context)?.SignedInAsync(context, userId.Value, false, cancellationToken) ?? Task.CompletedTask);
+            }
+
+            return Results.NoContent();
         });
 
         app.MapPost("/api/auth/login", async (
@@ -67,6 +80,7 @@ public static class AuthEndpoints
                 return Results.Problem(title: "Вход не удался", detail: "Неверный username или пароль.", statusCode: StatusCodes.Status401Unauthorized);
             }
 
+            await (MetaConversions.Of(context)?.SignedInAsync(context, user.Id, false, cancellationToken) ?? Task.CompletedTask);
             await SignInUserAsync(context, user);
             return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id) });
         });
@@ -148,6 +162,7 @@ public static class AuthEndpoints
                     await referrals.AttachFromCookieAsync(context, user.Id, cancellationToken);
                 }
                 var welcomeCredits = created ? await GiveWelcomeBonusAsync(billing, welcome.CurrentValue, user, logger, cancellationToken) : 0m;
+                await (MetaConversions.Of(context)?.SignedInAsync(context, user.Id, created, cancellationToken) ?? Task.CompletedTask);
                 await SignInUserAsync(context, user);
                 return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id), welcomeCredits, newAccount = created });
             }
@@ -213,6 +228,7 @@ public static class AuthEndpoints
             }
             var welcomeCredits = created ? await GiveWelcomeBonusAsync(billing, welcome.CurrentValue, user, logger, cancellationToken) : 0m;
             await RememberLanguageAsync(users, user.Id, request.Language, logger, cancellationToken);
+            await (MetaConversions.Of(context)?.SignedInAsync(context, user.Id, created, cancellationToken) ?? Task.CompletedTask);
             await SignInUserAsync(context, user);
             // The welcome mail goes once, in the background: sign-in never waits for it.
             welcomeEmail.Queue(user.Id);
@@ -270,6 +286,7 @@ public static class AuthEndpoints
             }
             var welcomeCredits = created ? await GiveWelcomeBonusAsync(billing, welcome.CurrentValue, user, logger, cancellationToken) : 0m;
             await RememberLanguageAsync(users, user.Id, request.Language, logger, cancellationToken);
+            await (MetaConversions.Of(context)?.SignedInAsync(context, user.Id, created, cancellationToken) ?? Task.CompletedTask);
             await SignInUserAsync(context, user);
             // The welcome mail goes once, in the background: sign-in never waits for it.
             welcomeEmail.Queue(user.Id);

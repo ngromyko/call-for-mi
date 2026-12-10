@@ -23,6 +23,7 @@ builder.Services.Configure<WelcomeBonusOptions>(builder.Configuration.GetSection
 builder.Services.Configure<TelegramAuthOptions>(builder.Configuration.GetSection(TelegramAuthOptions.SectionName));
 builder.Services.Configure<GoogleAuthOptions>(builder.Configuration.GetSection(GoogleAuthOptions.SectionName));
 builder.Services.Configure<FacebookAuthOptions>(builder.Configuration.GetSection(FacebookAuthOptions.SectionName));
+builder.Services.Configure<MetaConversionsOptions>(builder.Configuration.GetSection(MetaConversionsOptions.SectionName));
 builder.Services.Configure<TonPaymentsOptions>(builder.Configuration.GetSection(TonPaymentsOptions.SectionName));
 builder.Services.Configure<UsdtPaymentsOptions>(builder.Configuration.GetSection(UsdtPaymentsOptions.SectionName));
 builder.Services.Configure<StripePaymentsOptions>(builder.Configuration.GetSection(StripePaymentsOptions.SectionName));
@@ -151,6 +152,8 @@ builder.Services.AddHttpClient(nameof(HttpMailSender));
 builder.Services.AddSingleton<IMailSender, HttpMailSender>();
 builder.Services.AddSingleton<WelcomeEmailService>();
 builder.Services.AddSingleton<IStripePaymentStore, SqliteStripePaymentStore>();
+builder.Services.AddHttpClient(nameof(MetaConversions));
+builder.Services.AddSingleton<MetaConversions>();
 builder.Services.AddSingleton<ActiveRelayRegistry>();
 builder.Services.AddSingleton<PushService>();
 builder.Services.AddSingleton<BalanceSignal>();

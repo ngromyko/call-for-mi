@@ -80,3 +80,6 @@ public sealed record SaveCallEngineRequest(
     string? GeminiModel,
     string? GeminiVoice,
     Dictionary<string, string>? GeminiVoicesByLanguage = null);
+
+// An empty token switches the server events off.
+public sealed record SaveMetaConversionsRequest(string? AccessToken);

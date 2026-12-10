@@ -130,6 +130,7 @@ public static class StripeEndpoints
                         if (result.Outcome == StripeConfirmOutcome.Credited && result.Payment is not null)
                         {
                             await referrals.RewardAfterPaymentAsync(result.Payment.ClientId, cancellationToken);
+                            ReportPurchase(context.RequestServices, result.Payment);
                         }
                         payment = await payments.FindByReferenceAsync(reference, cancellationToken) ?? payment;
                     }
@@ -210,6 +211,7 @@ public static class StripeEndpoints
                 if (result.Outcome == StripeConfirmOutcome.Credited && result.Payment is not null)
                 {
                     await referrals.RewardAfterPaymentAsync(result.Payment.ClientId, cancellationToken);
+                    ReportPurchase(request.HttpContext.RequestServices, result.Payment);
                 }
             }
 
@@ -267,4 +269,9 @@ public static class StripeEndpoints
             ? twilio.PublicBaseUrl.Trim().TrimEnd('/')
             : $"https://{host.Value}";
     }
+
+    // The pixel reports the same purchase as "stripe-" and the reference, so Meta counts it once.
+    private static void ReportPurchase(IServiceProvider services, StripePaymentView payment) =>
+        services.GetService<MetaConversions>()?.TrackPurchase(
+            payment.ClientId, $"stripe-{payment.Reference}", payment.AmountMinor / 100m, payment.Currency);
 }

@@ -58,6 +58,7 @@ public static class TelegramWebAppEndpoints
                 var welcomeCredits = created
                     ? await AuthEndpoints.GiveWelcomeBonusAsync(billing, welcome.CurrentValue, user, logger, cancellationToken)
                     : 0m;
+                await (MetaConversions.Of(context)?.SignedInAsync(context, user.Id, created, cancellationToken) ?? Task.CompletedTask);
                 await SignInUserAsync(context, user);
                 return Results.Ok(new { authenticated = true, user, balanceClientId = BalanceClientId(user.Id), welcomeCredits, newAccount = created });
             }

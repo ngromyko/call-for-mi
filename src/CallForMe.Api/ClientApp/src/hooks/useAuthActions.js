@@ -31,7 +31,7 @@ export function useAuthActions({
       await loadConfig().catch(() => {});
       await loadTonDepositInfo().catch(() => {});
       await loadCalls();
-      if (authDialogMode === "register") trackSignUp();
+      if (authDialogMode === "register") trackSignUp(nextAuth?.user?.id);
       showToast(authDialogMode === "register" ? t("auth.registerDone") : t("auth.loginDone"));
     } finally {
       setAuthSubmitting(false);
@@ -49,7 +49,7 @@ export function useAuthActions({
       await loadConfig().catch(() => {});
       await loadTonDepositInfo().catch(() => {});
       await loadCalls();
-      if (nextAuth?.newAccount) trackSignUp();
+      if (nextAuth?.newAccount) trackSignUp(nextAuth?.user?.id);
       // A new Google, Facebook or Telegram account gets free credits for a first call.
       showToast(nextAuth?.welcomeCredits > 0
         ? t("auth.welcomeBonus", { credits: nextAuth.welcomeCredits })

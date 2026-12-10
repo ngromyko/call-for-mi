@@ -333,7 +333,7 @@ export const pl = {
   },
   consent: {
     title: "Pliki cookie reklam",
-    text: "Używamy plików cookie Google, aby wiedzieć, które reklamy przyprowadzają do nas ludzi. Zezwolić?",
+    text: "Używamy plików cookie Google i Meta, aby wiedzieć, które reklamy przyprowadzają do nas ludzi. Zezwolić?",
     accept: "Zezwól",
     decline: "Odrzuć"
   },
