@@ -125,6 +125,15 @@ $0.005 + $0.018 × (share of time the assistant talks) per minute. Token counts 
 closes. `CallBilling` still estimates provider cost with ConversationRelay rates (the engine is not stored on the
 call); the customer price is unchanged.
 
+## The opening (December 2026)
+
+Three real calls to dental receptions ended within 15 to 45 seconds: the assistant spent its first sentence on
+"I am an AI assistant ... and I will pass our conversation on", a "halo?" cut it off, it carried on from the middle,
+and the receptionist hung up without hearing why it called. The instruction now asks for one short first sentence
+(greeting, AI assistant for the client, the purpose in a few words), a restart from the beginning when cut off, and
+the "I will pass the conversation on" notice in the next turn. Recorded welcomes ("calls are recorded, you will be
+connected") are named as recordings to stay silent on.
+
 ## What still needs checking on a real call
 
 Nothing here has been tried on a real phone call yet; the tests cover the codec, message formats, TwiML choice,
@@ -137,8 +146,9 @@ settings and the bridge logic against fakes.
 - **Twilio handshake signature**: whether Twilio signs the Media Streams WebSocket handshake. If it does and
   validation fails because of URL formatting, calls end at once; the per-call token alone is enough to authenticate.
 - **Latency**: time from the callee's last word to the first audio back (Gemini VAD end-of-speech plus generation).
-  Tune `realtimeInputConfig.automaticActivityDetection` (`silenceDurationMs`, sensitivities) if turns feel slow or
-  if it cuts people off; not set yet (server defaults).
+  `Gemini:SilenceDurationMs` (default 500, 0 = server default of about 800) and `Gemini:LowStartSensitivity`
+  (default off) are sent as `realtimeInputConfig.automaticActivityDetection`. The log line "first assistant audio
+  N ms after pickup" shows how long the other side waited for a voice.
 - **Voicemail and IVR behaviour**: whether Gemini stays silent on hold music and recorded announcements, recognises
   voicemail beeps, and whether IVRs detect the in-band DTMF tones (tone length and level may need tuning; some
   carriers strip in-band tones if RFC 2833 is negotiated).

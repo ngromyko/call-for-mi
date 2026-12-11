@@ -695,6 +695,13 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                     _playbackEndsAt = from + TimeSpan.FromSeconds(muLaw.Length / 8000.0);
                 }
 
+                if (!_anyAgentAudio)
+                {
+                    // The number that decides whether the other side stays on the line: how long they waited for a voice.
+                    _services.Logger.LogInformation("Call {CallId}: first assistant audio {Milliseconds} ms after pickup.",
+                        _callId, (int)(now - _connectedAt).TotalMilliseconds);
+                }
+
                 _anyAgentAudio = true;
                 _lastAgentAudioAt = now;
                 _quietSince = now;

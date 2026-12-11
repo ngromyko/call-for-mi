@@ -45,7 +45,9 @@ public sealed record GeminiSessionSetup(
     IReadOnlyList<GeminiTool> Tools,
     string? ResumptionHandle = null,
     string? ThinkingLevel = null,
-    bool GoogleSearch = false);
+    bool GoogleSearch = false,
+    int? SilenceDurationMs = null,
+    bool LowStartSensitivity = false);
 
 /// <param name="NonBlocking">The model goes on talking while the call runs, and a SILENT response does not make it speak
 /// again (Gemini 4 Live repeated its whole reply after a blocking report_line). Sent only to models that support it.</param>
@@ -139,6 +141,24 @@ public static class GeminiLiveProtocol
                 ? new JsonObject()
                 : new JsonObject { ["handle"] = setup.ResumptionHandle }
         };
+        // How long the other side must be quiet before the model answers, and how easily a sound counts as speech.
+        // Left out, the server uses its defaults (about 800 ms of silence).
+        var detection = new JsonObject();
+        if (setup.SilenceDurationMs is > 0)
+        {
+            detection["silenceDurationMs"] = setup.SilenceDurationMs.Value;
+        }
+
+        if (setup.LowStartSensitivity)
+        {
+            detection["startOfSpeechSensitivity"] = "START_SENSITIVITY_LOW";
+        }
+
+        if (detection.Count > 0)
+        {
+            body["realtimeInputConfig"] = new JsonObject { ["automaticActivityDetection"] = detection };
+        }
+
         var tools = new JsonArray();
         if (declarations.Count > 0)
         {
