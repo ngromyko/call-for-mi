@@ -96,6 +96,12 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private readonly ConcurrentQueue<GeminiFunctionCall> _spokenTools = new();
     private string _lastDigits = "";
     private DateTimeOffset _lastDigitsAt = DateTimeOffset.MinValue;
+    // A menu acts on a key only after a pause (it waits for more digits) and is silent meanwhile. A second key in
+    // that pause is read together with the first ("3", "3" is "33": "invalid selection"), so none goes out for this
+    // long unless the menu has spoken again. Shorter than the first silence check, which may then press again.
+    private static readonly TimeSpan MenuAnswerWait = TimeSpan.FromSeconds(8);
+    // Words of the prompt that was cut off by the key reach us this long after it: they are not the menu's answer.
+    private static readonly TimeSpan MenuTailGrace = TimeSpan.FromMilliseconds(1500);
     private DateTimeOffset _lastAgentAudioAt = DateTimeOffset.MinValue;
     // Gemini sends speech faster than it plays: when the line will have played everything sent so far.
     private DateTimeOffset _playbackEndsAt = DateTimeOffset.MinValue;
@@ -796,11 +802,15 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                     break;
                 }
 
-                // The model sometimes sends the same press twice in a row; a menu would take "22" as two choices.
+                // The model presses again (the same key or another) while the menu is still acting on the first one;
+                // the menu then takes both as one choice. A single key waits for the menu's answer; a longer entry
+                // (a number typed in parts) is let through.
                 var pressedAt = DateTimeOffset.UtcNow;
-                if (digits == _lastDigits && pressedAt - _lastDigitsAt < TimeSpan.FromSeconds(4) && _lastRemoteWordAt < _lastDigitsAt)
+                var menuAnswered = _lastRemoteWordAt > _tonesUntil + MenuTailGrace;
+                if (digits.Count(ch => ch is not ('w' or 'W')) <= 1 && pressedAt - _lastDigitsAt < MenuAnswerWait && !menuAnswered)
                 {
-                    result = $"Already pressed {digits} a moment ago. Do not press it again; listen to what the menu says next.";
+                    result = $"Already pressed {_lastDigits} a moment ago and the menu has not answered yet: it can take several seconds to act on a key, " +
+                             "and a second key now would be read together with the first. Press nothing and say nothing; listen to what the menu says next.";
                     break;
                 }
 
@@ -809,7 +819,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 await SetPhaseAsync(CallPhase.Menu);
                 await PlayDigitsAsync(digits);
                 QueueJournal(ct => journal.AddSystemAsync(_callId, digits, AgentSources.DigitsSent, ct));
-                result = $"Pressed {digits}. Listen to what the menu says next.";
+                result = $"Pressed {digits}. The menu can take several seconds to react: say nothing and press nothing more until it speaks.";
                 break;
             }
 

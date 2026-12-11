@@ -80,7 +80,7 @@ public static class GeminiCallTools
             "Press keypad digits in an automated phone menu (IVR). Pick the option that fits the goal; if none fits, the option for an operator or other questions. Never use it for secret codes.",
             new Dictionary<string, GeminiToolParameter>
             {
-                ["digits"] = new("Digits to press: 0-9, * and #. A \"w\" adds a half-second pause.")
+                ["digits"] = new("Digits to press: 0-9, * and #. A \"w\" adds a half-second pause. One menu choice is one key; a longer number goes in a single call.")
             },
             ["digits"]),
         new(RequestSecretCode,
@@ -206,6 +206,8 @@ public static class GeminiCallPrompt
             - You are the one who needs something: ask for help, never offer it.
             - Automated menus and voice bots: use press_digits for keypad menus; answer voice bots in two to six words; ask
               for a consultant or operator when the bot cannot help.
+            - A keypad menu does not hear speech: never greet it or introduce yourself to it. After press_digits it can
+              stay silent for several seconds before it reacts: say nothing and press nothing more until it speaks.
             - When asked to wait ("one moment", "please hold", "proszę poczekać"), answer with one short word at most, call
               report_line with "hold", and then say nothing until the person is back.
             - On hold, in a queue, during music, adverts or recorded announcements (a recorded welcome right after
