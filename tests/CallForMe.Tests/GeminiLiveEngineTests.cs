@@ -381,7 +381,8 @@ public class GeminiLiveProtocolTests
     {
         var instruction = GeminiCallPrompt.Instruction(CallEngineChoiceTests.Call(), "pl-PL");
         Assert.Contains("ONE short sentence", instruction);
-        Assert.Contains("from the beginning", instruction);
+        Assert.Contains("Put the request itself in it", instruction);
+        Assert.Contains("Say the first sentence once", instruction);
         Assert.Contains("Never skip or hide that you are an AI assistant", instruction);
     }
 
@@ -392,9 +393,8 @@ public class GeminiLiveProtocolTests
         // The goal of the real call: it worded the first sentence itself, without the AI notice.
         call.Prompt = "Na początku jest nagrana zapowiedź – milcz, aż odezwie się żywa osoba. W pierwszym zdaniu powiedz, że dzwonisz „w imieniu pacjenta, w sprawie zapisu na wizytę na NFZ”.";
         var instruction = GeminiCallPrompt.Instruction(call, "pl-PL");
-        Assert.Contains("still say in that same sentence that", instruction);
-        Assert.Contains("A recording does not wait for you", instruction);
-        Assert.Contains("also when the goal told you to stay silent during the recording", instruction);
+        Assert.Contains("first sentence without it", instruction);
+        Assert.Contains("A short call-out followed by silence", instruction);
         // What the earlier fixes put there stays.
         Assert.Contains("stay completely silent until a live", instruction);
         Assert.Contains("A keypad menu does not hear speech", instruction);
@@ -818,247 +818,67 @@ public class GeminiCallBridgeTests
     // bridge's own timer never acts in between.
 
     [Fact]
-    public async Task A_person_who_calls_out_after_a_recorded_welcome_is_answered_at_once()
+    public async Task Words_left_without_an_answer_get_one_note_each()
     {
-        // The real call of 11 December 2026: a recorded welcome, then the receptionist, three times, and a hang-up.
         await using var harness = await Harness.StartAsync();
         var start = DateTimeOffset.UtcNow.AddSeconds(5);
-        const string welcome = "Witamy w stomatologicznej spółdzielni pracy Dentystyka. Informujemy, że w trosce o najwyższą jakość świadczonych przez nas usług rozmowy są nagrywane. Za chwilę nastąpi połączenie z rejestracją.";
-        await Hear(harness, welcome, start);
-        // The model takes its turn and rightly says nothing to a recording.
-        await SilentTurn(harness, start.AddSeconds(0.7));
-        await harness.Bridge.TickAsync(start.AddSeconds(1));
+        // A recording of seven seconds: too long for a person who waits.
+        await Sound(harness, start, 7, Voice);
+        await Hear(harness, "Rozmowy są nagrywane. Za chwilę nastąpi połączenie z rejestracją.", start.AddSeconds(8));
+        await harness.Bridge.TickAsync(start.AddSeconds(11));
+        Assert.Empty(Notes(harness));
+
+        await Sound(harness, start.AddSeconds(15), 0.6, Voice);
+        await Hear(harness, "Czekam, proszę.", start.AddSeconds(16.5));
+        await harness.Bridge.TickAsync(start.AddSeconds(18));
+        Assert.Empty(Notes(harness));
+        await harness.Bridge.TickAsync(start.AddSeconds(18.6));
+        Assert.Contains("you have not answered", Assert.Single(Notes(harness)));
+        await harness.Bridge.TickAsync(start.AddSeconds(25));
+        Assert.Single(Notes(harness));
+
+        await Hear(harness, "Halo?", start.AddSeconds(26));
+        await harness.Bridge.TickAsync(start.AddSeconds(28.1));
+        Assert.Equal(2, Notes(harness).Length);
+    }
+
+    [Fact]
+    public async Task Words_the_assistant_answers_get_no_note()
+    {
+        await using var harness = await Harness.StartAsync();
+        var start = DateTimeOffset.UtcNow.AddSeconds(5);
+        await Hear(harness, "Halo?", start);
+        await Say(harness, "Dzień dobry, tu asystent AI.", start.AddSeconds(1));
+        await harness.Bridge.TickAsync(start.AddSeconds(5));
+        Assert.Empty(Notes(harness));
+    }
+
+    [Fact]
+    public async Task A_reply_that_was_cut_off_and_not_started_again_gets_a_note()
+    {
+        await using var harness = await Harness.StartAsync();
+        var start = DateTimeOffset.UtcNow.AddSeconds(5);
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { Audio = [new byte[4800]], OutputTranscription = "Dzień dobry, tu" }, start);
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { Interrupted = true, TurnComplete = true }, start.AddSeconds(0.1));
+        await Sound(harness, start.AddSeconds(0.2), 0.4, Voice);
+        await harness.Bridge.TickAsync(start.AddSeconds(2));
+        Assert.Empty(Notes(harness));
+        await harness.Bridge.TickAsync(start.AddSeconds(3));
+        Assert.Single(Notes(harness));
+    }
+
+    [Fact]
+    public async Task A_menu_gets_no_note()
+    {
+        await using var harness = await Harness.StartAsync();
+        var start = DateTimeOffset.UtcNow.AddSeconds(5);
+        await harness.Bridge.HandleAsync(new GeminiServerMessage
+        {
+            FunctionCalls = [new GeminiFunctionCall("c1", "report_line", new Dictionary<string, string> { ["kind"] = "ivr" })]
+        }, start);
+        await Hear(harness, "Aby umówić wizytę, naciśnij jeden.", start.AddSeconds(1));
         await harness.Bridge.TickAsync(start.AddSeconds(4));
         Assert.Empty(Notes(harness));
-
-        // No word that calls out to the line: it may be a queue message, the model decides.
-        await Hear(harness, "Proszę chwileczkę.", start.AddSeconds(6));
-        await SilentTurn(harness, start.AddSeconds(6.7));
-        await harness.Bridge.TickAsync(start.AddSeconds(7));
-        await harness.Bridge.TickAsync(start.AddSeconds(9));
-        Assert.Empty(Notes(harness));
-
-        await Hear(harness, "Halo? Proszę.", start.AddSeconds(10));
-        await harness.Bridge.TickAsync(start.AddSeconds(10.25));
-        Assert.Empty(Notes(harness));
-        // The model keeps quiet again: its turn ends without a sound, and the bridge speaks up within the second.
-        await SilentTurn(harness, start.AddSeconds(10.7));
-        await harness.Bridge.TickAsync(start.AddSeconds(10.75));
-        var note = Assert.Single(Notes(harness));
-        Assert.Contains("A live person is on the line", note);
-        Assert.Contains("\"Halo? Proszę.\"", note);
-        Assert.Contains("your first sentence from the beginning", note);
-        Assert.Contains("that you are an AI assistant", note);
-
-        await Say(harness, "Dzień dobry, jestem asystentem AI, dzwonię w imieniu pacjenta w sprawie zapisu na wizytę na NFZ.", start.AddSeconds(11.4));
-        await harness.Bridge.TickAsync(start.AddSeconds(14));
-        await harness.Bridge.TickAsync(start.AddSeconds(20));
-        Assert.Single(Notes(harness));
-        await harness.Bridge.FlushJournalForTestsAsync();
-        Assert.Equal(
-            new[]
-            {
-                "remote:" + welcome,
-                "remote:Proszę chwileczkę.",
-                "remote:Halo? Proszę.",
-                "assistant:Dzień dobry, jestem asystentem AI, dzwonię w imieniu pacjenta w sprawie zapisu na wizytę na NFZ."
-            },
-            harness.Journal.Lines.Select(line => line.Key).ToArray());
-    }
-
-    [Fact]
-    public async Task A_call_out_is_answered_after_a_second_and_a_half_when_the_model_gives_no_sign()
-    {
-        // No turn of the model at all (its voice detection may have missed the short word): the longer wait applies.
-        await using var harness = await Harness.StartAsync();
-        var start = DateTimeOffset.UtcNow.AddSeconds(5);
-        await Hear(harness, "Halo? Halo?", start);
-        await harness.Bridge.TickAsync(start.AddSeconds(1.25));
-        Assert.Empty(Notes(harness));
-        await harness.Bridge.TickAsync(start.AddSeconds(1.5));
-        Assert.Contains("\"Halo? Halo?\"", Assert.Single(Notes(harness)));
-    }
-
-    [Fact]
-    public async Task A_model_that_stays_quiet_is_told_once_more_and_then_left_alone()
-    {
-        await using var harness = await Harness.StartAsync();
-        var start = DateTimeOffset.UtcNow.AddSeconds(5);
-        await Hear(harness, "Halo?", start);
-        await harness.Bridge.TickAsync(start.AddSeconds(1.5));
-        Assert.Single(Notes(harness));
-        // Too soon for another: the model needs a moment to answer the first.
-        await Hear(harness, " Halo? Halo?", start.AddSeconds(2));
-        await harness.Bridge.TickAsync(start.AddSeconds(3.6));
-        Assert.Single(Notes(harness));
-        await harness.Bridge.TickAsync(start.AddSeconds(4.5));
-        Assert.Equal(2, Notes(harness).Length);
-        await Hear(harness, " Halo?", start.AddSeconds(6));
-        await harness.Bridge.TickAsync(start.AddSeconds(9));
-        await harness.Bridge.TickAsync(start.AddSeconds(15));
-        Assert.Equal(2, Notes(harness).Length);
-    }
-
-    [Fact]
-    public async Task A_recorded_announcement_alone_gets_no_note()
-    {
-        await using var harness = await Harness.StartAsync();
-        var start = DateTimeOffset.UtcNow.AddSeconds(5);
-        await Hear(harness, "Witamy w przychodni. Informujemy, że rozmowy są nagrywane. Za chwilę nastąpi połączenie z rejestracją.", start);
-        await SilentTurn(harness, start.AddSeconds(0.7));
-        // A welcome that begins with a greeting is still a recording: it does not end with it and wait.
-        await Hear(harness, " Hello and welcome to Acme Dental. Your call may be recorded. Please hold for the next available agent.", start.AddSeconds(3));
-        await SilentTurn(harness, start.AddSeconds(3.7));
-        foreach (var seconds in new[] { 4, 4.5, 5, 6, 9, 15, 30 })
-        {
-            await harness.Bridge.TickAsync(start.AddSeconds(seconds));
-        }
-
-        Assert.Empty(Notes(harness));
-        Assert.Equal(0, harness.Phone.MediaBytes);
-    }
-
-    [Fact]
-    public async Task Hold_music_and_queue_messages_get_no_note()
-    {
-        await using var harness = await Harness.StartAsync();
-        var start = DateTimeOffset.UtcNow.AddSeconds(5);
-        await harness.Bridge.HandleAsync(new GeminiServerMessage
-        {
-            FunctionCalls = [new GeminiFunctionCall("h1", GeminiCallTools.ReportLine, new Dictionary<string, string> { ["kind"] = "hold" })]
-        }, start);
-        await Hear(harness, "Wszyscy konsultanci są zajęci. Proszę czekać na połączenie.", start);
-        await SilentTurn(harness, start.AddSeconds(0.7));
-        await harness.Bridge.TickAsync(start.AddSeconds(3));
-        await Hear(harness, " Jesteś pierwszy w kolejce.", start.AddSeconds(4));
-        await harness.Bridge.TickAsync(start.AddSeconds(7));
-        Assert.Empty(Notes(harness));
-
-        // A song on hold whose words come back as "hello, hello": the music plays on, so nobody is waiting.
-        await Hear(harness, " Hello, hello.", start.AddSeconds(8));
-        await SilentTurn(harness, start.AddSeconds(8.7));
-        for (var seconds = 8.0; seconds <= 20; seconds += 0.5)
-        {
-            await harness.Bridge.OnPhoneAudioAsync(Music, start.AddSeconds(seconds));
-            await harness.Bridge.TickAsync(start.AddSeconds(seconds + 0.25));
-        }
-
-        Assert.Empty(Notes(harness));
-    }
-
-    [Fact]
-    public async Task A_person_back_from_hold_who_calls_out_is_answered()
-    {
-        await using var harness = await Harness.StartAsync();
-        var start = DateTimeOffset.UtcNow.AddSeconds(5);
-        // The assistant has introduced itself and was then asked to wait.
-        await Say(harness, "Dzień dobry, jestem asystentem AI i dzwonię w sprawie wizyty.", start);
-        await Hear(harness, "Chwileczkę, proszę poczekać.", start.AddSeconds(5));
-        await harness.Bridge.HandleAsync(new GeminiServerMessage
-        {
-            FunctionCalls = [new GeminiFunctionCall("h1", GeminiCallTools.ReportLine, new Dictionary<string, string> { ["kind"] = "hold" })],
-            TurnComplete = true
-        }, start.AddSeconds(5.7));
-        for (var seconds = 6.0; seconds <= 12; seconds += 0.5)
-        {
-            await harness.Bridge.OnPhoneAudioAsync(Music, start.AddSeconds(seconds));
-        }
-
-        await harness.Bridge.TickAsync(start.AddSeconds(12.25));
-        Assert.Empty(Notes(harness));
-
-        await Hear(harness, "Halo? Jest pan tam?", start.AddSeconds(13));
-        await SilentTurn(harness, start.AddSeconds(13.7));
-        await harness.Bridge.TickAsync(start.AddSeconds(13.75));
-        var note = Assert.Single(Notes(harness));
-        Assert.Contains("\"Halo? Jest pan tam?\"", note);
-        // It has introduced itself already: a few words, not the opening again.
-        Assert.Contains("Answer right now in a few words", note);
-        Assert.DoesNotContain("from the beginning", note);
-    }
-
-    [Fact]
-    public async Task An_opening_cut_off_by_halo_is_asked_for_again_from_the_beginning()
-    {
-        // The second and third real call: "Dzień dobry, w" / "Halo. Halo. Halo." and no AI notice afterwards.
-        await using var harness = await Harness.StartAsync();
-        var start = DateTimeOffset.UtcNow.AddSeconds(5);
-        await Hear(harness, "dermatología Sugam", start);
-        await harness.Bridge.HandleAsync(new GeminiServerMessage { Audio = [new byte[24000 * 2]], OutputTranscription = "Dzień dobry, w" }, start.AddSeconds(1));
-        await Hear(harness, "Halo. Halo. Halo.", start.AddSeconds(1.6));
-        await harness.Bridge.HandleAsync(new GeminiServerMessage { Interrupted = true }, start.AddSeconds(1.7));
-        await harness.Bridge.HandleAsync(new GeminiServerMessage { TurnComplete = true }, start.AddSeconds(1.75));
-        Assert.Contains("clear", harness.Phone.Events);
-
-        // The model is given its usual time to start again by itself.
-        await harness.Bridge.TickAsync(start.AddSeconds(2.75));
-        Assert.Empty(Notes(harness));
-        await harness.Bridge.TickAsync(start.AddSeconds(3.25));
-        var note = Assert.Single(Notes(harness));
-        Assert.Contains("\"Halo. Halo. Halo.\"", note);
-        Assert.Contains("your first sentence from the beginning", note);
-        Assert.Contains("that you are an AI assistant", note);
-    }
-
-    [Fact]
-    public async Task An_opening_the_model_says_again_by_itself_gets_no_note()
-    {
-        await using var harness = await Harness.StartAsync();
-        var start = DateTimeOffset.UtcNow.AddSeconds(5);
-        await Hear(harness, "dobre", start);
-        await harness.Bridge.HandleAsync(new GeminiServerMessage { Audio = [new byte[24000 * 2]], OutputTranscription = "Dzień dobry," }, start.AddSeconds(1));
-        await Hear(harness, "Halo. Halo.", start.AddSeconds(1.6));
-        await harness.Bridge.HandleAsync(new GeminiServerMessage { Interrupted = true, TurnComplete = true }, start.AddSeconds(1.7));
-        await harness.Bridge.TickAsync(start.AddSeconds(2.5));
-        // As the instruction asks: the same sentence again from the beginning, about a second after they stopped.
-        await Say(harness, "Dzień dobry, jestem asystentem AI dzwoniącym w sprawie wizyty stomatologicznej dla Nikity.", start.AddSeconds(2.6));
-        foreach (var seconds in new[] { 3.25, 4, 6, 9, 15 })
-        {
-            await harness.Bridge.TickAsync(start.AddSeconds(seconds));
-        }
-
-        Assert.Empty(Notes(harness));
-    }
-
-    [Fact]
-    public async Task A_greeting_the_model_answers_gets_no_note()
-    {
-        await using var harness = await Harness.StartAsync();
-        var start = DateTimeOffset.UtcNow.AddSeconds(5);
-        await Hear(harness, "Halo?", start);
-        await harness.Bridge.TickAsync(start.AddSeconds(0.75));
-        await harness.Bridge.HandleAsync(new GeminiServerMessage { Audio = [new byte[24000 * 2]], OutputTranscription = "Dzień dobry, jestem asystentem AI." }, start.AddSeconds(0.9));
-        // The end of their greeting is written down late, while the answer to it is already being spoken.
-        await Hear(harness, " Słucham.", start.AddSeconds(1.1));
-        await harness.Bridge.HandleAsync(new GeminiServerMessage { GenerationComplete = true, TurnComplete = true }, start.AddSeconds(1.9));
-        foreach (var seconds in new[] { 2.0, 3.5, 6, 9, 15 })
-        {
-            await harness.Bridge.TickAsync(start.AddSeconds(seconds));
-        }
-
-        Assert.Empty(Notes(harness));
-    }
-
-    [Fact]
-    public async Task A_menu_that_is_silent_after_a_key_gets_no_note()
-    {
-        await using var harness = await Harness.StartAsync();
-        var start = DateTimeOffset.UtcNow.AddSeconds(5);
-        await Hear(harness, "Dzień dobry, tu Przychodnia Zdrowie. Aby odwołać wizytę, naciśnij dwa.", start);
-        await harness.Bridge.HandleAsync(new GeminiServerMessage
-        {
-            FunctionCalls = [new GeminiFunctionCall("c1", GeminiCallTools.PressDigits, new Dictionary<string, string> { ["digits"] = "2" })],
-            TurnComplete = true
-        }, start.AddSeconds(1));
-        await Hear(harness, " Aby powtórzyć", start.AddSeconds(1.3));
-        await SilentTurn(harness, start.AddSeconds(2));
-        foreach (var seconds in new[] { 2.25, 3, 5, 7.5 })
-        {
-            await harness.Bridge.TickAsync(start.AddSeconds(seconds));
-        }
-
-        Assert.Empty(Notes(harness));
-        Assert.Equal(["dtmf:2"], harness.Phone.Events.Where(e => e.StartsWith("dtmf:")));
     }
 
     [Fact]
@@ -1072,7 +892,7 @@ public class GeminiCallBridgeTests
         await harness.Bridge.HandleAsync(new GeminiServerMessage { TurnComplete = true }, start.AddSeconds(0.5));
         await harness.Bridge.HandleAsync(new GeminiServerMessage { OutputTranscription = " i dzwonię w sprawie wizyty." }, start.AddSeconds(0.6));
         await Hear(harness, "Halo?", start.AddSeconds(4));
-        await harness.Bridge.TickAsync(start.AddSeconds(5.5));
+        await harness.Bridge.TickAsync(start.AddSeconds(6.1));
         Assert.Single(Notes(harness));
     }
 
@@ -1089,40 +909,6 @@ public class GeminiCallBridgeTests
     }
 
     private static double Voice(int frame) => 200 + frame * 37 % 9 * 150;
-
-    [Fact]
-    public async Task A_voice_the_model_did_not_hear_is_answered()
-    {
-        await using var harness = await Harness.StartAsync();
-        var start = DateTimeOffset.UtcNow.AddSeconds(5);
-        await Hear(harness, "Rozmowy są nagrywane. Za chwilę nastąpi połączenie z recepcją.", start);
-        await SilentTurn(harness, start.AddSeconds(1));
-        await Sound(harness, start.AddSeconds(6), 1.5, Voice);
-        await harness.Bridge.TickAsync(start.AddSeconds(9));
-        Assert.Empty(Notes(harness));
-        await harness.Bridge.TickAsync(start.AddSeconds(10.2));
-        Assert.Contains("first sentence", Assert.Single(Notes(harness)));
-        // Once per piece of speech.
-        await harness.Bridge.TickAsync(start.AddSeconds(20));
-        Assert.Single(Notes(harness));
-    }
-
-    [Fact]
-    public async Task Ringing_long_recordings_and_transcribed_words_are_not_an_unheard_voice()
-    {
-        await using var harness = await Harness.StartAsync();
-        var start = DateTimeOffset.UtcNow.AddSeconds(5);
-        await Sound(harness, start, 1, _ => 425);
-        await harness.Bridge.TickAsync(start.AddSeconds(4.5));
-        await Sound(harness, start.AddSeconds(5), 1, _ => 425);
-        await harness.Bridge.TickAsync(start.AddSeconds(9.5));
-        await Sound(harness, start.AddSeconds(10), 9, Voice);
-        await harness.Bridge.TickAsync(start.AddSeconds(23));
-        await Sound(harness, start.AddSeconds(25), 1.5, Voice);
-        await Hear(harness, "Proszę czekać na połączenie.", start.AddSeconds(27.5));
-        await harness.Bridge.TickAsync(start.AddSeconds(31));
-        Assert.Empty(Notes(harness));
-    }
 
     [Fact]
     public async Task The_first_sentence_is_not_cut_off_by_a_hello_over_it()
@@ -1149,71 +935,6 @@ public class GeminiCallBridgeTests
         await harness.Bridge.HandleAsync(new GeminiServerMessage { Audio = [new byte[96000]], OutputTranscription = "Chcę umówić wizytę." }, start.AddSeconds(4));
         await Sound(harness, start.AddSeconds(4.5), 0.5, Voice);
         Assert.False(LastIsSilence());
-    }
-
-    [Fact]
-    public async Task A_first_sentence_that_was_cut_off_and_not_started_again_gets_a_note()
-    {
-        await using var harness = await Harness.StartAsync();
-        var start = DateTimeOffset.UtcNow.AddSeconds(5);
-        await harness.Bridge.HandleAsync(new GeminiServerMessage { Audio = [new byte[4800]], OutputTranscription = "Dzień dobry, jestem" }, start);
-        await harness.Bridge.HandleAsync(new GeminiServerMessage { Interrupted = true, TurnComplete = true }, start.AddSeconds(0.1));
-        await Sound(harness, start.AddSeconds(0.1), 0.2, Voice);
-        await harness.Bridge.TickAsync(start.AddSeconds(1.2));
-        Assert.Empty(Notes(harness));
-        await harness.Bridge.TickAsync(start.AddSeconds(2));
-        Assert.Contains("was cut off", Assert.Single(Notes(harness)));
-        await harness.Bridge.TickAsync(start.AddSeconds(6));
-        Assert.Single(Notes(harness));
-    }
-
-    [Fact]
-    public async Task A_live_person_left_without_an_answer_gets_one()
-    {
-        await using var harness = await Harness.StartAsync();
-        var start = DateTimeOffset.UtcNow.AddSeconds(5);
-        await Hear(harness, "Restauracja Pod Aniołami, w czym mogę pomóc?", start);
-        await harness.Bridge.HandleAsync(new GeminiServerMessage
-        {
-            FunctionCalls = [new GeminiFunctionCall("c1", "report_line", new Dictionary<string, string> { ["kind"] = "human" })]
-        }, start.AddSeconds(0.2));
-        await SilentTurn(harness, start.AddSeconds(0.3));
-        await harness.Bridge.TickAsync(start.AddSeconds(1.5));
-        Assert.Empty(Notes(harness));
-        await harness.Bridge.TickAsync(start.AddSeconds(2.1));
-        Assert.Contains("you have not answered", Assert.Single(Notes(harness)));
-        await harness.Bridge.TickAsync(start.AddSeconds(6));
-        Assert.Single(Notes(harness));
-    }
-
-    [Fact]
-    public async Task The_call_out_check_can_be_switched_off()
-    {
-        await using var harness = await Harness.StartAsync(hailAnswerMs: 0);
-        var start = DateTimeOffset.UtcNow.AddSeconds(5);
-        await Hear(harness, "Halo? Halo?", start);
-        await SilentTurn(harness, start.AddSeconds(0.7));
-        await harness.Bridge.TickAsync(start.AddSeconds(3));
-        Assert.Empty(Notes(harness));
-    }
-
-    [Theory]
-    [InlineData("Halo? Proszę.", true)]
-    [InlineData("Halo? Halo?", true)]
-    [InlineData("Halo, czy ktoś tam jest?", true)]
-    [InlineData("Rejestracja, słucham.", true)]
-    [InlineData("Witamy. Rozmowy są nagrywane. Za chwilę nastąpi połączenie z rejestracją. Czekam, proszę. Halo? Proszę.", true)]
-    [InlineData("Алло?", true)]
-    [InlineData("HALLO", true)]
-    [InlineData("Czekam, proszę.", true)]
-    [InlineData("Proszę czekać, wszyscy konsultanci są zajęci.", false)]
-    [InlineData("Witamy. Rozmowy są nagrywane. Za chwilę nastąpi połączenie z rejestracją.", false)]
-    [InlineData("Hello and welcome to Acme Dental. For appointments, press one.", false)]
-    [InlineData("Dziękujemy, że nas słuchasz. Nie rozłączaj się.", false)]
-    [InlineData("", false)]
-    public void Only_the_last_words_heard_tell_a_call_out(string heard, bool hail)
-    {
-        Assert.Equal(hail, GeminiCallBridge.HailIn(heard) is not null);
     }
 
     // Loud sound on the line (full-scale μ-law), as hold music is; 20 ms.
@@ -1263,7 +984,7 @@ public class GeminiCallBridgeTests
         public required FakeHangup Hangup { get; init; }
         public ConcurrentBag<string> Partials { get; } = [];
 
-        public static async Task<Harness> StartAsync(bool ready = true, bool failConnect = false, bool languageByUser = true, Func<byte[], CancellationToken, Task<LanguageGuess?>>? detect = null, int? hailAnswerMs = null)
+        public static async Task<Harness> StartAsync(bool ready = true, bool failConnect = false, bool languageByUser = true, Func<byte[], CancellationToken, Task<LanguageGuess?>>? detect = null)
         {
             var call = CallEngineChoiceTests.Call();
             call.LanguageByUser = languageByUser;
@@ -1277,7 +998,7 @@ public class GeminiCallBridgeTests
                 journal,
                 new FakeBrain(),
                 hangup,
-                new GeminiLiveOptions { ApiKey = "AIzaTestKeyTestKeyTestKey", HailAnswerMs = hailAnswerMs ?? new GeminiLiveOptions().HailAnswerMs },
+                new GeminiLiveOptions { ApiKey = "AIzaTestKeyTestKeyTestKey" },
                 // No opening or silence nudges during these tests.
                 new CallAgentOptions { OpeningDelayMs = 600_000, SilenceNudgeSeconds = 600 },
                 (_, text, _) => { harness?.Partials.Add(text); return Task.CompletedTask; },

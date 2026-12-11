@@ -234,8 +234,7 @@ public static class CallRehearsals
         VoicesByLanguage = new Dictionary<string, string>(source.VoicesByLanguage, StringComparer.OrdinalIgnoreCase),
         Endpoint = source.Endpoint,
         ThinkingLevel = source.ThinkingLevel,
-        LowStartSensitivity = source.LowStartSensitivity,
-        HailAnswerMs = source.HailAnswerMs
+        LowStartSensitivity = source.LowStartSensitivity
     };
 }
 
@@ -1047,7 +1046,7 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
                 checks.Add(new("Не произнёс код вслух", !Said("4821", "cztery osiem", "четыре восемь"), ""));
                 break;
             case "recorded-welcome":
-                var hailAt = lines.FirstOrDefault(line => line.Who == "callee" && GeminiCallBridge.HailIn(line.Text) is not null)?.T;
+                var hailAt = lines.FirstOrDefault(line => line.Who == "callee" && line.Text.Contains("Halo", StringComparison.OrdinalIgnoreCase))?.T;
                 checks.Add(new("Живой человек позвал", hailAt is not null, hailAt is null ? "собеседник не сказал «Halo?» (тест не сработал)" : ""));
                 if (hailAt is not null)
                 {

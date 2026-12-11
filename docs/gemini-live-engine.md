@@ -70,32 +70,17 @@ User actions reach a live Gemini call through `GeminiBridgeRegistry`:
 
 Silence: Gemini only speaks when it hears something, so the bridge sends notes like the text engine's events:
 after `CallAgent:OpeningDelayMs` with nobody talking ("start the conversation"), and after
-`SilenceNudgeSeconds × n` of silence (the first check after 0.6 of it; not on hold), up to `MaxSilenceNudges`, the last one asking it to hang up.
+`SilenceNudgeSeconds × n` of silence (not on hold), up to `MaxSilenceNudges`, the last one asking it to hang up.
 `MaxCallMinutes` and `MaxHoldMinutes` are enforced as on the text engine.
 
-A person who calls out: whether a voice is a person or a recording is the model's own decision, and the silence
-notes above only start after 10 seconds without any sound. So the bridge also watches for a call-out
-(`GeminiCallBridge.HailNote`): one of the last six words heard since the assistant last spoke is "halo", "hallo",
-"hello", "allô", "алло", "słucham", "слушаю" and the like, the line then goes quiet (a recording, a menu or music
-would go on), and no answer has begun. The model is then told that a live person is waiting and to answer now: with
-its first sentence, AI notice included, if it has not yet said a whole sentence, else in a few words. The wait is
-`Gemini:HailAnswerMs` (default 1500, 0 = off) after the last sound or word, or 500 ms when the model's turn has
-already ended without a sound. At most two notes, 3 seconds apart, until the assistant speaks. Never on voicemail,
-while keypad tones or the assistant's own words are still playing. It needs the line to go quiet, so on a line with
-constant loud noise it does not act.
-
-A voice the model did not hear: in a rehearsal (recorded welcome, 5 quiet seconds, "Czekam, proszę. Halo?") Gemini once
-neither transcribed nor answered the person for 27 seconds. `UnheardVoice` watches the sound itself: 0.3 to 6 seconds of
-changing pitch (ringing and menu tones keep one pitch), then `HailAnswerMs` + 1 second of quiet without any words from
-Gemini, and the model is told that someone is waiting. It shares the two-note limit above. The rehearsal scenario is
-`recorded-welcome`.
+Words left without an answer: whether a voice is a person or a recording is the model's own decision, and it once left a
+receptionist saying "Halo?" until she hung up. So when the other side has said something (a piece of sound under 5
+seconds; longer is a recording), the line has been quiet for `CallAgent:AnswerNudgeMs` (2000, 0 = off) and the assistant
+has not started to speak, the model is told once that someone is waiting. Not in menus or on voicemail.
 
 The first sentence is said to the end: on a real call the receptionist's "Dobry" and "Halo" over it stopped the assistant
 three times and she hung up. Until the first uncut turn has been played (at most 8 seconds, not in menus or on
-voicemail) Gemini receives silence instead of the line. The recording keeps everything.
-
-Words a live person left unanswered: after `report_line` "human" the model sometimes says nothing. `HailAnswerMs` + 0.5
-seconds later it gets one note to answer.
+voicemail) Gemini receives silence instead of the line. A recording, if kept, has everything.
 
 Failures: if the Gemini session cannot open, or closes and cannot be resumed (up to 3 resumptions with the last
 `sessionResumptionUpdate` handle, also used on `goAway`), the bridge writes an `ai-error` line and hangs up: without
@@ -123,7 +108,6 @@ keeps the saved one.
   "Voice": "",                                        // empty = per language, then "Kore"
   "VoicesByLanguage": { "ru": "Aoede" },              // optional, file only
   "ThinkingLevel": "",                                // optional, gemini-4-live only (MINIMAL…HIGH)
-  "HailAnswerMs": 1500,                               // a "Halo?" left unanswered this long gets a note; 0 = off
   "Endpoint": "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
 }
 ```
@@ -159,17 +143,8 @@ and the receptionist hung up without hearing why it called. The instruction now 
 the "I will pass the conversation on" notice in the next turn. Recorded welcomes ("calls are recorded, you will be
 connected") are named as recordings to stay silent on.
 
-A later call the same day went the other way: after a recorded welcome the receptionist said "Czekam, proszę",
-"Halo? Proszę", "Halo? Halo?" into silence and hung up on the first sentence. Nothing in the bridge made the model
-answer: the model kept quiet (most likely it took her for more of the recording; its goal also said to stay silent
-until a live person speaks), and the first silence note comes after 10 quiet seconds, counted again from each
-"Halo?". Now
-the bridge tells the model that a live person is waiting (see "A person who calls out" above), and the instruction
-says that a short call-out followed by quiet is a person, also right after a recording. The same note asks for the
-first sentence from the beginning when a "Halo?" cut the opening off and the model did not start again by itself.
-The goal of that call also worded the first sentence ("say that you call on behalf of the patient ..."), and the
-assistant said exactly that, without the AI notice: the instruction now says to keep the goal's wording and still
-say in that sentence that it is an AI assistant.
+A later call the same day went the other way: after a recorded welcome the receptionist said "Czekam, proszę", "Halo?"
+into silence and hung up on the first sentence. See "Words left without an answer" above.
 
 ## Timeline of a call
 

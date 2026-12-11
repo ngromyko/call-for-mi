@@ -209,8 +209,8 @@ public static class GeminiLiveProtocol
             ["name"] = name,
             ["response"] = new JsonObject { ["result"] = result }
         };
-        // Beside "response", as the API reference defines it. Inside it (as the guide's samples show) it is not read,
-        // and the default, WHEN_IDLE, makes the model speak again after its reply: the greeting was said twice.
+        // Beside "response", as the API reference defines it (the guide's samples put it inside). Without it the default,
+        // WHEN_IDLE, asks the model to speak again after its reply.
         if (!string.IsNullOrWhiteSpace(scheduling))
         {
             item["scheduling"] = scheduling;
