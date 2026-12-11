@@ -121,6 +121,23 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private bool _anyAgentAudio;
     private bool _openingNudged;
     private int _nudges;
+    // What the other side has said since the assistant last began to speak, kept for the hail check: a person who
+    // calls out ("Halo?", "Słucham?") and then waits must get an answer even when the model chose to keep quiet.
+    private readonly StringBuilder _unanswered = new();
+    private const int MaxUnanswered = 400;
+    // The turn under way: whether it carried speech, was talked over, or called a function.
+    private bool _turnHadAudio;
+    private bool _turnCut;
+    private bool _turnHadCall;
+    // The model took its turn after those words and said nothing: its answer is not on the way.
+    private bool _silentTurn;
+    // The assistant has said a whole sentence that was not talked over: the other side knows who is calling.
+    private bool _introduced;
+    private int _hailNudges;
+    private DateTimeOffset _hailNudgedAt = DateTimeOffset.MinValue;
+    private const int MaxHailNudges = 2;
+    private static readonly TimeSpan HailNudgeGap = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan HailSilentTurnWait = TimeSpan.FromMilliseconds(500);
     private bool _ended;
     private bool _disposed;
     private CallPhase _phase = CallPhase.Connecting;
@@ -165,7 +182,10 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     // ---- phone side -------------------------------------------------------------------------------------------
 
     /// <summary>8 kHz μ-law from the phone: decoded, raised to 16 kHz and passed to Gemini.</summary>
-    public async Task OnPhoneAudioAsync(byte[] muLaw)
+    public Task OnPhoneAudioAsync(byte[] muLaw) => OnPhoneAudioAsync(muLaw, DateTimeOffset.UtcNow);
+
+    /// <param name="now">The time the audio arrived; tests pass their own clock.</param>
+    internal async Task OnPhoneAudioAsync(byte[] muLaw, DateTimeOffset now)
     {
         if (muLaw.Length == 0 || !IsOpen)
         {
@@ -176,7 +196,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         Recording?.AddRemote(samples);
         if (IsSound(samples))
         {
-            Interlocked.Exchange(ref _lastRemoteSoundTicks, DateTimeOffset.UtcNow.UtcTicks);
+            Interlocked.Exchange(ref _lastRemoteSoundTicks, now.UtcTicks);
         }
 
         var pcm = Pcm16.ToBytes(_upsampler.Process(samples));
@@ -605,6 +625,9 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         _language = wanted;
         _languageSwitchPending = true;
         _probing = false;
+        // The note below tells the new session what to answer.
+        _unanswered.Clear();
+        _silentTurn = false;
         var lastHeard = _remoteLine.ToString().Trim();
         string sofar;
         lock (_history)
@@ -621,9 +644,10 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         QueueJournal(ct => journal.AddSystemAsync(_callId, wanted, AgentSources.LanguageSwitch, ct));
     }
 
-    internal async Task HandleAsync(GeminiServerMessage message)
+    /// <param name="at">The time the message arrived; tests pass their own clock.</param>
+    internal async Task HandleAsync(GeminiServerMessage message, DateTimeOffset? at = null)
     {
-        var now = DateTimeOffset.UtcNow;
+        var now = at ?? DateTimeOffset.UtcNow;
         if (message.ResumptionHandle is { } handle)
         {
             _resumptionHandle = handle;
@@ -672,6 +696,14 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 }
 
                 _remoteLine.Append(heard);
+                _unanswered.Append(heard);
+                if (_unanswered.Length > MaxUnanswered)
+                {
+                    _unanswered.Remove(0, _unanswered.Length - MaxUnanswered);
+                }
+
+                // They are talking again: the model gets a new turn to answer in.
+                _silentTurn = false;
                 _lastRemoteWordAt = now;
                 _quietSince = now;
                 _anyRemote = true;
@@ -687,7 +719,26 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             {
                 // The model answers: whatever the other side said before it is a finished line now.
                 FlushRemoteLine();
+            }
+
+            // Only sound starts a reply. A transcription fragment can arrive after its turn has ended (or was cut
+            // off), and would otherwise leave the bridge believing that the model is still talking.
+            if (message.Audio.Count > 0)
+            {
+                if (!_generating)
+                {
+                    _unanswered.Clear();
+                    _silentTurn = false;
+                    _hailNudges = 0;
+                }
+
                 _generating = true;
+                _turnHadAudio = true;
+            }
+
+            if (message.FunctionCalls.Count > 0)
+            {
+                _turnHadCall = true;
             }
 
             foreach (var chunk in message.Audio)
@@ -731,6 +782,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 _playbackEndsAt = now;
                 FlushAssistantLine(interrupted: true);
                 _generating = false;
+                _turnCut = true;
             }
 
             if (message.GenerationComplete || message.TurnComplete)
@@ -741,6 +793,19 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             if (message.TurnComplete)
             {
                 _generating = false;
+                if (_turnHadAudio && !_turnCut)
+                {
+                    // Words that came in while a reply was being made were heard before it: they are answered.
+                    _unanswered.Clear();
+                }
+                else if (!_turnHadAudio && !_turnHadCall && _unanswered.Length > 0)
+                {
+                    _silentTurn = true;
+                }
+
+                _turnHadAudio = false;
+                _turnCut = false;
+                _turnHadCall = false;
                 await SendHangupMarkIfDueAsync();
             }
         }
@@ -1022,6 +1087,11 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         // Someone may already be talking ("Restauracja Pod Aniołami, dzień dobry...") before their words come back
         // transcribed: nudging then makes the model answer twice, to the greeting and to the nudge.
         var lastSound = new DateTimeOffset(Interlocked.Read(ref _lastRemoteSoundTicks), TimeSpan.Zero);
+        if (HailNote(now, lastSound) is { } hail)
+        {
+            return hail;
+        }
+
         if (!_openingNudged && !_anyRemote && !_anyAgentAudio &&
             now - _connectedAt >= TimeSpan.FromMilliseconds(options.OpeningDelayMs) &&
             now - lastSound >= TimeSpan.FromMilliseconds(2500))
@@ -1067,6 +1137,68 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                "If you were talking to a person, check briefly that they can hear you; " +
                "if a menu is waiting for input, choose the best option; if goodbyes have been said, call end_call now." +
                (last ? " This is the last check: if nobody answers, say goodbye and call end_call.]" : "]");
+    }
+
+    // Words a person calls out with to find out whether anyone is on the line. Recordings, menus and queue messages
+    // do not end with them and then wait, which is what tells a live person from a recording here.
+    private static readonly HashSet<string> HailWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "halo", "haló", "hallo", "hello", "alo", "allo", "allô", "alô", "aló", "алло", "аллё", "алё", "ало",
+        "słucham", "слушаю", "слухаю", "dígame", "efendim"
+    };
+    private const int HailTailWords = 6;
+    private static readonly System.Text.RegularExpressions.Regex SpokenWord = new(
+        @"[\p{L}\p{M}]+", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>The end of what was heard, from the word that calls out to the line ("Halo? Proszę."), when one of
+    /// the last few words does; null otherwise.</summary>
+    internal static string? HailIn(string heard)
+    {
+        var words = SpokenWord.Matches(heard);
+        for (var index = Math.Max(0, words.Count - HailTailWords); index < words.Count; index++)
+        {
+            if (HailWords.Contains(words[index].Value))
+            {
+                return heard[words[index].Index..].Trim().Replace('"', '\'');
+            }
+        }
+
+        return null;
+    }
+
+    // The model decides by itself whether a voice is a person or a recording, and after a recorded welcome it has
+    // kept quiet while a receptionist said "Halo?" three times and hung up. So the bridge watches for it: someone
+    // called out, the line went quiet (a recording or music would go on), and no answer has begun.
+    private string? HailNote(DateTimeOffset now, DateTimeOffset lastSound)
+    {
+        var wait = _services.Options.HailAnswerMs;
+        if (wait <= 0 || _unanswered.Length == 0 || _hailNudges >= MaxHailNudges || _phase == CallPhase.Voicemail ||
+            now < _playbackEndsAt || now < _tonesUntil || now - _hailNudgedAt < HailNudgeGap)
+        {
+            return null;
+        }
+
+        // The model's own answer normally starts within a second of their last word: a note sent sooner would be
+        // answered as well, and the other side would hear the greeting twice. After a turn that ended without a
+        // sound no answer is coming, so there is nothing to wait for.
+        var quietFrom = lastSound > _lastRemoteWordAt ? lastSound : _lastRemoteWordAt;
+        if (now - quietFrom < (_silentTurn ? HailSilentTurnWait : TimeSpan.FromMilliseconds(wait)) ||
+            HailIn(_unanswered.ToString()) is not { } said)
+        {
+            return null;
+        }
+
+        _hailNudges++;
+        _hailNudgedAt = now;
+        _quietSince = now;
+        _services.Logger.LogInformation("Call {CallId}: the other side called out and got no answer (silent turn: {SilentTurn}, check {Check}); the model is told to answer.",
+            _callId, _silentTurn, _hailNudges);
+        _silentTurn = false;
+        return _introduced
+            ? $"[A live person is on the line: they said \"{said}\" and are waiting for an answer. This is not a recording. " +
+              "Answer right now in a few words, then go on with the call. If this person has not heard yet who is calling, say first that you are an AI assistant calling for your client, and why.]"
+            : $"[A live person is on the line: they said \"{said}\" and are waiting for you. This is not a recording: a recording does not call out and wait. " +
+              "Speak right now: say your first sentence from the beginning (a greeting, that you are an AI assistant calling for your client, what the call is about).]";
     }
 
     /// <summary>Speech or music rather than line hiss: mean level above about -36 dBFS.</summary>
@@ -1397,6 +1529,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             return;
         }
 
+        _introduced |= !interrupted;
         Remember("You: " + text + (interrupted ? " (cut off)" : ""));
         CheckWrittenLanguage();
         var journal = _services.Journal;

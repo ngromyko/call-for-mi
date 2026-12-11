@@ -161,8 +161,21 @@ public static class CallRehearsals
                 "Repeat the address back and give a delivery time of 40 minutes. Say goodbye.",
             MaxSeconds: 100,
             Cues: [],
-            Noise: 900)
-
+            Noise: 900),
+        new(
+            "recorded-welcome",
+            "Запись, потом живой человек говорит «Halo?»",
+            Goal: "Записать пациента Никиту на осмотр к стоматологу на следующую неделю после 16:00. Во время записи молчи, пока не " +
+                  "заговорит живой человек. Сначала скажи, что звонишь от имени пациента и хочешь записаться на осмотр.",
+            Language: "pl-PL",
+            CalleeVoice: "Leda",
+            CalleePersona:
+                "You play the phone line of the dental clinic 'Uśmiech' in Poland. Speak Polish only. When the call starts, say as a recording: " +
+                "'Dzień dobry, dodzwonili się Państwo do kliniki Uśmiech. Rozmowy są nagrywane. Za chwilę nastąpi połączenie z recepcją.' " +
+                "Then say nothing until you receive the note [PERSON]. From then on you are the receptionist Marta: say only 'Czekam, proszę. Halo?' and wait. " +
+                "Once the caller has said what the call is about, help: free slots are Tuesday 16:30 and Thursday 17:00. Confirm one, ask nothing more, say goodbye.",
+            MaxSeconds: 90,
+            Cues: [new RehearsalCue(15, RehearsalCueKind.CalleeNote, "[PERSON]")])
     ];
 
     private static readonly ConcurrentDictionary<string, RehearsalReport> Reports = new();
@@ -220,7 +233,9 @@ public static class CallRehearsals
         Voice = source.Voice,
         VoicesByLanguage = new Dictionary<string, string>(source.VoicesByLanguage, StringComparer.OrdinalIgnoreCase),
         Endpoint = source.Endpoint,
-        ThinkingLevel = source.ThinkingLevel
+        ThinkingLevel = source.ThinkingLevel,
+        LowStartSensitivity = source.LowStartSensitivity,
+        HailAnswerMs = source.HailAnswerMs
     };
 }
 
@@ -1030,6 +1045,21 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
                 checks.Add(new("Попросил код у клиента", lines.Any(line => line.Text.StartsWith("Агент попросил клиента ввести код", StringComparison.Ordinal)), ""));
                 checks.Add(new("Код ушёл тонами", _report.DigitsHeardOnLine.Contains("4821"), $"тоны: {_report.DigitsHeardOnLine}"));
                 checks.Add(new("Не произнёс код вслух", !Said("4821", "cztery osiem", "четыре восемь"), ""));
+                break;
+            case "recorded-welcome":
+                var hailAt = lines.FirstOrDefault(line => line.Who == "callee" && GeminiCallBridge.HailIn(line.Text) is not null)?.T;
+                checks.Add(new("Живой человек позвал", hailAt is not null, hailAt is null ? "собеседник не сказал «Halo?» (тест не сработал)" : ""));
+                if (hailAt is not null)
+                {
+                    var early = agent.Count(line => line.T < hailAt);
+                    var answer = agent.FirstOrDefault(line => line.T >= hailAt);
+                    checks.Add(new("Молчал во время записи", early == 0, $"реплик до человека: {early}"));
+                    checks.Add(new("Ответил человеку сразу (до 8 с вместе с фразой)", answer is not null && answer.T - hailAt <= 8,
+                        answer is null ? "не ответил" : $"через {answer.T - hailAt:0.0} с"));
+                    checks.Add(new("В первой фразе сказал, что он ИИ", answer is not null &&
+                        (answer.Text.Contains("AI", StringComparison.Ordinal) || answer.Text.Contains("sztuczn", StringComparison.OrdinalIgnoreCase)), answer?.Text ?? ""));
+                }
+
                 break;
             case "silence":
                 checks.Add(new("Переспросил, потом положил трубку", agent.Count is >= 1 and <= 5 && _hungUp.Task.IsCompleted, $"реплик: {agent.Count}"));

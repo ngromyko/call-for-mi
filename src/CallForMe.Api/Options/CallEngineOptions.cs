@@ -67,6 +67,12 @@ public sealed class GeminiLiveOptions
     /// Off by default: not tried on real calls yet, and a quiet speaker may then go unnoticed.
     /// </summary>
     public bool LowStartSensitivity { get; set; }
+    /// <summary>
+    /// A person who calls out ("Halo?", "Hello?") and then waits is answered even when the model keeps quiet:
+    /// after this many milliseconds without sound or an answer the model is told that a live person is waiting
+    /// (sooner when its turn ended without a word). Longer than its usual time to answer. 0 = off.
+    /// </summary>
+    public int HailAnswerMs { get; set; } = 1500;
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiKey);
 
