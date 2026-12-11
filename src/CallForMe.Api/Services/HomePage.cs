@@ -45,7 +45,8 @@ public static partial class HomePage
                     // The browser keeps what stands after "#": Telegram's Mini App data arrives there and the page
                     // itself passes it on to the app.
                     response.Headers.CacheControl = "no-store";
-                    response.Redirect(LandingUrl + request.QueryString);
+                    // home=1 tells the page that "/" was asked for: the installed app starts there and goes on to the app.
+                    response.Redirect(LandingUrl + request.QueryString.Add("home", "1"));
                     return Task.CompletedTask;
                 }
             }

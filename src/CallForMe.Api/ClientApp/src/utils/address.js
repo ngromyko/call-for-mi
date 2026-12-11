@@ -5,7 +5,7 @@ const APP_COOKIE = "cfm_app"; // Services/HomePage.cs: with it "/" does not send
 const DRAFT_HASH = "#draft=";
 let askedLocale = "";
 
-/** From now on "/" opens the app here: until the browser closes, or for a year once someone has signed in. */
+/** From now on "/" opens the app here: until the browser closes, or for a year once someone has signed in or installed it. */
 export function rememberApp(forLong) {
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
   document.cookie = `${APP_COOKIE}=1${forLong ? "; Max-Age=31536000" : ""}; Path=/; SameSite=Lax${secure}`;
@@ -18,7 +18,8 @@ export function readAppAddress() {
     known = localStorage.getItem("cfm-known-user") === "1";
   } catch {
   }
-  rememberApp(known);
+  // The installed app always opens the app, also for someone who has not signed in yet.
+  rememberApp(known || window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true);
 
   const url = new URL(window.location.href);
   if (url.pathname !== "/") return;

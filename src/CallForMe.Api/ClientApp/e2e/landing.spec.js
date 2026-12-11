@@ -18,6 +18,7 @@ test.describe("Landing page", () => {
     await expect(page.locator('.more[data-more="ru"]')).toBeHidden();
     expect(new URL(page.url()).pathname).toBe("/welcome");
     expect(new URL(page.url()).searchParams.get("utm_source")).toBe("ig");
+    expect(page.url()).not.toContain("home=");
     expect(countedSteps).toEqual(["landing_open"]);
   });
 
@@ -79,6 +80,43 @@ test.describe("Landing page", () => {
     await expect(signUpWindow(page)).toBeVisible();
     expect(page.url()).not.toContain("draft");
     expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).form.prompt, DRAFT_KEY)).toBe(TASK);
+  });
+
+  test("the examples follow the scroll: lines come in one by one, wait when it stops, and nothing jumps", async ({ page }) => {
+    await page.goto("/welcome?lang=ru");
+    const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+    const seen = id => page.locator(`${id} .line:visible`).evaluateAll(nodes => nodes.map(node => Number(getComputedStyle(node).opacity)));
+    const before = await height();
+    for (const id of ["#call", "#finder"]) {
+      // The block's first line in the middle of the screen: the first ones are there, the last is not yet.
+      await page.locator(`${id} .line:visible`).first().evaluate(node => window.scrollTo({ top: window.scrollY + node.getBoundingClientRect().top - innerHeight / 2, behavior: "instant" }));
+      await page.waitForTimeout(400);
+      const halfway = await seen(id);
+      expect(halfway[0]).toBe(1);
+      expect(halfway.at(-1)).toBeLessThan(1);
+      await page.waitForTimeout(700);
+      expect(await seen(id)).toEqual(halfway);
+      await page.locator(`${id} .line:visible`).last().evaluate(node => window.scrollTo({ top: window.scrollY + node.getBoundingClientRect().top - innerHeight / 2, behavior: "instant" }));
+      await expect.poll(async () => Math.min(...await seen(id))).toBe(1);
+    }
+    expect(await height()).toBe(before);
+  });
+
+  test.describe("in the installed app", () => {
+    test.beforeEach(async ({ page }) => {
+      await page.addInitScript(() => {
+        const real = window.matchMedia.bind(window);
+        window.matchMedia = query => (/standalone/.test(query) ? Object.assign(new EventTarget(), { matches: true, media: query, addListener() {}, removeListener() {} }) : real(query));
+      });
+    });
+
+    test("a link to /welcome opens the landing page, the app's own start opens the app", async ({ page }) => {
+      await page.goto("/welcome?lang=ru");
+      await expect(page.locator("#task")).toBeVisible();
+      await page.goto("/");
+      await expect(page.locator("#root .app-shell")).toBeVisible();
+      expect(new URL(page.url()).search).toBe("");
+    });
   });
 
   test("an invite link is remembered", async ({ page }) => {
