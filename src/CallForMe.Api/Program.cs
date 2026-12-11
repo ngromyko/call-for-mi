@@ -249,7 +249,7 @@ app.Use(async (context, next) =>
 // Password, sign-up and promo code tries are limited per visitor (see RequestLimits).
 app.UseRateLimiter();
 app.UseWebSockets();
-// "/" is the landing page for new visitors and the app for everyone else.
+// The landing page at /welcome; "/" is the app and sends new visitors there.
 app.UseHomePage(app.Environment);
 app.UseDefaultFiles();
 app.UseStaticFiles(new StaticFileOptions

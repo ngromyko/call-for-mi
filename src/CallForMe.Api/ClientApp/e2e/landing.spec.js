@@ -1,6 +1,6 @@
 import { test, expect, DRAFT_KEY, LIVE_HOST_URL, endsWith, newCallDialog } from "./fixtures.js";
 
-// The landing page a new visitor gets at "/", and the way from its form into the app.
+// The landing page at /welcome, where "/" sends a new visitor, and the way from its form into the app.
 
 const signUpWindow = page => page.locator("dialog[open]").filter({ has: page.getByLabel(/Username|Логин|Имя пользователя/) });
 const TASK = "Запиши меня к врачу на этой неделе";
@@ -16,6 +16,8 @@ test.describe("Landing page", () => {
     await expect(page.locator("h1")).toHaveText(/Зателефонуємо за\s+вас/);
     await expect(page.locator('.more[data-more="uk"]')).toBeVisible();
     await expect(page.locator('.more[data-more="ru"]')).toBeHidden();
+    expect(new URL(page.url()).pathname).toBe("/welcome");
+    expect(new URL(page.url()).searchParams.get("utm_source")).toBe("ig");
     expect(countedSteps).toEqual(["landing_open"]);
   });
 
@@ -85,13 +87,14 @@ test.describe("Landing page", () => {
     await expect.poll(async () => (await page.context().cookies()).find(cookie => cookie.name === "cfm_ref")?.value).toBe("ABCD12");
   });
 
-  test("Telegram's Mini App and a device that has signed in go on to the app", async ({ page }) => {
+  test("Telegram's Mini App goes on to the app; /welcome opens for those who know the app too", async ({ page }) => {
     await page.goto("/#tgWebAppData=x&tgWebAppVersion=8.0&tgWebAppPlatform=web");
     await expect(page.locator("#root .app-shell")).toBeVisible();
-    await page.context().clearCookies();
     await page.evaluate(() => { sessionStorage.clear(); localStorage.setItem("cfm-known-user", "1"); });
     await page.goto("/?utm_source=ig");
     await expect(page.locator("#root .app-shell")).toBeVisible();
+    await page.goto("/welcome");
+    await expect(page.locator("#task")).toBeVisible();
   });
 
   test("asks about cookies only after scrolling, and the answer closes it", async ({ page }) => {

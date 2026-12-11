@@ -1,4 +1,4 @@
-const CACHE_NAME = "callforme-light-shell-v48";
+const CACHE_NAME = "callforme-light-shell-v49";
 const APP_SHELL = [
   "/index.html",
   "/vendor/signalr.min.js?v=8.0.7",
@@ -41,7 +41,9 @@ self.addEventListener("fetch", event => {
     // OAuth for AI assistants: server redirects and metadata, never a saved copy of the app.
     url.pathname.startsWith("/oauth/") ||
     url.pathname.startsWith("/.well-known/") ||
-    url.pathname.startsWith("/mcp")
+    url.pathname.startsWith("/mcp") ||
+    // The landing page: the saved copy of the app must not stand in for it.
+    url.pathname.startsWith("/welcome")
   ) {
     return;
   }
@@ -50,8 +52,7 @@ self.addEventListener("fetch", event => {
   // On a slow connection the saved copy is shown after 3 seconds instead of a blank screen.
   if (request.mode === "navigate") {
     const network = fetch(request).then(response => {
-      // "/" is the landing page for a new visitor; only the app itself is kept.
-      if (response && response.ok && url.pathname === "/" && response.headers.get("X-CFM-Page") !== "landing") {
+      if (response && response.ok && url.pathname === "/") {
         const copy = response.clone();
         caches.open(CACHE_NAME).then(cache => cache.put("/index.html", copy));
       }

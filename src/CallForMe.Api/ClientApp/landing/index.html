@@ -6,28 +6,27 @@
 <title>CallForMe: ИИ позвонит за вас</title>
 <meta name="description" content="Напишите, куда позвонить и что узнать. ИИ позвонит, поговорит на языке собеседника и покажет перевод и итог. Первый звонок бесплатно, до 3 минут.">
 <script>
-// This page is only for new visitors. Telegram's Mini App, a device that has signed in before and the installed app
-// go straight on to the app; the server could not tell (Services/HomePage.cs).
+// Sent here from "/" by mistake: Telegram's Mini App, a task carried after "#" and the installed app belong in the app.
+// The server could not tell them from new visitors (Services/HomePage.cs).
 (function () {
   var q = location.search, h = location.hash;
   var app = /tgWebApp/.test(h) || /^#draft=/.test(h) ||
     (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
-  try { app = app || !!sessionStorage.getItem("__telegram__initParams") || localStorage.getItem("cfm-known-user") === "1"; } catch (e) {}
-  if (!app || location.pathname !== "/") return;
+  try { app = app || !!sessionStorage.getItem("__telegram__initParams"); } catch (e) {}
+  if (!app) return;
   window.cfmLeaving = true;
   document.documentElement.style.visibility = "hidden";
   location.replace("/" + (q ? q + "&" : "?") + "app=1" + h);
 })();
 </script>
-<meta name="robots" content="index, follow">
-<link rel="canonical" href="https://callforme.xyz/">
-<!-- seo:alternates -->
+<!-- Search engines are given "/", /en/ and /uk/; this page is for people coming from ads and links. -->
+<meta name="robots" content="noindex, follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CallForMe">
 <meta property="og:title" content="CallForMe: ИИ позвонит за вас">
 <meta property="og:description" content="Напишите, куда позвонить и что узнать. ИИ позвонит, поговорит на языке собеседника и покажет перевод и итог. Первый звонок бесплатно.">
 <meta property="og:locale" content="ru_RU">
-<meta property="og:url" content="https://callforme.xyz/">
+<meta property="og:url" content="https://callforme.xyz/welcome">
 <meta property="og:image" content="https://callforme.xyz/og-preview.png?v=20261209">
 <meta property="og:image:secure_url" content="https://callforme.xyz/og-preview.png?v=20261209">
 <meta property="og:image:type" content="image/png">
@@ -35,7 +34,6 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://callforme.xyz/og-preview.png?v=20261209">
-<script type="application/ld+json">{}</script>
 <meta name="theme-color" content="#4a1fc4">
 <link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
 <link rel="icon" href="/icon-192.png?v=3" type="image/png" sizes="192x192">
@@ -379,7 +377,7 @@ a{color:inherit}
 
 <div class="stage">
   <header class="wrap top">
-    <a class="brand" href="/"><img src="/brand-mark.webp?v=1" alt="" width="34" height="34">CallForMe</a>
+    <a class="brand" href="/welcome"><img src="/brand-mark.webp?v=1" alt="" width="34" height="34">CallForMe</a>
     <select class="langs" id="langs" aria-label="Язык страницы" data-al="langs">
       <option value="ru" lang="ru">Русский</option>
       <option value="uk" lang="uk">Українська</option>

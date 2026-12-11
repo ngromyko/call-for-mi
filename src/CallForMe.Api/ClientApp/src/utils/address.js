@@ -1,7 +1,7 @@
 // What the landing page (landing/index.html) and the in-app browsers hand over to the app in the address.
 import { readDraftText, saveDraft } from "./redial.js";
 
-const APP_COOKIE = "cfm_app"; // Services/HomePage.cs: with it "/" is the app, not the landing
+const APP_COOKIE = "cfm_app"; // Services/HomePage.cs: with it "/" does not send to the landing page
 const DRAFT_HASH = "#draft=";
 let askedLocale = "";
 

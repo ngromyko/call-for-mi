@@ -10,12 +10,13 @@ namespace CallForMe.Tests;
 
 public sealed class HomePageTests
 {
-    private static HttpContext Visit(string query = "", string? cookie = null, bool signedIn = false, string path = "/")
+    private static HttpContext Visit(string query = "", string? cookie = null, bool signedIn = false, string path = "/", string agent = "Mozilla/5.0 (iPhone)")
     {
         var context = new DefaultHttpContext();
         context.Request.Method = "GET";
         context.Request.Path = path;
         context.Request.QueryString = new QueryString(query);
+        context.Request.Headers.UserAgent = agent;
         if (cookie is not null) context.Request.Headers.Cookie = cookie;
         if (signedIn) context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "x")], "cookie"));
         return context;
@@ -26,7 +27,7 @@ public sealed class HomePageTests
     [InlineData("?utm_source=ig&utm_campaign=pl&fbclid=abc")]
     [InlineData("?gclid=abc&gad_source=1&lang=uk&to=pl")]
     [InlineData("?invite=ABCD12&campaign_id=1&ad_id=2")]
-    public void A_new_visitor_gets_the_landing(string query) => Assert.True(HomePage.ShowsLanding(Visit(query)));
+    public void A_new_visitor_is_sent_to_the_landing(string query) => Assert.True(HomePage.SendsToLanding(Visit(query)));
 
     [Theory]
     [InlineData("?code=1&state=2")]
@@ -37,17 +38,18 @@ public sealed class HomePageTests
     [InlineData("?tgWebAppStartParam=ref_ABCD")]
     [InlineData("?app=1")]
     [InlineData("?something=else")]
-    public void An_address_that_asks_the_app_for_something_gets_the_app(string query) => Assert.False(HomePage.ShowsLanding(Visit(query)));
+    public void An_address_that_asks_the_app_for_something_gets_the_app(string query) => Assert.False(HomePage.SendsToLanding(Visit(query)));
 
     [Fact]
     public void Known_visitors_and_other_pages_are_left_alone()
     {
-        Assert.False(HomePage.ShowsLanding(Visit(cookie: "cfm_app=1")));
-        Assert.False(HomePage.ShowsLanding(Visit(signedIn: true)));
-        Assert.False(HomePage.ShowsLanding(Visit(path: "/admin")));
+        Assert.False(HomePage.SendsToLanding(Visit(cookie: "cfm_app=1")));
+        Assert.False(HomePage.SendsToLanding(Visit(signedIn: true)));
+        Assert.False(HomePage.SendsToLanding(Visit(path: "/admin")));
+        Assert.False(HomePage.SendsToLanding(Visit(agent: "Mozilla/5.0 (compatible; Googlebot/2.1)")));
         var post = Visit();
         post.Request.Method = "POST";
-        Assert.False(HomePage.ShowsLanding(post));
+        Assert.False(HomePage.SendsToLanding(post));
     }
 
     [Fact]

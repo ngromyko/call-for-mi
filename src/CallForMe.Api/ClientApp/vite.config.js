@@ -37,7 +37,9 @@ function seoFilesPlugin() {
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir);
     },
-    transformIndexHtml(html) {
+    transformIndexHtml(html, context) {
+      // The landing page has its own tags; it only takes the links to the pages about calls.
+      if (context.path.startsWith("/landing/")) return html.replace("<!-- seo:links -->", () => renderLandingLinks());
       const siteUrl = readSiteUrl();
       if (!siteUrl) {
         return html;
@@ -63,8 +65,7 @@ function seoFilesPlugin() {
           homeJsonLd(siteUrl, "ru").map(jsonLdScript).join("\n  "))
         // Crawler-visible Russian landing. React replaces it on mount; the inline
         // "js" class hides it meanwhile so app users don't see a flash.
-        .replace("<!-- seo:landing -->", () => renderPrerenderedHome("ru"))
-        .replace("<!-- seo:links -->", () => renderLandingLinks());
+        .replace("<!-- seo:landing -->", () => renderPrerenderedHome("ru"));
     },
     closeBundle() {
       const siteUrl = readSiteUrl();
@@ -105,7 +106,7 @@ export default defineConfig({
     emptyOutDir: false,
     manifest: false,
     rollupOptions: {
-      // The app, and the landing page new visitors get at "/" (Services/HomePage.cs decides who sees which).
+      // The app, and the landing page at /welcome (see Services/HomePage.cs).
       input: { index: "index.html", landing: "landing/index.html" },
       output: {
         entryFileNames: "assets/[name]-[hash].js",
