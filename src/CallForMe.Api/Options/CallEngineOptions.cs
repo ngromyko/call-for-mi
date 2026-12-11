@@ -57,6 +57,16 @@ public sealed class GeminiLiveOptions
     /// <summary>Lets the agent look up public facts (weather, opening hours) with Google Search during the call.</summary>
     public bool GoogleSearch { get; set; } = true;
     public string DetectModel { get; set; } = DefaultDetectModel;
+    /// <summary>
+    /// Silence after the other side's words before the model answers, in milliseconds. The server default is about
+    /// 800; Google recommends 500 to 800. People on the phone hang up when the caller is slow to answer. 0 = server default.
+    /// </summary>
+    public int SilenceDurationMs { get; set; } = 500;
+    /// <summary>
+    /// Makes a sound count as speech less easily, so a cough or a short "hello?" cuts the assistant off less often.
+    /// Off by default: not tried on real calls yet, and a quiet speaker may then go unnoticed.
+    /// </summary>
+    public bool LowStartSensitivity { get; set; }
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiKey);
 

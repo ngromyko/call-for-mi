@@ -359,6 +359,33 @@ public class GeminiLiveProtocolTests
     }
 
     [Fact]
+    public void Setup_carries_the_voice_activity_settings()
+    {
+        var call = CallEngineChoiceTests.Call();
+        var defaults = GeminiCallPrompt.Setup(call, new GeminiLiveOptions());
+        using var document = JsonDocument.Parse(GeminiLiveProtocol.Setup(defaults));
+        var detection = document.RootElement.GetProperty("setup").GetProperty("realtimeInputConfig").GetProperty("automaticActivityDetection");
+        Assert.Equal(500, detection.GetProperty("silenceDurationMs").GetInt32());
+        Assert.False(detection.TryGetProperty("startOfSpeechSensitivity", out _));
+
+        var tuned = GeminiCallPrompt.Setup(call, new GeminiLiveOptions { SilenceDurationMs = 0, LowStartSensitivity = true });
+        Assert.Contains("START_SENSITIVITY_LOW", GeminiLiveProtocol.Setup(tuned));
+        Assert.DoesNotContain("silenceDurationMs", GeminiLiveProtocol.Setup(tuned));
+
+        var serverDefaults = GeminiCallPrompt.Setup(call, new GeminiLiveOptions { SilenceDurationMs = 0 });
+        Assert.DoesNotContain("realtimeInputConfig", GeminiLiveProtocol.Setup(serverDefaults));
+    }
+
+    [Fact]
+    public void Instruction_opens_with_one_short_sentence_that_names_the_purpose()
+    {
+        var instruction = GeminiCallPrompt.Instruction(CallEngineChoiceTests.Call(), "pl-PL");
+        Assert.Contains("ONE short sentence", instruction);
+        Assert.Contains("from the beginning", instruction);
+        Assert.Contains("Never skip or hide that you are an AI assistant", instruction);
+    }
+
+    [Fact]
     public void Setup_carries_model_voice_language_transcription_and_tools()
     {
         var call = CallEngineChoiceTests.Call();

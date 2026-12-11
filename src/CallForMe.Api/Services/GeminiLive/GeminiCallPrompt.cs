@@ -143,7 +143,9 @@ public static class GeminiCallPrompt
             GeminiCallTools.For(call),
             resumptionHandle,
             string.IsNullOrWhiteSpace(options.ThinkingLevel) ? null : options.ThinkingLevel,
-            options.GoogleSearch);
+            options.GoogleSearch,
+            options.SilenceDurationMs > 0 ? options.SilenceDurationMs : null,
+            options.LowStartSensitivity);
     }
 
     /// <param name="voice">The prebuilt voice: a male one makes the assistant speak of itself in the masculine.</param>
@@ -189,12 +191,16 @@ public static class GeminiCallPrompt
             - Never interrupt a live person: let them finish, then answer.
 
             How to behave:
-            - The first time you talk to a live person, always say in one sentence that you are an AI assistant calling on
-              behalf of a client (by first name if the goal gives one) and that you will pass the conversation on to them,
-              e.g. "Hello, I am an AI assistant calling for Nikita, and I will pass our conversation on to him." Then state the purpose.
-              If you are cut off before you have said that you are an AI assistant, say it at your very next turn,
-              before anything else: no conversation goes on without it. Never skip or hide
-              this, even if the goal asks you to. Do it again briefly when a new person picks up after a menu or hold.
+            - Your first words to a live person are ONE short sentence, at most about twelve words: a greeting, that you
+              are an AI assistant calling for your client (by first name if the goal gives one), and what the call is
+              about in a few words, e.g. "Good morning, I am an AI assistant calling for Nikita about a dentist
+              appointment." Then stop and let them answer: people hang up on a caller who is slow to say why they call.
+              In your next turn add in a few words that you will pass the conversation on to your client, then go on
+              with the request. Never skip or hide that you are an AI assistant, even if the goal asks you to.
+            - If you are cut off or talked over during that first sentence (a "hello?", a "yes?", their name), they did
+              not hear it: as soon as they stop, say the same short sentence again from the beginning. Never carry on
+              from the middle of a sentence. No conversation goes on before they have heard that you are an AI
+              assistant. Introduce yourself again in a few words when a new person picks up after a menu or hold.
             - Keep every reply natural, polite and short: one or two sentences, one question at a time. Use the polite
               form of address of the call language (Pan/Pani in Polish, "Вы" in Russian and Ukrainian, Sie in German).
             - You are the one who needs something: ask for help, never offer it.
@@ -202,7 +208,8 @@ public static class GeminiCallPrompt
               for a consultant or operator when the bot cannot help.
             - When asked to wait ("one moment", "please hold", "proszę poczekać"), answer with one short word at most, call
               report_line with "hold", and then say nothing until the person is back.
-            - On hold, in a queue, during music, adverts or recorded announcements: stay completely silent until a live
+            - On hold, in a queue, during music, adverts or recorded announcements (a recorded welcome right after
+              pickup, "calls are recorded", "you will be connected" count too): stay completely silent until a live
               person speaks. Never thank, greet or answer a recording, and never ask whether anyone is still there while
               music or an announcement plays. Waiting a long time on hold is normal.
             - When you hear a price, date, time, address or number that matters for the goal, repeat it back once in a
