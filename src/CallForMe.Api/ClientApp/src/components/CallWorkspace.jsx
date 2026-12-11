@@ -13,6 +13,7 @@ export function CallWorkspace({
   calls,
   realCallsCount,
   config,
+  balance,
   isAdmin,
   elapsedSeconds,
   draft,
@@ -26,6 +27,7 @@ export function CallWorkspace({
   onEndCall,
   onEnsureSummary,
   onRedial,
+  onTopUp,
   onBack
 }) {
   const { t } = useI18n();
@@ -46,7 +48,7 @@ export function CallWorkspace({
       <section className="conversation-card">
         <LiveStatusBar call={call} elapsedSeconds={elapsedSeconds} />
         <CallStatusBanner call={call} />
-        <Conversation call={call} config={config} isAdmin={isAdmin} onEnsureSummary={onEnsureSummary} onRedial={onRedial} />
+        <Conversation call={call} config={config} balance={balance} isAdmin={isAdmin} onEnsureSummary={onEnsureSummary} onRedial={onRedial} onTopUp={onTopUp} />
         <TrialBar call={call} onTrialLine={onTrialLine} />
         <ReplyArea
           call={call}

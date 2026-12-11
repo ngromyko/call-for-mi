@@ -148,6 +148,7 @@ export function AppView({ app }) {
           calls={visibleCalls}
           realCallsCount={app.calls.length}
           config={app.config}
+          balance={app.balance}
           isAdmin={app.isAdmin}
           elapsedSeconds={app.elapsedSeconds}
           draft={app.draft}
@@ -165,6 +166,7 @@ export function AppView({ app }) {
             setRedial(call);
             app.callActions.openNewCall();
           }}
+          onTopUp={() => app.setMobileView("wallet")}
         />
       </div>
 

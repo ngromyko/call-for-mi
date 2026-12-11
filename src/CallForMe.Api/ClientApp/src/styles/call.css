@@ -655,6 +655,7 @@ body.remote-speaking .conversation-card {
   color: var(--text);
   font-size: 13px;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
 }
 .result-action:hover { background: var(--surface-2); }

@@ -1,6 +1,7 @@
 import { Icon } from "./Dialog.jsx";
 import { RecordingPlayer } from "./RecordingPlayer.jsx";
 import { callDurationSeconds, callErrorText, callStatusMeta, isDemoCall, isLive, statusName } from "../utils/callState.js";
+import { callPrice, ownFreeCall } from "../utils/callMetrics.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
 const verdicts = {
@@ -19,18 +20,29 @@ export function resultKind(call) {
 // The result of a finished call: did it work, what was learned, what to do next.
 // openedWith is the card the call already had when it was opened: that one comes in with the screen
 // instead of rising in on its own.
-export function CallSummary({ call, onRedial, openedWith = null }) {
+// With balance left for less than a minute of this number, topping up comes first: calling again would stop there anyway.
+export function CallSummary({ call, config, balance, onRedial, onTopUp, openedWith = null }) {
   const { t } = useI18n();
   if (!call || isLive(call)) return null;
   const settled = openedWith && openedWith === resultKind(call) ? " settled" : "";
 
   const transcript = call.transcript || [];
   const normalizedStatus = statusName(call.status);
+  const needsTopUp = !!onTopUp && !isDemoCall(call) && !call.testMode && Number.isFinite(balance?.balance) &&
+    balance.balance < callPrice(config, call.phoneNumber) && !ownFreeCall(balance);
   const redial = onRedial && !isDemoCall(call) ? (
-    <button type="button" className="result-action primary" onClick={() => onRedial(call)}>
-      <Icon>call</Icon>
-      {t("summary.redial")}
-    </button>
+    <>
+      {needsTopUp ? (
+        <button type="button" className="result-action primary" onClick={onTopUp}>
+          <Icon>account_balance_wallet</Icon>
+          {t("trial.topUp")}
+        </button>
+      ) : null}
+      <button type="button" className={`result-action ${needsTopUp ? "" : "primary"}`} onClick={() => onRedial(call)}>
+        <Icon>call</Icon>
+        {t("summary.redial")}
+      </button>
+    </>
   ) : null;
 
   if (!transcript.length && normalizedStatus !== "Completed") {

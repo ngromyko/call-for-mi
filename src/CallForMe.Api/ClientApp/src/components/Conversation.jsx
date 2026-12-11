@@ -30,7 +30,7 @@ function groupRemoteLines(transcript) {
   return groups;
 }
 
-export function Conversation({ call, config, isAdmin, onEnsureSummary, onRedial }) {
+export function Conversation({ call, config, balance, isAdmin, onEnsureSummary, onRedial, onTopUp }) {
   const { t } = useI18n();
   const ref = useRef(null);
   const rawTranscript = call?.transcript || [];
@@ -75,7 +75,10 @@ export function Conversation({ call, config, isAdmin, onEnsureSummary, onRedial 
       <div className="pinned-summary" hidden={!call || isLive(call)}>
         <CallSummary
           call={call}
+          config={config}
+          balance={balance}
           onRedial={onRedial}
+          onTopUp={onTopUp}
           openedWith={opened.current.result}
         />
       </div>

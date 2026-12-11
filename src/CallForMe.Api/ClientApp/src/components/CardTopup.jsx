@@ -9,7 +9,7 @@ import { openOutsideTelegram } from "../utils/telegramMiniApp.js";
 
 const packs = [5, 10, 20, 50];
 
-function formatMoney(amount, currency, locale, digits = 2) {
+export function formatMoney(amount, currency, locale, digits = 2) {
   try {
     // A trailing dot ("грн.") would double up where the sum ends a sentence.
     return new Intl.NumberFormat(locale, {

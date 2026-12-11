@@ -1,17 +1,18 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { CardIcon, TonIcon, UsdtIcon } from "./CoinIcons.jsx";
-import { CardTopup } from "./CardTopup.jsx";
+import { CardTopup, formatMoney } from "./CardTopup.jsx";
 import { Icon } from "./Dialog.jsx";
 import { Segmented } from "./Segmented.jsx";
 import { formatBalance, formatTon, formatUsdt, isTonUsdtNetwork, tonTransferLink, usdtTransferLink } from "../utils/format.js";
 import { callPrice } from "../utils/callMetrics.js";
+import { moneyCurrency } from "../utils/money.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
 // The wallet connector is heavy, so it is loaded in its own chunk.
 const TonConnectPay = lazy(() => import("./TonConnectPay.jsx"));
 
 export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   // Card and BLIK come first when they are switched on; until the person picks something else, that is the choice.
   const cardEnabled = !!config.stripePayments?.enabled;
   const [chosenCurrency, setCurrency] = useState(null);
@@ -107,7 +108,9 @@ export function TopupPanel({ config, onRefreshTon, onCopyAddress, onCopyComment 
               disabled={!(rate > 0)}
               onClick={() => setPack(credits)}
             >
-              <strong>{formatBalance(credits)}</strong>
+              {/* As in the card form: a round dollar sum fits the chip, the visitor's own currency goes beneath. */}
+              <strong>{formatMoney(credits, "usd", locale, 0)}</strong>
+              {moneyCurrency() !== "USD" ? <span>≈ {formatBalance(credits)}</span> : null}
               {pricePerMinute > 0 ? <small>{t("topup.packMinutes", { minutes: Math.floor(credits / pricePerMinute) })}</small> : null}
             </button>
           ))}
