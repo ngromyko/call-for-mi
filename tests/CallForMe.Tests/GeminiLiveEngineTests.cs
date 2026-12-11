@@ -843,6 +843,22 @@ public class GeminiCallBridgeTests
     }
 
     [Fact]
+    public async Task A_person_the_model_only_reported_is_answered_at_once()
+    {
+        await using var harness = await Harness.StartAsync();
+        var start = DateTimeOffset.UtcNow.AddSeconds(5);
+        await Sound(harness, start, 0.3, Voice);
+        await Hear(harness, "Halo.", start.AddSeconds(1.5));
+        await harness.Bridge.HandleAsync(new GeminiServerMessage
+        {
+            FunctionCalls = [new GeminiFunctionCall("c1", "report_line", new Dictionary<string, string> { ["kind"] = "human" })]
+        }, start.AddSeconds(1.6));
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { TurnComplete = true }, start.AddSeconds(1.6));
+        await harness.Bridge.TickAsync(start.AddSeconds(1.8));
+        Assert.Contains("you have not answered", Assert.Single(Notes(harness)));
+    }
+
+    [Fact]
     public async Task Words_the_assistant_answers_get_no_note()
     {
         await using var harness = await Harness.StartAsync();

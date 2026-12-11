@@ -127,6 +127,8 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     // The turn under way: whether it carried speech, was talked over.
     private bool _turnHadAudio;
     private bool _turnCut;
+    // The last turn ended without a word (often only report_line): no answer to the words before it is on the way.
+    private bool _passed;
     /// <summary>When things happened on this call, without any of its words.</summary>
     public CallTrace Trace { get; }
     // When the first sentence has been played to the end; null until it was said without being cut off.
@@ -712,6 +714,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 _remoteLine.Append(heard);
                 Trace.Add(now, $"words back: {heard.Trim().Length} characters");
                 _unanswered = true;
+                _passed = false;
                 _lastRemoteWordAt = now;
                 _quietSince = now;
                 _anyRemote = true;
@@ -809,6 +812,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                     _unanswered = false;
                 }
 
+                _passed = !_turnHadAudio;
                 _turnHadAudio = false;
                 _turnCut = false;
                 await SendHangupMarkIfDueAsync();
@@ -1096,9 +1100,13 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         var lastSound = new DateTimeOffset(Interlocked.Read(ref _lastRemoteSoundTicks), TimeSpan.Zero);
         // Someone spoke, the line went quiet and no answer has begun. The model decides by itself whether a voice is a
         // person or a recording, and has left a receptionist saying "Halo?" until she hung up. A longer piece of sound
-        // is a recording; what is left the model judges again. One note for each thing said.
+        // is a recording; what is left the model judges again. One note for each thing said. Once the model has called
+        // the voice a person and ended its turn without a word, waiting longer only lets that person hang up.
         var quiet = now - (lastSound > _lastRemoteWordAt ? lastSound : _lastRemoteWordAt);
-        if (_unanswered && options.AnswerNudgeMs > 0 && quiet >= TimeSpan.FromMilliseconds(options.AnswerNudgeMs) &&
+        var due = _passed && _phase == CallPhase.Talking
+            ? now - lastSound >= TimeSpan.FromMilliseconds(500)
+            : quiet >= TimeSpan.FromMilliseconds(options.AnswerNudgeMs);
+        if (_unanswered && options.AnswerNudgeMs > 0 && due &&
             lastSound - _soundFrom < TimeSpan.FromSeconds(5) && now >= _playbackEndsAt && now >= _tonesUntil &&
             _phase is not (CallPhase.Menu or CallPhase.Voicemail))
         {
@@ -1110,11 +1118,11 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
         if (!_openingNudged && !_anyRemote && !_anyAgentAudio &&
             now - _connectedAt >= TimeSpan.FromMilliseconds(options.OpeningDelayMs) &&
-            now - lastSound >= TimeSpan.FromMilliseconds(2000))
+            now - lastSound >= TimeSpan.FromMilliseconds(1500))
         {
             _openingNudged = true;
             _quietSince = now;
-            return "[The call was just answered and nobody has said anything yet. Start the conversation.]";
+            return "[The call was just answered and someone may be waiting on the line. Say your first sentence now.]";
         }
 
         // Hold means music or announcements. A line on "hold" that has been dead silent for long is more likely

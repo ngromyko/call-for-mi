@@ -181,7 +181,7 @@ public sealed class CallAgentOptions
     /// <summary>How long to wait for more speech before answering, so split sentences are answered once.</summary>
     public int ReplyDebounceMs { get; set; } = 450;
     /// <summary>If the callee picks up and says nothing, the assistant starts talking after this delay.</summary>
-    public int OpeningDelayMs { get; set; } = 2500;
+    public int OpeningDelayMs { get; set; } = 2000;
     /// <summary>Silence after which the assistant checks whether anyone is still there.</summary>
     /// <summary>Gemini engine: how long words of the other side may stay without an answer before the model is told. 0 = off.</summary>
     public int AnswerNudgeMs { get; set; } = 2000;

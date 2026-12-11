@@ -76,7 +76,9 @@ after `CallAgent:OpeningDelayMs` with nobody talking ("start the conversation"),
 Words left without an answer: whether a voice is a person or a recording is the model's own decision, and it once left a
 receptionist saying "Halo?" until she hung up. So when the other side has said something (a piece of sound under 5
 seconds; longer is a recording), the line has been quiet for `CallAgent:AnswerNudgeMs` (2000, 0 = off) and the assistant
-has not started to speak, the model is told once that someone is waiting. Not in menus or on voicemail.
+has not started to speak, the model is told once that someone is waiting. Not in menus or on voicemail. When the model has
+just reported a live person and ended its turn without a word (a real call: "Halo. Halo." and they hung up after 9
+seconds), it is told after half a second.
 
 The first sentence is said to the end: on a real call the receptionist's "Dobry" and "Halo" over it stopped the assistant
 three times and she hung up. Until the first uncut turn has been played (at most 8 seconds, not in menus or on
