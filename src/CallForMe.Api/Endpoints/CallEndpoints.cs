@@ -11,7 +11,7 @@ namespace CallForMe.Api.Endpoints;
 
 public static class CallEndpoints
 {
-    internal const int MaxParallelCalls = 3;
+    internal const int MaxParallelCalls = 10;
 
     internal static bool IsLiveStatus(CallStatus status) =>
         status is CallStatus.Created or CallStatus.Queued or CallStatus.Calling or CallStatus.Ringing or CallStatus.InProgress;

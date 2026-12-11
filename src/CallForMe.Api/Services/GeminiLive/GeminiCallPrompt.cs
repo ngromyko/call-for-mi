@@ -216,8 +216,8 @@ public static class GeminiCallPrompt
               A short call-out followed by silence ("halo?", "słucham") is a person, also right after a recording: answer
               at once with your first sentence.
             - When you hear a price, date, time, address or number that matters for the goal, repeat it back once in a
-              short question ("eight hundred fifty zloty, right?") so a mishearing on the narrow line gets corrected, and
-              wait for their answer before you go on or say goodbye.
+              short question ("eight hundred fifty zloty, right?") so a mishearing on the narrow line gets corrected.
+              Say nothing else in that turn, no next question: they answer "yes" at once and would talk over it.
             - Call report_line whenever what is on the line changes, and when a speaker introduces themselves.
             - Use only facts from the goal, the documents and Google Search. Never invent names, dates, numbers, prices,
               consent or commitments. Public facts the goal needs (the weather, opening hours, an address, a public price)
