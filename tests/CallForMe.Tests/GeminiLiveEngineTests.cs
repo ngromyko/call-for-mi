@@ -1125,6 +1125,68 @@ public class GeminiCallBridgeTests
     }
 
     [Fact]
+    public async Task The_first_sentence_is_not_cut_off_by_a_hello_over_it()
+    {
+        await using var harness = await Harness.StartAsync();
+        var start = DateTimeOffset.UtcNow.AddSeconds(5);
+        bool LastIsSilence()
+        {
+            using var document = JsonDocument.Parse(harness.Gemini.Sent.Last(json => json.Contains("\"audio\"")));
+            var pcm = Convert.FromBase64String(document.RootElement.GetProperty("realtimeInput").GetProperty("audio").GetProperty("data").GetString()!);
+            return pcm.All(value => value == 0);
+        }
+
+        // Two seconds of speech, made at once and played until start + 2.
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { Audio = [new byte[96000]], OutputTranscription = "Dzień dobry, jestem asystentem AI." }, start);
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { GenerationComplete = true, TurnComplete = true }, start.AddSeconds(0.3));
+        await Sound(harness, start.AddSeconds(0.8), 0.5, Voice);
+        Assert.True(LastIsSilence());
+        Assert.Contains("held back", harness.Bridge.Trace.ToString());
+        Assert.DoesNotContain("asystentem", harness.Bridge.Trace.ToString());
+        // From then on the other side is heard, also over later replies.
+        await Sound(harness, start.AddSeconds(2.1), 0.5, Voice);
+        Assert.False(LastIsSilence());
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { Audio = [new byte[96000]], OutputTranscription = "Chcę umówić wizytę." }, start.AddSeconds(4));
+        await Sound(harness, start.AddSeconds(4.5), 0.5, Voice);
+        Assert.False(LastIsSilence());
+    }
+
+    [Fact]
+    public async Task A_first_sentence_that_was_cut_off_and_not_started_again_gets_a_note()
+    {
+        await using var harness = await Harness.StartAsync();
+        var start = DateTimeOffset.UtcNow.AddSeconds(5);
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { Audio = [new byte[4800]], OutputTranscription = "Dzień dobry, jestem" }, start);
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { Interrupted = true, TurnComplete = true }, start.AddSeconds(0.1));
+        await Sound(harness, start.AddSeconds(0.1), 0.2, Voice);
+        await harness.Bridge.TickAsync(start.AddSeconds(1.2));
+        Assert.Empty(Notes(harness));
+        await harness.Bridge.TickAsync(start.AddSeconds(2));
+        Assert.Contains("was cut off", Assert.Single(Notes(harness)));
+        await harness.Bridge.TickAsync(start.AddSeconds(6));
+        Assert.Single(Notes(harness));
+    }
+
+    [Fact]
+    public async Task A_live_person_left_without_an_answer_gets_one()
+    {
+        await using var harness = await Harness.StartAsync();
+        var start = DateTimeOffset.UtcNow.AddSeconds(5);
+        await Hear(harness, "Restauracja Pod Aniołami, w czym mogę pomóc?", start);
+        await harness.Bridge.HandleAsync(new GeminiServerMessage
+        {
+            FunctionCalls = [new GeminiFunctionCall("c1", "report_line", new Dictionary<string, string> { ["kind"] = "human" })]
+        }, start.AddSeconds(0.2));
+        await SilentTurn(harness, start.AddSeconds(0.3));
+        await harness.Bridge.TickAsync(start.AddSeconds(1.5));
+        Assert.Empty(Notes(harness));
+        await harness.Bridge.TickAsync(start.AddSeconds(2.1));
+        Assert.Contains("you have not answered", Assert.Single(Notes(harness)));
+        await harness.Bridge.TickAsync(start.AddSeconds(6));
+        Assert.Single(Notes(harness));
+    }
+
+    [Fact]
     public async Task The_call_out_check_can_be_switched_off()
     {
         await using var harness = await Harness.StartAsync(hailAnswerMs: 0);

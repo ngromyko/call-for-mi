@@ -398,6 +398,15 @@ public static class TwilioWebhookEndpoints
             {
                 registry.Unregister(bridge);
                 await bridge.DisposeAsync();
+                try
+                {
+                    await context.RequestServices.GetRequiredService<CallTraceStore>().SaveAsync(bridge.CallId, bridge.Trace.ToString());
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    logger.LogWarning("The timeline of call {CallId} was not saved: {Error}", bridge.CallId, exception.Message);
+                }
+
                 if (bridge.Recording is { } recording)
                 {
                     await recording.SaveAsync(bridge.CallId, logger);

@@ -90,6 +90,13 @@ changing pitch (ringing and menu tones keep one pitch), then `HailAnswerMs` + 1 
 Gemini, and the model is told that someone is waiting. It shares the two-note limit above. The rehearsal scenario is
 `recorded-welcome`.
 
+The first sentence is said to the end: on a real call the receptionist's "Dobry" and "Halo" over it stopped the assistant
+three times and she hung up. Until the first uncut turn has been played (at most 8 seconds, not in menus or on
+voicemail) Gemini receives silence instead of the line. The recording keeps everything.
+
+Words a live person left unanswered: after `report_line` "human" the model sometimes says nothing. `HailAnswerMs` + 0.5
+seconds later it gets one note to answer.
+
 Failures: if the Gemini session cannot open, or closes and cannot be resumed (up to 3 resumptions with the last
 `sessionResumptionUpdate` handle, also used on `goAway`), the bridge writes an `ai-error` line and hangs up: without
 Gemini nobody speaks on the line.
@@ -163,6 +170,12 @@ first sentence from the beginning when a "Halo?" cut the opening off and the mod
 The goal of that call also worded the first sentence ("say that you call on behalf of the patient ..."), and the
 assistant said exactly that, without the AI notice: the instruction now says to keep the goal's wording and still
 say in that sentence that it is an AI assistant.
+
+## Timeline of a call
+
+`GET /api/admin/calls/{id}/trace`: one line per event with seconds since pickup (sound on the line, words back from
+Gemini, the assistant starting, being cut off, functions, notes sent to the model). No words of the conversation. Kept
+14 days in `data/call-traces`.
 
 ## What still needs checking on a real call
 

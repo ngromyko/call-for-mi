@@ -183,6 +183,13 @@ builder.Services.AddSingleton<GeminiBridgeRegistry>();
 builder.Services.AddSingleton<IGeminiLiveConnector, GeminiLiveConnector>();
 builder.Services.AddSingleton<GeminiVoicePreview>();
 builder.Services.AddSingleton<DemoCallRecording>();
+builder.Services.AddSingleton(provider =>
+{
+    var database = provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<StorageOptions>>().Value.DatabasePath;
+    var root = provider.GetRequiredService<IHostEnvironment>().ContentRootPath;
+    var path = Path.Combine(root, string.IsNullOrWhiteSpace(database) ? "data/callforme.db" : database);
+    return new CallTraceStore(Path.Combine(Path.GetDirectoryName(path)!, "call-traces"));
+});
 builder.Services.AddOAuthServer();
 
 // Text (JS, CSS, HTML, JSON, SVG) goes out compressed: the app bundle shrinks to about a third.

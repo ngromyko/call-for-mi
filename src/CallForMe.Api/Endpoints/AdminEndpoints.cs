@@ -156,6 +156,12 @@ public static class AdminEndpoints
                 ? AdminRequired()
                 : CallRehearsals.Find(id)?.Recording is { Length: > 44 } wav ? Results.File(wav, "audio/wav") : Results.NotFound());
 
+        // When things happened on a real call (sound, words, speech, cut-offs, notes), without what was said.
+        app.MapGet("/api/admin/calls/{id:guid}/trace", async (Guid id, HttpRequest request, IOptionsMonitor<AdminOptions> admin, CallTraceStore traces, CancellationToken cancellationToken) =>
+            !IsAdmin(request, admin.CurrentValue)
+                ? AdminRequired()
+                : await traces.FindAsync(id, cancellationToken) is { } trace ? Results.Text(trace) : Results.NotFound());
+
         app.MapPost("/api/admin/gemini-selftest", async (
             HttpRequest request,
             IOptionsMonitor<AdminOptions> admin,
