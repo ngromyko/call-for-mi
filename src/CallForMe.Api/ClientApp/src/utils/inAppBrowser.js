@@ -17,17 +17,30 @@ export function isIos() {
   return /iPhone|iPad|iPod/i.test(navigator.userAgent || "");
 }
 
+/** Instagram or Threads on an iPhone: the strictest of these browsers, every sign-in goes to the real one. */
+export function isInstagramIos() {
+  return isIos() && /Instagram|Barcelona/i.test(navigator.userAgent || "");
+}
+
 /**
- * Tries to reopen this page in the phone's own browser.
+ * This page's address for the phone's own browser. ?signin=google (facebook, telegram) goes straight on to that
+ * provider's sign-in page there, ?signin=1 opens the sign-in window, so nobody lands on a bare home page.
+ */
+export function externalUrl(signIn) {
+  const url = new URL(window.location.href);
+  if (signIn) url.searchParams.set("signin", signIn === true ? "1" : signIn);
+  return url;
+}
+
+/**
+ * Tries to reopen this page in the phone's own browser. Call it right inside the tap: iPhones ignore it later.
  * Android: Chrome through an intent link, falling back to the default browser.
- * iOS 17+: Safari through its x-safari scheme.
+ * Instagram and Threads on iOS: their own "extbrowser" link (they stopped letting x-safari through in 2026).
+ * Other apps on iOS 17+: Safari through its x-safari scheme.
  * Returns false when nothing could be tried; the caller then shows how to do it by hand.
  */
 export function openInExternalBrowser({ signIn = "" } = {}) {
-  // ?signin=google (or telegram) goes straight on to that provider's sign-in page in the browser, ?signin=1 opens
-  // the sign-in window, so the person does not land on a bare home page.
-  const url = new URL(window.location.href);
-  if (signIn) url.searchParams.set("signin", signIn === true ? "1" : signIn);
+  const url = externalUrl(signIn);
   const { href, host, pathname, search, hash } = url;
   // Telegram opens the phone's browser itself; an intent or x-safari link would stay inside its webview.
   if (openOutsideTelegram(href)) return true;
@@ -37,6 +50,11 @@ export function openInExternalBrowser({ signIn = "" } = {}) {
       `S.browser_fallback_url=${encodeURIComponent(href)};end`;
     return true;
   }
+  if (isInstagramIos()) {
+    const app = /Barcelona/i.test(navigator.userAgent) ? "barcelona" : "instagram";
+    window.location.href = `${app}://extbrowser/?url=${encodeURIComponent(href)}`;
+    return true;
+  }
   if (isIos()) {
     window.location.href = `x-safari-${href}`;
     return true;
@@ -44,9 +62,14 @@ export function openInExternalBrowser({ signIn = "" } = {}) {
   return false;
 }
 
-export async function copyPageLink() {
+/** The app's own "Open in browser" takes the address of the page: make it the one that continues the sign-in. */
+export function keepSignInInAddress(signIn) {
+  window.history.replaceState(window.history.state, "", externalUrl(signIn).href);
+}
+
+export async function copyPageLink(signIn = "") {
   try {
-    await navigator.clipboard.writeText(window.location.href);
+    await navigator.clipboard.writeText(externalUrl(signIn).href);
     return true;
   } catch {
     return false;

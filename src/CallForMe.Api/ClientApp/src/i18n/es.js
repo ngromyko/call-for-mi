@@ -394,7 +394,10 @@ export const es = {
     facebookButton: "Continuar con Facebook",
     facebookDone: "Has iniciado sesión con Facebook",
     facebookFailed: "No se pudo entrar con Facebook.",
-    inAppHint: "Enlace copiado. Toca ⋯ arriba y elige «Abrir en el navegador», o pega el enlace en Safari / Chrome.",
+    inAppTitle: "Continúa en tu navegador",
+    inAppHint: "Si el navegador no se ha abierto solo, toca ⋯ en la parte superior y elige «Abrir en el navegador»: el inicio de sesión sigue allí. O copia el enlace y pégalo en Safari o Chrome.",
+    inAppCopy: "Copiar enlace",
+    inAppCopied: "Enlace copiado",
     failed: "No se pudo iniciar sesión."
   },
   liveBar: {

@@ -510,8 +510,6 @@ body.remote-speaking .conversation-card {
   body:not(.is-live-call) .conversation.has-messages {
     flex: none;
     overflow: visible;
-    /* Room for the last line to clear the floating "new call" button. */
-    padding-bottom: 84px;
     padding: 14px 2px 20px;
   }
   /* Finished call: the result is the one card on the page, the conversation sits on the page itself. */
@@ -523,6 +521,14 @@ body.remote-speaking .conversation-card {
     background: url("../assets/doodles.svg") 0 0 / 560px 560px repeat;
     box-shadow: none;
   }
+  /* That page runs edge to edge and on under the floating navigation, down to the bottom of the screen;
+     its last line scrolls clear of the bar. */
+  body.mobile-view-call:not(.is-live-call).has-active-call .conversation-card {
+    margin-inline: calc(var(--main-pad-x) * -1);
+    padding: 0 var(--main-pad-x) calc(86px + env(safe-area-inset-bottom) + var(--hidden-bottom, 0px));
+  }
+  /* As tall as its messages: squeezed shorter, they ran on past it and over the space kept for the bar. */
+  body.mobile-view-call:not(.is-live-call).has-active-call .conversation-stage { flex: none; }
   body:not(.is-live-call) .message-row.remote .message-bubble { background: var(--surface); }
   /* Everything a person may need to tap or read mid-call is at a size they can hit and read at a glance. */
   body.is-live-call .conversation-card { margin-top: 10px; border-radius: 18px; }

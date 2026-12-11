@@ -2,7 +2,7 @@ import { errorText } from "../api/client.js";
 import { useEffect, useRef, useState } from "react";
 import { Dialog, Icon } from "./Dialog.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
-import { copyPageLink, isAndroid, isInAppBrowser, isIos, openInExternalBrowser } from "../utils/inAppBrowser.js";
+import { copyPageLink, externalUrl, isAndroid, isInAppBrowser, isInstagramIos, isIos, keepSignInInAddress, openInExternalBrowser } from "../utils/inAppBrowser.js";
 import { startTelegramRedirect } from "../utils/telegramRedirect.js";
 import { isTelegramMiniApp } from "../utils/telegramMiniApp.js";
 import { freeCallOffer, freeMinutes } from "../utils/callMetrics.js";
@@ -29,19 +29,34 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
   // Inside Instagram or Facebook Google refuses to sign in (disallowed_useragent): the same button reopens the site
   // in the phone's own browser, where it works. A note appears only if the phone could not be sent there.
   const [inApp] = useState(isInAppBrowser);
-  const [inAppHint, setInAppHint] = useState(false);
+  // The provider whose sign-in could not leave this browser; the note then says how to open the browser by hand.
+  const [inAppHint, setInAppHint] = useState("");
+  // null until asked; false when the app refused the clipboard: the address is then shown to copy by hand.
+  const [linkCopied, setLinkCopied] = useState(null);
+  const hintTimer = useRef(0);
+  const hintRef = useRef(null);
 
-  const leaveInAppBrowser = async (provider = "google") => {
+  const leaveInAppBrowser = (provider = "google") => {
     setError("");
+    setLinkCopied(null);
+    window.clearTimeout(hintTimer.current);
     const tried = openInExternalBrowser({ signIn: provider });
-    // If the phone stayed here (old iOS, blocked intent), copy the link and say how to open it by hand.
-    window.setTimeout(async () => {
+    // The phone stayed here (the app blocks the way out, or an old iOS): nothing else would be seen to happen.
+    hintTimer.current = window.setTimeout(() => {
       if (!tried || document.visibilityState === "visible") {
-        await copyPageLink();
-        setInAppHint(true);
+        keepSignInInAddress(provider);
+        setInAppHint(provider);
       }
     }, tried ? 900 : 0);
   };
+
+  useEffect(() => () => window.clearTimeout(hintTimer.current), []);
+  useEffect(() => {
+    if (!open) window.clearTimeout(hintTimer.current);
+  }, [open]);
+  useEffect(() => {
+    if (inAppHint) hintRef.current?.scrollIntoView({ block: "center" });
+  }, [inAppHint]);
 
   // Our own button opens Google's account chooser (never "Continue as ...") and returns an access token;
   // the server asks Google whom it was issued to and opens a session.
@@ -124,6 +139,11 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
 
   const submitFacebook = () => {
     setError("");
+    // In Instagram on an iPhone Facebook's page did not open at all: it opens in the phone's browser, like Google.
+    if (isInstagramIos()) {
+      leaveInAppBrowser("facebook");
+      return;
+    }
     // On a phone the SDK's popup hands over to the Facebook app, which then does not come back to the browser
     // tab: there the same tab goes to Facebook's page and returns to /auth/facebook/callback.
     if (isAndroid() || isIos() || !facebookSdkReady(facebookAppId)) {
@@ -151,7 +171,8 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
       setUsername("");
       setPassword("");
       setError("");
-      setInAppHint(false);
+      setInAppHint("");
+      setLinkCopied(null);
     }
   }, [open, mode]);
 
@@ -177,7 +198,7 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
     // Inside Instagram or Facebook Telegram's sign-in page never hears back from the Telegram app: the site reopens
     // in the phone's own browser and goes straight on to Telegram's page there, like Google.
     if (inApp && telegramClientId && telegramAuth.redirect) {
-      await leaveInAppBrowser("telegram");
+      leaveInAppBrowser("telegram");
       return;
     }
     // On a phone Telegram's popup turns into a separate view (inside Instagram and Facebook always) whose answer
@@ -239,7 +260,17 @@ export function AuthDialog({ open, mode, config, onModeChange, onClose, onSubmit
         <div className="form-error-summary" hidden={!error}>{error}</div>
         {hasSocial ? (
           <div className="telegram-auth-block auth-social">
-            {googleClientId && inAppHint ? <p className="in-app-note">{t("auth.inAppHint")}</p> : null}
+            {inAppHint ? (
+              <div className="in-app-note" role="status" ref={hintRef}>
+                <strong>{t("auth.inAppTitle")}</strong>
+                <p>{t("auth.inAppHint")}</p>
+                <button type="button" className="in-app-copy" onClick={async () => setLinkCopied(await copyPageLink(inAppHint))}>
+                  <Icon>{linkCopied ? "check" : "content_copy"}</Icon>
+                  {linkCopied ? t("auth.inAppCopied") : t("auth.inAppCopy")}
+                </button>
+                {linkCopied === false ? <p className="in-app-address">{externalUrl(inAppHint).href}</p> : null}
+              </div>
+            ) : null}
             {googleClientId ? (
               <button
                 type="button"

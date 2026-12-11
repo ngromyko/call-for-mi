@@ -394,7 +394,10 @@ export const pl = {
     facebookButton: "Zaloguj przez Facebook",
     facebookDone: "Zalogowano przez Facebook",
     facebookFailed: "Nie udało się zalogować przez Facebook.",
-    inAppHint: "Link skopiowany. Stuknij ⋯ u góry i wybierz „Otwórz w przeglądarce” albo wklej link do Safari / Chrome.",
+    inAppTitle: "Dokończ logowanie w przeglądarce",
+    inAppHint: "Jeśli przeglądarka nie otworzyła się sama, stuknij ⋯ u góry ekranu i wybierz „Otwórz w przeglądarce” — logowanie będzie kontynuowane tam. Możesz też skopiować link i wkleić go w Safari lub Chrome.",
+    inAppCopy: "Skopiuj link",
+    inAppCopied: "Link skopiowany",
     failed: "Nie udało się zalogować."
   },
   liveBar: {

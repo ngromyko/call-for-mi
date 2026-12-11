@@ -394,7 +394,10 @@ export const de = {
     facebookButton: "Mit Facebook anmelden",
     facebookDone: "Du bist mit Facebook angemeldet",
     facebookFailed: "Anmeldung mit Facebook hat nicht geklappt.",
-    inAppHint: "Link kopiert. Tippe oben auf ⋯ und wähle „Im Browser öffnen“ oder füge den Link in Safari / Chrome ein.",
+    inAppTitle: "Im Browser weitermachen",
+    inAppHint: "Falls sich der Browser nicht von selbst geöffnet hat, tippe oben auf ⋯ und wähle „Im Browser öffnen“ – dort geht die Anmeldung weiter. Oder kopiere den Link und füge ihn in Safari oder Chrome ein.",
+    inAppCopy: "Link kopieren",
+    inAppCopied: "Link kopiert",
     failed: "Anmeldung hat nicht geklappt."
   },
   liveBar: {

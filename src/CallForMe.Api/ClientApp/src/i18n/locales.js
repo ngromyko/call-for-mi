@@ -404,7 +404,10 @@ export const messages = {
       facebookButton: "Войти через Facebook",
       facebookDone: "Вы вошли через Facebook",
       facebookFailed: "Не удалось войти через Facebook.",
-      inAppHint: "Ссылка скопирована. Нажмите ⋯ вверху и выберите «Открыть в браузере» или вставьте ссылку в Safari / Chrome.",
+      inAppTitle: "Продолжите вход в браузере",
+      inAppHint: "Если браузер не открылся сам, нажмите ⋯ вверху экрана и выберите «Открыть в браузере» — вход продолжится там. Или скопируйте ссылку и вставьте её в Safari или Chrome.",
+      inAppCopy: "Скопировать ссылку",
+      inAppCopied: "Ссылка скопирована",
       failed: "Не удалось войти."
     },
     liveBar: {
@@ -1301,7 +1304,10 @@ export const messages = {
       facebookButton: "Continue with Facebook",
       facebookDone: "You are logged in with Facebook",
       facebookFailed: "Could not log in with Facebook.",
-      inAppHint: "Link copied. Tap ⋯ at the top and choose “Open in browser”, or paste the link into Safari / Chrome.",
+      inAppTitle: "Continue in your browser",
+      inAppHint: "If your browser did not open by itself, tap ⋯ at the top of the screen and choose “Open in browser”: the sign-in continues there. Or copy the link and paste it into Safari or Chrome.",
+      inAppCopy: "Copy link",
+      inAppCopied: "Link copied",
       failed: "Could not log in."
     },
     liveBar: {

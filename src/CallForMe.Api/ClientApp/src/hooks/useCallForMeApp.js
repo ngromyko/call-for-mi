@@ -6,7 +6,7 @@ import { useMoney } from "./useMoney.js";
 import { isAdminPath, onHistoryView, showView, startHistory } from "../utils/routing.js";
 import { syncPush } from "../utils/device.js";
 import { isInAppBrowser } from "../utils/inAppBrowser.js";
-import { takeFacebookRedirect } from "../utils/facebookLogin.js";
+import { startFacebookRedirect, takeFacebookRedirect } from "../utils/facebookLogin.js";
 import { startGoogleRedirect, takeGoogleRedirect } from "../utils/googleRedirect.js";
 import { startTelegramRedirect, takeTelegramRedirect, telegramRedirectUri } from "../utils/telegramRedirect.js";
 import { applyTelegramStartParam, telegramInitData } from "../utils/telegramMiniApp.js";
@@ -293,7 +293,8 @@ export function useCallForMeApp() {
         setAuthChecked(true);
 
         // Sent here from Instagram or Facebook to sign in with Google: go straight to Google's account chooser
-        // (?signin=google), Telegram's sign-in page (?signin=telegram), or at least open the sign-in window (?signin=1).
+        // (?signin=google), Facebook's or Telegram's sign-in page (?signin=facebook, ?signin=telegram), or at least
+        // open the sign-in window (?signin=1).
         const signInQuery = new URLSearchParams(window.location.search);
         if (signInQuery.has("signin")) {
           const target = signInQuery.get("signin");
@@ -307,10 +308,18 @@ export function useCallForMeApp() {
               startGoogleRedirect(googleClientId);
               return;
             }
+            const facebookAppId = bootConfig?.facebookAuth?.enabled ? bootConfig.facebookAuth.appId : "";
+            if (target === "facebook" && facebookAppId) {
+              startFacebookRedirect(facebookAppId);
+              return;
+            }
             if (target === "telegram" && telegramClientId) {
               await startTelegramRedirect(telegramClientId);
               return;
             }
+            openAuth();
+          } else if (!nextAuth?.authenticated) {
+            // Still inside the app's own browser (reloaded, or Android had no other browser): the sign-in window at least.
             openAuth();
           }
         }

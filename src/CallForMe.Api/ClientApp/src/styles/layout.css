@@ -196,7 +196,8 @@ body.mobile-view-admin .main { display: none; }
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    padding: calc(10px + env(safe-area-inset-top)) 12px calc(150px + env(safe-area-inset-bottom));
+    --main-pad-x: 12px;
+    padding: calc(10px + env(safe-area-inset-top)) var(--main-pad-x) calc(150px + env(safe-area-inset-bottom));
   }
   /* The call opens over the history list: a back arrow replaces the brand row and the avatar,
      and the header is a plain top bar instead of one more card. */
@@ -204,10 +205,13 @@ body.mobile-view-admin .main { display: none; }
   body.mobile-view-call .main {
     padding-bottom: calc(86px + env(safe-area-inset-bottom) + var(--hidden-bottom, 0px));
   }
+  /* A finished call's page goes on under the navigation bar (call.css), so nothing is kept free or faded out there. */
+  body.mobile-view-call.has-active-call:not(.is-live-call) .main { padding-bottom: 0; }
+  body.mobile-view-call.has-active-call:not(.is-live-call)::after { display: none; }
 }
 
 @media (max-width: 420px) {
-  .main { padding-inline: 10px; padding-bottom: 90px; }
+  .main { --main-pad-x: 10px; padding-bottom: 90px; }
   .new-call-button { min-height: 46px; }
 }
 
