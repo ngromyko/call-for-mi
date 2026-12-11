@@ -133,6 +133,8 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private bool _silentTurn;
     // The assistant has said a whole sentence that was not talked over: the other side knows who is calling.
     private bool _introduced;
+    // Speech that never came back as words: the model did not hear it, so nothing above can notice it.
+    private readonly UnheardVoice _unheard = new();
     private int _hailNudges;
     private DateTimeOffset _hailNudgedAt = DateTimeOffset.MinValue;
     private const int MaxHailNudges = 2;
@@ -197,6 +199,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         if (IsSound(samples))
         {
             Interlocked.Exchange(ref _lastRemoteSoundTicks, now.UtcTicks);
+            _unheard.Add(samples, now);
         }
 
         var pcm = Pcm16.ToBytes(_upsampler.Process(samples));
@@ -697,6 +700,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
                 _remoteLine.Append(heard);
                 _unanswered.Append(heard);
+                _unheard.Clear();
                 if (_unanswered.Length > MaxUnanswered)
                 {
                     _unanswered.Remove(0, _unanswered.Length - MaxUnanswered);
@@ -728,6 +732,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 if (!_generating)
                 {
                     _unanswered.Clear();
+                    _unheard.Clear();
                     _silentTurn = false;
                     _hailNudges = 0;
                 }
@@ -929,7 +934,10 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                     QueueJournal(ct => journal.SetRemoteNameAsync(_callId, name, ct));
                 }
 
-                result = "Noted.";
+                // Said at this moment it is followed better than among the instructions.
+                result = _phase == CallPhase.OnHold
+                    ? "Noted. Say nothing until a new voice speaks. When a live person does, answer at once; if it is someone new, or nobody has heard yet who is calling, begin with your full first sentence, with the AI notice."
+                    : "Noted.";
                 break;
             }
 
@@ -1144,7 +1152,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private static readonly HashSet<string> HailWords = new(StringComparer.OrdinalIgnoreCase)
     {
         "halo", "haló", "hallo", "hello", "alo", "allo", "allô", "alô", "aló", "алло", "аллё", "алё", "ало",
-        "słucham", "слушаю", "слухаю", "dígame", "efendim"
+        "słucham", "слушаю", "слухаю", "dígame", "efendim", "czekam"
     };
     private const int HailTailWords = 6;
     private static readonly System.Text.RegularExpressions.Regex SpokenWord = new(
@@ -1172,8 +1180,29 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private string? HailNote(DateTimeOffset now, DateTimeOffset lastSound)
     {
         var wait = _services.Options.HailAnswerMs;
-        if (wait <= 0 || _unanswered.Length == 0 || _hailNudges >= MaxHailNudges || _phase == CallPhase.Voicemail ||
+        if (wait <= 0 || _hailNudges >= MaxHailNudges || _phase == CallPhase.Voicemail ||
             now < _playbackEndsAt || now < _tonesUntil || now - _hailNudgedAt < HailNudgeGap)
+        {
+            return null;
+        }
+
+        // Words come back about a second after they are said: a voice still without words after this long was missed.
+        // Sound that began while the assistant was playing may be its own echo.
+        if (_unheard.Last() is { } voice && now - voice.To >= TimeSpan.FromMilliseconds(wait + 1000) &&
+            voice.From > _playbackEndsAt + TimeSpan.FromMilliseconds(300))
+        {
+            _unheard.Clear();
+            _hailNudges++;
+            _hailNudgedAt = now;
+            _quietSince = now;
+            _services.Logger.LogInformation("Call {CallId}: a short voice on the line was not heard by the model (check {Check}); it is told to answer.", _callId, _hailNudges);
+            return "[Someone has just said something short on the line and is waiting; the words did not reach you. It is most likely a live person saying hello. " +
+                   "Speak right now. " + (_introduced
+                       ? "If this person may not have heard who is calling, say your first sentence again from the beginning (a greeting, that you are an AI assistant calling for your client, what the call is about); otherwise ask them in a few words to repeat.]"
+                       : "Say your first sentence from the beginning (a greeting, that you are an AI assistant calling for your client, what the call is about).]");
+        }
+
+        if (_unanswered.Length == 0)
         {
             return null;
         }

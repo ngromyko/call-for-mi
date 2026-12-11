@@ -832,7 +832,7 @@ public class GeminiCallBridgeTests
         Assert.Empty(Notes(harness));
 
         // No word that calls out to the line: it may be a queue message, the model decides.
-        await Hear(harness, "Czekam, proszę.", start.AddSeconds(6));
+        await Hear(harness, "Proszę chwileczkę.", start.AddSeconds(6));
         await SilentTurn(harness, start.AddSeconds(6.7));
         await harness.Bridge.TickAsync(start.AddSeconds(7));
         await harness.Bridge.TickAsync(start.AddSeconds(9));
@@ -859,7 +859,7 @@ public class GeminiCallBridgeTests
             new[]
             {
                 "remote:" + welcome,
-                "remote:Czekam, proszę.",
+                "remote:Proszę chwileczkę.",
                 "remote:Halo? Proszę.",
                 "assistant:Dzień dobry, jestem asystentem AI, dzwonię w imieniu pacjenta w sprawie zapisu na wizytę na NFZ."
             },
@@ -1076,6 +1076,54 @@ public class GeminiCallBridgeTests
         Assert.Single(Notes(harness));
     }
 
+    // 20 ms of a tone; a voice is imitated by a pitch that changes from frame to frame.
+    private static byte[] Tone(double hertz) =>
+        MuLaw.Encode(Enumerable.Range(0, 160).Select(index => (short)(6000 * Math.Sin(2 * Math.PI * hertz * index / 8000.0))).ToArray());
+
+    private static async Task Sound(Harness harness, DateTimeOffset from, double seconds, Func<int, double> hertz)
+    {
+        for (var frame = 0; frame < seconds * 50; frame++)
+        {
+            await harness.Bridge.OnPhoneAudioAsync(Tone(hertz(frame)), from.AddMilliseconds(frame * 20));
+        }
+    }
+
+    private static double Voice(int frame) => 200 + frame * 37 % 9 * 150;
+
+    [Fact]
+    public async Task A_voice_the_model_did_not_hear_is_answered()
+    {
+        await using var harness = await Harness.StartAsync();
+        var start = DateTimeOffset.UtcNow.AddSeconds(5);
+        await Hear(harness, "Rozmowy są nagrywane. Za chwilę nastąpi połączenie z recepcją.", start);
+        await SilentTurn(harness, start.AddSeconds(1));
+        await Sound(harness, start.AddSeconds(6), 1.5, Voice);
+        await harness.Bridge.TickAsync(start.AddSeconds(9));
+        Assert.Empty(Notes(harness));
+        await harness.Bridge.TickAsync(start.AddSeconds(10.2));
+        Assert.Contains("first sentence", Assert.Single(Notes(harness)));
+        // Once per piece of speech.
+        await harness.Bridge.TickAsync(start.AddSeconds(20));
+        Assert.Single(Notes(harness));
+    }
+
+    [Fact]
+    public async Task Ringing_long_recordings_and_transcribed_words_are_not_an_unheard_voice()
+    {
+        await using var harness = await Harness.StartAsync();
+        var start = DateTimeOffset.UtcNow.AddSeconds(5);
+        await Sound(harness, start, 1, _ => 425);
+        await harness.Bridge.TickAsync(start.AddSeconds(4.5));
+        await Sound(harness, start.AddSeconds(5), 1, _ => 425);
+        await harness.Bridge.TickAsync(start.AddSeconds(9.5));
+        await Sound(harness, start.AddSeconds(10), 9, Voice);
+        await harness.Bridge.TickAsync(start.AddSeconds(23));
+        await Sound(harness, start.AddSeconds(25), 1.5, Voice);
+        await Hear(harness, "Proszę czekać na połączenie.", start.AddSeconds(27.5));
+        await harness.Bridge.TickAsync(start.AddSeconds(31));
+        Assert.Empty(Notes(harness));
+    }
+
     [Fact]
     public async Task The_call_out_check_can_be_switched_off()
     {
@@ -1095,7 +1143,7 @@ public class GeminiCallBridgeTests
     [InlineData("Witamy. Rozmowy są nagrywane. Za chwilę nastąpi połączenie z rejestracją. Czekam, proszę. Halo? Proszę.", true)]
     [InlineData("Алло?", true)]
     [InlineData("HALLO", true)]
-    [InlineData("Czekam, proszę.", false)]
+    [InlineData("Czekam, proszę.", true)]
     [InlineData("Proszę czekać, wszyscy konsultanci są zajęci.", false)]
     [InlineData("Witamy. Rozmowy są nagrywane. Za chwilę nastąpi połączenie z rejestracją.", false)]
     [InlineData("Hello and welcome to Acme Dental. For appointments, press one.", false)]

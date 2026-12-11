@@ -84,6 +84,12 @@ already ended without a sound. At most two notes, 3 seconds apart, until the ass
 while keypad tones or the assistant's own words are still playing. It needs the line to go quiet, so on a line with
 constant loud noise it does not act.
 
+A voice the model did not hear: in a rehearsal (recorded welcome, 5 quiet seconds, "Czekam, proszę. Halo?") Gemini once
+neither transcribed nor answered the person for 27 seconds. `UnheardVoice` watches the sound itself: 0.3 to 6 seconds of
+changing pitch (ringing and menu tones keep one pitch), then `HailAnswerMs` + 1 second of quiet without any words from
+Gemini, and the model is told that someone is waiting. It shares the two-note limit above. The rehearsal scenario is
+`recorded-welcome`.
+
 Failures: if the Gemini session cannot open, or closes and cannot be resumed (up to 3 resumptions with the last
 `sessionResumptionUpdate` handle, also used on `goAway`), the bridge writes an `ai-error` line and hangs up: without
 Gemini nobody speaks on the line.
