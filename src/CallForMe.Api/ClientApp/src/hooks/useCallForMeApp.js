@@ -3,7 +3,7 @@ import { apiClient } from "../api/client.js";
 import { defaultAuth } from "../data/defaults.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { useMoney } from "./useMoney.js";
-import { isAdminPath, onHistoryView, showView, startHistory } from "../utils/routing.js";
+import { isAdminPath, onHistoryView, showView, openedByLanding, startHistory } from "../utils/routing.js";
 import { syncPush } from "../utils/device.js";
 import { isInAppBrowser } from "../utils/inAppBrowser.js";
 import { startFacebookRedirect, takeFacebookRedirect } from "../utils/facebookLogin.js";
@@ -67,7 +67,7 @@ export function useCallForMeApp() {
   const { t, locale } = useI18n();
   const { toast, toastType, showToast } = useToast();
   const [mobileView, setMobileView] = useState(() => {
-    const view = isAdminPath() ? "admin" : storedMobileView();
+    const view = isAdminPath() ? "admin" : openedByLanding() ? "history" : storedMobileView();
     startHistory(view);
     return view;
   });

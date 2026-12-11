@@ -46,6 +46,45 @@ test.describe("Landing page", () => {
     await expect(dialog.locator('[name="phoneNumber"]')).toHaveValue("+48 123 456 789");
   });
 
+  test("Back from the call form returns to the landing page; its close button stays in the app", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("callforme_selected_view", "account")); // they were on another screen before
+    await page.goto("/?lang=ru");
+    const start = async () => {
+      await page.locator("#task").fill(TASK);
+      await page.locator("#start button[type=submit]").click();
+      await expect(newCallDialog(page)).toBeVisible();
+      await page.waitForTimeout(300);
+    };
+    await start();
+    await page.goBack();
+    await expect(page.locator("#task")).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe("/welcome");
+
+    await start();
+    await newCallDialog(page).getByRole("button", { name: "Закрыть" }).first().click();
+    await expect(newCallDialog(page)).toBeHidden();
+    await page.waitForTimeout(700);
+    await expect(page.locator("#root .app-shell")).toBeVisible();
+    // A form opened in the app itself closes on Back, as before; the next Back leads to the landing page.
+    await page.getByRole("button", { name: endsWith("Новый звонок") }).filter({ visible: true }).first().click();
+    await expect(newCallDialog(page)).toBeVisible();
+    await page.waitForTimeout(300);
+    await page.goBack();
+    await expect(newCallDialog(page)).toBeHidden();
+    await expect(page.locator("#root .app-shell")).toBeVisible();
+    await page.goBack();
+    await expect(page.locator("#task")).toBeVisible();
+  });
+
+  test("Back from sign-in opened by the landing page returns there", async ({ page }) => {
+    await page.goto("/?lang=ru");
+    await page.locator('[data-app="signin"]').click();
+    await expect(signUpWindow(page)).toBeVisible();
+    await page.waitForTimeout(300);
+    await page.goBack();
+    await expect(page.locator("#task")).toBeVisible();
+  });
+
   test("an empty task stays on the page with a hint", async ({ page }) => {
     await page.goto("/?lang=en");
     await page.locator("#start button[type=submit]").click();
@@ -55,6 +94,7 @@ test.describe("Landing page", () => {
 
   test("a reload in the app stays in the app", async ({ page }) => {
     await page.goto("/?lang=en");
+    await page.locator("summary", { hasText: "many places" }).click();
     await page.locator('[data-app="app"]').click();
     const newCall = page.getByRole("button", { name: endsWith("New call") }).filter({ visible: true }).first();
     await expect(newCall).toBeVisible();
@@ -116,6 +156,18 @@ test.describe("Landing page", () => {
       await page.goto("/");
       await expect(page.locator("#root .app-shell")).toBeVisible();
       expect(new URL(page.url()).search).toBe("");
+    });
+  });
+
+  test.describe("in Berlin", () => {
+    test.use({ timezoneId: "Europe/Berlin" });
+
+    test("the price of a minute is in the visitor's money, never in credits", async ({ page }) => {
+      await page.goto("/welcome?lang=ru");
+      await expect(page.locator("#minute")).toHaveText(/^0,\d\d\s€$/);
+      await page.locator("#langs").selectOption("en");
+      await expect(page.locator("#minute")).toHaveText(/^€0\.\d\d$/);
+      expect(await page.locator("body").innerText()).not.toMatch(/credit/i);
     });
   });
 

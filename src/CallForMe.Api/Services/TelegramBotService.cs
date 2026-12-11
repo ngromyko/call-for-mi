@@ -309,7 +309,7 @@ public sealed class TelegramBotService : BackgroundService
           callLanguage: BCP-47 language of the people being called (e.g. pl-PL) or null to pick it from the number.
         - "answer_call": a call is live and the user's message is an answer or instruction for the assistant on the line; put it in "message".
         - "end_call": the user asks to hang up the live call.
-        Calls cost credits (about 0.5 credits per minute). If the balance is below 1 credit, do not start a call: tell the user to top up on {SiteUrlStatic()} (Wallet).
+        Calls are paid from the balance in US dollars (about {CallPricing.CreditsPerMinuteUsd} USD per minute to most countries). If the balance is below 1 USD, do not start a call: tell the user to top up on {SiteUrlStatic()} (Wallet).
         Secret codes (PIN, passwords) are never sent through the chat: the user enters them on the site.
         Do not promise what the assistant cannot do (it cannot send documents, pay, or visit places).
         """;
@@ -317,7 +317,7 @@ public sealed class TelegramBotService : BackgroundService
     private static string BotInput(Conversation conversation, decimal? balance, JsonObject? live, int freeCallSeconds = 0)
     {
         var builder = new StringBuilder();
-        builder.AppendLine($"Balance: {(balance is null ? "unknown" : balance.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))} credits.");
+        builder.AppendLine($"Balance: {(balance is null ? "unknown" : balance.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))} USD.");
         if (freeCallSeconds > 0)
         {
             // The free first call needs no balance: without this line the rule about topping up would refuse it.
@@ -551,7 +551,7 @@ public sealed record BotTexts(
         "Звоню!",
         "Передал ассистенту.",
         "Кладу трубку.",
-        balance => balance is null ? "Не удалось узнать баланс." : $"Баланс: {balance:0.##} кредитов (≈ {Math.Floor(balance.Value / 0.5m)} мин разговора). Пополнить: callforme.xyz → Кошелёк",
+        balance => balance is null ? "Не удалось узнать баланс." : $"Баланс: ${balance:0.00} (≈ {Math.Floor(balance.Value / CallPricing.CreditsPerMinuteUsd)} мин разговора). Пополнить: callforme.xyz → Кошелёк",
         error => "Не удалось начать звонок" + (string.IsNullOrWhiteSpace(error) ? "." : $": {error}"),
         url => $"Следить за разговором вживую: {url}");
 
@@ -565,7 +565,7 @@ public sealed record BotTexts(
         Calling = "Телефоную!",
         Passed = "Передав асистенту.",
         Ending = "Кладу слухавку.",
-        Balance = balance => balance is null ? "Не вдалося дізнатися баланс." : $"Баланс: {balance:0.##} кредитів (≈ {Math.Floor(balance.Value / 0.5m)} хв розмови). Поповнити: callforme.xyz → Гаманець",
+        Balance = balance => balance is null ? "Не вдалося дізнатися баланс." : $"Баланс: ${balance:0.00} (≈ {Math.Floor(balance.Value / CallPricing.CreditsPerMinuteUsd)} хв розмови). Поповнити: callforme.xyz → Гаманець",
         CallFailed = error => "Не вдалося почати дзвінок" + (string.IsNullOrWhiteSpace(error) ? "." : $": {error}"),
         WatchOnSite = url => $"Стежити за розмовою наживо: {url}"
     };
@@ -580,7 +580,7 @@ public sealed record BotTexts(
         Calling = "Calling!",
         Passed = "Passed it on to the assistant.",
         Ending = "Hanging up.",
-        Balance = balance => balance is null ? "Couldn't get your balance." : $"Balance: {balance:0.##} credits (≈ {Math.Floor(balance.Value / 0.5m)} min of calls). Top up: callforme.xyz → Wallet",
+        Balance = balance => balance is null ? "Couldn't get your balance." : $"Balance: ${balance:0.00} (≈ {Math.Floor(balance.Value / CallPricing.CreditsPerMinuteUsd)} min of calls). Top up: callforme.xyz → Wallet",
         CallFailed = error => "Couldn't start the call" + (string.IsNullOrWhiteSpace(error) ? "." : $": {error}"),
         WatchOnSite = url => $"Follow the call live: {url}"
     };
@@ -595,7 +595,7 @@ public sealed record BotTexts(
         Calling = "Dzwonię!",
         Passed = "Przekazałem asystentowi.",
         Ending = "Rozłączam.",
-        Balance = balance => balance is null ? "Nie udało się sprawdzić salda." : $"Saldo: {balance:0.##} kredytów (≈ {Math.Floor(balance.Value / 0.5m)} min rozmów). Doładuj: callforme.xyz → Portfel",
+        Balance = balance => balance is null ? "Nie udało się sprawdzić salda." : $"Saldo: ${balance:0.00} (≈ {Math.Floor(balance.Value / CallPricing.CreditsPerMinuteUsd)} min rozmów). Doładuj: callforme.xyz → Portfel",
         CallFailed = error => "Nie udało się rozpocząć połączenia" + (string.IsNullOrWhiteSpace(error) ? "." : $": {error}"),
         WatchOnSite = url => $"Śledź rozmowę na żywo: {url}"
     };

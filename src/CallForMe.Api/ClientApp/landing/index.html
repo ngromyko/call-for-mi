@@ -52,19 +52,17 @@
 @font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(./assets/manrope-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 
 :root{
-  --deep:#4a1fc4;      /* the ad's background */
-  --glow:#7c48ec;      /* the ad's light spot */
-  --violet:#7650c4;    /* the app's button */
-  --violet-ink:#5a34b0;
-  --yellow:#ffd83d;    /* the assistant's voice */
+  --deep:#4a1fc4;      /* the brand's ground: first screen, sample call, last block */
+  --glow:#7c48ec;      /* the light spot in it */
+  --panel:#3a179f;     /* a dark panel on violet: the call's window, the footer */
+  --press:#5a2bd8;     /* everything one can press on a light ground */
+  --yellow:#ffd83d;    /* the assistant's voice, and the sticker about the free call; nothing else */
   --ink:#1c1828;
   --muted:#5d586d;
-  --paper:#f4f2f9;     /* the app's page */
-  --soft:#efe8fb;
+  --paper:#f4f2f9;     /* the only light ground */
   --line:#e0dbec;
-  --green:#167a49;
+  --green:#167a49;     /* done, free */
   --red:#b8323a;
-  --press:#5a2bd8;     /* the main button */
   --pad:20px;
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -88,6 +86,8 @@ a{color:inherit}
 .brand{display:inline-flex;align-items:center;gap:9px;min-height:44px;margin-right:auto;font-weight:800;font-size:18px;letter-spacing:-.01em;text-decoration:none}
 .brand img{width:34px;height:34px;border-radius:10px;background:#fff}
 .langs{appearance:none;-webkit-appearance:none;min-height:44px;padding:0 38px 0 18px;border:0;border-radius:999px;color:#fff;font:700 16px/1 inherit;font-family:inherit;cursor:pointer;background:#ffffff24 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 2 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 16px center}
+.enter{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;font-size:15px;font-weight:700;text-decoration:none}
+.enter:hover{text-decoration:underline;text-underline-offset:3px}
 .langs option{color:#1c1828;background:#fff}
 
 .nb{white-space:nowrap}
@@ -95,23 +95,24 @@ a{color:inherit}
 .pitch h1{font-size:clamp(35px,10.6vw,48px);line-height:1.02;font-weight:800;letter-spacing:-.04em;text-wrap:balance}
 .pitch .sub{margin-top:12px;font-size:16.5px;line-height:1.4;font-weight:600;max-width:34ch;text-wrap:pretty}
 
-/* The robot holds the form: it looks over the card's corner and says hello in Polish. */
+/* The robot looks over the corner of the form; where there is room (a wide screen), it says hello in Polish. */
 .cardwrap{position:relative;margin-top:74px}
 .bot{position:absolute;right:-8px;top:-70px;width:100px;height:100px;pointer-events:none}
 .bot img{position:relative;width:100%;height:100%}
 .bot i{position:absolute;inset:4%;border:2px solid #ffffff66;border-radius:50%;opacity:0}
 .hello{position:absolute;right:96px;top:-58px;padding:6px 12px 7px;border-radius:16px 16px 4px 16px;background:var(--yellow);color:var(--ink);font-size:15px;line-height:1.2;font-weight:800;white-space:nowrap;transform-origin:100% 100%}
 .hello small{display:none}
+.cardwrap .hello{display:none}
 
-.card{position:relative;z-index:1;padding:30px 18px 18px;border-radius:26px;background:#fff;color:var(--ink);box-shadow:0 22px 56px #1d075a59}
-.sticker{position:absolute;left:14px;top:-15px;padding:5px 13px 6px;border-radius:10px;background:var(--ink);color:var(--yellow);font-size:15px;font-weight:800;letter-spacing:-.01em;transform:rotate(-2deg);box-shadow:0 4px 12px #1d075a40}
+.card{position:relative;z-index:1;padding:30px 18px 18px;border-radius:24px;background:#fff;color:var(--ink);box-shadow:0 22px 56px #1d075a59}
+.sticker{position:absolute;left:18px;top:-15px;padding:5px 13px 6px;border-radius:999px;background:var(--yellow);font-size:14.5px;font-weight:800;letter-spacing:-.01em}
 .field{display:block}
 .field > span{display:block;margin-bottom:5px;font-size:14px;font-weight:700;color:var(--muted)}
 .field textarea,.field input{display:block;width:100%;border:2px solid transparent;border-radius:16px;background:var(--paper);padding:11px 14px;font-size:17px;font-weight:700;line-height:1.35}
 .field textarea{min-height:82px;resize:none}
 .field input{min-height:50px}
 .field textarea::placeholder,.field input::placeholder{color:#6b6680;font-weight:600;opacity:1}
-.field textarea:focus,.field input:focus{outline:none;border-color:var(--violet);box-shadow:none;background:#fff}
+.field textarea:focus,.field input:focus{outline:none;border-color:var(--press);box-shadow:none;background:#fff}
 .field textarea[aria-invalid="true"]{border-color:var(--red)}
 .field textarea.flash{animation:flash .9s ease-out}
 .err{margin-top:6px;font-size:14px;font-weight:700;color:var(--red)}
@@ -119,26 +120,24 @@ a{color:inherit}
 .chips{display:flex;gap:8px;margin:8px -18px 10px;padding:0 18px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:999px;background:#fff;font-size:14.5px;font-weight:700;cursor:pointer}
-.chips button:hover{border-color:var(--violet);background:var(--soft)}
-.go{display:block;width:100%;min-height:58px;margin-top:12px;border:0;border-radius:18px;background:var(--press);color:#fff;font-size:19px;font-weight:800;letter-spacing:-.01em;cursor:pointer;box-shadow:0 8px 20px #5a2bd859;transition:transform .12s,background-color .12s}
+.chips button:hover{border-color:var(--press);background:var(--paper)}
+.go{display:block;width:100%;min-height:58px;margin-top:12px;border:0;border-radius:16px;background:var(--press);color:#fff;font-size:19px;font-weight:800;letter-spacing:-.01em;cursor:pointer;transition:transform .12s,background-color .12s}
 .go:hover{background:#4a1fc4}
 .go:active{transform:scale(.98)}
-.have{text-align:center;font-size:14.5px;font-weight:700;color:var(--violet-ink)}
-.have a{display:inline-flex;align-items:center;min-height:44px;text-underline-offset:3px}
 .terms{margin-top:10px;font-size:13.5px;line-height:1.4;color:var(--muted);text-align:center;text-wrap:balance}
 
-.facts{display:grid;gap:8px;margin-top:22px;font-size:15px;font-weight:700}
-.facts li{display:flex;align-items:center;gap:10px}
-.facts svg{flex:none;width:22px;height:22px;padding:4px;border-radius:50%;background:var(--yellow)}
+.facts{display:grid;gap:6px;margin-top:20px;font-size:14.5px;font-weight:600;color:#ffffffd9}
+.facts li{display:flex;align-items:center;gap:8px}
+.facts svg{flex:none;width:16px;height:16px}
 
 /* ---------- the sample call: the centrepiece ---------- */
 .sample{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding-top:30px;padding-bottom:56px}
-.sample h2,.sec h2,.last h2{font-size:clamp(29px,8vw,44px);line-height:1.06;font-weight:800;letter-spacing:-.032em;text-wrap:balance}
-.tag{display:inline-block;margin-bottom:12px;padding:3px 11px 4px;border-radius:999px;background:#fff;color:var(--ink);font-size:13.5px;font-weight:800}
-.sample .about p{margin-top:12px;max-width:44ch;font-weight:600}
+.sample h2,.sec h2,.last h2{font-size:clamp(27px,7.4vw,42px);line-height:1.08;font-weight:800;letter-spacing:-.032em;text-wrap:balance}
+.tag{display:block;margin-bottom:8px;font-size:13.5px;font-weight:800;color:#ffffffb3}
+.sample .about p:last-child{margin-top:12px;max-width:44ch;font-weight:600}
 
-.call{max-width:560px;border-radius:28px;background:#2a0e86;box-shadow:inset 0 0 0 1.5px #ffffff2e,0 30px 70px #1d075a66}
-.call-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:28px 28px 0 0;background:#2a0e86;box-shadow:inset 0 1.5px 0 #ffffff2e,inset 1.5px 0 0 #ffffff2e,inset -1.5px 0 0 #ffffff2e,0 1px 0 #ffffff24}
+.call{max-width:560px;border-radius:24px;background:var(--panel)}
+.call-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:24px 24px 0 0;background:var(--panel)}
 .call-top img{width:40px;height:40px;border-radius:50%;background:#fff}
 .call-top div{margin-right:auto;line-height:1.25}
 .call-top b{display:block;font-size:15.5px;font-weight:800}
@@ -146,14 +145,14 @@ a{color:inherit}
 .call-top time{font-variant-numeric:tabular-nums;font-weight:700;color:#fff}
 .wave{display:flex;align-items:center;gap:3px;height:28px}
 .wave i{width:3px;height:26px;border-radius:2px;background:var(--yellow);transform:scaleY(.18)}
-.call-body{display:grid;gap:12px;padding:16px 14px 16px}
+.call-body{display:grid;gap:12px;padding:6px 14px 16px}
 .b{border-radius:22px;padding:12px 15px 13px;color:var(--ink);font-size:17px;line-height:1.3;font-weight:800}
 .b .who{margin-bottom:3px;font-size:13px;font-weight:700;color:#4b4560}
 .b .tr{margin-top:9px;padding-top:9px;border-top:1.5px solid #0000001f;font-size:15.5px;font-weight:600}
 .b.them{margin-right:24px;background:#fff;border-bottom-left-radius:6px}
 .b.ai{margin-left:24px;background:var(--yellow);border-bottom-right-radius:6px}
 .sys{justify-self:center;padding:5px 13px;border-radius:999px;background:#ffffff24;font-size:13.5px;font-weight:700;text-align:center}
-.you{justify-self:end;max-width:88%;padding:9px 14px 10px;border:1.5px dashed #ffffffb3;border-radius:18px 18px 6px 18px;font-size:16px;font-weight:800}
+.you{justify-self:end;max-width:88%;padding:9px 14px 10px;background:#ffffff24;border-radius:18px 18px 6px 18px;font-size:16px;font-weight:800}
 .you small{display:block;font-size:13px;font-weight:600;color:#e6dcff}
 .result{margin-top:4px;padding:15px 16px 16px;border-radius:22px;background:#fff;color:var(--ink)}
 .result .ok{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:800;color:var(--green)}
@@ -161,10 +160,14 @@ a{color:inherit}
 .result strong{display:block;margin-top:8px;font-size:21px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
 .result p{margin-top:6px;font-size:15px;color:var(--muted)}
 .after{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;max-width:560px;margin-top:18px}
-.btn-y{display:inline-grid;place-items:center;min-height:56px;padding:0 24px;border-radius:18px;background:var(--yellow);color:var(--ink);font-size:18px;font-weight:800;letter-spacing:-.01em;text-decoration:none;text-align:center;transition:transform .12s}
-.btn-y:hover{background:#ffe266}
-.btn-y:active{transform:scale(.98)}
-.after .btn-y{flex:1 1 240px}
+.btn{display:inline-grid;place-items:center;min-height:56px;padding:0 24px;border-radius:16px;background:var(--press);color:#fff;font-size:18px;font-weight:800;letter-spacing:-.01em;text-decoration:none;text-align:center;transition:transform .12s,background-color .12s}
+.btn:hover{background:var(--deep)}
+.btn:active{transform:scale(.98)}
+.btn.white{background:#fff;color:var(--press)}
+.btn.white:hover{background:#efe8fb}
+.btn.line-only{background:none;color:var(--press);border:1.5px solid var(--press)}
+.btn.line-only:hover{background:#efe8fb}
+.after .btn{flex:1 1 240px}
 
 /* The call plays once when it comes into view: lines wait dimmed, then light up word by word, as in the ad.
    Only opacity and transform change, so a phone's in-app browser keeps up. Without JS or with reduced motion
@@ -182,86 +185,62 @@ a{color:inherit}
 .live .call-top img{animation:bob .9s ease-in-out infinite alternate}
 
 /* ---------- light part: the app's paper ---------- */
-.sec{padding:48px 0}
-.sec + .sec:not(.pay):not(.biz){padding-top:8px}
-.find{background:var(--soft)}
-.find + .sec,.pay + .sec{padding-top:48px !important}
+.sec{padding:56px 0 0}
+.sec.end{padding-bottom:56px}
 .sec .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .sec h2 + p,.lede{color:var(--muted);max-width:52ch}
 .sec .head{display:grid;gap:12px;align-content:start}
 
-.asks{border-radius:22px;background:#fff;overflow:hidden;border:1px solid var(--line)}
+.asks{border-radius:24px;background:#fff;overflow:hidden;border:1px solid var(--line)}
 .asks button{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;width:100%;min-height:64px;padding:14px 16px 15px;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer}
 .asks li:first-child button{border-top:0}
-.asks button:hover{background:var(--soft)}
-.asks b{grid-column:1;justify-self:start;margin-bottom:4px;padding:1px 8px 2px;border-radius:7px;background:var(--yellow);font-size:13.5px;font-weight:800}
+.asks button:hover{background:var(--paper)}
+.asks b{grid-column:1;justify-self:start;font-size:13px;font-weight:800;color:var(--muted)}
 .asks span{grid-column:1;font-size:16.5px;font-weight:700;line-height:1.35;letter-spacing:-.005em}
-.asks i{grid-column:2;grid-row:1 / span 2;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--soft);color:var(--press)}
+.asks i{grid-column:2;grid-row:1 / span 2;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--paper);color:var(--press)}
 .asks i svg{width:16px;height:16px}
 .aside{margin-top:14px;font-size:14.5px;color:var(--muted);max-width:60ch}
 
-.steps{display:grid;gap:20px;counter-reset:s}
-.steps li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:2px 12px}
-.steps li::before{content:counter(s);grid-row:1 / span 2;font-size:48px;line-height:.9;font-weight:800;letter-spacing:-.04em;color:var(--press)}
-.steps h3{font-size:18px;line-height:1.3;font-weight:800;letter-spacing:-.01em}
-.steps p{grid-column:2;color:var(--muted)}
-
-.pay{background:var(--yellow)}
-.pay .lede{color:var(--ink);font-weight:600}
-.prices{padding:4px 18px;border-radius:22px;background:#fff}
+.prices{padding:4px 18px;border-radius:24px;background:#fff;border:1px solid var(--line)}
 .prices div{display:flex;align-items:center;gap:10px;padding:15px 0}
-.prices div + div{border-top:1.5px dashed var(--line)}
+.prices div + div{border-top:1px solid var(--line)}
 .prices dt{font-weight:700}
 .prices dt small{display:block;font-size:13.5px;color:var(--muted);font-weight:600}
 .prices dd{margin-left:auto;font-size:25px;font-weight:800;letter-spacing:-.025em;white-space:nowrap;text-align:right}
 .prices .free dd{color:var(--green)}
-.fine{margin-top:14px;display:grid;gap:8px;font-size:15px;font-weight:600;max-width:60ch}
-.btn-v{display:inline-grid;place-items:center;min-height:56px;margin-top:18px;padding:0 24px;border-radius:18px;background:var(--ink);color:#fff;font-size:18px;font-weight:800;text-decoration:none;text-align:center}
-.btn-v:hover{background:#322b47}
+.fine{margin-top:14px;display:grid;gap:6px;font-size:14.5px;color:var(--muted);max-width:60ch}
+.pay .btn{margin-top:18px}
 
-.doubts{display:grid;gap:22px;margin-bottom:22px}
-.doubts h3{font-size:20px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
-.doubts p{margin-top:6px;color:#454154;max-width:62ch}
-.doubts a{display:inline-block;padding:10px 0;margin-right:16px;font-weight:700;color:var(--violet-ink)}
 .faq details{border-top:1px solid var(--line)}
 .faq details:last-child{border-bottom:1px solid var(--line)}
 .faq summary{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:56px;padding:12px 2px;font-size:17px;line-height:1.3;font-weight:800;letter-spacing:-.01em;cursor:pointer;list-style:none}
 .faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:"";flex:none;width:12px;height:12px;margin-right:4px;border-right:2.5px solid var(--violet);border-bottom:2.5px solid var(--violet);transform:translateY(-3px) rotate(45deg);transition:transform .16s}
+.faq summary::after{content:"";flex:none;width:12px;height:12px;margin-right:4px;border-right:2.5px solid var(--press);border-bottom:2.5px solid var(--press);transform:translateY(-3px) rotate(45deg);transition:transform .16s}
 .faq details[open] summary::after{transform:translateY(3px) rotate(-135deg)}
 .faq details p{padding:0 2px 14px;color:#454154;max-width:62ch}
 .faq details p + p{margin-top:-4px}
-.doubts a,.firms a,.foot a{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}
-
-.firms{padding:22px 18px;border-radius:22px;background:var(--soft)}
-.firms h2{font-size:22px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
-.firms p{margin-top:8px;max-width:62ch;color:#3d3850}
-.firms a{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;font-weight:800;color:var(--violet-ink)}
-.sec.biz{padding:0 0 48px}
+.faq a{display:inline-block;padding:10px 0;margin-right:16px;font-weight:700;color:var(--press)}
+.faq a,.foot a{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}
 
 .last{color:#fff;background:radial-gradient(700px 520px at 50% 110%,var(--glow),var(--deep) 78%) var(--deep);text-align:center;overflow:hidden}
 .last .wrap{display:grid;justify-items:center;padding-top:52px}
 .last p{margin-top:10px;font-weight:600;max-width:32ch;text-wrap:balance}
-.last .btn-y{margin-top:22px;padding:0 34px}
+.last .btn{margin-top:22px;padding:0 34px}
 .bye{position:relative;margin-top:30px;margin-bottom:-38px}
 .bye img{width:210px;height:210px}
 .last .bye .hello{right:auto;left:calc(100% - 62px);top:14px;margin:0;max-width:none;border-radius:16px 16px 16px 4px;text-align:left;font-weight:800;text-wrap:nowrap}
 .bye .hello small{display:block;margin-top:4px;padding-top:4px;border-top:1.5px solid #0000001f;font-size:13px;font-weight:600}
 
-.foot{background:#35148f;color:#fff;font-size:14.5px}
+.foot{background:var(--panel);color:#fff;font-size:14.5px}
 .foot .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 .foot span{margin-right:auto;font-weight:800}
 .foot a{display:inline-flex;align-items:center;min-height:44px}
 
 .find .wrap{gap:22px}
-.notes{display:grid;gap:8px;margin-top:6px;font-size:15px;color:var(--muted)}
-.notes li{padding-left:16px;position:relative}
-.notes li::before{content:"";position:absolute;left:0;top:.62em;width:7px;height:7px;border-radius:50%;background:var(--press)}
-.find .btn-v{margin-top:0;background:var(--press)}
-.find .btn-v:hover{background:var(--deep)}
-.finder{padding:16px 14px 16px;border-radius:28px;background:#fff;box-shadow:0 1px 2px #261a500d,0 18px 44px #261a5017}
-.eg{display:table;margin-bottom:12px;padding:3px 10px 4px;border-radius:999px;background:var(--ink);color:#fff;font-size:13px;font-weight:700}
-.fq{margin-left:24px;padding:11px 14px 12px;border-radius:20px 20px 6px 20px;background:var(--soft);font-size:16.5px;line-height:1.35;font-weight:800}
+.note{margin-top:2px;font-size:14.5px;color:var(--muted);max-width:52ch}
+.finder{padding:16px 14px;border-radius:24px;background:#fff;border:1px solid var(--line)}
+.eg{margin-bottom:12px;font-size:13px;font-weight:600;color:var(--muted)}
+.fq{margin-left:24px;padding:11px 14px 12px;border-radius:20px 20px 6px 20px;background:var(--paper);font-size:16.5px;line-height:1.35;font-weight:800}
 .fq small{display:block;font-size:13px;font-weight:600;color:var(--muted)}
 .fcols{display:grid;gap:16px;margin-top:14px}
 .fstat{font-size:14px;font-weight:700;color:var(--muted)}
@@ -274,20 +253,19 @@ a{color:inherit}
 .places input:checked + .box svg{opacity:1}
 .places input:focus-visible + .box{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 6px var(--yellow)}
 .places label:has(input:not(:checked)){background:var(--paper);border-style:dashed}
-.places label:has(input:not(:checked)) .pt,.places label:has(input:not(:checked)) .pi{opacity:.55}
+.places label:has(input:not(:checked)) .pt{opacity:.55}
 .places .box.tap{transform:scale(.8)}
-.pi{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--soft);color:var(--violet-ink);font-weight:800}
 .pt{display:grid;font-size:13.5px;line-height:1.35;color:var(--muted);min-width:0}
 .pt b{font-size:15.5px;font-weight:800;color:var(--ink)}
 .frun{display:flex;align-items:center;justify-content:center;gap:.3em;min-height:50px;margin-top:12px;border-radius:16px;background:var(--press);color:#fff;font-size:16.5px;font-weight:800}
 .hist{display:grid;gap:8px;align-content:start}
 .hl{font-size:14px;font-weight:700;color:var(--muted)}
-.res{display:grid;gap:2px;padding:11px 14px 12px;border-radius:18px;background:var(--paper);border-left:5px solid var(--green);font-size:15.5px;line-height:1.35;font-weight:600}
+.res{display:grid;gap:2px;padding:11px 14px 12px;border-radius:18px;background:var(--paper);font-size:15.5px;line-height:1.35;font-weight:600}
 .res[hidden]{display:none}
 .res b{font-size:13.5px;font-weight:800;color:var(--muted)}
 
 /* Links to the pages about each kind of call and country; one block per language, the page's own is shown. */
-.more{background:#35148f;color:#fff;font-size:14.5px}
+.more{background:var(--panel);color:#fff;font-size:14.5px}
 .more .wrap{display:grid;gap:18px;padding-top:34px;padding-bottom:22px}
 .more h2{font-size:15px;font-weight:800;letter-spacing:0;line-height:1.4}
 .more ul{display:flex;flex-wrap:wrap;gap:0 18px}
@@ -309,6 +287,12 @@ a{color:inherit}
 .bar a{flex:1;display:grid;place-items:center;min-height:48px;padding:0 14px;border-radius:15px;background:var(--press);color:#fff;font-size:16.5px;font-weight:800;text-decoration:none}
 .has-bar .foot .wrap{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
 
+@media (max-width:350px){
+  .top{gap:4px}
+  .brand{font-size:16px;gap:6px}
+  .langs{padding:0 30px 0 12px;font-size:14.5px;background-position:right 10px center}
+}
+
 @media (min-width:900px){
   :root{--pad:32px}
   .top{padding-top:18px}
@@ -317,37 +301,28 @@ a{color:inherit}
   .pitch .sub{margin-top:24px;max-width:28ch;font-size:23px;line-height:1.35}
   .cardwrap{grid-column:2;grid-row:1 / span 2;margin-top:110px}
   .bot{right:-18px;top:-128px;width:180px;height:180px}
+  .cardwrap .hello{display:block}
   .hello{right:168px;top:-98px;padding:9px 16px 10px;font-size:19px;border-radius:20px 20px 5px 20px}
   .hello small{display:block;margin-top:5px;padding-top:5px;border-top:1.5px solid #0000001f;font-size:14.5px;font-weight:600}
   .card{padding:38px 28px 26px;border-radius:30px}
-  .sticker{left:24px;top:-17px;font-size:16.5px}
+  .sticker{left:28px;top:-17px;font-size:16px}
   .chips{flex-wrap:wrap;margin:8px 0 12px;padding:0;overflow:visible}
-  .facts{margin-top:30px;font-size:17px;gap:10px;align-self:start}
+  .facts{margin-top:28px;font-size:16.5px;gap:8px;align-self:start}
   .sample{grid-template-columns:minmax(0,1fr) minmax(0,560px);column-gap:64px;padding-top:48px;padding-bottom:104px}
   .sample .about{position:sticky;top:40px;align-self:start}
-  .sample .about p{font-size:19px}
+  .sample .about p:last-child{font-size:19px}
   .sample .stagecol{grid-column:2}
-  .sec{padding:80px 0}
-  .sec + .sec:not(.pay):not(.biz){padding-top:0}
-  .find + .sec,.pay + .sec{padding-top:80px !important}
+  .sec{padding:88px 0 0}
+  .sec.end{padding-bottom:88px}
   .find .wrap{grid-template-columns:340px minmax(0,1fr);row-gap:22px}
   .find .finder{grid-column:2;grid-row:1 / span 2}
   .find .fcta{grid-column:1;grid-row:2;align-self:start}
   .find .head{align-self:end}
   .sec .wrap{grid-template-columns:300px minmax(0,1fr);gap:64px}
-  .sec.biz .wrap{grid-template-columns:1fr}
-  .sec.biz{padding:0 0 80px}
-  .firms{padding:30px 32px}
   .finder{padding:24px}
   .fcols{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px}
   .fq{margin-left:0;max-width:30em}
   .hist{padding-top:0}
-  .steps{grid-template-columns:repeat(3,1fr);gap:32px}
-  .steps li{grid-template-columns:1fr;gap:8px}
-  .steps li::before{font-size:72px;grid-row:auto}
-  .steps p{grid-column:1}
-  .doubts{gap:28px}
-  .doubts h3{font-size:23px}
   .last .wrap{padding-top:88px}
   .bye img{width:280px;height:280px}
   .bye .hello{font-size:19px;padding:9px 16px 10px}
@@ -379,6 +354,7 @@ a{color:inherit}
 <div class="stage">
   <header class="wrap top">
     <a class="brand" href="/welcome"><img src="/brand-mark.webp?v=1" alt="" width="34" height="34">CallForMe</a>
+    <a class="enter" href="/?signin=1" data-app="signin" data-i="enter">Войти</a>
     <select class="langs" id="langs" aria-label="Язык страницы" data-al="langs">
       <option value="ru" lang="ru">Русский</option>
       <option value="uk" lang="uk">Українська</option>
@@ -419,22 +395,20 @@ a{color:inherit}
       </label>
       <button class="go" type="submit" data-i="go">Позвонить за меня</button>
       <p class="terms" data-i="terms">До 3 минут бесплатно. Перед звонком попросим войти через Google, Facebook или Telegram.</p>
-      <p class="have"><a href="/?signin=1" data-app="signin" data-i="have">Уже есть аккаунт? Войти</a></p>
     </form>
     </div>
 
     <ul class="facts">
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="#1c1828" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg><span data-i="f1">Ассистент сразу говорит, что он ИИ</span></li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="#1c1828" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg><span data-i="f2">Вы видите разговор и можете вмешаться</span></li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="#1c1828" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg><span data-i="f3">Аудио звонка не записывается</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg><span data-i="f1">Ассистент сразу говорит, что он ИИ</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg><span data-i="f2">Вы видите разговор и можете вмешаться</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg><span data-i="f3">Аудио звонка не записывается</span></li>
     </ul>
   </section>
 
   <section class="wrap sample" aria-labelledby="h-sample">
     <div class="about">
-      <span class="tag" data-i="tag">Пример звонка</span>
+      <p class="tag" data-i="tag">Пример звонка</p>
       <h2 id="h-sample" data-i="h_sample">Вы читаете разговор, пока он идёт</h2>
-      <p data-i="s_task">Задача была такая: узнать свободное время в поликлинике и попросить подтверждение по SMS.</p>
       <p data-i="s_note">Каждая фраза приходит с переводом. Нужно что-то решить? Пишете ответ, и ассистент говорит его за вас.</p>
     </div>
     <div class="stagecol">
@@ -459,7 +433,7 @@ a{color:inherit}
         </div>
       </div>
       <div class="after">
-        <a class="btn-y" href="#start" data-i="s_cta">Попробовать на своём звонке</a>
+        <a class="btn white" href="#start" data-i="s_cta">Попробовать на своём звонке</a>
       </div>
     </div>
   </section>
@@ -471,11 +445,7 @@ a{color:inherit}
     <div class="head">
       <h2 id="h-find" data-i="h_find">Не знаете, куда звонить? Ассистент найдёт сам</h2>
       <p data-i="find_p">Напишите, что ищете и что спросить. ИИ найдёт в интернете места с телефонами. Вы оставите нужные, и ассистент позвонит в каждое с одним и тем же вопросом.</p>
-      <ul class="notes">
-        <li data-i="find_n1">Один поиск приносит до 8 мест. Кнопка «Найти ещё» добавит другие.</li>
-        <li data-i="find_n2">Итог каждого звонка появляется в истории.</li>
-        <li data-i="find_n3">Каждый звонок оплачивается поминутно. Бесплатный первый звонок покрывает один из них.</li>
-      </ul>
+      <p class="note" data-i="find_n3">Каждый звонок оплачивается поминутно. Бесплатный первый звонок покрывает один из них.</p>
     </div>
     <div class="finder" id="finder">
       <p class="eg" data-i="find_eg">Пример. Места, номера и ответы выдуманы</p>
@@ -484,10 +454,10 @@ a{color:inherit}
         <div>
           <p class="fstat line" id="fstat" data-i="find_found">Найдено мест: 4. Снимите галочку с лишних</p>
           <ul class="places" id="places">
-          <li class="line"><label><input type="checkbox" data-p="1" checked><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg></span><span class="pi" aria-hidden="true">P</span><span class="pt"><b lang="pl">Wypożyczalnia Pierwsza</b><span>+48 000 000 001</span><span lang="pl">ul. Przykładowa 1, Kraków</span></span></label></li>
-          <li class="line"><label><input type="checkbox" data-p="2" checked><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg></span><span class="pi" aria-hidden="true">D</span><span class="pt"><b lang="pl">Wypożyczalnia Druga</b><span>+48 000 000 002</span><span lang="pl">ul. Przykładowa 2, Kraków</span></span></label></li>
-          <li class="line"><label><input type="checkbox" data-p="3" checked><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg></span><span class="pi" aria-hidden="true">T</span><span class="pt"><b lang="pl">Wypożyczalnia Trzecia</b><span>+48 000 000 003</span><span lang="pl">ul. Przykładowa 3, Kraków</span></span></label></li>
-          <li class="line"><label><input type="checkbox" data-p="4"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg></span><span class="pi" aria-hidden="true">C</span><span class="pt"><b lang="pl">Wypożyczalnia Czwarta</b><span>+48 000 000 004</span><span lang="pl">ul. Przykładowa 4, Kraków</span></span></label></li>
+          <li class="line"><label><input type="checkbox" data-p="1" checked><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg></span><span class="pt"><b lang="pl">Wypożyczalnia Pierwsza</b><span>+48 000 000 001</span><span lang="pl">ul. Przykładowa 1, Kraków</span></span></label></li>
+          <li class="line"><label><input type="checkbox" data-p="2" checked><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg></span><span class="pt"><b lang="pl">Wypożyczalnia Druga</b><span>+48 000 000 002</span><span lang="pl">ul. Przykładowa 2, Kraków</span></span></label></li>
+          <li class="line"><label><input type="checkbox" data-p="3" checked><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg></span><span class="pt"><b lang="pl">Wypożyczalnia Trzecia</b><span>+48 000 000 003</span><span lang="pl">ul. Przykładowa 3, Kraków</span></span></label></li>
+          <li class="line"><label><input type="checkbox" data-p="4"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg></span><span class="pt"><b lang="pl">Wypożyczalnia Czwarta</b><span>+48 000 000 004</span><span lang="pl">ul. Przykładowa 4, Kraków</span></span></label></li>
           </ul>
           <p class="frun line" aria-hidden="true"><span data-i="find_run">Обзвонить</span><span>(<span id="fcount">3</span>)</span></p>
         </div>
@@ -501,7 +471,7 @@ a{color:inherit}
       </div>
     </div>
     <div class="fcta">
-      <a class="btn-v" href="/?action=find" data-app="find" data-i="find_cta">Найти места в приложении</a>
+      <a class="btn line-only" href="/?action=find" data-app="find" data-i="find_cta">Найти места в приложении</a>
     </div>
   </div>
 </section>
@@ -525,65 +495,36 @@ a{color:inherit}
   </div>
 </section>
 
-<section class="sec" aria-labelledby="h-how">
-  <div class="wrap">
-    <div class="head"><h2 id="h-how" data-i="h_how">Как это работает</h2></div>
-    <ol class="steps">
-      <li><h3 data-i="st1_t">Пишете задачу</h3><p data-i="st1_d">Куда позвонить и что узнать. Хватит пары слов.</p></li>
-      <li><h3 data-i="st2_t">Входите и запускаете звонок</h3><p data-i="st2_d">Вход через Google, Facebook или Telegram. Первый звонок бесплатный, до 3 минут.</p></li>
-      <li><h3 data-i="st3_t">Читаете разговор и итог</h3><p data-i="st3_d">Перевод идёт по ходу звонка. В конце короткий итог: о чём договорились и что делать дальше.</p></li>
-    </ol>
-  </div>
-</section>
-
 <section class="sec pay" aria-labelledby="h-price">
   <div class="wrap">
     <div class="head"><h2 id="h-price" data-i="h_price">Сколько стоит</h2><p class="lede" data-i="price_lede">Платите только за минуты разговора.</p></div>
     <div>
       <dl class="prices">
         <div class="free"><dt><span data-i="p1_t">Первый звонок</span><small data-i="p1_s">до 3 минут</small></dt><dd data-i="p1_v">бесплатно</dd></div>
-        <div><dt><span data-i="p2_t">Дальше, за минуту</span><small data-i="p2_s">0,35 кредита</small></dt><dd data-i="p2_v">около 1,40 zł</dd></div>
+        <div><dt data-i="p2_t">Дальше, за минуту</dt><dd><span data-i="p2_v">около</span> <span id="minute">1,40 zł</span></dd></div>
       </dl>
       <div class="fine">
-        <p data-i="p_f1">Один кредит стоит примерно один доллар США. Звонки в некоторые страны дороже. Кредиты не сгорают.</p>
-        <p data-i="p_f2">Пополнить баланс можно картой, через BLIK или криптовалютой в сети TON.</p>
+        <p data-i="p_f1">Звонки в некоторые страны дороже. Пополнить баланс можно картой, через BLIK или криптовалютой в сети TON. Деньги на балансе не сгорают.</p>
         <p data-i="p_f3">Бесплатный звонок получают те, кто вошёл через Google, Facebook или Telegram. Аккаунтам с логином и паролем он не даётся.</p>
       </div>
-      <a class="btn-v" href="#start" data-i="p_cta">Начать с бесплатного звонка</a>
+      <a class="btn" href="#start" data-i="p_cta">Начать с бесплатного звонка</a>
     </div>
   </div>
 </section>
 
-<section class="sec" aria-labelledby="h-faq">
+<section class="sec end" aria-labelledby="h-faq">
   <div class="wrap">
     <div class="head"><h2 id="h-faq" data-i="h_faq">Что обычно смущает</h2></div>
     <div>
-      <div class="doubts">
-        <div><h3 data-i="q1">Поймут ли друг друга ассистент и человек на том конце?</h3><p data-i="a1">Ассистент ведёт разговор на языке собеседника. Вы читаете каждую фразу с переводом и в любой момент можете написать свой ответ: ассистент скажет его за вас. Проверить на своём случае можно бесплатно, первым звонком.</p></div>
-        <div><h3 data-i="q2">Что услышит собеседник?</h3><p data-i="a2">Обычный телефонный звонок. В начале ассистент говорит, что он ИИ и звонит по вашему поручению. Дальше он спрашивает то, что вы написали в задаче.</p></div>
-        <div><h3 data-i="q4">Что происходит с моими данными?</h3>
-          <p data-i="a4a">Разговор ведёт Google Gemini, он получает живой звук звонка. Сам звонок идёт через телефонную сеть Twilio.</p>
-          <p data-i="a4b">Аудио настоящих звонков мы не записываем. Текст разговора хранится в вашей истории, пока вы не попросите удалить историю или аккаунт.</p>
-          <p data-i="a4c">Пароли и номера карт ассистенту не диктуйте.</p>
-          <p><a href="/privacy/" data-i="privacy">Политика конфиденциальности</a><a href="/terms/" data-i="tos">Условия использования</a></p>
-        </div>
-      </div>
       <div class="faq">
+        <details open><summary data-i="q1">Поймут ли друг друга ассистент и человек на том конце?</summary><p data-i="a1">Ассистент ведёт разговор на языке собеседника. Вы читаете каждую фразу с переводом и в любой момент можете написать свой ответ: ассистент скажет его за вас. Проверить на своём случае можно бесплатно, первым звонком.</p></details>
+        <details><summary data-i="q2">Что услышит собеседник?</summary><p data-i="a2">Обычный телефонный звонок. В начале ассистент говорит, что он ИИ и звонит по вашему поручению. Дальше он спрашивает то, что вы написали в задаче.</p></details>
+        <details><summary data-i="q4">Что происходит с моими данными?</summary><p data-i="a4a">Разговор ведёт Google Gemini, он получает живой звук звонка. Сам звонок идёт через телефонную сеть Twilio.</p><p data-i="a4b">Аудио настоящих звонков мы не записываем. Текст разговора хранится в вашей истории, пока вы не попросите удалить историю или аккаунт.</p><p data-i="a4c">Пароли и номера карт ассистенту не диктуйте.</p><p><a href="/privacy/" data-i="privacy">Политика конфиденциальности</a><a href="/terms/" data-i="tos">Условия использования</a></p></details>
         <details><summary data-i="q3">А если там голосовое меню или очередь?</summary><p data-i="a3">Ассистент умеет проходить голосовое меню. На удержании он ждёт не дольше 25 минут, потом завершает звонок.</p></details>
         <details><summary data-i="q5">Только Польша и только польский?</summary><p data-i="a5">Нет. Ассистент говорит на польском, немецком, чешском, испанском, французском, итальянском, английском, украинском и русском. Звонки в некоторые страны стоят дороже.</p></details>
         <details><summary data-i="q6">Можно позвонить в ужонд?</summary><p data-i="a6">Можно. Но там часто спрашивают личные данные. Заранее решите, что вы готовы сообщить, и напишите это в задаче.</p></details>
+        <details><summary data-i="h_biz">А если нужно обзвонить много мест для фирмы?</summary><p data-i="biz1">Поиск мест с обзвоном подходит, когда надо сравнить поставщиков, мастерские или цены. Вы пишете, кого искать, оставляете нужные места, и ассистент звонит в каждое.</p><p data-i="biz2">Загрузить свой список клиентов нельзя: обзвон идёт только по местам, найденным в интернете.</p><p><a href="/?app=1" data-app="app" data-i="biz_link">Открыть приложение</a></p></details>
       </div>
-    </div>
-  </div>
-</section>
-
-<section class="sec biz" aria-labelledby="h-biz">
-  <div class="wrap">
-    <div class="firms">
-      <h2 id="h-biz" data-i="h_biz">Для фирм, которым нужно обзвонить много мест</h2>
-      <p data-i="biz1">Поиск мест с обзвоном подходит, когда надо сравнить поставщиков, мастерские или цены. Вы пишете, кого искать, оставляете нужные места, и ассистент звонит в каждое.</p>
-      <p data-i="biz2">Загрузить свой список клиентов нельзя: обзвон идёт только по местам, найденным в интернете.</p>
-      <a href="/?app=1" data-app="app" data-i="biz_link">Открыть приложение</a>
     </div>
   </div>
 </section>
@@ -592,7 +533,7 @@ a{color:inherit}
   <div class="wrap">
     <h2 id="h-last" data-i="h_last">Первый звонок бесплатно</h2>
     <p data-i="last_p">До 3 минут. Напишите, что нужно узнать, и ассистент позвонит.</p>
-    <a class="btn-y" href="#start" data-i="last_cta">Написать задачу</a>
+    <a class="btn white" href="#start" data-i="last_cta">Написать задачу</a>
     <div class="bye" aria-hidden="true">
       <img src="./assets/robot.webp" alt="" width="528" height="528" loading="lazy">
       <p class="hello" lang="pl"><span data-bye>Do usłyszenia!</span><small lang="ru" data-i="bye_tr">До связи!</small></p>
@@ -648,7 +589,6 @@ a{color:inherit}
     f3: "The call's audio is not recorded",
     tag: "Sample call",
     h_sample: "You read the conversation as it happens",
-    s_task: "The task was to ask a clinic for a free slot and request an SMS confirmation.",
     s_note: "Every line comes with a translation. Something to decide? Write your answer and the assistant says it for you.",
     c_title: "Call to a clinic", c_live: "Call in progress", c_done: "Call finished",
     w_ivr: "Clinic, recorded menu", w_ai: "Assistant", w_them: "Clinic", w_you: "You wrote to the assistant",
@@ -664,8 +604,6 @@ a{color:inherit}
     s_cta: "Try it with your own call",
     h_find: "Not sure who to call? The assistant will find them",
     find_p: "Write what you are looking for and what to ask. AI finds places with phone numbers on the web. You keep the ones you want, and the assistant calls each with the same question.",
-    find_n1: "One search brings up to 8 places. “Find more” adds others.",
-    find_n2: "The summary of every call appears in your history.",
     find_n3: "Every call is charged by the minute. The free first call covers one of them.",
     find_cta: "Find places in the app",
     find_eg: "Example. Places, numbers and answers are made up",
@@ -687,15 +625,10 @@ a{color:inherit}
     ex_courier: "Ask the courier to move my parcel delivery to tomorrow after 5 pm.",
     ex_price: "Find out how much an iPhone 13 screen replacement costs and whether I can come tomorrow.",
     asks_aside: "In an emergency, call 112 yourself.",
-    h_how: "How it works",
-    st1_t: "Write the task", st1_d: "Who to call and what to find out. A few words are enough.",
-    st2_t: "Sign in and start the call", st2_d: "Sign in with Google, Facebook or Telegram. The first call is free, up to 3 minutes.",
-    st3_t: "Read the conversation and the summary", st3_d: "The translation runs during the call. At the end you get a short summary: what was agreed and what to do next.",
     h_price: "What it costs", price_lede: "You pay only for the minutes of the call.",
     p1_t: "First call", p1_s: "up to 3 minutes", p1_v: "free",
-    p2_t: "After that, per minute", p2_s: "0.35 credits", p2_v: "about 1.40 zł",
-    p_f1: "One credit costs about one US dollar. Calls to some countries cost more. Credits do not expire.",
-    p_f2: "Top up by card, BLIK or crypto on the TON network.",
+    p2_t: "After that, per minute", p2_v: "about",
+    p_f1: "Calls to some countries cost more. Top up by card, BLIK or crypto on the TON network. Money on the balance does not expire.",
     p_f3: "The free call is for people who sign in with Google, Facebook or Telegram. Accounts with a username and password do not get it.",
     p_cta: "Start with the free call",
     h_faq: "Common doubts",
@@ -714,14 +647,14 @@ a{color:inherit}
     a5: "No. The assistant speaks Polish, German, Czech, Spanish, French, Italian, English, Ukrainian and Russian. Calls to some countries cost more.",
     q6: "Can it call a government office?",
     a6: "Yes. But offices often ask for personal details. Decide in advance what you are ready to share and write it in the task.",
-    h_biz: "For firms that need to call many places",
+    h_biz: "What if a firm needs to call many places?",
     biz1: "Finding and calling places helps when you compare suppliers, workshops or prices. You write who to look for, keep the places you want, and the assistant calls each of them.",
     biz2: "You cannot upload your own client list: it calls only places found on the web.",
     biz_link: "Open the app",
     h_last: "First call free",
     last_p: "Up to 3 minutes. Write what you need to find out and the assistant will call.",
     last_cta: "Write the task", bar_cta: "Start the free call",
-    f_privacy: "Privacy", f_tos: "Terms", have: "Have an account? Sign in"
+    f_privacy: "Privacy", f_tos: "Terms", enter: "Sign in"
   };
   var be = {
     title: "CallForMe: ШІ патэлефануе за вас",
@@ -744,7 +677,6 @@ a{color:inherit}
     f3: "Аўдыё званка не запісваецца",
     tag: "Прыклад званка",
     h_sample: "Вы чытаеце размову, пакуль яна ідзе",
-    s_task: "Заданне было такое: даведацца пра вольны час у паліклініцы і папрасіць пацвярджэнне па SMS.",
     s_note: "Кожная фраза прыходзіць з перакладам. Трэба нешта вырашыць? Пішаце адказ, і асістэнт кажа яго за вас.",
     c_title: "Званок у паліклініку", c_live: "Ідзе званок", c_done: "Званок завершаны",
     w_ivr: "Паліклініка, аўтаадказчык", w_ai: "Асістэнт", w_them: "Паліклініка", w_you: "Вы напісалі асістэнту",
@@ -760,8 +692,6 @@ a{color:inherit}
     s_cta: "Паспрабаваць на сваім званку",
     h_find: "Не ведаеце, куды тэлефанаваць? Асістэнт знойдзе сам",
     find_p: "Напішыце, што шукаеце і што спытаць. ШІ знойдзе ў інтэрнэце месцы з тэлефонамі. Вы пакінеце патрэбныя, і асістэнт патэлефануе ў кожнае з тым самым пытаннем.",
-    find_n1: "Адзін пошук прыносіць да 8 месцаў. Кнопка «Знайсці яшчэ» дадасць іншыя.",
-    find_n2: "Вынік кожнага званка з'яўляецца ў гісторыі.",
     find_n3: "Кожны званок аплачваецца пахвілінна. Бясплатны першы званок пакрывае адзін з іх.",
     find_cta: "Знайсці месцы ў праграме",
     find_eg: "Прыклад. Месцы, нумары і адказы выдуманыя",
@@ -783,15 +713,10 @@ a{color:inherit}
     ex_courier: "Папрасі кур'ера перанесці дастаўку пасылкі на заўтра пасля 17:00.",
     ex_price: "Даведайся, колькі каштуе замена экрана на iPhone 13 і ці можна прыйсці заўтра.",
     asks_aside: "У экстранай сітуацыі тэлефануйце на 112 самі.",
-    h_how: "Як гэта працуе",
-    st1_t: "Пішаце заданне", st1_d: "Куды патэлефанаваць і што даведацца. Хопіць некалькіх слоў.",
-    st2_t: "Уваходзіце і запускаеце званок", st2_d: "Уваход праз Google, Facebook або Telegram. Першы званок бясплатны, да 3 хвілін.",
-    st3_t: "Чытаеце размову і вынік", st3_d: "Пераклад ідзе падчас званка. У канцы кароткі вынік: пра што дамовіліся і што рабіць далей.",
     h_price: "Колькі каштуе", price_lede: "Плаціце толькі за хвіліны размовы.",
     p1_t: "Першы званок", p1_s: "да 3 хвілін", p1_v: "бясплатна",
-    p2_t: "Далей, за хвіліну", p2_s: "0,35 крэдыту", p2_v: "каля 1,40 zł",
-    p_f1: "Адзін крэдыт каштуе прыкладна адзін долар ЗША. Званкі ў некаторыя краіны даражэйшыя. Крэдыты не згараюць.",
-    p_f2: "Папоўніць баланс можна карткай, праз BLIK або крыптавалютай у сетцы TON.",
+    p2_t: "Далей, за хвіліну", p2_v: "каля",
+    p_f1: "Званкі ў некаторыя краіны даражэйшыя. Папоўніць баланс можна карткай, праз BLIK або крыптавалютай у сетцы TON. Грошы на балансе не згараюць.",
     p_f3: "Бясплатны званок атрымліваюць тыя, хто ўвайшоў праз Google, Facebook або Telegram. Акаўнтам з лагінам і паролем ён не даецца.",
     p_cta: "Пачаць з бясплатнага званка",
     h_faq: "Што звычайна бянтэжыць",
@@ -810,14 +735,14 @@ a{color:inherit}
     a5: "Не. Асістэнт гаворыць па-польску, па-нямецку, па-чэшску, па-іспанску, па-французску, па-італьянску, па-англійску, па-ўкраінску і па-руску. Званкі ў некаторыя краіны каштуюць даражэй.",
     q6: "Можна патэлефанаваць ва ўжонд?",
     a6: "Можна. Але там часта пытаюцца асабістыя даныя. Загадзя вырашыце, што вы гатовыя паведаміць, і напішыце гэта ў заданні.",
-    h_biz: "Для фірмаў, якім трэба абзваніць шмат месцаў",
+    h_biz: "А калі трэба абзваніць шмат месцаў для фірмы?",
     biz1: "Пошук месцаў з абзвонам падыходзіць, калі трэба параўнаць пастаўшчыкоў, майстэрні або цэны. Вы пішаце, каго шукаць, пакідаеце патрэбныя месцы, і асістэнт тэлефануе ў кожнае.",
     biz2: "Загрузіць свой спіс кліентаў нельга: абзвон ідзе толькі па месцах, знойдзеных у інтэрнэце.",
     biz_link: "Адкрыць праграму",
     h_last: "Першы званок бясплатна",
     last_p: "Да 3 хвілін. Напішыце, што трэба даведацца, і асістэнт патэлефануе.",
     last_cta: "Напісаць заданне", bar_cta: "Пачаць бясплатны званок",
-    f_privacy: "Прыватнасць", f_tos: "Умовы", have: "Ужо ёсць акаўнт? Увайсці"
+    f_privacy: "Прыватнасць", f_tos: "Умовы", enter: "Увайсці"
   };
   var uk = {
     title: "CallForMe: ШІ зателефонує за вас",
@@ -840,7 +765,6 @@ a{color:inherit}
     f3: "Аудіо дзвінка не записується",
     tag: "Приклад дзвінка",
     h_sample: "Ви читаєте розмову, поки вона триває",
-    s_task: "Завдання було таке: дізнатися вільний час у поліклініці й попросити підтвердження SMS.",
     s_note: "Кожна фраза приходить із перекладом. Треба щось вирішити? Пишете відповідь, і асистент каже її за вас.",
     c_title: "Дзвінок у поліклініку", c_live: "Триває дзвінок", c_done: "Дзвінок завершено",
     w_ivr: "Поліклініка, автовідповідач", w_ai: "Асистент", w_them: "Поліклініка", w_you: "Ви написали асистентові",
@@ -856,8 +780,6 @@ a{color:inherit}
     s_cta: "Спробувати на своєму дзвінку",
     h_find: "Не знаєте, куди телефонувати? Асистент знайде сам",
     find_p: "Напишіть, що шукаєте і що запитати. ШІ знайде в інтернеті місця з телефонами. Ви залишите потрібні, і асистент зателефонує в кожне з тим самим запитанням.",
-    find_n1: "Один пошук приносить до 8 місць. Кнопка «Знайти ще» додасть інші.",
-    find_n2: "Підсумок кожного дзвінка з'являється в історії.",
     find_n3: "Кожен дзвінок оплачується похвилинно. Безкоштовний перший дзвінок покриває один із них.",
     find_cta: "Знайти місця в застосунку",
     find_eg: "Приклад. Місця, номери й відповіді вигадані",
@@ -879,15 +801,10 @@ a{color:inherit}
     ex_courier: "Попроси кур'єра перенести доставку посилки на завтра після 17:00.",
     ex_price: "Дізнайся, скільки коштує заміна екрана на iPhone 13 і чи можна прийти завтра.",
     asks_aside: "В екстреній ситуації телефонуйте на 112 самі.",
-    h_how: "Як це працює",
-    st1_t: "Пишете завдання", st1_d: "Куди зателефонувати і що дізнатися. Вистачить кількох слів.",
-    st2_t: "Входите й запускаєте дзвінок", st2_d: "Вхід через Google, Facebook або Telegram. Перший дзвінок безкоштовний, до 3 хвилин.",
-    st3_t: "Читаєте розмову й підсумок", st3_d: "Переклад іде під час дзвінка. Наприкінці короткий підсумок: про що домовилися і що робити далі.",
     h_price: "Скільки коштує", price_lede: "Платите лише за хвилини розмови.",
     p1_t: "Перший дзвінок", p1_s: "до 3 хвилин", p1_v: "безкоштовно",
-    p2_t: "Далі, за хвилину", p2_s: "0,35 кредиту", p2_v: "близько 1,40 zł",
-    p_f1: "Один кредит коштує приблизно один долар США. Дзвінки в деякі країни дорожчі. Кредити не згоряють.",
-    p_f2: "Поповнити баланс можна карткою, через BLIK або криптовалютою в мережі TON.",
+    p2_t: "Далі, за хвилину", p2_v: "близько",
+    p_f1: "Дзвінки в деякі країни дорожчі. Поповнити баланс можна карткою, через BLIK або криптовалютою в мережі TON. Гроші на балансі не згоряють.",
     p_f3: "Безкоштовний дзвінок отримують ті, хто увійшов через Google, Facebook або Telegram. Акаунтам із логіном і паролем він не надається.",
     p_cta: "Почати з безкоштовного дзвінка",
     h_faq: "Що зазвичай бентежить",
@@ -906,14 +823,14 @@ a{color:inherit}
     a5: "Ні. Асистент говорить польською, німецькою, чеською, іспанською, французькою, італійською, англійською, українською та російською. Дзвінки в деякі країни коштують дорожче.",
     q6: "Можна зателефонувати в ужонд?",
     a6: "Можна. Але там часто питають особисті дані. Заздалегідь вирішіть, що ви готові повідомити, і напишіть це в завданні.",
-    h_biz: "Для фірм, яким треба обдзвонити багато місць",
+    h_biz: "А якщо треба обдзвонити багато місць для фірми?",
     biz1: "Пошук місць з обдзвоном підходить, коли треба порівняти постачальників, майстерні чи ціни. Ви пишете, кого шукати, залишаєте потрібні місця, і асистент телефонує в кожне.",
     biz2: "Завантажити свій список клієнтів не можна: обдзвін іде лише по місцях, знайдених в інтернеті.",
     biz_link: "Відкрити застосунок",
     h_last: "Перший дзвінок безкоштовно",
     last_p: "До 3 хвилин. Напишіть, що треба дізнатися, і асистент зателефонує.",
     last_cta: "Написати завдання", bar_cta: "Почати безкоштовний дзвінок",
-    f_privacy: "Конфіденційність", f_tos: "Умови", have: "Уже є акаунт? Увійти"
+    f_privacy: "Конфіденційність", f_tos: "Умови", enter: "Увійти"
   };
 
   var $ = function (s, r) { return (r || document).querySelector(s); };

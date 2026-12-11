@@ -47,7 +47,7 @@ public sealed class StripeApiException : Exception
 public sealed class StripeCheckoutClient
 {
     private const string ApiBase = "https://api.stripe.com/v1";
-    private const string ProductName = "Call For Me credits";
+    private const string ProductName = "Call For Me balance top-up";
 
     private readonly HttpClient _httpClient;
     private readonly IOptionsMonitor<StripePaymentsOptions> _options;
@@ -71,7 +71,7 @@ public sealed class StripeCheckoutClient
             new("line_items[0][price_data][currency]", order.Currency),
             new("line_items[0][price_data][unit_amount]", order.AmountMinor.ToString(CultureInfo.InvariantCulture)),
             new("line_items[0][price_data][product_data][name]", ProductName),
-            new("line_items[0][price_data][product_data][description]", $"{credits} credits for calls"),
+            new("line_items[0][price_data][product_data][description]", $"{credits} USD on your balance for calls"),
             new("metadata[purpose]", "balance_topup"),
             new("metadata[reference]", order.Reference),
             new("metadata[client_id]", order.ClientId),

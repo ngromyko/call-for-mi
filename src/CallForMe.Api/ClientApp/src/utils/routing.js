@@ -50,16 +50,36 @@ window.addEventListener("popstate", () => {
   }
 });
 
+// The landing page's buttons open a window here (the call form, sign-in). It gets no entry of its own, so the first Back
+// or swipe returns to the landing page; closing the window with its button stays in the app. The mark is on the app's
+// first entry and goes away with that window.
+export function openedByLanding() {
+  const query = new URLSearchParams(window.location.search);
+  if (!query.has("action") && !query.has("signin")) return false;
+  try {
+    const from = new URL(document.referrer);
+    return from.origin === window.location.origin && from.pathname.replace(/\/+$/, "") === "/welcome";
+  } catch {
+    return false; // no referrer
+  }
+}
+
+// The windows on the current entry are gone: one step back, or only a new mark where the window had no entry.
+async function leaveLayer() {
+  if (state().landing) window.history.replaceState({ ...state(), layers: 0, landing: false }, "");
+  else await back();
+}
+
 /** Called once with the screen the app opens on. */
 export function startHistory(view) {
   if (state().view) {
     // A reload keeps the list it had; windows did not survive it.
     currentView = state().view;
-    if (state().layers) window.history.replaceState({ ...state(), layers: 0 }, "");
+    if (state().layers || state().landing) window.history.replaceState({ ...state(), layers: 0, landing: false }, "");
     return;
   }
 
-  window.history.replaceState({ view: homeView, depth: 0, layers: 0 }, "", "/" + window.location.search);
+  window.history.replaceState({ view: homeView, depth: 0, layers: 0, landing: view === homeView && openedByLanding() }, "", "/" + window.location.search);
   currentView = homeView;
   if (view !== homeView) {
     window.history.pushState({ view, depth: 1, layers: 0 }, "", urlFor(view) + window.location.search);
@@ -72,7 +92,7 @@ export function showView(view) {
   return queue(async () => {
     // A window open on top closes first (it is closing anyway when a screen changes under it).
     for (let guard = 0; (state().layers || 0) > 0 && guard < 5; guard++) {
-      await back();
+      await leaveLayer();
     }
 
     const current = state();
@@ -103,8 +123,8 @@ export function openLayer(close) {
   queue(async () => {
     // One window taking another's place in the same render (New call -> Sign in and back): the closing one's
     // entry is still there, so it is reused. Pushing another would leave an entry that Back has nothing to close on.
-    if ((state().layers || 0) >= count) window.history.replaceState({ ...state(), layers: count }, "");
-    else window.history.pushState({ ...state(), layers: count }, "");
+    if ((state().layers || 0) >= count || (state().landing && count === 1)) window.history.replaceState({ ...state(), layers: count }, "");
+    else window.history.pushState({ ...state(), layers: count, landing: false }, "");
   });
 }
 
@@ -114,6 +134,6 @@ export function closeLayer(close) {
   if (index < 0) return;
   layers.splice(index, 1);
   queue(async () => {
-    if ((state().layers || 0) > layers.length) await back();
+    if ((state().layers || 0) > layers.length) await leaveLayer();
   });
 }

@@ -50,7 +50,7 @@ public static class StripeEndpoints
                 var max = options.MaxCredits.ToString("0.##", CultureInfo.InvariantCulture);
                 return Results.ValidationProblem(new Dictionary<string, string[]>
                 {
-                    ["credits"] = [$"За один платёж можно купить от {min} до {max} кредитов."]
+                    ["credits"] = [$"За один платёж можно пополнить баланс на сумму от {min} до {max} USD."]
                 });
             }
 

@@ -229,8 +229,8 @@ public sealed class CallMinuteBillingService(
     }
 
     /// <summary>Shown to the user when the balance ran out during a call. The site matches these to its own wording.</summary>
-    public const string OutOfCreditsError = "Недостаточно кредитов. Звонок автоматически завершён.";
-    public const string FreeCallOverError = "Бесплатные минуты закончились, а на балансе нет кредитов. Звонок автоматически завершён.";
+    public const string OutOfCreditsError = "На балансе закончились деньги. Звонок автоматически завершён.";
+    public const string FreeCallOverError = "Бесплатные минуты закончились, а на балансе нет денег. Звонок автоматически завершён.";
 
     /// <summary>Minutes paid before the call began: the first one, or none on an account's free first call.</summary>
     public static decimal PrepaidAtStart(CallSession call) => call.FreeSeconds is > 0 ? call.PaidMinutes ?? 0 : 1m;

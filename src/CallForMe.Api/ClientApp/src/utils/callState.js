@@ -65,7 +65,7 @@ export function callErrorText(error, t) {
   if (/authenticate|account sid|auth token/i.test(error)) return t("callErrors.service");
   // The service ended the call itself (CallMinuteBillingService): the same words as its line in the conversation.
   if (/Бесплатные минуты закончились/.test(error)) return t("system.freeCallOver");
-  if (/Недостаточно кредитов/.test(error)) return t("system.outOfCredits");
+  if (/Недостаточно кредитов|На балансе закончились деньги/.test(error)) return t("system.outOfCredits");
   return error;
 }
 

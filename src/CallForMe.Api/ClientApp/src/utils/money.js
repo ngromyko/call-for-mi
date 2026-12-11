@@ -35,6 +35,17 @@ export function storeCurrency(code) {
   } catch { /* private mode */ }
 }
 
+// The currency to show and its rate from credits, from /api/config and /api/fx.
+export function displayMoney(currency, stripe, rates) {
+  // Card payments are charged at a fixed price per credit; in that currency show exactly that. Not for dollars:
+  // a credit is a dollar, so a card price of, say, 1.10 per credit would show a $12.50 balance as $13.75.
+  const rate = stripe?.enabled && currency !== "USD" && stripe.currency?.toUpperCase() === currency && stripe.pricePerCredit > 0
+    ? Number(stripe.pricePerCredit)
+    : Number(rates?.[currency]) || (currency === "USD" ? 1 : 0);
+  // Until the rates arrive, a currency other than dollars would show wrong sums: show dollars meanwhile.
+  return rate > 0 ? { currency, rate } : { currency: "USD", rate: 1 };
+}
+
 export function setMoneyDisplay({ currency, rate, locale }) {
   state.currency = currency;
   state.rate = rate > 0 ? rate : 1;
