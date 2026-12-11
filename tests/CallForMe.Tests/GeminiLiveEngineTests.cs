@@ -460,7 +460,7 @@ public class GeminiLiveProtocolTests
         using var response = JsonDocument.Parse(GeminiLiveProtocol.ToolResponse("id-1", "end_call", "ok", "SILENT"));
         var item = response.RootElement.GetProperty("toolResponse").GetProperty("functionResponses")[0];
         Assert.Equal("id-1", item.GetProperty("id").GetString());
-        Assert.Equal("SILENT", item.GetProperty("response").GetProperty("scheduling").GetString());
+        Assert.Equal("SILENT", item.GetProperty("scheduling").GetString());
 
         using var text = JsonDocument.Parse(GeminiLiveProtocol.Text("[USER] yes"));
         Assert.Equal("[USER] yes", text.RootElement.GetProperty("realtimeInput").GetProperty("text").GetString());

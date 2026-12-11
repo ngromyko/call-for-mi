@@ -203,22 +203,24 @@ public static class GeminiLiveProtocol
     /// <param name="scheduling">WHEN_IDLE, SILENT or null (model default). Ignored by models with blocking tools.</param>
     public static string ToolResponse(string id, string name, string result, string? scheduling = null)
     {
-        var response = new JsonObject { ["result"] = result };
+        var item = new JsonObject
+        {
+            ["id"] = id,
+            ["name"] = name,
+            ["response"] = new JsonObject { ["result"] = result }
+        };
+        // Beside "response", as the API reference defines it. Inside it (as the guide's samples show) it is not read,
+        // and the default, WHEN_IDLE, makes the model speak again after its reply: the greeting was said twice.
         if (!string.IsNullOrWhiteSpace(scheduling))
         {
-            response["scheduling"] = scheduling;
+            item["scheduling"] = scheduling;
         }
 
         return new JsonObject
         {
             ["toolResponse"] = new JsonObject
             {
-                ["functionResponses"] = new JsonArray(new JsonObject
-                {
-                    ["id"] = id,
-                    ["name"] = name,
-                    ["response"] = response
-                })
+                ["functionResponses"] = new JsonArray(item)
             }
         }.ToJsonString();
     }
