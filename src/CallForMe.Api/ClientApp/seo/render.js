@@ -108,6 +108,7 @@ function ctaBlock(lang) {
       <h2>${e(t.ctaTitle)}</h2>
       <p>${e(t.ctaText)}</p>
       <a class="seo-button" href="${appPath}">${e(t.ctaButton)}</a>
+      <p class="seo-free">${e(t.freeCall)}</p>
     </section>`;
 }
 
@@ -151,6 +152,7 @@ export function renderHomeMain(lang) {
       <p class="seo-lead">${e(h.lead)}</p>
       <p>${e(h.audience)}</p>
       <a class="seo-button" href="${appPath}">${e(t.ctaButton)}</a>
+      <p class="seo-free">${e(t.freeCall)}</p>
     </section>
     ${stepsSection(lang, h.stepsTitle)}
     ${modesSection(lang, h.modesTitle)}
@@ -236,7 +238,7 @@ function document({ lang, siteUrl, slug, title, description, body, ld }) {
   <link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
   <link rel="icon" href="/icon-192.png?v=3" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
-  <link rel="stylesheet" href="/seo.css?v=2">
+  <link rel="stylesheet" href="/seo.css?v=3">
   ${ld.map(jsonLd).join("\n  ")}
 </head>
 <body class="seo-body">
@@ -275,6 +277,7 @@ function renderUseCasePage(siteUrl, lang, slug) {
       <h1>${e(p.h1)}</h1>
       <p class="seo-lead">${e(p.lead)}</p>
       <a class="seo-button" href="${appPath}">${e(t.ctaButton)}</a>
+      <p class="seo-free">${e(t.freeCall)}</p>
     </section>
     <section class="seo-section">
       <h2>${e(t.tasksTitle)}</h2>
@@ -338,6 +341,7 @@ function renderCountryPage(siteUrl, lang, slug) {
       <h1>${e(p.h1)}</h1>
       <p class="seo-lead">${e(p.lead)}</p>
       <a class="seo-button" href="${appPath}">${e(t.ctaButton)}</a>
+      <p class="seo-free">${e(t.freeCall)}</p>
     </section>
     <section class="seo-section">
       <h2>${e(p.placesTitle)}</h2>

@@ -16,6 +16,7 @@ export function pagePath(lang, slug) {
   return slug ? `/${lang}/${slug}/` : homePaths[lang];
 }
 
+// freeCall repeats the live offer (free first call, 180 seconds) as fixed text: change it here when the offer changes.
 export const ui = {
   ru: {
     htmlLang: "ru",
@@ -26,6 +27,7 @@ export const ui = {
     ctaTitle: "Позвонить на чужом языке прямо сейчас",
     ctaText: "Откройте приложение, нажмите «Новый звонок», укажите номер и опишите задачу на своём языке.",
     ctaButton: "Позвонить за меня",
+    freeCall: "Первый звонок бесплатно — до 3 минут, если войти через Google, Facebook или Telegram.",
     useCasesTitle: "Куда можно позвонить",
     otherUseCases: "Другие сценарии",
     countriesTitle: "Звонки по странам",
@@ -50,6 +52,7 @@ export const ui = {
     ctaTitle: "Зателефонувати іншою мовою просто зараз",
     ctaText: "Відкрийте застосунок, натисніть «Новий дзвінок», вкажіть номер і опишіть завдання своєю мовою.",
     ctaButton: "Зателефонувати за мене",
+    freeCall: "Перший дзвінок безкоштовно — до 3 хвилин, якщо увійти через Google, Facebook або Telegram.",
     useCasesTitle: "Куди можна зателефонувати",
     otherUseCases: "Інші сценарії",
     countriesTitle: "Дзвінки за країнами",
@@ -74,6 +77,7 @@ export const ui = {
     ctaTitle: "Make a call in a language you don't speak",
     ctaText: "Open the app, tap “New call”, enter the number and describe the task in your own language.",
     ctaButton: "Call for me",
+    freeCall: "Your first call is free: up to 3 minutes when you sign in with Google, Facebook or Telegram.",
     useCasesTitle: "Who you can call",
     otherUseCases: "Other use cases",
     countriesTitle: "Calls by country",
@@ -139,7 +143,7 @@ const homeFaq = {
     ["Мне нужно говорить самому?", "Нет. Вы пишете текст или выбираете готовый ответ, а ИИ произносит его на языке собеседника. Вы читаете расшифровку и перевод того, что говорят вам."],
     ["На каких языках можно звонить?", `Сейчас доступны: ${callLanguagesText.ru}. Язык собеседника можно выбрать или оставить автоопределение.`],
     ["Это настоящий звонок?", "Да, CallForMe звонит на обычный телефонный номер."],
-    ["Сколько стоит звонок?", "Звонок оплачивается поминутно кредитами с баланса. Актуальная цена минуты показывается в приложении перед звонком. Баланс пополняется картой, BLIK, Apple Pay или Google Pay через Stripe, в GRAM или USDT (сеть TON) либо промокодом."],
+    ["Сколько стоит звонок?", "Первый звонок бесплатно — до 3 минут, если войти через Google, Facebook или Telegram. Дальше звонок оплачивается поминутно кредитами с баланса. Актуальная цена минуты показывается в приложении перед звонком. Баланс пополняется картой, BLIK, Apple Pay или Google Pay через Stripe, в GRAM или USDT (сеть TON) либо промокодом."],
     ["Что остаётся после звонка?", "Расшифровка с переводом и короткий итог разговора сохраняются в истории звонков вашего аккаунта."]
   ],
   uk: [
@@ -147,7 +151,7 @@ const homeFaq = {
     ["Мені потрібно говорити самому?", "Ні. Ви пишете текст або обираєте готову відповідь, а ШІ промовляє її мовою співрозмовника. Ви читаєте розшифровку та переклад того, що кажуть вам."],
     ["Якими мовами можна телефонувати?", `Зараз доступні: ${callLanguagesText.uk}. Мову співрозмовника можна обрати або залишити автовизначення.`],
     ["Це справжній дзвінок?", "Так, CallForMe телефонує на звичайний телефонний номер."],
-    ["Скільки коштує дзвінок?", "Дзвінок оплачується похвилинно кредитами з балансу. Актуальна ціна хвилини показується в застосунку перед дзвінком. Баланс поповнюється карткою, BLIK, Apple Pay або Google Pay через Stripe, у GRAM або USDT (мережа TON) чи промокодом."],
+    ["Скільки коштує дзвінок?", "Перший дзвінок безкоштовно — до 3 хвилин, якщо увійти через Google, Facebook або Telegram. Далі дзвінок оплачується похвилинно кредитами з балансу. Актуальна ціна хвилини показується в застосунку перед дзвінком. Баланс поповнюється карткою, BLIK, Apple Pay або Google Pay через Stripe, у GRAM або USDT (мережа TON) чи промокодом."],
     ["Що залишається після дзвінка?", "Розшифровка з перекладом і короткий підсумок розмови зберігаються в історії дзвінків вашого акаунта."]
   ],
   en: [
@@ -155,7 +159,7 @@ const homeFaq = {
     ["Do I have to speak?", "No. You type a message or pick a suggested reply and the AI says it in the other person's language. You read the transcript and the translation of what they say."],
     ["Which languages are supported?", `Currently: ${callLanguagesText.en}. You can pick the other side's language or leave it on auto-detect.`],
     ["Is it a real phone call?", "Yes. CallForMe dials a regular phone number."],
-    ["How much does a call cost?", "Calls are billed per minute from your credit balance. The current per-minute price is shown in the app before you call. You can top up by card, BLIK, Apple Pay or Google Pay via Stripe, with GRAM or USDT (TON network) or a promo code."],
+    ["How much does a call cost?", "Your first call is free: up to 3 minutes when you sign in with Google, Facebook or Telegram. After that, calls are billed per minute from your credit balance. The current per-minute price is shown in the app before you call. You can top up by card, BLIK, Apple Pay or Google Pay via Stripe, with GRAM or USDT (TON network) or a promo code."],
     ["What do I get after the call?", "The transcript with translation and a short summary are saved in your account's call history."]
   ]
 };
@@ -178,9 +182,9 @@ export const home = {
       "Итог звонка и историю разговоров после завершения."
     ],
     pricingTitle: "Оплата",
-    pricing: "Звонки оплачиваются поминутно кредитами с баланса аккаунта. Цена минуты показывается в приложении перед звонком. Пополнить баланс можно картой, BLIK, Apple Pay или Google Pay через Stripe, в GRAM или USDT (сеть TON) или активировать промокод. Войти можно по логину и паролю или через Telegram.",
+    pricing: "Первый звонок бесплатно — до 3 минут, если войти через Google, Facebook или Telegram. Дальше звонки оплачиваются поминутно кредитами с баланса аккаунта. Цена минуты показывается в приложении перед звонком. Пополнить баланс можно картой, BLIK, Apple Pay или Google Pay через Stripe, в GRAM или USDT (сеть TON) или активировать промокод. Войти можно также по логину и паролю.",
     languagesTitle: "Языки звонка",
-    languagesText: `CallForMe может говорить с собеседником на этих языках: ${callLanguagesText.ru}. Интерфейс приложения доступен на русском и английском.`,
+    languagesText: `CallForMe может говорить с собеседником на этих языках: ${callLanguagesText.ru}. Интерфейс приложения доступен на русском, украинском и английском.`,
     faq: homeFaq.ru
   },
   uk: {
@@ -200,9 +204,9 @@ export const home = {
       "Підсумок дзвінка та історію розмов після завершення."
     ],
     pricingTitle: "Оплата",
-    pricing: "Дзвінки оплачуються похвилинно кредитами з балансу акаунта. Ціна хвилини показується в застосунку перед дзвінком. Поповнити баланс можна карткою, BLIK, Apple Pay або Google Pay через Stripe, у GRAM або USDT (мережа TON) чи активувати промокод. Увійти можна за логіном і паролем або через Telegram.",
+    pricing: "Перший дзвінок безкоштовно — до 3 хвилин, якщо увійти через Google, Facebook або Telegram. Далі дзвінки оплачуються похвилинно кредитами з балансу акаунта. Ціна хвилини показується в застосунку перед дзвінком. Поповнити баланс можна карткою, BLIK, Apple Pay або Google Pay через Stripe, у GRAM або USDT (мережа TON) чи активувати промокод. Увійти можна також за логіном і паролем.",
     languagesTitle: "Мови дзвінка",
-    languagesText: `CallForMe може говорити зі співрозмовником такими мовами: ${callLanguagesText.uk}. Інтерфейс застосунку доступний російською та англійською.`,
+    languagesText: `CallForMe може говорити зі співрозмовником такими мовами: ${callLanguagesText.uk}. Інтерфейс застосунку доступний українською, російською та англійською.`,
     faq: homeFaq.uk
   },
   en: {
@@ -222,9 +226,9 @@ export const home = {
       "A call summary and conversation history afterwards."
     ],
     pricingTitle: "Pricing",
-    pricing: "Calls are billed per minute from your account's credit balance. The per-minute price is shown in the app before you call. Top up by card, BLIK, Apple Pay or Google Pay via Stripe, with GRAM or USDT (TON network) or redeem a promo code. Sign in with a username and password or with Telegram.",
+    pricing: "Your first call is free: up to 3 minutes when you sign in with Google, Facebook or Telegram. After that, calls are billed per minute from your account's credit balance. The per-minute price is shown in the app before you call. Top up by card, BLIK, Apple Pay or Google Pay via Stripe, with GRAM or USDT (TON network) or redeem a promo code. You can also sign in with a username and password.",
     languagesTitle: "Call languages",
-    languagesText: `CallForMe can talk to the other side in: ${callLanguagesText.en}. The app interface is available in English and Russian.`,
+    languagesText: `CallForMe can talk to the other side in: ${callLanguagesText.en}. The app interface is available in English, Russian and Ukrainian.`,
     faq: homeFaq.en
   }
 };

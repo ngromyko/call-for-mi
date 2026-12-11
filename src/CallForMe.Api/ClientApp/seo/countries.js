@@ -3,6 +3,8 @@
 // Institutions are named so people recognise them; the pages never promise that
 // an office books by phone, the AI asks and translates the answer.
 
+import { ui } from "./content.js";
+
 export const countrySlugs = ["poland", "germany", "austria", "czechia", "spain", "italy"];
 
 const data = {
@@ -109,7 +111,7 @@ function texts(slug, lang) {
       faq: [
         [`На каком языке ИИ будет говорить ${n.in}?`, `${n.lang[0].toUpperCase() + n.lang.slice(1)} язык можно выбрать при создании звонка или оставить автоопределение. Вы при этом пишете и читаете по-русски.`],
         ["Собеседник узнает, что звонит ИИ?", "Да. В начале звонка ассистент на языке собеседника говорит, что он ИИ-ассистент и звонит по вашему поручению."],
-        ["Сколько это стоит?", "Оплата поминутно с баланса. Цена минуты видна в приложении перед звонком. Пополнить можно картой, BLIK, Apple Pay или Google Pay через Stripe, а также в GRAM или USDT."]
+        ["Сколько это стоит?", `${ui.ru.freeCall} Дальше оплата поминутно с баланса. Цена минуты видна в приложении перед звонком. Пополнить можно картой, BLIK, Apple Pay или Google Pay через Stripe, а также в GRAM или USDT.`]
       ]
     };
   }
@@ -132,7 +134,7 @@ function texts(slug, lang) {
       faq: [
         [`Якою мовою ШІ говоритиме ${n.in}?`, `${n.lang[0].toUpperCase() + n.lang.slice(1)} мову можна обрати під час створення дзвінка або залишити автовизначення. Ви при цьому пишете й читаєте українською.`],
         ["Співрозмовник дізнається, що телефонує ШІ?", "Так. На початку дзвінка асистент мовою співрозмовника каже, що він ШІ-асистент і телефонує за вашим дорученням."],
-        ["Скільки це коштує?", "Оплата похвилинно з балансу. Ціна хвилини видна в застосунку перед дзвінком. Поповнити можна карткою, BLIK, Apple Pay або Google Pay через Stripe, а також у GRAM чи USDT."]
+        ["Скільки це коштує?", `${ui.uk.freeCall} Далі оплата похвилинно з балансу. Ціна хвилини видна в застосунку перед дзвінком. Поповнити можна карткою, BLIK, Apple Pay або Google Pay через Stripe, а також у GRAM чи USDT.`]
       ]
     };
   }
@@ -154,7 +156,7 @@ function texts(slug, lang) {
     faq: [
       [`Which language will the AI speak ${n.in}?`, `Pick ${n.lang} when you create the call or leave it on auto-detect. You keep writing and reading in English.`],
       ["Will they know an AI is calling?", "Yes. At the start of the call the assistant says, in their language, that it is an AI assistant calling on your behalf."],
-      ["How much does it cost?", "Calls are billed per minute from your balance. The price per minute is shown in the app before the call. Top up by card, BLIK, Apple Pay or Google Pay via Stripe, or with GRAM or USDT."]
+      ["How much does it cost?", `${ui.en.freeCall} After that, calls are billed per minute from your balance. The price per minute is shown in the app before the call. Top up by card, BLIK, Apple Pay or Google Pay via Stripe, or with GRAM or USDT.`]
     ]
   };
 }

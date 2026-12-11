@@ -74,6 +74,7 @@ html:not(.js) body { overflow: auto; }
 }
 .seo-button:hover { filter: brightness(1.1); }
 .seo-button-small { padding: 8px 16px; font-size: 14px; }
+.seo-page .seo-free { margin: 12px 0 0; font-size: 15px; font-weight: 600; color: var(--seo-text); }
 
 .seo-breadcrumbs { padding: 16px 0 0; font-size: 14px; color: var(--seo-muted); }
 .seo-breadcrumbs a { color: var(--seo-muted); }
