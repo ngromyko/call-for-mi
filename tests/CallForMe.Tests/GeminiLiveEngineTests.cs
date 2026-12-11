@@ -843,6 +843,18 @@ public class GeminiCallBridgeTests
     }
 
     [Fact]
+    public async Task An_empty_line_is_left_after_two_checks()
+    {
+        await using var harness = await Harness.StartAsync(silenceSeconds: 10);
+        var start = DateTimeOffset.UtcNow.AddSeconds(5);
+        await Say(harness, "Dzień dobry, asystent AI.", start);
+        await harness.Bridge.TickAsync(start.AddSeconds(15));
+        Assert.DoesNotContain("last check", Assert.Single(Notes(harness)));
+        await harness.Bridge.TickAsync(start.AddSeconds(26));
+        Assert.Contains("last check", Notes(harness)[^1]);
+    }
+
+    [Fact]
     public async Task A_person_the_model_only_reported_is_answered_at_once()
     {
         await using var harness = await Harness.StartAsync();
@@ -1000,7 +1012,7 @@ public class GeminiCallBridgeTests
         public required FakeHangup Hangup { get; init; }
         public ConcurrentBag<string> Partials { get; } = [];
 
-        public static async Task<Harness> StartAsync(bool ready = true, bool failConnect = false, bool languageByUser = true, Func<byte[], CancellationToken, Task<LanguageGuess?>>? detect = null)
+        public static async Task<Harness> StartAsync(bool ready = true, bool failConnect = false, bool languageByUser = true, Func<byte[], CancellationToken, Task<LanguageGuess?>>? detect = null, int silenceSeconds = 600)
         {
             var call = CallEngineChoiceTests.Call();
             call.LanguageByUser = languageByUser;
@@ -1016,7 +1028,7 @@ public class GeminiCallBridgeTests
                 hangup,
                 new GeminiLiveOptions { ApiKey = "AIzaTestKeyTestKeyTestKey" },
                 // No opening or silence nudges during these tests.
-                new CallAgentOptions { OpeningDelayMs = 600_000, SilenceNudgeSeconds = 600 },
+                new CallAgentOptions { OpeningDelayMs = 600_000, SilenceNudgeSeconds = silenceSeconds },
                 (_, text, _) => { harness?.Partials.Add(text); return Task.CompletedTask; },
                 NullLogger.Instance,
                 detect));

@@ -70,7 +70,8 @@ User actions reach a live Gemini call through `GeminiBridgeRegistry`:
 
 Silence: Gemini only speaks when it hears something, so the bridge sends notes like the text engine's events:
 after `CallAgent:OpeningDelayMs` with nobody talking ("start the conversation"), and after
-`SilenceNudgeSeconds × n` of silence (not on hold), up to `MaxSilenceNudges`, the last one asking it to hang up.
+`SilenceNudgeSeconds × n` of silence (not on hold), up to `MaxSilenceNudges`, the last one asking it to hang up. If nobody has said a word since the
+pickup, the second check, 10 seconds after the first, is the last.
 `MaxCallMinutes` and `MaxHoldMinutes` are enforced as on the text engine.
 
 Words left without an answer: whether a voice is a person or a recording is the model's own decision, and it once left a

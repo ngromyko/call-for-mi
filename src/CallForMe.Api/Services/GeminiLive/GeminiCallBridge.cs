@@ -1134,7 +1134,8 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             return null;
         }
 
-        var patience = TimeSpan.FromSeconds(options.SilenceNudgeSeconds * (_nudges + 1));
+        // Nobody has said a word since the pickup: an empty line is left after two checks, not a minute later.
+        var patience = TimeSpan.FromSeconds(options.SilenceNudgeSeconds * (_anyRemote ? _nudges + 1 : 1));
         // Music or an announcement on the line is not silence: no "can you hear me?" while the caller is on hold.
         // Gemini sends a reply faster than it plays: the quiet starts when the line has played it all.
         var quietFrom = lastSound > _quietSince ? lastSound : _quietSince;
@@ -1150,7 +1151,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
         _nudges++;
         _quietSince = now;
-        var last = _nudges >= options.MaxSilenceNudges;
+        var last = _nudges >= options.MaxSilenceNudges || (!_anyRemote && _nudges >= 2);
         if (silentHold)
         {
             return $"[The line has been completely silent for over {(int)(now - lastSound).TotalSeconds} seconds: no music, no voice. " +
