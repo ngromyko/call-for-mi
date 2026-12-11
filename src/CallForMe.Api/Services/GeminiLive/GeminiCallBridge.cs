@@ -1102,7 +1102,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
         if (!_openingNudged && !_anyRemote && !_anyAgentAudio &&
             now - _connectedAt >= TimeSpan.FromMilliseconds(options.OpeningDelayMs) &&
-            now - lastSound >= TimeSpan.FromMilliseconds(2500))
+            now - lastSound >= TimeSpan.FromMilliseconds(2000))
         {
             _openingNudged = true;
             _quietSince = now;
@@ -1118,7 +1118,8 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             return null;
         }
 
-        var patience = TimeSpan.FromSeconds(options.SilenceNudgeSeconds * (_nudges + 1));
+        // The first check comes sooner: a person who hears nothing for ten seconds hangs up.
+        var patience = TimeSpan.FromSeconds(_nudges == 0 && !silentHold ? options.SilenceNudgeSeconds * 0.6 : options.SilenceNudgeSeconds * (_nudges + 1));
         // Music or an announcement on the line is not silence: no "can you hear me?" while the caller is on hold.
         // Gemini sends a reply faster than it plays: the quiet starts when the line has played it all.
         var quietFrom = lastSound > _quietSince ? lastSound : _quietSince;

@@ -221,8 +221,8 @@ public static class GeminiCallPrompt
               recording or music, and also when the goal told you to stay silent during the recording: answer at once
               with your first sentence. A person left without an answer hangs up within seconds.
             - The silence between a recording and the person is still part of waiting: after "you will be connected" say
-              nothing until you hear a new voice. Whatever you said before that voice, nobody heard: your first words to
-              this person are your full first sentence with the AI notice, even if you already said it on this call.
+              nothing until you hear a new voice. Your first words to that person are your full first sentence with the AI
+              notice. Say it once, then stay silent and wait for their answer: never say it twice in a row.
             - When you hear a price, date, time, address or number that matters for the goal, repeat it back once in a
               short question ("eight hundred fifty zloty, right?") so a mishearing on the narrow line gets corrected, and
               wait for their answer before you go on or say goodbye.
