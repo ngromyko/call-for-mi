@@ -29,6 +29,10 @@ public static class AgentSources
     public const string AgentHangup = "agent-hangup";
     /// <summary>The other side hung up while the assistant was still on the line.</summary>
     public const string RemoteHangup = "remote-hangup";
+    /// <summary>The connection between Twilio and this server broke: nobody hung up.</summary>
+    public const string LineLost = "line-lost";
+    /// <summary>This server was restarted (a deploy) while the call was on.</summary>
+    public const string ServiceRestart = "service-restart";
     /// <summary>The user ended the call from the app.</summary>
     public const string UserHangup = "user-hangup";
     /// <summary>The balance ran out mid-call and the service ended it.</summary>

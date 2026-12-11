@@ -10,11 +10,13 @@ public static class SystemEndpoints
 {
     public static void MapSystemEndpoints(this WebApplication app)
     {
-        app.MapGet("/health", () => Results.Ok(new
+        // activeCalls: a deploy waits for it to reach zero, so a restart does not cut a conversation off.
+        app.MapGet("/health", (CallForMe.Api.Services.GeminiLive.GeminiBridgeRegistry bridges, ActiveRelayRegistry relays) => Results.Ok(new
         {
             service = "CallForMe.Api",
             status = "ok",
-            docs = "/api"
+            docs = "/api",
+            activeCalls = bridges.Count + relays.Count
         }));
 
         app.MapGet("/api", (IOptionsMonitor<TwilioOptions> twilio, IOptionsMonitor<AiOptions> ai) => Results.Ok(new

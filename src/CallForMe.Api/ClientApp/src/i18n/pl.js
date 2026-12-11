@@ -115,6 +115,8 @@ export const pl = {
     voicemail: "Odebrała poczta głosowa. Asystent zakończył rozmowę.",
     agentHangup: "Asystent się pożegnał i zakończył rozmowę.",
     remoteHangup: "Rozmówca się rozłączył.",
+    lineLost: "Połączenie z linią telefoniczną zostało przerwane.",
+    serviceRestart: "Usługa była restartowana i rozmowa została przerwana.",
     userHangup: "Rozmowa zakończona przez Ciebie.",
     callTooLong: "Rozmowa trwała zbyt długo i została zakończona.",
     freeCallOver: "Darmowe minuty się skończyły, więc połączenie zostało zakończone. Aby rozmawiać dłużej, doładuj saldo.",

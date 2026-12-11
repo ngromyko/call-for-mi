@@ -17,11 +17,11 @@ public static class GeminiLanguageDetector
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(8) };
 
-    /// <param name="pcm16k">16-bit little-endian mono PCM at 16 kHz.</param>
+    /// <param name="pcm">16-bit little-endian mono PCM at the rate the call's audio goes to Gemini (<see cref="GeminiLiveOptions.InputSampleRate"/>).</param>
     /// <returns>A code from <see cref="CallLanguages.Supported"/>, or null when unsure or on any error.</returns>
-    public static async Task<LanguageGuess?> DetectAsync(byte[] pcm16k, GeminiLiveOptions options, CancellationToken cancellationToken)
+    public static async Task<LanguageGuess?> DetectAsync(byte[] pcm, GeminiLiveOptions options, CancellationToken cancellationToken)
     {
-        if (!options.IsConfigured || pcm16k.Length == 0)
+        if (!options.IsConfigured || pcm.Length == 0)
         {
             return null;
         }
@@ -41,7 +41,7 @@ public static class GeminiLanguageDetector
                     },
                     new JsonObject
                     {
-                        ["inlineData"] = new JsonObject { ["mimeType"] = "audio/wav", ["data"] = Convert.ToBase64String(Wav(pcm16k)) }
+                        ["inlineData"] = new JsonObject { ["mimeType"] = "audio/wav", ["data"] = Convert.ToBase64String(Wav(pcm, options.InputSampleRate == GeminiLiveProtocol.PhoneSampleRate ? GeminiLiveProtocol.PhoneSampleRate : GeminiLiveProtocol.InputSampleRate)) }
                     })
             }),
             ["generationConfig"] = new JsonObject { ["temperature"] = 0, ["maxOutputTokens"] = 1024 }
@@ -106,7 +106,7 @@ public static class GeminiLanguageDetector
     /// <summary>Below this the guess only counts when the next phrase agrees.</summary>
     public const int SureAt = 90;
 
-    private static byte[] Wav(byte[] pcm)
+    private static byte[] Wav(byte[] pcm, int sampleRate)
     {
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream);
@@ -116,8 +116,8 @@ public static class GeminiLanguageDetector
         writer.Write(16);
         writer.Write((short)1);
         writer.Write((short)1);
-        writer.Write(16000);
-        writer.Write(32000);
+        writer.Write(sampleRate);
+        writer.Write(sampleRate * 2);
         writer.Write((short)2);
         writer.Write((short)16);
         writer.Write("data"u8);

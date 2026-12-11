@@ -31,11 +31,20 @@ public sealed class GeminiLiveOptions
     /// <summary>These options for one call in the voice the user picked: it wins over the admin's voices.</summary>
     public GeminiLiveOptions WithVoice(string voice)
     {
-        var copy = (GeminiLiveOptions)MemberwiseClone();
+        var copy = Copy();
         copy.Voice = voice;
         copy.VoicesByLanguage = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         return copy;
     }
+
+    /// <summary>A copy that can be changed without touching these options.</summary>
+    public GeminiLiveOptions Copy()
+    {
+        var copy = (GeminiLiveOptions)MemberwiseClone();
+        copy.VoicesByLanguage = new Dictionary<string, string>(VoicesByLanguage, StringComparer.OrdinalIgnoreCase);
+        return copy;
+    }
+
     /// <summary>Plain (not Live) model that tells the other side's language from their first words.</summary>
     public const string DefaultDetectModel = "gemini-flash-latest";
     public const string DefaultEndpoint =
@@ -67,6 +76,15 @@ public sealed class GeminiLiveOptions
     /// Off by default: not tried on real calls yet, and a quiet speaker may then go unnoticed.
     /// </summary>
     public bool LowStartSensitivity { get; set; }
+    /// <summary>Makes the server decide sooner that the other side has finished speaking.</summary>
+    public bool HighEndSensitivity { get; set; }
+    /// <summary>
+    /// The rate the other side's audio is sent to the model at: 16000 (raised from the line's 8 kHz) or 8000 (as it
+    /// is). Google's guide says gemini-4-live has voice detection tuned for phone lines at 8000, but measured here on
+    /// 11 Dec 2026 it was worse: replies came later (median 1.3 s against 1.0 s, on a noisy line 2 s and more against
+    /// 1.1 s) and in 11 of 26 trial calls the sessions were dropped by the server, against none of 42 at 16000.
+    /// </summary>
+    public int InputSampleRate { get; set; } = 16000;
     public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiKey);
 
     public string ModelOrDefault => string.IsNullOrWhiteSpace(Model) ? DefaultModel : Model.Trim();

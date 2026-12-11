@@ -102,6 +102,14 @@ jobs:
           if [ -f "$PIDFILE" ]; then
             PID=$(cat "$PIDFILE" || true)
             if [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null; then
+              # A restart cuts every call that is on the line. Wait for them to finish, five minutes at most.
+              for i in {1..150}; do
+                ACTIVE=$(curl --silent --max-time 2 http://127.0.0.1:5226/health | sed -n 's/.*"activeCalls":\([0-9]*\).*/\1/p' || true)
+                if [ -z "$ACTIVE" ] || [ "$ACTIVE" = "0" ]; then
+                  break
+                fi
+                sleep 2
+              done
               kill "$PID"
               for i in {1..10}; do
                 if ! kill -0 "$PID" 2>/dev/null; then
@@ -132,6 +140,12 @@ jobs:
           if [ -f "$APP/api.prev/appsettings.Local.json" ]; then
             cp "$APP/api.prev/appsettings.Local.json" "$APP/api/"
           fi
+
+          # The start script begins the log anew: keep the old one, or the calls before a deploy cannot be looked at.
+          if [ -s "$APP/logs/api.out.log" ]; then
+            mv "$APP/logs/api.out.log" "$APP/logs/api.out.$(date -u +%Y%m%d-%H%M%S).log"
+          fi
+          find "$APP/logs" -name 'api.out.*.log' -mtime +14 -delete
 
           chmod +x "$APP/start-api.sh"
           "$APP/start-api.sh"

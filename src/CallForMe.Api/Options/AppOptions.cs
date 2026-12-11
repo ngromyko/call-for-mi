@@ -182,10 +182,13 @@ public sealed class CallAgentOptions
     public int ReplyDebounceMs { get; set; } = 450;
     /// <summary>If the callee picks up and says nothing, the assistant starts talking after this delay.</summary>
     public int OpeningDelayMs { get; set; } = 2000;
-    /// <summary>Silence after which the assistant checks whether anyone is still there.</summary>
     /// <summary>Gemini engine: how long words of the other side may stay without an answer before the model is told. 0 = off.</summary>
     public int AnswerNudgeMs { get; set; } = 2000;
-    public int SilenceNudgeSeconds { get; set; } = 10;
+    /// <summary>
+    /// Silence after which the assistant checks whether anyone is still there (each next check waits this much longer).
+    /// Was 10: on a phone ten seconds of nothing after a question is long enough for the other side to hang up.
+    /// </summary>
+    public int SilenceNudgeSeconds { get; set; } = 7;
     public int MaxSilenceNudges { get; set; } = 3;
     /// <summary>Longest time the assistant stays on hold before giving up.</summary>
     public int MaxHoldMinutes { get; set; } = 25;

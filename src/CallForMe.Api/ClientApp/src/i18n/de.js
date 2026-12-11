@@ -115,6 +115,8 @@ export const de = {
     voicemail: "Die Mailbox ist rangegangen. Der Assistent hat aufgelegt.",
     agentHangup: "Der Assistent hat sich verabschiedet und aufgelegt.",
     remoteHangup: "Die Gegenseite hat aufgelegt.",
+    lineLost: "Die Verbindung zur Telefonleitung ist abgebrochen.",
+    serviceRestart: "Der Dienst wurde neu gestartet, und der Anruf ist abgebrochen.",
     userHangup: "Sie haben den Anruf beendet.",
     callTooLong: "Der Anruf hat zu lange gedauert und wurde beendet.",
     freeCallOver: "Die Gratisminuten sind aufgebraucht, der Anruf wurde beendet. Für längere Gespräche lade Guthaben auf.",

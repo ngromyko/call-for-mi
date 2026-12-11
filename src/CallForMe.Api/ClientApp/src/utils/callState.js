@@ -160,6 +160,8 @@ const systemSources = {
   "voicemail": { icon: "voicemail", key: "system.voicemail" },
   "agent-hangup": { icon: "call_end", key: "system.agentHangup" },
   "remote-hangup": { icon: "call_end", key: "system.remoteHangup" },
+  "line-lost": { icon: "signal_disconnected", key: "system.lineLost" },
+  "service-restart": { icon: "restart_alt", key: "system.serviceRestart" },
   "user-hangup": { icon: "call_end", key: "system.userHangup" },
   "call-too-long": { icon: "timer_off", key: "system.callTooLong" },
   "free-call-over": { icon: "redeem", key: "system.freeCallOver" },

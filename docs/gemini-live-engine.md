@@ -37,8 +37,8 @@ CallForMe has two engines that carry the voice of a call. The admin picks one on
      (`audio/pcm;rate=16000`). Audio that arrives before `setupComplete` is held (up to 3 s) so a quick "Hello?"
      is not lost;
    - Gemini → phone: 24 kHz PCM16 → 31-tap low-pass (3.4 kHz) → every third sample → μ-law → Twilio `media`;
-   - barge-in: on `serverContent.interrupted` the bridge sends Twilio `clear` (drops queued audio) and marks the
-     assistant's line as talked over;
+   - barge-in: on `serverContent.interrupted` the bridge sends Twilio `clear` (drops queued audio), marks the
+     assistant's line as talked over and tells the model how much of the reply was heard;
    - transcript: input transcription fragments are shown live (`RemotePartial` over SignalR) and become one
      `Remote` entry when Gemini starts answering or after 1.2 s without new words; output transcription becomes an
      `Assistant` entry (source `autopilot`) at `generationComplete`/`turnComplete`/`interrupted`. Both get a
@@ -148,6 +148,112 @@ connected") are named as recordings to stay silent on.
 
 A later call the same day went the other way: after a recorded welcome the receptionist said "Czekam, proszę", "Halo?"
 into silence and hung up on the first sentence. See "Words left without an answer" above.
+
+## What a day of real calls showed (11 December 2026)
+
+41 real calls and their timelines were read, then the same faults were reproduced in rehearsals. What changed:
+
+- **Who is speaking is decided by Gemini's own voice detection.** The server sends `voiceActivity`
+  (`ACTIVITY_START` / `ACTIVITY_END`) for the audio it hears. The checks "words were left without an answer" and
+  "the line is silent" now count from those marks; the line's sound level is used only until the first mark arrives.
+  On a noisy line the level never drops, and the checks used to wait for ever (100 s of silence in a rehearsal).
+- **The model is told how much of a cut-off reply was heard.** The bridge knows how many seconds of the reply the
+  line has played, takes that share of the reply's words (whole words) and sends a note: "They heard only this much
+  of it: …". The transcript keeps the heard part. Before, the model believed it had said all of it and went on from
+  the end. A reply cut off in its last tenth gets no note.
+- **What is said over the first sentence is kept.** The first sentence is still said to the end, but the sound that
+  came during it is held (up to 8 s) and sent to the model once the sentence is over, unless the other side then
+  listened to the rest in silence for 2.5 s or more (a lone "Halo?" at the start needs no second answer).
+- **One introduction.** The prompt says "Introduce yourself once"; the notes that ask for an answer say "do not
+  introduce yourself again" once the first sentence is out. The model no longer says it will "pass the call on to
+  the client", which people took for a transfer and waited.
+- **A function that is the whole turn no longer ends in silence.** `ask_user`, `request_secret_code` and
+  `report_line` are answered when the turn ends: `SILENT` when the turn spoke, `WHEN_IDLE` when it held only the
+  function and words are due. Answered at once, gemini-4-live often ended the turn without a sound.
+- **A short sound that gave no words** ("mhm" the server neither marks as speech nor transcribes) gets a note after
+  `AnswerNudgeMs`, so the assistant goes on instead of waiting for the silence check.
+- **The silence check comes after 7 s** (`CallAgent:SilenceNudgeSeconds`), not 10.
+- **How the line went away is written down.** `remote-hangup` only when Twilio sent `stop`; `line-lost` when the
+  socket closed without it; `service-restart` when our process was stopping. Twilio gives no reason for a `stop`
+  in real time (Voice Insights has `disconnected_by`, paid and late). Two of the day's calls were cut by a deploy:
+  the deploy now waits (up to 5 min) until `/health` reports `activeCalls: 0`.
+- **Transcription is told the language only when the user chose it** (`inputAudioTranscription.languageCodes`).
+  On a call whose language is open it gets no hint. A lone "halo/hallo/alo" is not taken as a reason to switch
+  language.
+- **The silence note says "speak now" first**, and "unless asked to wait" as the exception. Worded the other way
+  round, the model sat through two checks and 33 s of dead air after its own question.
+- **The language check hears only speech.** Hold music the model had not reported was read as French, then twice
+  as English, and the call went on in English. Once the server reports voices, only what it marks as speech is sent
+  to the check.
+- **A voicemail message says who is calling** in the default mode too (it did only in "leave a message" mode).
+- **A function-only turn is followed by speech only when a person is on the line.** Made to go on after
+  `request_secret_code` on a bank menu, the model said its own instruction aloud.
+- **A reply stopped by our own message is told apart from one talked over.** Text sent to the model (a typed
+  instruction, the note about the code) stops its speech and the server reports `interrupted`; when the server hears
+  no voice at that moment, the note says the message stopped the reply, not the other side.
+- **Music is not silence.** The silence check goes by the sound on the line (so hold music the model did not
+  report still counts as sound); only "has the other side finished speaking" goes by the server's voice detection.
+
+Measured, 18 rehearsal calls each: with phone audio sent as 16 kHz the reply comes a median 1.03 s after the other
+side's last word (90 % within 1.38 s); sent as 8 kHz (`Gemini:InputSampleRate = 8000`) it is 1.30 s / 1.92 s and
+sessions were aborted by the server (aborts were later seen at 16 kHz as well, two calls at the same instant, so
+they may not be the rate's doing). 16 kHz stays the default. Of that second, 0.5 s is `SilenceDurationMs`.
+
+Twilio's `<Stream>` has no echo or noise setting; `echoPromptFiltering`, `ignoreBackchannel` and
+`interruptSensitivity` belong to ConversationRelay only. Gemini Live cancels no echo either.
+
+### Echo of the assistant's own voice
+
+A speakerphone or a poor line returns what we play, a fraction of a second later and quieter. The server takes it for
+the other side: in the `echo` rehearsal (a third of the level, 240 ms late) the assistant was cut off after half a
+second 11 and 25 times in two calls, and its own words were written down as theirs.
+
+`EchoGuard` (one per call) keeps how loud each 20 ms we played was (`Played`, with the moment the line starts
+playing it; `Dropped` when the queue is cleared) and compares it with the level of what comes back, at every delay
+from 40 ms to 1.2 s. When one delay fits (correlation of 0.65 or more over about 1.5 s of the assistant's speech), an
+incoming frame no louder than 2.5 times the echo expected at that moment is the echo: the model gets silence for it,
+and it does not count as sound for any check on the line. A person speaking up over the echo is louder and passes.
+The echo is taken for gone when most frames come back far quieter than expected. On a line without echo nothing
+fits and nothing is held back. What was kept during the first sentence is judged again once the sentence is over,
+as the echo is often recognised only halfway through it. The timeline says when the guard switches on, with the
+delay and the level it found.
+
+### Where a reply's second goes
+
+Measured in rehearsals (no phone network): about 0.85 s from the end of the other side's speech to the server's
+"speech ended", of which 0.5 s is `Gemini:SilenceDurationMs`; then 0.1 to 0.3 s to the first audio. A real call adds
+the way to Twilio and back, twice per exchange. The bridge sends one `mark` with nothing to play before it when the
+session is ready; the timeline line "a round trip to Twilio takes N ms" shows that distance for each real call. The
+account uses Twilio's default region (US1) while the server is in Germany.
+
+`SilenceDurationMs` 300 instead of 500 did not make replies faster: median 1.09 s against 1.03 s, 90 % within 1.51 s
+against 1.22 s (12 calls, `short-answers` and `hesitant`, 11 December 2026). The server's wait for the end of speech
+does not follow the setting in that range, so it stays at 500. `Gemini:HighEndSensitivity` (the API's
+`END_SENSITIVITY_HIGH`) is there to try next and is off: no call has run with it yet. In `hesitant` (pauses in the
+middle of every sentence) the assistant did not once answer into a pause, at 500 or at 300.
+
+In the live `echo` rehearsal the guard found the echo within the first two seconds of the assistant's speech (220 to
+240 ms, 28 to 32 %) and the assistant was not cut off once in three calls.
+
+### Waiting for the client's answer
+
+After `ask_user` the other side has been told to wait, so quiet on the line is our own doing. Until the client
+answers, the silence checks say so instead of "ask whether they can hear you": twice the model is told to say it is
+still waiting (after about 7 and 21 s of quiet), and the third time (about 42 s) to say it could not get the answer,
+settle what it can without it and end the call. What the other side says meanwhile gets a note of its own: stay
+silent if they only agreed to wait, and do not say the answer is coming. Before this the model asked a person who
+was waiting whether they could hear it, and in a rehearsal it kept promising "one more moment" until the time ran out.
+
+### Rehearsals
+
+`CallRehearsal` has 22 scenarios; seven are there to break the engine: `echo` (the line returns the assistant's voice),
+`noise-bursts` (clicks over its speech), `cant-hear`, `screening` ("who is this? a robot?"), `interrupt-hard`
+(every reply talked over), `pause-mid` (the other side gone for 12 s) and `hesitant` (pauses in the middle of every
+sentence). Each report now measures, frame by frame,
+the longest silence on the line, how long both sides spoke at once, the assistant's longest stretch of speech and how
+often the other side had to speak again because no reply came. `tests/CallForMe.Tests/LiveRehearsalProbe.cs` runs
+them against the real API without a server (`CALLFORME_GEMINI_KEY`, `CALLFORME_REHEARSALS`, `CALLFORME_REHEARSAL_RUNS`)
+and prints reply-time percentiles and the checks that fail most.
 
 ## Timeline of a call
 

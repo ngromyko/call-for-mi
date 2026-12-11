@@ -331,6 +331,8 @@ public static class TwilioWebhookEndpoints
         var sink = new WebSocketMediaSink(socket);
         GeminiCallBridge? bridge = null;
         var buffer = new byte[16 * 1024];
+        // Until Twilio says "stop", the line ending means the connection was lost, not that somebody hung up.
+        var lineEnd = LineEnd.Lost;
         try
         {
             while (socket.State == WebSocketState.Open)
@@ -381,6 +383,7 @@ public static class TwilioWebhookEndpoints
                         await bridge.OnPhoneDigitAsync(streamEvent.Digit);
                         break;
                     case MediaStreamEventKind.Stop:
+                        lineEnd = LineEnd.Stopped;
                         return;
                 }
             }
@@ -396,6 +399,17 @@ public static class TwilioWebhookEndpoints
         {
             if (bridge is not null)
             {
+                if (lineEnd != LineEnd.Stopped && services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping.IsCancellationRequested)
+                {
+                    lineEnd = LineEnd.ServerStopping;
+                }
+
+                if (lineEnd != LineEnd.Stopped)
+                {
+                    logger.LogWarning("Media stream of call {CallId} ended without Twilio's stop: {Reason}.", bridge.CallId, lineEnd);
+                }
+
+                bridge.LineEnd = lineEnd;
                 registry.Unregister(bridge);
                 await bridge.DisposeAsync();
                 try

@@ -8,6 +8,9 @@ public sealed class GeminiBridgeRegistry
 {
     private readonly ConcurrentDictionary<Guid, GeminiCallBridge> _bridges = new();
 
+    /// <summary>Calls on the line right now.</summary>
+    public int Count => _bridges.Count;
+
     public void Register(GeminiCallBridge bridge) => _bridges[bridge.CallId] = bridge;
 
     public void Unregister(GeminiCallBridge bridge) =>

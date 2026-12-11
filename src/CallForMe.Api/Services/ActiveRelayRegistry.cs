@@ -23,6 +23,9 @@ public sealed class ActiveRelayRegistry(IOptions<TwilioOptions> options) : ICall
 
     public bool IsSimulated(Guid callId) => _simulated.ContainsKey(callId);
 
+    /// <summary>Phone calls on the line right now (typed trial runs have no line).</summary>
+    public int Count => _connections.Count;
+
     public void Register(Guid callId, WebSocket socket) =>
         _connections.AddOrUpdate(callId, _ => new RelayConnection(socket), (_, previous) =>
         {

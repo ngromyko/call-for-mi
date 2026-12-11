@@ -28,6 +28,10 @@ public sealed record GeminiServerMessage
     /// <summary>The usage snapshot of the current turn, split by modality, when the message carries one.</summary>
     public GeminiTurnUsage? Usage { get; init; }
     public string? Error { get; init; }
+    /// <summary>The server's own voice detection on the line (for example "ACTIVITY_START"), when it reports one.</summary>
+    public string? VoiceActivity { get; init; }
+    /// <summary>The model is not answering because it expects the other side to go on talking.</summary>
+    public bool WaitingForInput { get; init; }
 }
 
 /// <summary>
@@ -47,7 +51,11 @@ public sealed record GeminiSessionSetup(
     string? ThinkingLevel = null,
     bool GoogleSearch = false,
     int? SilenceDurationMs = null,
-    bool LowStartSensitivity = false);
+    bool LowStartSensitivity = false,
+    bool HighEndSensitivity = false,
+    // Languages the other side is likely to speak, for the transcription of their words. Without them the server
+    // guesses from the first sounds: a Polish "słucham" came back as Spanish and Hindi.
+    IReadOnlyList<string>? TranscriptionLanguages = null);
 
 /// <param name="NonBlocking">The model goes on talking while the call runs, and a SILENT response does not make it speak
 /// again (Gemini 4 Live repeated its whole reply after a blocking report_line). Sent only to models that support it.</param>
@@ -56,14 +64,18 @@ public sealed record GeminiTool(string Name, string Description, IReadOnlyDictio
 public sealed record GeminiToolParameter(string Description, IReadOnlyList<string>? Enum = null);
 
 /// <summary>
-/// Gemini Live (BidiGenerateContent) wire format, camelCase JSON as in the API reference. Audio goes in as
-/// 16 kHz PCM16 and comes back as 24 kHz PCM16, both base64.
+/// Gemini Live (BidiGenerateContent) wire format, camelCase JSON as in the API reference. Phone audio goes in as
+/// PCM16 (16 kHz, raised from the line's 8 kHz) and speech comes back as 24 kHz PCM16, both base64.
 /// </summary>
 public static class GeminiLiveProtocol
 {
+    /// <summary>The rate of a phone line.</summary>
+    public const int PhoneSampleRate = 8000;
     public const int InputSampleRate = 16000;
     public const int OutputSampleRate = 24000;
-    public const string InputMimeType = "audio/pcm;rate=16000";
+    /// <summary>The values of the server's voiceActivity.type.</summary>
+    public const string VoiceStarts = "ACTIVITY_START";
+    public const string VoiceEnds = "ACTIVITY_END";
 
     public static string Setup(GeminiSessionSetup setup)
     {
@@ -132,7 +144,9 @@ public static class GeminiLiveProtocol
             {
                 ["parts"] = new JsonArray(new JsonObject { ["text"] = setup.SystemInstruction })
             },
-            ["inputAudioTranscription"] = new JsonObject(),
+            ["inputAudioTranscription"] = setup.TranscriptionLanguages is { Count: > 0 } languages
+                ? new JsonObject { ["languageCodes"] = new JsonArray(languages.Select(code => (JsonNode)code).ToArray()) }
+                : new JsonObject(),
             ["outputAudioTranscription"] = new JsonObject(),
             // Without compression an audio session stops after about 15 minutes; a call may run for 40.
             ["contextWindowCompression"] = new JsonObject { ["slidingWindow"] = new JsonObject() },
@@ -152,6 +166,11 @@ public static class GeminiLiveProtocol
         if (setup.LowStartSensitivity)
         {
             detection["startOfSpeechSensitivity"] = "START_SENSITIVITY_LOW";
+        }
+
+        if (setup.HighEndSensitivity)
+        {
+            detection["endOfSpeechSensitivity"] = "END_SENSITIVITY_HIGH";
         }
 
         if (detection.Count > 0)
@@ -183,7 +202,7 @@ public static class GeminiLiveProtocol
     public static bool SupportsNonBlocking(string model) =>
         model.Replace("models/", "", StringComparison.Ordinal).StartsWith("gemini-4", StringComparison.OrdinalIgnoreCase);
 
-    public static string Audio(ReadOnlySpan<byte> pcm16) =>
+    public static string Audio(ReadOnlySpan<byte> pcm16, int sampleRate = InputSampleRate) =>
         new JsonObject
         {
             ["realtimeInput"] = new JsonObject
@@ -191,7 +210,7 @@ public static class GeminiLiveProtocol
                 ["audio"] = new JsonObject
                 {
                     ["data"] = Convert.ToBase64String(pcm16),
-                    ["mimeType"] = InputMimeType
+                    ["mimeType"] = "audio/pcm;rate=" + sampleRate.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 }
             }
         }.ToJsonString();
@@ -237,8 +256,8 @@ public static class GeminiLiveProtocol
         var audio = new List<byte[]>();
         var calls = new List<GeminiFunctionCall>();
         var cancelled = new List<string>();
-        bool interrupted = false, turnComplete = false, generationComplete = false;
-        string? input = null, output = null, goAway = null, handle = null, error = null;
+        bool interrupted = false, turnComplete = false, generationComplete = false, waitingForInput = false;
+        string? input = null, output = null, goAway = null, handle = null, error = null, voiceActivity = null;
         int? promptTokens = null, responseTokens = null;
         GeminiTurnUsage? turnUsage = null;
 
@@ -264,6 +283,7 @@ public static class GeminiLiveProtocol
             interrupted = Flag(content, "interrupted");
             turnComplete = Flag(content, "turnComplete");
             generationComplete = Flag(content, "generationComplete");
+            waitingForInput = Flag(content, "waitingForInput");
             input = TranscriptionText(content, "inputTranscription");
             output = TranscriptionText(content, "outputTranscription");
         }
@@ -296,6 +316,11 @@ public static class GeminiLiveProtocol
             cancelled.AddRange(ids.EnumerateArray()
                 .Where(id => id.ValueKind == JsonValueKind.String)
                 .Select(id => id.GetString() ?? ""));
+        }
+
+        if (root.TryGetProperty("voiceActivity", out var activity))
+        {
+            voiceActivity = String(activity, "type") ?? "";
         }
 
         if (root.TryGetProperty("goAway", out var goAwayElement))
@@ -342,7 +367,9 @@ public static class GeminiLiveProtocol
             PromptTokens = promptTokens,
             ResponseTokens = responseTokens,
             Usage = turnUsage,
-            Error = error
+            Error = error,
+            VoiceActivity = voiceActivity,
+            WaitingForInput = waitingForInput
         };
     }
 

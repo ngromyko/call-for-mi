@@ -27,6 +27,17 @@ public sealed record GeminiBridgeServices(
     // Keeps the session's tokens with the call when it closes; null in tests and rehearsals.
     Func<Guid, GeminiTokenUsage, CancellationToken, Task>? RecordUsage = null);
 
+/// <summary>How the phone side of a call went away.</summary>
+public enum LineEnd
+{
+    /// <summary>Twilio sent "stop": the call is over on the phone side.</summary>
+    Stopped,
+    /// <summary>The socket closed or broke without a "stop".</summary>
+    Lost,
+    /// <summary>This server is shutting down (a deploy).</summary>
+    ServerStopping
+}
+
 /// <summary>
 /// One live call on the Gemini Live engine: phone audio in both directions between the carrier's media stream and a
 /// Gemini Live session, plus everything the text engine does around the voice: transcript with translations,
@@ -36,6 +47,9 @@ public sealed record GeminiBridgeServices(
 public sealed class GeminiCallBridge : IAsyncDisposable
 {
     private const string HangupMark = "hangup";
+    // Sent once with nothing to play before it: Twilio returns it at once, which shows how far away Twilio is.
+    private const string RoundTripMark = "round-trip";
+    private long _roundTripSentTicks;
     private const int MaxReconnects = 3;
     private static readonly TimeSpan TickInterval = TimeSpan.FromMilliseconds(250);
     /// <summary>A pause this long after the other side's last recognised word closes their line in the transcript.</summary>
@@ -52,8 +66,10 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Channel<Func<CancellationToken, Task>> _journalQueue =
         Channel.CreateUnbounded<Func<CancellationToken, Task>>(new UnboundedChannelOptions { SingleReader = true });
-    private readonly Upsampler8To16 _upsampler = new();
     private readonly Downsampler24To8 _downsampler = new();
+    // The line's 8 kHz is raised to 16 kHz for the model unless the options ask for it as it is.
+    private readonly Upsampler8To16? _upsampler;
+    private readonly int _inputRate;
     private readonly ConcurrentQueue<byte[]> _earlyAudio = new();
     private readonly StringBuilder _remoteLine = new();
     private readonly StringBuilder _assistantLine = new();
@@ -94,6 +110,13 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private static readonly TimeSpan DeadHoldLimit = TimeSpan.FromMinutes(3);
     private DateTimeOffset LastRemoteSound => new(Interlocked.Read(ref _lastRemoteSoundTicks), TimeSpan.Zero);
     private readonly ConcurrentQueue<GeminiFunctionCall> _spokenTools = new();
+    // Answers to the functions that do not hold the model up, kept until its turn is over: only then is it known
+    // whether the turn said anything. A turn that only called a function is answered so that the model goes on and
+    // speaks; one that spoke is answered silently, or the model answers the same words twice.
+    private readonly List<(GeminiFunctionCall Call, string Result, bool Speak, DateTimeOffset At)> _toolAnswers = [];
+    private long _textSentTicks;
+    private static readonly TimeSpan LoneSoundAtMost = TimeSpan.FromSeconds(1.5);
+    private static readonly TimeSpan ToolAnswerWait = TimeSpan.FromSeconds(2);
     private string _lastDigits = "";
     private DateTimeOffset _lastDigitsAt = DateTimeOffset.MinValue;
     // A menu acts on a key only after a pause (it waits for more digits) and is silent meanwhile. A second key in
@@ -124,6 +147,12 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     // The other side said something and the assistant has not started to speak since.
     private bool _unanswered;
     private DateTimeOffset _soundFrom = DateTimeOffset.MinValue;
+    // The server's own voice detection on the other side's audio, once it has reported any: it tells speech from the
+    // steady noise of a line, which the sound level cannot (on a noisy line the level never drops).
+    private bool _voiceReported;
+    private bool _remoteSpeaking;
+    private DateTimeOffset _speechFrom = DateTimeOffset.MinValue;
+    private DateTimeOffset _speechEndedAt = DateTimeOffset.MinValue;
     // The turn under way: whether it carried speech, was talked over.
     private bool _turnHadAudio;
     private bool _turnCut;
@@ -135,6 +164,28 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private DateTimeOffset? _firstSentenceEndsAt;
     private static readonly TimeSpan FirstSentenceLimit = TimeSpan.FromSeconds(8);
     private DateTimeOffset _turnSpeaksSince = DateTimeOffset.MinValue;
+    // The reply under way as the line plays it: when its first sound started playing and how much has been sent.
+    // Gemini can send a reply faster than it plays, so a reply cut off was heard only up to here.
+    private DateTimeOffset _turnPlaysFrom = DateTimeOffset.MinValue;
+    private double _turnAudioSeconds;
+    // The words of the last reply, for when its tail is talked over after the model has finished the turn.
+    private string _lastReply = "";
+    // What the other side said over the first sentence. The model gets it once the sentence is out.
+    private readonly List<(DateTimeOffset At, int Level, bool Sound, byte[] Pcm)> _heldSpeech = [];
+    private const int MaxHeldSpeechSeconds = 8;
+    // The assistant's own voice coming back on the line is kept from the model (and from every check on the line).
+    private readonly EchoGuard _echo = new();
+    // When the model put a question to its client, until the client answers: the other side was told to wait, so
+    // quiet on the line then is not a lost line.
+    private long _clientAskedTicks;
+    private bool _echoKnown;
+    // Said early in the first sentence and followed by this much quiet: they went on listening, and the rest of the
+    // sentence was their answer. Passing a stale "halo?" on made the model answer it over their reply.
+    private static readonly TimeSpan HeldSpeechStale = TimeSpan.FromMilliseconds(2500);
+    // A sound of the other side that began while the assistant was not speaking, and when. A short "mhm" or "tak"
+    // is often neither detected as speech nor transcribed by the server, and the call then sat in silence until
+    // the ten-second check.
+    private long _loneSoundTicks;
     private bool _ended;
     private bool _disposed;
     private CallPhase _phase = CallPhase.Connecting;
@@ -156,7 +207,12 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         _quietSince = _connectedAt;
         _phaseSince = _connectedAt;
         _limits = CallLimits.Global(services.AgentOptions);
+        _inputRate = services.Options.InputSampleRate == GeminiLiveProtocol.PhoneSampleRate ? GeminiLiveProtocol.PhoneSampleRate : 16000;
+        _upsampler = _inputRate == 16000 ? new Upsampler8To16() : null;
     }
+
+    /// <summary>How the phone side went away; set by the media stream handler before the bridge is disposed.</summary>
+    public LineEnd LineEnd { get; set; } = LineEnd.Stopped;
 
     public Guid CallId => _callId;
     /// <summary>Set for a voice trial only: both sides are kept so the user can listen back.</summary>
@@ -192,7 +248,23 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
         var samples = MuLaw.Decode(muLaw);
         Recording?.AddRemote(samples);
-        var sound = IsSound(samples);
+        var level = EchoGuard.Level(samples);
+        // Nothing but our own voice coming back: silence, for the model and for everything that listens to the line.
+        var echo = _echo.Heard(now, samples);
+        if (_echo.On != _echoKnown)
+        {
+            _echoKnown = _echo.On;
+            Trace.Add(now, _echoKnown
+                ? $"line: returns the assistant's own voice {_echo.DelayMs} ms later at {_echo.Gain * 100:0}% of its level; that sound is kept from the model"
+                : "line: the assistant's voice no longer comes back");
+        }
+
+        if (echo)
+        {
+            samples = new short[samples.Length];
+        }
+
+        var sound = !echo && IsSound(samples);
         var heldBack = SayingFirstSentence(now);
         Trace.Line(now, sound, heldBack);
         if (sound)
@@ -200,23 +272,33 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             if (now - LastRemoteSound > TimeSpan.FromSeconds(1))
             {
                 _soundFrom = now;
+                // Over the assistant's own speech the server's barge-in decides; a sound into silence is watched here.
+                Interlocked.Exchange(ref _loneSoundTicks, heldBack || now < _playbackEndsAt ? 0 : now.UtcTicks);
             }
 
             Interlocked.Exchange(ref _lastRemoteSoundTicks, now.UtcTicks);
         }
 
+        var pcm = Pcm16.ToBytes(_upsampler is null ? samples : _upsampler.Process(samples));
+        // Hold music, menus and voicemail greetings are not the person: their "words" once read as English. Music
+        // the model did not report as hold was read as English too, twice in a row, and the call went on in English:
+        // once the server tells speech from other sound, only what it calls speech is checked.
+        if (_probing && _phase is not (CallPhase.OnHold or CallPhase.Menu or CallPhase.Voicemail))
+        {
+            Probe(pcm, sound && (!_voiceReported || _remoteSpeaking));
+        }
+
         if (heldBack)
         {
             // "Halo?", "Dobry" over the first sentence cut it off again and again, and people hung up without having
-            // heard who is calling. Until it is out the model gets silence, so it finishes; then it hears them again.
-            Array.Clear(samples);
-        }
+            // heard who is calling. Until it is out the model gets silence, so it finishes. What was said meanwhile
+            // is kept and passed on right after: a question asked over the sentence was otherwise never answered.
+            if ((sound || _heldSpeech.Count > 0) && _heldSpeech.Count < MaxHeldSpeechSeconds * 50)
+            {
+                _heldSpeech.Add((now, level, sound, pcm));
+            }
 
-        var pcm = Pcm16.ToBytes(_upsampler.Process(samples));
-        // Hold music, menus and voicemail greetings are not the person: their "words" once read as English.
-        if (_probing && _phase is not (CallPhase.OnHold or CallPhase.Menu or CallPhase.Voicemail))
-        {
-            Probe(pcm, IsSound(samples));
+            pcm = new byte[pcm.Length];
         }
 
         var gemini = _gemini;
@@ -230,8 +312,37 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             return;
         }
 
-        await SendToGeminiAsync(GeminiLiveProtocol.Audio(pcm));
+        if (!heldBack && _heldSpeech.Count > 0)
+        {
+            // The sentence may have been half over before its echo was recognised: what was kept is judged again.
+            var held = _heldSpeech.Select(frame => frame.Sound && _echo.IsEcho(frame.At, frame.Level)
+                ? (frame.At, Sound: false, Pcm: new byte[frame.Pcm.Length])
+                : (frame.At, frame.Sound, frame.Pcm)).ToList();
+            _heldSpeech.Clear();
+            var lastSound = held.LastOrDefault(frame => frame.Sound).At;
+            if (lastSound == default)
+            {
+                Trace.Add(now, "line: only the assistant's own voice came back over the first sentence");
+            }
+            else if (now - lastSound > HeldSpeechStale)
+            {
+                Trace.Add(now, "line: what was said early in the first sentence is not passed on");
+            }
+            else
+            {
+                Trace.Add(now, $"line: {Seconds(held.Count / 50.0)} s said over the first sentence go to the model");
+                // In pieces of a second: one message per piece, like the audio held while the session was opening.
+                foreach (var piece in held.Chunk(50))
+                {
+                    await SendToGeminiAsync(GeminiLiveProtocol.Audio(piece.SelectMany(frame => frame.Pcm).ToArray(), _inputRate));
+                }
+            }
+        }
+
+        await SendToGeminiAsync(GeminiLiveProtocol.Audio(pcm, _inputRate));
     }
+
+    private static string Seconds(double seconds) => seconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
 
     private bool SayingFirstSentence(DateTimeOffset now) =>
         _phase is not (CallPhase.Menu or CallPhase.Voicemail) && now - _turnSpeaksSince < FirstSentenceLimit &&
@@ -239,6 +350,14 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
     public async Task OnPhoneMarkAsync(string? name)
     {
+        if (name == RoundTripMark && Interlocked.Exchange(ref _roundTripSentTicks, 0) is > 0 and var sent)
+        {
+            // Every reply crosses this distance twice more than a rehearsal shows: their words to us, ours to them.
+            var now = DateTimeOffset.UtcNow;
+            Trace.Add(now, $"line: a round trip to Twilio takes {(now.UtcTicks - sent) / TimeSpan.TicksPerMillisecond} ms");
+            return;
+        }
+
         if (name != HangupMark)
         {
             return;
@@ -267,7 +386,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         }
 
         QueueJournal(ct => _services.Journal.AddSystemAsync(_callId, digit, AgentSources.DigitsReceived, ct));
-        await SendToGeminiAsync(GeminiLiveProtocol.Text($"[the other side pressed {digit} on their keypad]"));
+        await TextAsync($"[the other side pressed {digit} on their keypad]");
     }
 
     // ---- user side (the page, Telegram, MCP) ------------------------------------------------------------------
@@ -288,7 +407,10 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             await _services.Journal.AddSystemAsync(_callId, text.Trim(), AgentSources.UserInstruction, ct);
             await _services.Journal.SetAgentStateAsync(_callId, _phase, null, updateQuestion: true, ct);
         });
-        await SendToGeminiAsync(GeminiLiveProtocol.Text(note));
+        Trace.Add(DateTimeOffset.UtcNow, "note to the model: a message typed by the client");
+        Interlocked.Exchange(ref _clientAskedTicks, 0);
+        _nudges = 0;
+        await TextAsync(note);
     }
 
     /// <summary>A secret code the user typed: played as keypad tones only, never shown to Gemini or written down.</summary>
@@ -302,13 +424,13 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             await _services.Journal.SetPendingSecretAsync(_callId, null, ct);
         });
         _nudges = 0;
-        await SendToGeminiAsync(GeminiLiveProtocol.Text("[Your client typed the requested code; its keypad tones are playing on the line now. Say nothing and listen to what the line says next.]"));
+        await TextAsync("[Your client typed the requested code; its keypad tones are playing on the line now. Say nothing and listen to what the line says next.]");
     }
 
     public Task AutoPilotChangedAsync(bool enabled, CancellationToken cancellationToken) =>
-        SendToGeminiAsync(GeminiLiveProtocol.Text(enabled
+        TextAsync(enabled
             ? "[SYSTEM] Your client switched autopilot on: from now on handle the call yourself, following the goal."
-            : "[SYSTEM] Your client switched to MANUAL MODE: do not answer questions on your own any more. Say a short holding phrase when needed and wait for [USER] messages, then say what they tell you."));
+            : "[SYSTEM] Your client switched to MANUAL MODE: do not answer questions on your own any more. Say a short holding phrase when needed and wait for [USER] messages, then say what they tell you.");
 
     // ---- Gemini side ------------------------------------------------------------------------------------------
 
@@ -460,6 +582,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             await previous.DisposeAsync();
         }
 
+        Trace.Add(DateTimeOffset.UtcNow, "gemini: session dropped, resuming");
         _services.Logger.LogInformation("Resuming the Gemini Live session for call {CallId} (attempt {Attempt}).", _callId, _reconnects);
         return await ConnectAsync();
     }
@@ -550,7 +673,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         }
 
         _services.Logger.LogInformation("Language check for call {CallId}: {Language}{Sure} in {Ms} ms ({Seconds:0.0} s of audio).",
-            _callId, guess?.Code ?? "unknown", guess is { Sure: false } ? " (not sure)" : "", watch.ElapsedMilliseconds, audio.Length / 32000.0);
+            _callId, guess?.Code ?? "unknown", guess is { Sure: false } ? " (not sure)" : "", watch.ElapsedMilliseconds, audio.Length / (2.0 * _inputRate));
         // Switch only when two phrases in a row agree: single guesses took noise for German and music for English.
         string? heard = null;
         if (guess is not null && !string.Equals(guess.Code, _currentLanguage, StringComparison.OrdinalIgnoreCase))
@@ -624,6 +747,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 {
                     await SendToPhoneAsync(MediaStreamProtocol.Clear(_streamSid));
                     Recording?.DropQueuedAgent();
+                    _echo.Dropped(DateTimeOffset.UtcNow);
                 }
             }
 
@@ -682,39 +806,74 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         if (message.SetupComplete)
         {
             _ready = true;
+            Trace.Add(now, "gemini: session ready");
+            if (!_anyAgentAudio && Interlocked.CompareExchange(ref _roundTripSentTicks, DateTimeOffset.UtcNow.UtcTicks, 0) == 0)
+            {
+                await SendToPhoneAsync(MediaStreamProtocol.Mark(_streamSid, RoundTripMark));
+            }
             if (_afterSetupNote is { } note)
             {
                 _afterSetupNote = null;
-                await SendToGeminiAsync(GeminiLiveProtocol.Text(note));
+                await NoteAsync(note, now);
             }
 
             while (_earlyAudio.TryDequeue(out var early))
             {
-                await SendToGeminiAsync(GeminiLiveProtocol.Audio(early));
+                await SendToGeminiAsync(GeminiLiveProtocol.Audio(early, _inputRate));
             }
         }
 
-        var cutIn = false;
+        if (message.WaitingForInput)
+        {
+            Trace.Add(now, "gemini: waits for more words");
+        }
+
+        string? cutNote = null;
+        bool? turnSpoke = null;
         await _gate.WaitAsync(_lifetime.Token);
         try
         {
+            if (message.VoiceActivity is { } activity)
+            {
+                var starts = activity == GeminiLiveProtocol.VoiceStarts;
+                if (starts || activity == GeminiLiveProtocol.VoiceEnds)
+                {
+                    Trace.Add(now, starts ? "gemini hears: speech starts" : "gemini hears: speech ends");
+                    _voiceReported = true;
+                    _remoteSpeaking = starts;
+                    if (!starts)
+                    {
+                        _speechEndedAt = now;
+                    }
+                    else if (now - _speechEndedAt > TimeSpan.FromSeconds(1))
+                    {
+                        _speechFrom = now;
+                    }
+                }
+            }
+
             if (message.InputTranscription is { Length: > 0 } heard)
             {
                 // The other side talks while the end of a finished reply is still playing. Gemini will not report
                 // that as an interruption (its turn is over), so stop the line here, as Twilio would on barge-in.
                 if (!_generating && now + TimeSpan.FromMilliseconds(300) < _playbackEndsAt && now >= _tonesUntil && heard.Any(char.IsLetter))
                 {
+                    var played = PlayedSeconds(now);
+                    var heardPart = HeardPart(_lastReply, played, _turnAudioSeconds);
+                    Trace.Add(now, $"assistant: talked over after {Seconds(played)} s of {Seconds(_turnAudioSeconds)} s");
                     _playbackEndsAt = now;
-                    cutIn = true;
+                    cutNote = CutOffNote(heardPart, byMessage: false);
                     await SendToPhoneAsync(MediaStreamProtocol.Clear(_streamSid));
                     Recording?.DropQueuedAgent();
-                    QueueJournal(ct => _services.Journal.MarkInterruptedAsync(_callId, null, ct));
+                    _echo.Dropped(now);
+                    QueueJournal(ct => _services.Journal.MarkInterruptedAsync(_callId, heardPart, ct));
                 }
 
                 _remoteLine.Append(heard);
                 Trace.Add(now, $"words back: {heard.Trim().Length} characters");
                 _unanswered = true;
                 _passed = false;
+                Interlocked.Exchange(ref _loneSoundTicks, 0);
                 _lastRemoteWordAt = now;
                 _quietSince = now;
                 _anyRemote = true;
@@ -739,8 +898,16 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 if (!_generating)
                 {
                     _turnSpeaksSince = now;
+                    _turnPlaysFrom = _playbackEndsAt > now ? _playbackEndsAt : now;
+                    _turnAudioSeconds = 0;
                     Trace.Add(now, "assistant: starts speaking");
                     _unanswered = false;
+                    Interlocked.Exchange(ref _loneSoundTicks, 0);
+                    if (_phase == CallPhase.Connecting)
+                    {
+                        // The model reports menus, hold and voicemail; a person who picked up it simply talks to.
+                        await SetPhaseAsync(CallPhase.Talking);
+                    }
                 }
 
                 _generating = true;
@@ -753,9 +920,12 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 if (muLaw.Length > 0)
                 {
                     await SendToPhoneAsync(MediaStreamProtocol.Media(_streamSid, muLaw));
-                    Recording?.AddAgent(MuLaw.Decode(muLaw));
+                    var played = MuLaw.Decode(muLaw);
+                    Recording?.AddAgent(played);
                     var from = _playbackEndsAt > now ? _playbackEndsAt : now;
+                    _echo.Played(from, played);
                     _playbackEndsAt = from + TimeSpan.FromSeconds(muLaw.Length / 8000.0);
+                    _turnAudioSeconds += muLaw.Length / 8000.0;
                 }
 
                 if (!_anyAgentAudio)
@@ -783,15 +953,32 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 {
                     await SendToPhoneAsync(MediaStreamProtocol.Clear(_streamSid));
                     Recording?.DropQueuedAgent();
+                    _echo.Dropped(now);
                 }
 
                 _playbackEndsAt = now;
-                FlushAssistantLine(interrupted: true);
+                // A message of ours just went to the model and the server hears no voice: the message cut the reply.
+                var byMessage = _voiceReported && !_remoteSpeaking &&
+                                DateTimeOffset.UtcNow.UtcTicks - Interlocked.Read(ref _textSentTicks) < TimeSpan.TicksPerSecond;
+                if (_turnHadAudio)
+                {
+                    // The server keeps everything it has sent as said. The line had played only part of it.
+                    var played = PlayedSeconds(now);
+                    var heardPart = HeardPart(_assistantLine.ToString(), played, _turnAudioSeconds);
+                    Trace.Add(now, $"assistant: cut off after {Seconds(played)} s of {Seconds(_turnAudioSeconds)} s{(byMessage ? " by a message to the model" : "")}");
+                    cutNote = CutOffNote(heardPart, byMessage);
+                    FlushAssistantLine(interrupted: true, heardPart);
+                }
+                else
+                {
+                    Trace.Add(now, "assistant: cut off before a word");
+                    FlushAssistantLine(interrupted: true);
+                }
+
                 _generating = false;
                 _turnCut = true;
                 // Whatever they said over it, they have not heard the reply.
-                _unanswered = true;
-                Trace.Add(now, "assistant: cut off");
+                _unanswered |= !byMessage;
             }
 
             if (message.GenerationComplete || message.TurnComplete)
@@ -812,7 +999,9 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                     _unanswered = false;
                 }
 
-                _passed = !_turnHadAudio;
+                turnSpoke = _turnHadAudio;
+                // A turn cut off before its first word is not a choice to stay silent.
+                _passed = !_turnHadAudio && !_turnCut;
                 _turnHadAudio = false;
                 _turnCut = false;
                 await SendHangupMarkIfDueAsync();
@@ -823,14 +1012,19 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             _gate.Release();
         }
 
-        if (cutIn)
+        if (cutNote is not null)
         {
-            await SendToGeminiAsync(GeminiLiveProtocol.Text("[The other side cut in while the end of your last reply was playing; they did not hear the rest of it.]"));
+            await NoteAsync(cutNote, now);
         }
 
         foreach (var call in message.FunctionCalls)
         {
             await HandleToolAsync(call);
+        }
+
+        if (turnSpoke is { } spoke)
+        {
+            await SendToolAnswersAsync(spoke, now);
         }
 
         while (_spokenTools.TryDequeue(out var spoken))
@@ -839,8 +1033,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             await HandleToolAsync(spoken, respond: false);
             if (spoken.Name != GeminiCallTools.EndCall)
             {
-                await SendToGeminiAsync(GeminiLiveProtocol.Text(
-                    $"[{spoken.Name} was carried out. Call functions as functions; never say their names aloud.]"));
+                await TextAsync($"[{spoken.Name} was carried out. Call functions as functions; never say their names aloud.]");
             }
         }
     }
@@ -849,7 +1042,9 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     {
         var journal = _services.Journal;
         string result;
-        string? scheduling = "SILENT";
+        // The model should say something after this function when its turn held nothing but the call.
+        var speak = false;
+        var afterTurn = false;
         Trace.Add(DateTimeOffset.UtcNow, "function: " + call.Name + (call.Name == GeminiCallTools.ReportLine ? " " + call.Arg("kind") : ""));
         switch (call.Name)
         {
@@ -863,8 +1058,11 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 }
 
                 QueueJournal(ct => journal.SetAgentStateAsync(_callId, _phase, question, updateQuestion: true, ct));
+                Interlocked.CompareExchange(ref _clientAskedTicks, DateTimeOffset.UtcNow.UtcTicks, 0);
+                _nudges = 0;
                 result = "The question is on your client's screen. If you have not told the other side yet, tell them briefly, in the language of the call, that you are checking with your client; then wait for the [USER] answer.";
-                scheduling = "SILENT";
+                speak = true;
+                afterTurn = true;
                 break;
             }
 
@@ -910,7 +1108,8 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 _secretPending = true;
                 QueueJournal(ct => journal.SetPendingSecretAsync(_callId, what.Length == 0 ? "Код" : what, ct));
                 result = "Your client was asked to type the code on their keypad. If a person is on the line, say a short 'one moment' in the language of the call (to a recording, say nothing), and wait.";
-                scheduling = "SILENT";
+                speak = true;
+                afterTurn = true;
                 break;
             }
 
@@ -939,7 +1138,9 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                     QueueJournal(ct => journal.SetRemoteNameAsync(_callId, name, ct));
                 }
 
-                result = "Noted.";
+                afterTurn = true;
+                speak = _phase == CallPhase.Talking;
+                result = speak ? "Noted. If you have not answered the person yet, answer them now." : "Noted.";
                 break;
             }
 
@@ -956,9 +1157,48 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 break;
         }
 
-        if (respond)
+        if (!respond)
         {
-            await SendToGeminiAsync(GeminiLiveProtocol.ToolResponse(call.Id, call.Name, result, scheduling));
+            return;
+        }
+
+        if (afterTurn)
+        {
+            lock (_toolAnswers)
+            {
+                _toolAnswers.Add((call, result, speak, DateTimeOffset.UtcNow));
+            }
+
+            return;
+        }
+
+        await SendToGeminiAsync(GeminiLiveProtocol.ToolResponse(call.Id, call.Name, result, "SILENT"));
+    }
+
+    /// <param name="turnSpoke">The turn that called the functions also said something.</param>
+    /// <param name="olderThan">Only answers waiting at least this long (no end of turn came for them).</param>
+    private async Task SendToolAnswersAsync(bool turnSpoke, DateTimeOffset now, TimeSpan olderThan = default)
+    {
+        List<(GeminiFunctionCall Call, string Result, bool Speak, DateTimeOffset At)> due;
+        lock (_toolAnswers)
+        {
+            due = _toolAnswers.Where(item => now - item.At >= olderThan).ToList();
+            _toolAnswers.RemoveAll(item => now - item.At >= olderThan);
+        }
+
+        foreach (var (call, result, speak, _) in due)
+        {
+            // Only a person is owed words. To a menu or a recording the model, made to go on, said its own
+            // instruction aloud ("I say nothing and wait for the code").
+            var goOn = speak && !turnSpoke && _phase == CallPhase.Talking;
+            if (goOn)
+            {
+                // The answer is on its way: the half-second check for a turn without words would ask for it twice.
+                _passed = false;
+            }
+
+            Trace.Add(now, $"function answered: {call.Name}, {(goOn ? "the model goes on" : "silently")}");
+            await SendToGeminiAsync(GeminiLiveProtocol.ToolResponse(call.Id, call.Name, result, goOn ? "WHEN_IDLE" : "SILENT"));
         }
     }
 
@@ -1077,13 +1317,71 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         if (endSource is not null)
         {
             await EndCallAsync(endSource);
+            return;
         }
-        else if (note is not null)
+
+        if (!_generating)
         {
-            Trace.Add(now, "note to the model: " + CallTrace.Subject(note));
-            await SendToGeminiAsync(GeminiLiveProtocol.Text(note));
+            // A function called after its turn had already ended gets no end of turn of its own.
+            await SendToolAnswersAsync(turnSpoke: false, now, ToolAnswerWait);
+        }
+
+        if (note is not null)
+        {
+            await NoteAsync(note, now);
         }
     }
+
+    /// <summary>A bracketed note to the model about the line. Every one is on the call's timeline.</summary>
+    private Task NoteAsync(string note, DateTimeOffset now)
+    {
+        Trace.Add(now, "note to the model: " + CallTrace.Subject(note));
+        return TextAsync(note);
+    }
+
+    /// <summary>
+    /// Text for the model. It stops the model's speech just as a voice on the line does, and the server reports
+    /// that as an interruption too: the moment is kept to tell the two apart.
+    /// </summary>
+    private Task TextAsync(string text)
+    {
+        Interlocked.Exchange(ref _textSentTicks, DateTimeOffset.UtcNow.UtcTicks);
+        return SendToGeminiAsync(GeminiLiveProtocol.Text(text));
+    }
+
+    private double PlayedSeconds(DateTimeOffset now) => Math.Clamp((now - _turnPlaysFrom).TotalSeconds, 0, _turnAudioSeconds);
+
+    /// <summary>
+    /// The part of a reply the line had played when the other side talked over it, cut at a word. Null when nearly
+    /// all of it was played, empty when nothing was.
+    /// </summary>
+    internal static string? HeardPart(string reply, double playedSeconds, double sentSeconds)
+    {
+        reply = reply.Trim();
+        if (reply.Length == 0 || sentSeconds <= 0 || playedSeconds >= sentSeconds * 0.9)
+        {
+            return null;
+        }
+
+        var cut = (int)(reply.Length * Math.Max(0, playedSeconds) / sentSeconds);
+        while (cut > 0 && !char.IsWhiteSpace(reply[cut]))
+        {
+            cut--;
+        }
+
+        return reply[..cut].TrimEnd();
+    }
+
+    private static string? CutOffNote(string? heardPart, bool byMessage) => heardPart switch
+    {
+        null => null,
+        "" when byMessage => "[The message above stopped your last reply before the other side heard any of it. Do what the message says.]",
+        _ when byMessage => $"[The message above stopped your last reply. The other side heard only this much of it: \"{heardPart}\" Do what the message says.]",
+        "" => "[The other side started talking before your last reply reached them. They heard none of it. Answer what they say now; " +
+              "what you were saying is still unsaid. If they say nothing more, say it again.]",
+        _ => $"[The other side talked over your last reply. They heard only this much of it: \"{heardPart}\" The rest did not reach them. " +
+             "Answer what they say now, then say what they missed if it still matters. If they say nothing more, go on from where you were cut off.]"
+    };
 
     // Gemini only talks when it hears something. Silence right after pickup, or a long silence later, gets a nudge,
     // the way the text engine starts the conversation and checks the line.
@@ -1097,28 +1395,56 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         var options = _services.AgentOptions;
         // Someone may already be talking ("Restauracja Pod Aniołami, dzień dobry...") before their words come back
         // transcribed: nudging then makes the model answer twice, to the greeting and to the nudge.
-        var lastSound = new DateTimeOffset(Interlocked.Read(ref _lastRemoteSoundTicks), TimeSpan.Zero);
+        var lastSound = LastRemoteSound;
+        // When the other side last spoke and since when: by the server's voice detection when it reports one.
+        // On hold the music is what is heard: nobody is waiting for an answer while it plays.
+        var lastVoice = !_voiceReported || _phase == CallPhase.OnHold ? lastSound : _remoteSpeaking ? now : _speechEndedAt;
+        var voiceFrom = _voiceReported ? _speechFrom : _soundFrom;
         // Someone spoke, the line went quiet and no answer has begun. The model decides by itself whether a voice is a
-        // person or a recording, and has left a receptionist saying "Halo?" until she hung up. A longer piece of sound
-        // is a recording; what is left the model judges again. One note for each thing said. Once the model has called
-        // the voice a person and ended its turn without a word, waiting longer only lets that person hang up.
-        var quiet = now - (lastSound > _lastRemoteWordAt ? lastSound : _lastRemoteWordAt);
-        var due = _passed && _phase == CallPhase.Talking
-            ? now - lastSound >= TimeSpan.FromMilliseconds(500)
-            : quiet >= TimeSpan.FromMilliseconds(options.AnswerNudgeMs);
+        // person or a recording, and has left a receptionist saying "Halo?" until she hung up. Before any conversation
+        // a longer piece of speech is a recording; what is left the model judges again. One note for each thing said.
+        // Once the model has ended its turn without a word, waiting longer only lets that person hang up.
+        var quiet = now - (lastVoice > _lastRemoteWordAt ? lastVoice : _lastRemoteWordAt);
+        var due = quiet >= TimeSpan.FromMilliseconds(_passed && _phase != CallPhase.OnHold ? 500 : options.AnswerNudgeMs);
         if (_unanswered && options.AnswerNudgeMs > 0 && due &&
-            lastSound - _soundFrom < TimeSpan.FromSeconds(5) && now >= _playbackEndsAt && now >= _tonesUntil &&
+            (_phase == CallPhase.Talking || lastVoice - voiceFrom < TimeSpan.FromSeconds(5)) && now >= _playbackEndsAt && now >= _tonesUntil &&
             _phase is not (CallPhase.Menu or CallPhase.Voicemail))
         {
             _unanswered = false;
             _quietSince = now;
+            if (Interlocked.Read(ref _clientAskedTicks) > 0)
+            {
+                return "[The other side spoke while you wait for your client's answer, and you have not answered them. " +
+                       "If they only agreed to wait, stay silent. Otherwise answer in a few words: " +
+                       "your client's answer has not come yet, so do not say that it is coming.]";
+            }
+
             return "[Someone on the line spoke and is waiting, and you have not answered. If it was a recording, or they asked you to wait, stay silent. " +
-                   "Otherwise answer now; if they have not heard yet who is calling, say your first sentence.]";
+                   (_firstSentenceEndsAt is null
+                       ? "Otherwise answer now, starting with your first sentence.]"
+                       : "Otherwise answer now in a few words and go on. They have already heard who is calling: do not introduce yourself again.]");
+        }
+
+        // A sound into the silence after the assistant's words, quiet again, and neither words nor a reply came of it.
+        // Only a short one: seconds of sound with no words in it are music or noise, not an "mhm".
+        var loneSound = Interlocked.Read(ref _loneSoundTicks);
+        if (loneSound != 0 && lastSound - _soundFrom > LoneSoundAtMost)
+        {
+            Interlocked.Exchange(ref _loneSoundTicks, loneSound = 0);
+        }
+
+        if (loneSound != 0 && !_unanswered && !_remoteSpeaking && _phase == CallPhase.Talking && options.AnswerNudgeMs > 0 &&
+            now - lastSound >= TimeSpan.FromMilliseconds(options.AnswerNudgeMs) && now >= _playbackEndsAt && now >= _tonesUntil)
+        {
+            Interlocked.Exchange(ref _loneSoundTicks, 0);
+            _quietSince = now;
+            return "[The other side made a short sound that was not made out, perhaps \"mhm\" or \"yes\", and the line is quiet again. " +
+                   "If you were waiting for them, take it as a sign to go on: continue in a few words, without introducing yourself again.]";
         }
 
         if (!_openingNudged && !_anyRemote && !_anyAgentAudio &&
             now - _connectedAt >= TimeSpan.FromMilliseconds(options.OpeningDelayMs) &&
-            now - lastSound >= TimeSpan.FromMilliseconds(1500))
+            now - lastVoice >= TimeSpan.FromMilliseconds(1500))
         {
             _openingNudged = true;
             _quietSince = now;
@@ -1136,7 +1462,9 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
         // Nobody has said a word since the pickup: an empty line is left after two checks, not a minute later.
         var patience = TimeSpan.FromSeconds(options.SilenceNudgeSeconds * (_anyRemote ? _nudges + 1 : 1));
-        // Music or an announcement on the line is not silence: no "can you hear me?" while the caller is on hold.
+        // Music or an announcement on the line is not silence: no "can you hear me?" while the caller is on hold,
+        // whether the model has reported the hold or not. So this check goes by the sound on the line, not by the
+        // server's voice detection, which takes music for nothing at all.
         // Gemini sends a reply faster than it plays: the quiet starts when the line has played it all.
         var quietFrom = lastSound > _quietSince ? lastSound : _quietSince;
         if (_playbackEndsAt > quietFrom)
@@ -1158,8 +1486,21 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                    "Ask once whether anyone is there; if nobody answers, say goodbye and call end_call.]";
         }
 
-        return $"[Silence for about {(int)patience.TotalSeconds} seconds. If the other side asked you to wait, keep waiting silently. " +
-               "If you were talking to a person, check briefly that they can hear you; " +
+        // The quiet is our own doing: the other side was asked to wait while the client answers. They are told
+        // that it takes a little longer, and are not kept on a silent line for good.
+        if (Interlocked.Read(ref _clientAskedTicks) is > 0 and var asked)
+        {
+            return last
+                ? $"[Your client has not answered for about {(now.UtcTicks - asked) / TimeSpan.TicksPerSecond} seconds. Do not keep the other side waiting any longer: " +
+                  "tell them you could not get the answer right now, settle what can be settled without it, then say goodbye and call end_call.]"
+                : "[Your client has not answered yet, and the other side is waiting for you in silence. " +
+                  "Tell them in a few words that you are still waiting for the answer. Do not ask whether they can hear you.]";
+        }
+
+        // Speaking is the rule and waiting the exception: worded the other way round, the model once sat through
+        // two of these checks and half a minute of dead air after its own question.
+        return $"[Silence for about {(int)patience.TotalSeconds} seconds. Unless the other side asked you to wait, speak now: " +
+               "if you were talking to a person, ask briefly whether they can hear you; " +
                "if a menu is waiting for input, choose the best option; if goodbyes have been said, call end_call now." +
                (last ? " This is the last check: if nobody answers, say goodbye and call end_call.]" : "]");
     }
@@ -1228,6 +1569,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         }
 
         _ended = true;
+        Trace.Add(DateTimeOffset.UtcNow, "call ended by the service: " + source);
         var text = _limits.EndText(source) ?? source switch
         {
             AgentSources.HoldTimeout => "Слишком долгое ожидание на линии. Ассистент завершил звонок.",
@@ -1265,6 +1607,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 ct);
             await _services.Journal.SetAgentStateAsync(_callId, CallPhase.Ended, null, updateQuestion: true, ct);
         });
+        Trace.Add(DateTimeOffset.UtcNow, "gemini: session lost for good (" + stage + "), the call is ended");
         _services.Logger.LogWarning("Gemini Live engine gave up on call {CallId} at stage {Stage}.", _callId, stage);
         await DrainJournalAsync();
         await _services.Hangup.HangUpAsync(_callId, CancellationToken.None);
@@ -1287,17 +1630,33 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             "playback ended {Playback}s ago, generating {Generating}, nudges {Nudges}, unflushed remote {Pending} chars.",
             _callId, _ended, Ago(LastRemoteSound), Ago(_lastRemoteWordAt), Ago(_playbackEndsAt), _generating, _nudges, _remoteLine.Length);
         string Ago(DateTimeOffset at) => at == DateTimeOffset.MinValue || at.UtcTicks == 0 ? "never" : ((closedAt - at).TotalSeconds).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+        // The same on the call's timeline: who was talking when the line went away tells a person who hung up on
+        // the introduction from one who left after a long silence.
+        Trace.Add(closedAt, $"line closed: {(_ended ? "the service ended the call" : LineEnd switch
+        {
+            LineEnd.Stopped => "Twilio stopped the stream (the other side or the carrier hung up)",
+            LineEnd.ServerStopping => "this server was shutting down",
+            _ => "the connection to Twilio was lost"
+        })}; {(closedAt < _playbackEndsAt ? "the assistant was speaking" : $"the assistant was silent for {Ago(_playbackEndsAt)} s")}, " +
+            $"the other side last spoke {Ago(_lastRemoteWordAt)} s ago");
         await FlushLinesLockedAsync();
         if (!_ended)
         {
-            // The line went away without the assistant ending it: unless the user ended it from the app, the other
-            // side hung up. Say so, or the transcript just stops after the last line.
+            // The line went away without the assistant ending it. Twilio's "stop" means the phone side hung up (the
+            // user ending the call from the app arrives the same way and is already written down). A socket that
+            // just went away is this server restarting or the network, and must not be blamed on the other side.
+            var (text, source) = LineEnd switch
+            {
+                LineEnd.Stopped => ("Собеседник положил трубку.", AgentSources.RemoteHangup),
+                LineEnd.ServerStopping => ("Сервис перезапускался, и звонок оборвался.", AgentSources.ServiceRestart),
+                _ => ("Связь с телефонной линией оборвалась.", AgentSources.LineLost)
+            };
             QueueJournal(async ct =>
             {
                 var call = await _services.Journal.GetCallAsync(_callId, ct);
                 if (call is { TestMode: null } && !call.Transcript.Any(entry => entry.Source is AgentSources.UserHangup or AgentSources.OutOfCredits or AgentSources.FreeCallOver))
                 {
-                    await _services.Journal.AddSystemAsync(_callId, "Собеседник положил трубку.", AgentSources.RemoteHangup, ct);
+                    await _services.Journal.AddSystemAsync(_callId, text, source, ct);
                 }
             });
         }
@@ -1473,7 +1832,8 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         }
     }
 
-    private void FlushAssistantLine(bool interrupted)
+    /// <param name="heardPart">For a reply cut off: what the line had played of it, when that is less than all.</param>
+    private void FlushAssistantLine(bool interrupted, string? heardPart = null)
     {
         var (text, spoken) = SplitSpokenTool(_assistantLine.ToString().Trim());
         if (IsSilenceMarker(text))
@@ -1492,7 +1852,8 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             return;
         }
 
-        Remember("You: " + text + (interrupted ? " (cut off)" : ""));
+        _lastReply = text;
+        Remember("You: " + (heardPart is null ? text + (interrupted ? " (cut off)" : "") : heardPart + " (cut off here; the rest was not heard)"));
         CheckWrittenLanguage();
         var journal = _services.Journal;
         QueueJournal(async ct =>
@@ -1505,7 +1866,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
             if (interrupted)
             {
-                await journal.MarkInterruptedAsync(_callId, null, ct);
+                await journal.MarkInterruptedAsync(_callId, heardPart, ct);
             }
 
             _ = Task.Run(async () =>

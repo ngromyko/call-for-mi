@@ -115,6 +115,8 @@ export const es = {
     voicemail: "Contestó el buzón de voz. El asistente colgó.",
     agentHangup: "El asistente se despidió y colgó.",
     remoteHangup: "La otra persona colgó.",
+    lineLost: "Se cortó la conexión con la línea telefónica.",
+    serviceRestart: "El servicio se estaba reiniciando y la llamada se cortó.",
     userHangup: "Terminaste la llamada.",
     callTooLong: "La llamada duró demasiado y se cortó.",
     freeCallOver: "Se acabaron los minutos gratis y la llamada terminó. Para hablar más tiempo, recarga el saldo.",
