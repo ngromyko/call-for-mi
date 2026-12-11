@@ -368,12 +368,14 @@ public sealed class GeminiCallBridge : IAsyncDisposable
             catch (Exception exception)
             {
                 _services.Logger.LogWarning("Gemini Live session for call {CallId} broke: {Error}", _callId, Describe(exception));
+                Trace.Add(DateTimeOffset.UtcNow, "model: session broke");
                 message = null;
             }
 
             if (message?.Error is { } error)
             {
                 _services.Logger.LogWarning("Gemini Live closed the session for call {CallId}: {Error}", _callId, error);
+                Trace.Add(DateTimeOffset.UtcNow, "model: session closed with an error");
                 message = null;
             }
 
@@ -681,6 +683,8 @@ public sealed class GeminiCallBridge : IAsyncDisposable
 
         if (message.SetupComplete)
         {
+            // Until now the model heard nothing: how long that took is part of how long the other side waited.
+            Trace.Add(now, $"model: ready, {_earlyAudio.Count} frames of sound were waiting");
             _ready = true;
             if (_afterSetupNote is { } note)
             {

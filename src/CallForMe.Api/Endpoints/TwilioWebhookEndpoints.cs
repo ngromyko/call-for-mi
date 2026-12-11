@@ -67,6 +67,7 @@ public static class TwilioWebhookEndpoints
             UnansweredCallRefund refund,
             PushService push,
             Microsoft.AspNetCore.SignalR.IHubContext<CallHub> hub,
+            ILoggerFactory loggers,
             CancellationToken cancellationToken) =>
         {
             var form = await request.ReadFormAsync(cancellationToken);
@@ -83,6 +84,14 @@ public static class TwilioWebhookEndpoints
             var status = form["CallStatus"].ToString();
             var sid = form["CallSid"].ToString();
             long? duration = long.TryParse(form["CallDuration"], out var parsedDuration) ? parsedDuration : null;
+            // What Twilio itself says about the call, to set beside the way its media stream ended: a call that stops
+            // after a few seconds was either hung up by the other side or lost on our side, and the transcript alone
+            // cannot tell which. The SIP code is sent only for calls that failed.
+            loggers.CreateLogger("TwilioStatus").LogInformation(
+                "Twilio status of call {CallId} ({CallSid}): {Status}, duration {Duration} s, SIP code {SipCode}, message number {Sequence}.",
+                callId, sid, status, duration?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "none",
+                form["SipResponseCode"].ToString() is { Length: > 0 } sipCode ? sipCode : "none",
+                form["SequenceNumber"].ToString() is { Length: > 0 } sequence ? sequence : "none");
             var justEnded = false;
             var call = await repository.MutateAsync(callId, stored =>
             {
@@ -331,6 +340,12 @@ public static class TwilioWebhookEndpoints
         var sink = new WebSocketMediaSink(socket);
         GeminiCallBridge? bridge = null;
         var buffer = new byte[16 * 1024];
+        // How the line went away. Twilio sends "stop" when the call itself is over (the other side hung up, or the call
+        // was ended through Twilio); a socket that closes without it was lost between Twilio and this server. Both
+        // used to look the same afterwards, as "the other side hung up".
+        var ending = "the socket was no longer open";
+        var openedAt = DateTimeOffset.UtcNow;
+        long audioFrames = 0;
         try
         {
             while (socket.State == WebSocketState.Open)
@@ -342,6 +357,7 @@ public static class TwilioWebhookEndpoints
                     result = await socket.ReceiveAsync(buffer, context.RequestAborted);
                     if (result.MessageType == WebSocketMessageType.Close)
                     {
+                        ending = $"Twilio closed the socket without a stop message ({result.CloseStatus?.ToString() ?? "no status"})";
                         return;
                     }
 
@@ -365,6 +381,7 @@ public static class TwilioWebhookEndpoints
                         bridge = await StartBridgeAsync(context, streamEvent, sink, twilio, logger);
                         if (bridge is null)
                         {
+                            ending = "the stream was refused";
                             await socket.CloseAsync(WebSocketCloseStatus.PolicyViolation, "Unknown call", context.RequestAborted);
                             return;
                         }
@@ -372,6 +389,7 @@ public static class TwilioWebhookEndpoints
                         registry.Register(bridge);
                         break;
                     case MediaStreamEventKind.Media when bridge is not null:
+                        audioFrames++;
                         await bridge.OnPhoneAudioAsync(streamEvent.Audio ?? []);
                         break;
                     case MediaStreamEventKind.Mark when bridge is not null:
@@ -381,21 +399,36 @@ public static class TwilioWebhookEndpoints
                         await bridge.OnPhoneDigitAsync(streamEvent.Digit);
                         break;
                     case MediaStreamEventKind.Stop:
+                        ending = "Twilio sent stop";
                         return;
                 }
             }
         }
         catch (OperationCanceledException)
         {
+            ending = "the request was aborted";
         }
         catch (WebSocketException exception)
         {
+            ending = $"socket error {exception.WebSocketErrorCode}";
             logger.LogInformation("Media stream closed for call {CallId}: {Error}", bridge?.CallId, exception.WebSocketErrorCode);
+        }
+        catch (Exception exception)
+        {
+            // Anything else is a fault of ours that takes the line down with it: it must not pass for a hang-up.
+            ending = $"failed with {exception.GetType().Name}";
+            logger.LogError(exception, "Media stream of call {CallId} failed.", bridge?.CallId);
         }
         finally
         {
             if (bridge is not null)
             {
+                var stopping = services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping.IsCancellationRequested;
+                var closedAt = DateTimeOffset.UtcNow;
+                logger.LogInformation(
+                    "Media stream of call {CallId} ended after {Seconds} s: {Ending}; {Frames} audio frames received, server stopping: {Stopping}.",
+                    bridge.CallId, (closedAt - openedAt).TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), ending, audioFrames, stopping);
+                bridge.Trace.Add(closedAt, $"line closed: {ending}{(stopping ? " (the server is stopping)" : "")}");
                 registry.Unregister(bridge);
                 await bridge.DisposeAsync();
                 try
