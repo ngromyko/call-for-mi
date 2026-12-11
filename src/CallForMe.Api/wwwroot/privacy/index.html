@@ -13,7 +13,7 @@
 <main>
 <nav><a href="/">← CallForMe</a></nav>
 <h1>Privacy policy</h1>
-<p class="muted">Last updated: 10 December 2026</p>
+<p class="muted">Last updated: 11 December 2026</p>
 
 <p>CallForMe (callforme.xyz) places phone calls for you: an AI assistant talks to the person or service you need,
 translates the conversation live and gives you a summary. This page explains what data that takes and what we do with it.</p>
@@ -24,7 +24,8 @@ translates the conversation live and gives you a summary. This page explains wha
 and (for Google) e-mail address that the provider shares with us. If you sign in with Facebook: your Facebook account id
 (issued for our app), name, e-mail address and profile photo, as far as Facebook shares them with us.</li>
 <li><b>Calls.</b> The phone number you ask us to call, your task description, the live transcript of the call, its translation,
-the summary, duration and cost. Calls are not recorded as audio by us.</li>
+the summary, duration and cost. We do not record the audio of real calls. A voice trial, where you
+play the other side yourself in the browser, is saved as audio so that you can listen back to it.</li>
 <li><b>Payments.</b> Your credit balance and payment history. Card and BLIK payments are processed by Stripe; we never see
 card details. Crypto payments are matched by a payment comment and the sender's public wallet address.</li>
 <li><b>Technical data.</b> A session cookie that keeps you signed in, and, if you allow them, push-notification subscriptions.</li>
@@ -42,9 +43,10 @@ the content of your calls for advertising.</p>
 <h2>Who processes it for us</h2>
 <ul>
 <li>Twilio — telephone calls, speech recognition and voice.</li>
-<li>OpenAI or Anthropic — the AI that holds the conversation and translates it.</li>
+<li>Google (Gemini), OpenAI or Anthropic — the AI that holds the conversation, translates it and writes the summary. During a call
+Google Gemini receives the live sound of the conversation.</li>
 <li>Stripe — card and BLIK payments. TON network services — crypto payment checks.</li>
-<li>Google, Facebook (Meta) and Telegram — only when you choose to sign in with them.</li>
+<li>Google, Facebook (Meta) and Telegram sign-in — only when you choose to sign in with them.</li>
 </ul>
 
 <h2>Storage and deletion</h2>
@@ -80,7 +82,8 @@ the GDPR and other applicable laws.</p>
 <ul>
 <li><b>Аккаунт:</b> имя пользователя и хэш пароля, либо id, имя и (у Google) e-mail, которые передаёт Telegram или Google при входе.
 При входе через Facebook — id аккаунта Facebook (выданный для нашего приложения), имя, e-mail и фото профиля, если Facebook их передаёт.</li>
-<li><b>Звонки:</b> номер, задачу, расшифровку разговора, перевод, итог, длительность и стоимость. Аудиозапись мы не ведём.</li>
+<li><b>Звонки:</b> номер, задачу, расшифровку разговора, перевод, итог, длительность и стоимость. Аудио настоящих звонков мы не записываем.
+Пробный голосовой звонок, где вы сами отвечаете в браузере, сохраняется, чтобы его можно было прослушать.</li>
 <li><b>Оплаты:</b> баланс и историю пополнений. Картой и BLIK платёж проходит через Stripe, данные карты мы не видим.</li>
 <li><b>Технические данные:</b> cookie для входа и, если вы разрешите, подписку на уведомления.</li>
 <li><b>Измерение рекламы — только если вы разрешите в окне про cookie.</b> Cookie Google Ads и Meta (Facebook, Instagram), чтобы понять,
@@ -92,8 +95,8 @@ the GDPR and other applicable laws.</p>
 <p>Чтобы работал сервис: звонки, история, баланс, защита от злоупотреблений. И только с вашего согласия — чтобы понимать, какая
 реклама работает. Данные не продаются, содержание звонков для рекламы не используется никогда.</p>
 <h2>Кто обрабатывает</h2>
-<p>Twilio (связь и голос), OpenAI или Anthropic (ИИ), Stripe (оплата картой и BLIK), сервисы сети TON (проверка криптоплатежей),
-Google, Facebook (Meta) и Telegram (только если вы входите через них).</p>
+<p>Twilio (связь и голос), Google Gemini, OpenAI или Anthropic (ИИ: разговор, перевод и итог; во время звонка Gemini получает звук разговора), Stripe (оплата картой и BLIK), сервисы сети TON (проверка криптоплатежей),
+вход через Google, Facebook (Meta) и Telegram (только если вы им пользуетесь).</p>
 <h2>Удаление</h2>
 <p>Данные хранятся, пока существует аккаунт. Попросите через сайт — удалим аккаунт и историю звонков, кроме записей об оплатах,
 которые обязаны хранить по закону.</p>
