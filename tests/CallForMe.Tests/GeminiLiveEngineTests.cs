@@ -608,6 +608,59 @@ public class GeminiCallBridgeTests
     }
 
     [Fact]
+    public async Task Another_key_before_the_menu_answers_is_not_played()
+    {
+        // A second key while the menu is still acting on the first is read together with it ("30"): it must wait.
+        await using var harness = await Harness.StartAsync();
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { FunctionCalls = [new GeminiFunctionCall("c1", GeminiCallTools.PressDigits, new Dictionary<string, string> { ["digits"] = "3" })] });
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { FunctionCalls = [new GeminiFunctionCall("c2", GeminiCallTools.PressDigits, new Dictionary<string, string> { ["digits"] = "0" })] });
+
+        await Eventually(() => harness.Gemini.Sent.Count(json => json.Contains("toolResponse")) == 2);
+        Assert.Equal(["dtmf:3"], harness.Phone.Events.Where(e => e.StartsWith("dtmf:")));
+        Assert.Contains(harness.Gemini.Sent, json => json.Contains("\"c2\"") && json.Contains("Already pressed 3"));
+    }
+
+    [Fact]
+    public async Task The_tail_of_the_prompt_cut_by_a_key_is_not_the_menus_answer()
+    {
+        await using var harness = await Harness.StartAsync();
+        var press = new Dictionary<string, string> { ["digits"] = "3" };
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { FunctionCalls = [new GeminiFunctionCall("c1", GeminiCallTools.PressDigits, press)] });
+        // The words the menu was saying when the key went out are transcribed a moment later.
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { InputTranscription = "Aby powtórzyć" });
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { FunctionCalls = [new GeminiFunctionCall("c2", GeminiCallTools.PressDigits, press)] });
+
+        await Eventually(() => harness.Gemini.Sent.Count(json => json.Contains("toolResponse")) == 2);
+        Assert.Single(harness.Phone.Events, e => e.StartsWith("dtmf:"));
+        Assert.Contains(harness.Gemini.Sent, json => json.Contains("\"c2\"") && json.Contains("Already pressed"));
+    }
+
+    [Fact]
+    public async Task A_key_is_played_once_the_menu_has_answered_the_one_before()
+    {
+        await using var harness = await Harness.StartAsync();
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { FunctionCalls = [new GeminiFunctionCall("c1", GeminiCallTools.PressDigits, new Dictionary<string, string> { ["digits"] = "1" })] });
+        // The submenu starts talking after the tone has played: that is the answer.
+        await Task.Delay(2200);
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { InputTranscription = "Aby zmienić termin dostawy, naciśnij trzy." });
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { FunctionCalls = [new GeminiFunctionCall("c2", GeminiCallTools.PressDigits, new Dictionary<string, string> { ["digits"] = "3" })] });
+
+        await Eventually(() => harness.Gemini.Sent.Count(json => json.Contains("toolResponse")) == 2);
+        Assert.Equal(["dtmf:1", "dtmf:3"], harness.Phone.Events.Where(e => e.StartsWith("dtmf:")));
+    }
+
+    [Fact]
+    public async Task A_number_typed_right_after_a_key_is_played()
+    {
+        await using var harness = await Harness.StartAsync();
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { FunctionCalls = [new GeminiFunctionCall("c1", GeminiCallTools.PressDigits, new Dictionary<string, string> { ["digits"] = "1" })] });
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { FunctionCalls = [new GeminiFunctionCall("c2", GeminiCallTools.PressDigits, new Dictionary<string, string> { ["digits"] = "48213#" })] });
+
+        await Eventually(() => harness.Gemini.Sent.Count(json => json.Contains("toolResponse")) == 2);
+        Assert.Equal(["dtmf:1", "dtmf:48213#"], harness.Phone.Events.Where(e => e.StartsWith("dtmf:")));
+    }
+
+    [Fact]
     public async Task Secret_digits_reach_the_line_but_never_gemini_or_the_transcript()
     {
         await using var harness = await Harness.StartAsync();
