@@ -43,6 +43,8 @@ public static class RequestLimits
                     "/api/auth/register" => Window("register:" + ClientIp(context), 5, TimeSpan.FromMinutes(10)),
                     // 10 promo code tries in 10 minutes per account, and per address.
                     "/api/promocodes/redeem" => Window("promo:" + (EndpointHelpers.CurrentUserId(context)?.ToString() ?? ClientIp(context)), 10, TimeSpan.FromMinutes(10)),
+                    // The step counter: plenty for a person, too few to blow the numbers up.
+                    "/api/steps" => Window("steps:" + ClientIp(context), 60, TimeSpan.FromMinutes(1)),
                     _ => RateLimitPartition.GetNoLimiter("")
                 };
             });

@@ -21,6 +21,7 @@ appsettings.Local.json
 src/CallForMe.Api/wwwroot/en/
 src/CallForMe.Api/wwwroot/uk/
 src/CallForMe.Api/wwwroot/ru/
+src/CallForMe.Api/wwwroot/landing/
 # Playwright UI tests (ClientApp/e2e): run output
 src/CallForMe.Api/ClientApp/test-results/
 src/CallForMe.Api/ClientApp/playwright-report/

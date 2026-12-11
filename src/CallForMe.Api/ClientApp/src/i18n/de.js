@@ -450,6 +450,9 @@ export const de = {
     installIosStep1: "Tippe unten in Safari auf Teilen",
     installIosStep2: "Wähle „Zum Home-Bildschirm“",
     installGuideDone: "Verstanden",
+    legal: "Rechtliches",
+    terms: "Nutzungsbedingungen",
+    privacy: "Datenschutz",
     installAction: "Installieren",
     topup: "Aufladen"
   },

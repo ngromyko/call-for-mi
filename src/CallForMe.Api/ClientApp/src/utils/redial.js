@@ -64,6 +64,18 @@ function cleanDraft(form) {
   return draft;
 }
 
+/** The waiting draft as text, for the address that carries it into another browser (address.js). */
+export function readDraftText() {
+  const form = readDraft();
+  return form ? JSON.stringify(form) : "";
+}
+
+/** True when the waiting draft can be called as it is: the number and the task are both there. */
+export function draftIsComplete() {
+  const form = readDraft();
+  return !!form && form.phoneNumber.replace(/\D/g, "").length >= 7 && form.prompt.trim().length >= 10;
+}
+
 export function hasDraft() {
   return readDraft() !== null;
 }
@@ -79,22 +91,25 @@ export function takeDraft() {
 }
 
 // "Try it free" on the start screen: once the sign-up is done (it may leave the page for Google, Facebook or
-// Telegram and come back), the new call form opens, as it does for a typed draft. Kept for this tab only.
+// Telegram and come back), the new call form opens, as it does for a typed draft; after "Find places" the search
+// opens instead. Kept for this tab only.
 const CALL_AFTER_SIGN_UP_KEY = "cfm-call-after-signup";
 
-export function setCallAfterSignUp(on) {
+/** mode: "single" (one number), "batch" (find places) or false. */
+export function setCallAfterSignUp(mode) {
   try {
-    if (on) sessionStorage.setItem(CALL_AFTER_SIGN_UP_KEY, "1");
+    if (mode) sessionStorage.setItem(CALL_AFTER_SIGN_UP_KEY, mode);
     else sessionStorage.removeItem(CALL_AFTER_SIGN_UP_KEY);
   } catch {
     // Private mode: the form simply does not open by itself.
   }
 }
 
+/** "single", "batch" or "" when nothing waits. */
 export function wantsCallAfterSignUp() {
   try {
-    return sessionStorage.getItem(CALL_AFTER_SIGN_UP_KEY) === "1";
+    return sessionStorage.getItem(CALL_AFTER_SIGN_UP_KEY) || "";
   } catch {
-    return false;
+    return "";
   }
 }

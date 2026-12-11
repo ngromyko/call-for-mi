@@ -139,7 +139,7 @@ const modes = {
 
 const homeFaq = {
   ru: [
-    ["Собеседник узнает, что с ним говорит ИИ?", "Да. В начале звонка ассистент говорит на языке собеседника, что он ИИ-ассистент, звонит по поручению пользователя и разговор может быть расшифрован."],
+    ["Собеседник узнает, что с ним говорит ИИ?", "Да. В начале звонка ассистент говорит на языке собеседника, что он ИИ-ассистент и звонит по поручению пользователя."],
     ["Мне нужно говорить самому?", "Нет. Вы пишете текст или выбираете готовый ответ, а ИИ произносит его на языке собеседника. Вы читаете расшифровку и перевод того, что говорят вам."],
     ["На каких языках можно звонить?", `Сейчас доступны: ${callLanguagesText.ru}. Язык собеседника можно выбрать или оставить автоопределение.`],
     ["Это настоящий звонок?", "Да, CallForMe звонит на обычный телефонный номер."],
@@ -147,7 +147,7 @@ const homeFaq = {
     ["Что остаётся после звонка?", "Расшифровка с переводом и короткий итог разговора сохраняются в истории звонков вашего аккаунта."]
   ],
   uk: [
-    ["Співрозмовник дізнається, що з ним говорить ШІ?", "Так. На початку дзвінка асистент каже мовою співрозмовника, що він ШІ-асистент, телефонує за дорученням користувача і розмову може бути розшифровано."],
+    ["Співрозмовник дізнається, що з ним говорить ШІ?", "Так. На початку дзвінка асистент каже мовою співрозмовника, що він ШІ-асистент і телефонує за дорученням користувача."],
     ["Мені потрібно говорити самому?", "Ні. Ви пишете текст або обираєте готову відповідь, а ШІ промовляє її мовою співрозмовника. Ви читаєте розшифровку та переклад того, що кажуть вам."],
     ["Якими мовами можна телефонувати?", `Зараз доступні: ${callLanguagesText.uk}. Мову співрозмовника можна обрати або залишити автовизначення.`],
     ["Це справжній дзвінок?", "Так, CallForMe телефонує на звичайний телефонний номер."],
@@ -155,7 +155,7 @@ const homeFaq = {
     ["Що залишається після дзвінка?", "Розшифровка з перекладом і короткий підсумок розмови зберігаються в історії дзвінків вашого акаунта."]
   ],
   en: [
-    ["Will the other side know they are talking to an AI?", "Yes. At the start of the call the assistant says, in the other person's language, that it is an AI assistant calling on behalf of a user and that the conversation may be transcribed."],
+    ["Will the other side know they are talking to an AI?", "Yes. At the start of the call the assistant says, in the other person's language, that it is an AI assistant calling on behalf of a user."],
     ["Do I have to speak?", "No. You type a message or pick a suggested reply and the AI says it in the other person's language. You read the transcript and the translation of what they say."],
     ["Which languages are supported?", `Currently: ${callLanguagesText.en}. You can pick the other side's language or leave it on auto-detect.`],
     ["Is it a real phone call?", "Yes. CallForMe dials a regular phone number."],

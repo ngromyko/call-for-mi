@@ -450,6 +450,9 @@ export const pl = {
     installIosStep1: "Stuknij Udostępnij na dole Safari",
     installIosStep2: "Wybierz „Do ekranu początkowego”",
     installGuideDone: "Rozumiem",
+    legal: "Informacje prawne",
+    terms: "Warunki korzystania",
+    privacy: "Prywatność",
     installAction: "Zainstaluj",
     topup: "Doładuj"
   },

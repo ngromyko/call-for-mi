@@ -3,13 +3,14 @@ import { Icon } from "./Dialog.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
 const STEPS = ["batch.scene1", "batch.scene2", "batch.scene3", "batch.scene4"];
-// Where the found places light up on the radar, in % of its size, and when.
+// Where the found places light up on the radar, in % of its size, and when. The round badge in the middle
+// takes up about 24% around the centre: pins stay outside it.
 const PINS = [
   { x: 28, y: 32, delay: 0.6 },
   { x: 70, y: 26, delay: 1.8 },
   { x: 76, y: 64, delay: 3.1 },
   { x: 36, y: 72, delay: 4.4 },
-  { x: 54, y: 46, delay: 5.6 },
+  { x: 57, y: 85, delay: 5.6 },
   { x: 18, y: 54, delay: 6.9 }
 ];
 

@@ -188,6 +188,14 @@ public sealed class SqliteDatabase
                 confirmed_at TEXT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS visit_steps (
+                day TEXT NOT NULL,
+                step TEXT NOT NULL,
+                source TEXT NOT NULL,
+                count INTEGER NOT NULL,
+                PRIMARY KEY (day, step, source)
+            );
+
             CREATE TABLE IF NOT EXISTS partners (
                 id TEXT PRIMARY KEY,
                 name TEXT NOT NULL,

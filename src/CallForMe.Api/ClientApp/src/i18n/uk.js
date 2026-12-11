@@ -450,6 +450,9 @@ export const uk = {
     installIosStep1: "Натисніть «Поділитися» внизу Safari",
     installIosStep2: "Оберіть «На початковий екран»",
     installGuideDone: "Зрозуміло",
+    legal: "Правова інформація",
+    terms: "Умови використання",
+    privacy: "Конфіденційність",
     installAction: "Встановити",
     topup: "Поповнити"
   },

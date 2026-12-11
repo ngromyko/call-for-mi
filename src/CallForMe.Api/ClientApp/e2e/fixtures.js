@@ -50,6 +50,7 @@ function testConfig(baseURL) {
  * - appLocale: the site language written to localStorage before the app starts ("en" by default; null leaves it).
  * - appStorage: other localStorage entries to write before the app starts, raw strings.
  * - mockApi: false sends /api/fx, /api/config and /api/demo-call to the real server.
+ * - appCookie: false makes it a first visit, which opens the landing page instead of the app.
  * - configPatch: fields laid over the mocked /api/config for this test (e.g. { freeCallSeconds: 0 }).
  *
  * Whatever the mocks, anything that is not a GET to the server's API is stopped and recorded in `blockedWrites`:
@@ -60,14 +61,24 @@ export const test = base.extend({
   appStorage: [{}, { option: true }],
   mockApi: [true, { option: true }],
   configPatch: [{}, { option: true }],
+  appCookie: [true, { option: true }],
+
+  // The steps the pages counted, in order; the server is never told.
+  countedSteps: async ({}, use) => {
+    await use([]);
+  },
 
   blockedWrites: async ({}, use) => {
     await use([]);
   },
 
-  page: async ({ page, baseURL, appLocale, appStorage, mockApi, configPatch, blockedWrites }, use) => {
+  page: async ({ page, baseURL, appLocale, appStorage, mockApi, configPatch, appCookie, countedSteps, blockedWrites }, use) => {
     const entries = { ...appStorage };
     if (appLocale) entries[LOCALE_KEY] = appLocale;
+    // These tests are about the app; a new visitor without this cookie gets the landing page (landing.spec.js).
+    if (appCookie) {
+      await page.context().addCookies(["localhost", "127.0.0.1", "callforme.xyz"].map(domain => ({ name: "cfm_app", value: "1", domain, path: "/" })));
+    }
     // Written once per tab, before the first page script; a reload keeps what the app itself stored since.
     await page.addInitScript(values => {
       if (sessionStorage.getItem("__e2e_seeded")) return;
@@ -77,6 +88,11 @@ export const test = base.extend({
 
     await page.route("**/api/**", async route => {
       const request = route.request();
+      if (new URL(request.url()).pathname === "/api/steps") {
+        countedSteps.push(request.postDataJSON().step);
+        await route.fulfill({ status: 204 });
+        return;
+      }
       if (request.method() !== "GET" && request.method() !== "HEAD") {
         blockedWrites.push(`${request.method()} ${new URL(request.url()).pathname}`);
         await route.fulfill({ status: 403, contentType: "application/json", body: "{}" });

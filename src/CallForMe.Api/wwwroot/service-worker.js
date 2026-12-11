@@ -1,6 +1,5 @@
-const CACHE_NAME = "callforme-light-shell-v47";
+const CACHE_NAME = "callforme-light-shell-v48";
 const APP_SHELL = [
-  "/",
   "/index.html",
   "/vendor/signalr.min.js?v=8.0.7",
   "/manifest.webmanifest?v=3",
@@ -51,7 +50,8 @@ self.addEventListener("fetch", event => {
   // On a slow connection the saved copy is shown after 3 seconds instead of a blank screen.
   if (request.mode === "navigate") {
     const network = fetch(request).then(response => {
-      if (response && response.ok && url.pathname === "/") {
+      // "/" is the landing page for a new visitor; only the app itself is kept.
+      if (response && response.ok && url.pathname === "/" && response.headers.get("X-CFM-Page") !== "landing") {
         const copy = response.clone();
         caches.open(CACHE_NAME).then(cache => cache.put("/index.html", copy));
       }

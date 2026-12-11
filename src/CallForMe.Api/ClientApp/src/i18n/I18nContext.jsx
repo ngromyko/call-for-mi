@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { availableLocales, isKnownLocale, isLocaleLoaded, loadLocale, messages } from "./locales.js";
+import { requestedLocale } from "../utils/address.js";
 import { setDisplayLocale } from "../utils/format.js";
 
 const STORAGE_KEY = "callforme_locale";
@@ -19,6 +20,17 @@ function savedLocale() {
 }
 
 function getInitialLocale() {
+  // The language the visitor read the landing page in.
+  const asked = requestedLocale();
+  if (asked && isKnownLocale(asked)) {
+    try {
+      localStorage.setItem(STORAGE_KEY, asked);
+    } catch {
+      // Not remembered: it applies to this visit.
+    }
+    return asked;
+  }
+
   const saved = savedLocale();
   if (saved && isKnownLocale(saved)) return saved;
 

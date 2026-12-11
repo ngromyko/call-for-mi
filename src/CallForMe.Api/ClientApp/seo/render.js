@@ -13,7 +13,9 @@ import {
 } from "./content.js";
 import { countryPage, countrySlugs } from "./countries.js";
 
-const appPath = "/";
+// "/" is the landing page for a new visitor: these pages lead straight to the call form, or to the app.
+const appPath = "/?action=new-call";
+const appHomePath = "/?app=1";
 // One social preview per language; the Russian one keeps the original file name.
 const ogImagePaths = {
   ru: "/og-preview.png?v=20261209",
@@ -120,8 +122,20 @@ function header(lang, slug) {
   return `<header class="seo-header">
     <a class="seo-brand" href="${e(homePaths[lang])}"><img src="/icon-192.png?v=3" alt="" width="28" height="28">CallForMe</a>
     <nav class="seo-langs" aria-label="${e(t.languagesLabel)}">${switcher}</nav>
-    <a class="seo-button seo-button-small" href="${appPath}">${e(t.openApp)}</a>
+    <a class="seo-button seo-button-small" href="${appHomePath}">${e(t.openApp)}</a>
   </header>`;
+}
+
+/** The same links for the landing page's dark footer: one block per language, only the Russian one shown at first. */
+export function renderLandingLinks() {
+  const row = (title, links) => `<div><h2>${e(title)}</h2><ul>${links.join("")}</ul></div>`;
+  return languages.map(lang => {
+    const t = ui[lang];
+    return `<nav class="more" data-more="${lang}" lang="${lang}" aria-label="${e(t.useCasesTitle)}"${lang === "ru" ? "" : " hidden"}><div class="wrap">
+  ${row(t.useCasesTitle, useCaseSlugs.map(slug => `<li><a href="${e(pagePath(lang, slug))}">${e(useCases[slug][lang].linkText)}</a></li>`))}
+  ${row(t.countriesTitle, countrySlugs.map(slug => `<li><a href="${e(pagePath(lang, slug))}">${e(countryPage(slug, lang).linkText)}</a></li>`))}
+</div></nav>`;
+  }).join("\n");
 }
 
 function footer(lang) {

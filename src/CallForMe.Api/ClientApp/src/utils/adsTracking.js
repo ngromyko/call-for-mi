@@ -4,7 +4,7 @@
 // The server reports the same sign-ups and payments to Meta (Conversions API) with the same event ids, and only
 // for visitors who allowed it: the choice also goes into a cookie the server reads.
 // Only the live site measures, so local tests count nothing.
-import { useEffect, useState } from "react";
+// No React here: the landing page (landing/main.js) uses this file too.
 
 const TAG_ID = "AW-17339268068";
 const SIGN_UP = `${TAG_ID}/m6cpCO-6nccdEOT3gMxA`;
@@ -135,12 +135,12 @@ export function setAdsConsent(granted) {
 }
 
 /** True while the visitor has not answered the cookie notice (always false off the live site). */
-export function useConsentPending() {
-  const [pending, setPending] = useState(() => live && !storedConsent());
-  useEffect(() => {
-    const listener = () => setPending(live && !storedConsent());
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  }, []);
-  return pending;
+export function consentPending() {
+  return live && !storedConsent();
+}
+
+/** Called after every answer; returns the way to stop listening. */
+export function onConsentChange(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }

@@ -429,3 +429,15 @@
 .mcp-row-action.danger:hover:not(:disabled) { color: #b4232f; border-color: #f0c4c8; background: #fdf3f4; }
 .mcp-row-action:disabled { opacity: .5; cursor: default; }
 .mcp-row-action .material-symbols-rounded { font-size: 19px; }
+
+/* Terms and privacy, the last line of the account page. */
+.acct-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; }
+.acct-legal a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.acct-legal a:hover { color: var(--text); }
+
+/* Admin: how far new visitors get. */
+.visit-steps-days { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; }
+.visit-steps-days select { width: auto; min-height: 40px; }
+.visit-steps { display: grid; margin: 8px 0; }
+.visit-steps > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.visit-steps dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }

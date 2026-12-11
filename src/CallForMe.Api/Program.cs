@@ -148,6 +148,7 @@ builder.Services.AddSingleton<IUserRepository, SqliteUserRepository>();
 builder.Services.AddSingleton<FreeCalls>();
 builder.Services.AddSingleton<ReferralService>();
 builder.Services.AddSingleton<PartnerService>();
+builder.Services.AddSingleton<VisitSteps>();
 builder.Services.AddSingleton<CallCostLedger>();
 builder.Services.AddSingleton<CallEconomics>();
 builder.Services.AddSingleton<CostSweepService>();
@@ -200,6 +201,8 @@ builder.Services.Configure<Microsoft.AspNetCore.ResponseCompression.GzipCompress
 
 var app = builder.Build();
 
+app.UseSecurityHeaders();
+
 // API answers and OAuth tokens carry session data, so they stay uncompressed (no BREACH-style guessing); pages and files are compressed.
 app.UseWhen(context => !context.Request.Path.StartsWithSegments("/api") && !context.Request.Path.StartsWithSegments("/hubs") && !context.Request.Path.StartsWithSegments("/oauth"),
     branch => branch.UseResponseCompression());
@@ -246,6 +249,8 @@ app.Use(async (context, next) =>
 // Password, sign-up and promo code tries are limited per visitor (see RequestLimits).
 app.UseRateLimiter();
 app.UseWebSockets();
+// "/" is the landing page for new visitors and the app for everyone else.
+app.UseHomePage(app.Environment);
 app.UseDefaultFiles();
 app.UseStaticFiles(new StaticFileOptions
 {
@@ -261,6 +266,7 @@ app.MapOAuthEndpoints();
 app.MapTelegramBotEndpoints();
 app.MapAdminEndpoints();
 app.MapPartnerEndpoints();
+app.MapVisitStepEndpoints();
 app.MapEconomicsEndpoints();
 app.MapPaymentEndpoints();
 app.MapStripeEndpoints();

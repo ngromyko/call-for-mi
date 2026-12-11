@@ -1,0 +1,1150 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CallForMe: ИИ позвонит за вас</title>
+<meta name="description" content="Напишите, куда позвонить и что узнать. ИИ позвонит, поговорит на языке собеседника и покажет перевод и итог. Первый звонок бесплатно, до 3 минут.">
+<script>
+// This page is only for new visitors. Telegram's Mini App, a device that has signed in before and the installed app
+// go straight on to the app; the server could not tell (Services/HomePage.cs).
+(function () {
+  var q = location.search, h = location.hash;
+  var app = /tgWebApp/.test(h) || /^#draft=/.test(h) ||
+    (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  try { app = app || !!sessionStorage.getItem("__telegram__initParams") || localStorage.getItem("cfm-known-user") === "1"; } catch (e) {}
+  if (!app || location.pathname !== "/") return;
+  window.cfmLeaving = true;
+  document.documentElement.style.visibility = "hidden";
+  location.replace("/" + (q ? q + "&" : "?") + "app=1" + h);
+})();
+</script>
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://callforme.xyz/">
+<!-- seo:alternates -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CallForMe">
+<meta property="og:title" content="CallForMe: ИИ позвонит за вас">
+<meta property="og:description" content="Напишите, куда позвонить и что узнать. ИИ позвонит, поговорит на языке собеседника и покажет перевод и итог. Первый звонок бесплатно.">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:url" content="https://callforme.xyz/">
+<meta property="og:image" content="https://callforme.xyz/og-preview.png?v=20261209">
+<meta property="og:image:secure_url" content="https://callforme.xyz/og-preview.png?v=20261209">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://callforme.xyz/og-preview.png?v=20261209">
+<script type="application/ld+json">{}</script>
+<meta name="theme-color" content="#4a1fc4">
+<link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
+<link rel="icon" href="/icon-192.png?v=3" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+<style>
+/* Manrope, the app's and the ad's typeface (variable file, same subsets the live site serves). */
+@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(./assets/manrope-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(./assets/manrope-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(./assets/manrope-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+:root{
+  --deep:#4a1fc4;      /* the ad's background */
+  --glow:#7c48ec;      /* the ad's light spot */
+  --violet:#7650c4;    /* the app's button */
+  --violet-ink:#5a34b0;
+  --yellow:#ffd83d;    /* the assistant's voice */
+  --ink:#1c1828;
+  --muted:#5d586d;
+  --paper:#f4f2f9;     /* the app's page */
+  --soft:#efe8fb;
+  --line:#e0dbec;
+  --green:#167a49;
+  --red:#b8323a;
+  --press:#5a2bd8;     /* the main button */
+  --pad:20px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:12px}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 16px/1.55 Manrope,"Segoe UI",system-ui,-apple-system,sans-serif;font-synthesis:none;overflow-x:clip}
+img{display:block;max-width:100%}
+h1,h2,h3,p,ol,ul,dl,dd{margin:0}
+ol,ul{padding:0;list-style:none}
+button,input,textarea{font:inherit;color:inherit}
+a{color:inherit}
+.wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 var(--pad)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Keyboard focus: a dark ring with a yellow one around it, so it shows on violet, white and yellow alike. */
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 6px var(--yellow);border-radius:10px}
+
+/* ---------- violet part: the ad continues ---------- */
+.stage{color:#fff;background:radial-gradient(900px 760px at 72% 240px,var(--glow),var(--deep) 78%) var(--deep);overflow-x:clip}
+
+.top{display:flex;align-items:center;gap:10px;padding-top:10px;padding-bottom:6px}
+.brand{display:inline-flex;align-items:center;gap:9px;min-height:44px;margin-right:auto;font-weight:800;font-size:18px;letter-spacing:-.01em;text-decoration:none}
+.brand img{width:34px;height:34px;border-radius:10px;background:#fff}
+.langs{appearance:none;-webkit-appearance:none;min-height:44px;padding:0 38px 0 18px;border:0;border-radius:999px;color:#fff;font:700 16px/1 inherit;font-family:inherit;cursor:pointer;background:#ffffff24 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 2 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 16px center}
+.langs option{color:#1c1828;background:#fff}
+
+.nb{white-space:nowrap}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding-top:8px;padding-bottom:36px}
+.pitch h1{font-size:clamp(35px,10.6vw,48px);line-height:1.02;font-weight:800;letter-spacing:-.04em;text-wrap:balance}
+.pitch .sub{margin-top:12px;font-size:16.5px;line-height:1.4;font-weight:600;max-width:34ch;text-wrap:pretty}
+
+/* The robot holds the form: it looks over the card's corner and says hello in Polish. */
+.cardwrap{position:relative;margin-top:74px}
+.bot{position:absolute;right:-8px;top:-70px;width:100px;height:100px;pointer-events:none}
+.bot img{position:relative;width:100%;height:100%}
+.bot i{position:absolute;inset:4%;border:2px solid #ffffff66;border-radius:50%;opacity:0}
+.hello{position:absolute;right:96px;top:-58px;padding:6px 12px 7px;border-radius:16px 16px 4px 16px;background:var(--yellow);color:var(--ink);font-size:15px;line-height:1.2;font-weight:800;white-space:nowrap;transform-origin:100% 100%}
+.hello small{display:none}
+
+.card{position:relative;z-index:1;padding:30px 18px 18px;border-radius:26px;background:#fff;color:var(--ink);box-shadow:0 22px 56px #1d075a59}
+.sticker{position:absolute;left:14px;top:-15px;padding:5px 13px 6px;border-radius:10px;background:var(--ink);color:var(--yellow);font-size:15px;font-weight:800;letter-spacing:-.01em;transform:rotate(-2deg);box-shadow:0 4px 12px #1d075a40}
+.field{display:block}
+.field > span{display:block;margin-bottom:5px;font-size:14px;font-weight:700;color:var(--muted)}
+.field textarea,.field input{display:block;width:100%;border:2px solid transparent;border-radius:16px;background:var(--paper);padding:11px 14px;font-size:17px;font-weight:700;line-height:1.35}
+.field textarea{min-height:82px;resize:none}
+.field input{min-height:50px}
+.field textarea::placeholder,.field input::placeholder{color:#6b6680;font-weight:600;opacity:1}
+.field textarea:focus,.field input:focus{outline:none;border-color:var(--violet);box-shadow:none;background:#fff}
+.field textarea[aria-invalid="true"]{border-color:var(--red)}
+.field textarea.flash{animation:flash .9s ease-out}
+.err{margin-top:6px;font-size:14px;font-weight:700;color:var(--red)}
+/* Examples sit in one row; on a narrow phone the row scrolls inside the card, the page does not. */
+.chips{display:flex;gap:8px;margin:8px -18px 10px;padding:0 18px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:999px;background:#fff;font-size:14.5px;font-weight:700;cursor:pointer}
+.chips button:hover{border-color:var(--violet);background:var(--soft)}
+.go{display:block;width:100%;min-height:58px;margin-top:12px;border:0;border-radius:18px;background:var(--press);color:#fff;font-size:19px;font-weight:800;letter-spacing:-.01em;cursor:pointer;box-shadow:0 8px 20px #5a2bd859;transition:transform .12s,background-color .12s}
+.go:hover{background:#4a1fc4}
+.go:active{transform:scale(.98)}
+.have{text-align:center;font-size:14.5px;font-weight:700;color:var(--violet-ink)}
+.have a{display:inline-flex;align-items:center;min-height:44px;text-underline-offset:3px}
+.terms{margin-top:10px;font-size:13.5px;line-height:1.4;color:var(--muted);text-align:center;text-wrap:balance}
+
+.facts{display:grid;gap:8px;margin-top:22px;font-size:15px;font-weight:700}
+.facts li{display:flex;align-items:center;gap:10px}
+.facts svg{flex:none;width:22px;height:22px;padding:4px;border-radius:50%;background:var(--yellow)}
+
+/* ---------- the sample call: the centrepiece ---------- */
+.sample{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding-top:30px;padding-bottom:56px}
+.sample h2,.sec h2,.last h2{font-size:clamp(29px,8vw,44px);line-height:1.06;font-weight:800;letter-spacing:-.032em;text-wrap:balance}
+.tag{display:inline-block;margin-bottom:12px;padding:3px 11px 4px;border-radius:999px;background:#fff;color:var(--ink);font-size:13.5px;font-weight:800}
+.sample .about p{margin-top:12px;max-width:44ch;font-weight:600}
+
+.call{max-width:560px;border-radius:28px;background:#2a0e86;box-shadow:inset 0 0 0 1.5px #ffffff2e,0 30px 70px #1d075a66}
+.call-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:28px 28px 0 0;background:#2a0e86;box-shadow:inset 0 1.5px 0 #ffffff2e,inset 1.5px 0 0 #ffffff2e,inset -1.5px 0 0 #ffffff2e,0 1px 0 #ffffff24}
+.call-top img{width:40px;height:40px;border-radius:50%;background:#fff}
+.call-top div{margin-right:auto;line-height:1.25}
+.call-top b{display:block;font-size:15.5px;font-weight:800}
+.call-top span{font-size:13.5px;font-weight:600;color:#e6dcff}
+.call-top time{font-variant-numeric:tabular-nums;font-weight:700;color:#fff}
+.wave{display:flex;align-items:center;gap:3px;height:28px}
+.wave i{width:3px;height:26px;border-radius:2px;background:var(--yellow);transform:scaleY(.18)}
+.call-body{display:grid;gap:12px;padding:16px 14px 16px}
+.b{border-radius:22px;padding:12px 15px 13px;color:var(--ink);font-size:17px;line-height:1.3;font-weight:800}
+.b .who{margin-bottom:3px;font-size:13px;font-weight:700;color:#4b4560}
+.b .tr{margin-top:9px;padding-top:9px;border-top:1.5px solid #0000001f;font-size:15.5px;font-weight:600}
+.b.them{margin-right:24px;background:#fff;border-bottom-left-radius:6px}
+.b.ai{margin-left:24px;background:var(--yellow);border-bottom-right-radius:6px}
+.sys{justify-self:center;padding:5px 13px;border-radius:999px;background:#ffffff24;font-size:13.5px;font-weight:700;text-align:center}
+.you{justify-self:end;max-width:88%;padding:9px 14px 10px;border:1.5px dashed #ffffffb3;border-radius:18px 18px 6px 18px;font-size:16px;font-weight:800}
+.you small{display:block;font-size:13px;font-weight:600;color:#e6dcff}
+.result{margin-top:4px;padding:15px 16px 16px;border-radius:22px;background:#fff;color:var(--ink)}
+.result .ok{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:800;color:var(--green)}
+.result .ok svg{flex:none;width:28px;height:28px;padding:6px;border-radius:50%;background:var(--green)}
+.result strong{display:block;margin-top:8px;font-size:21px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
+.result p{margin-top:6px;font-size:15px;color:var(--muted)}
+.after{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;max-width:560px;margin-top:18px}
+.btn-y{display:inline-grid;place-items:center;min-height:56px;padding:0 24px;border-radius:18px;background:var(--yellow);color:var(--ink);font-size:18px;font-weight:800;letter-spacing:-.01em;text-decoration:none;text-align:center;transition:transform .12s}
+.btn-y:hover{background:#ffe266}
+.btn-y:active{transform:scale(.98)}
+.after .btn-y{flex:1 1 240px}
+.replay{min-height:44px;padding:0 4px;border:0;background:none;color:#fff;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.replay[hidden]{display:none}
+
+/* The call plays once when it comes into view: lines wait dimmed, then light up word by word, as in the ad.
+   Only opacity and transform change, so a phone's in-app browser keeps up. Without JS or with reduced motion
+   everything is simply there. */
+.play .line{opacity:.2;transform:scale(.985);transition:opacity .3s ease-out,transform .3s cubic-bezier(.2,.9,.3,1.15)}
+.play .line.on{opacity:1;transform:none}
+.play .line .w{opacity:.22;transition:opacity .16s linear}
+.play .line.on .w{opacity:1}
+.play .line .tr{opacity:0;transition:opacity .35s ease-out}
+.play .line.on .tr{opacity:1}
+.play .result path{stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .35s ease-out .25s}
+.play .result.on path{stroke-dashoffset:0}
+.live .wave i{animation:wave .46s ease-in-out infinite alternate}
+.live .wave i:nth-child(2n){animation-duration:.34s}
+.live .wave i:nth-child(3n){animation-duration:.58s;animation-delay:-.2s}
+.live .wave i:nth-child(5n){animation-duration:.4s;animation-delay:-.1s}
+.live .call-top img{animation:bob .9s ease-in-out infinite alternate}
+
+/* ---------- light part: the app's paper ---------- */
+.sec{padding:48px 0}
+.sec + .sec:not(.pay):not(.biz){padding-top:8px}
+.find{background:var(--soft)}
+.find + .sec,.pay + .sec{padding-top:48px !important}
+.sec .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.sec h2 + p,.lede{color:var(--muted);max-width:52ch}
+.sec .head{display:grid;gap:12px;align-content:start}
+
+.asks{border-radius:22px;background:#fff;overflow:hidden;border:1px solid var(--line)}
+.asks button{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;width:100%;min-height:64px;padding:14px 16px 15px;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer}
+.asks li:first-child button{border-top:0}
+.asks button:hover{background:var(--soft)}
+.asks b{grid-column:1;justify-self:start;margin-bottom:4px;padding:1px 8px 2px;border-radius:7px;background:var(--yellow);font-size:13.5px;font-weight:800}
+.asks span{grid-column:1;font-size:16.5px;font-weight:700;line-height:1.35;letter-spacing:-.005em}
+.asks i{grid-column:2;grid-row:1 / span 2;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--soft);color:var(--press)}
+.asks i svg{width:16px;height:16px}
+.aside{margin-top:14px;font-size:14.5px;color:var(--muted);max-width:60ch}
+
+.steps{display:grid;gap:20px;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:2px 12px}
+.steps li::before{content:counter(s);grid-row:1 / span 2;font-size:48px;line-height:.9;font-weight:800;letter-spacing:-.04em;color:var(--press)}
+.steps h3{font-size:18px;line-height:1.3;font-weight:800;letter-spacing:-.01em}
+.steps p{grid-column:2;color:var(--muted)}
+
+.pay{background:var(--yellow)}
+.pay .lede{color:var(--ink);font-weight:600}
+.prices{padding:4px 18px;border-radius:22px;background:#fff}
+.prices div{display:flex;align-items:center;gap:10px;padding:15px 0}
+.prices div + div{border-top:1.5px dashed var(--line)}
+.prices dt{font-weight:700}
+.prices dt small{display:block;font-size:13.5px;color:var(--muted);font-weight:600}
+.prices dd{margin-left:auto;font-size:25px;font-weight:800;letter-spacing:-.025em;white-space:nowrap;text-align:right}
+.prices .free dd{color:var(--green)}
+.fine{margin-top:14px;display:grid;gap:8px;font-size:15px;font-weight:600;max-width:60ch}
+.btn-v{display:inline-grid;place-items:center;min-height:56px;margin-top:18px;padding:0 24px;border-radius:18px;background:var(--ink);color:#fff;font-size:18px;font-weight:800;text-decoration:none;text-align:center}
+.btn-v:hover{background:#322b47}
+
+.doubts{display:grid;gap:22px;margin-bottom:22px}
+.doubts h3{font-size:20px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
+.doubts p{margin-top:6px;color:#454154;max-width:62ch}
+.doubts a{display:inline-block;padding:10px 0;margin-right:16px;font-weight:700;color:var(--violet-ink)}
+.faq details{border-top:1px solid var(--line)}
+.faq details:last-child{border-bottom:1px solid var(--line)}
+.faq summary{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:56px;padding:12px 2px;font-size:17px;line-height:1.3;font-weight:800;letter-spacing:-.01em;cursor:pointer;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:none;width:12px;height:12px;margin-right:4px;border-right:2.5px solid var(--violet);border-bottom:2.5px solid var(--violet);transform:translateY(-3px) rotate(45deg);transition:transform .16s}
+.faq details[open] summary::after{transform:translateY(3px) rotate(-135deg)}
+.faq details p{padding:0 2px 14px;color:#454154;max-width:62ch}
+.faq details p + p{margin-top:-4px}
+.doubts a,.firms a,.foot a{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}
+
+.firms{padding:22px 18px;border-radius:22px;background:var(--soft)}
+.firms h2{font-size:22px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
+.firms p{margin-top:8px;max-width:62ch;color:#3d3850}
+.firms a{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;font-weight:800;color:var(--violet-ink)}
+.sec.biz{padding:0 0 48px}
+
+.last{color:#fff;background:radial-gradient(700px 520px at 50% 110%,var(--glow),var(--deep) 78%) var(--deep);text-align:center;overflow:hidden}
+.last .wrap{display:grid;justify-items:center;padding-top:52px}
+.last p{margin-top:10px;font-weight:600;max-width:32ch;text-wrap:balance}
+.last .btn-y{margin-top:22px;padding:0 34px}
+.bye{position:relative;margin-top:30px;margin-bottom:-38px}
+.bye img{width:210px;height:210px}
+.last .bye .hello{right:auto;left:calc(100% - 62px);top:14px;margin:0;max-width:none;border-radius:16px 16px 16px 4px;text-align:left;font-weight:800;text-wrap:nowrap}
+.bye .hello small{display:block;margin-top:4px;padding-top:4px;border-top:1.5px solid #0000001f;font-size:13px;font-weight:600}
+
+.foot{background:#35148f;color:#fff;font-size:14.5px}
+.foot .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.foot span{margin-right:auto;font-weight:800}
+.foot a{display:inline-flex;align-items:center;min-height:44px}
+
+.find .wrap{gap:22px}
+.notes{display:grid;gap:8px;margin-top:6px;font-size:15px;color:var(--muted)}
+.notes li{padding-left:16px;position:relative}
+.notes li::before{content:"";position:absolute;left:0;top:.62em;width:7px;height:7px;border-radius:50%;background:var(--press)}
+.find .btn-v{margin-top:0;background:var(--press)}
+.find .btn-v:hover{background:var(--deep)}
+.finder{padding:16px 14px 16px;border-radius:28px;background:#fff;box-shadow:0 1px 2px #261a500d,0 18px 44px #261a5017}
+.eg{display:table;margin-bottom:12px;padding:3px 10px 4px;border-radius:999px;background:var(--ink);color:#fff;font-size:13px;font-weight:700}
+.fq{margin-left:24px;padding:11px 14px 12px;border-radius:20px 20px 6px 20px;background:var(--soft);font-size:16.5px;line-height:1.35;font-weight:800}
+.fq small{display:block;font-size:13px;font-weight:600;color:var(--muted)}
+.fcols{display:grid;gap:16px;margin-top:14px}
+.fstat{font-size:14px;font-weight:700;color:var(--muted)}
+.places{display:grid;gap:8px;margin-top:8px}
+.places label{display:flex;align-items:center;gap:10px;min-height:64px;padding:9px 12px;border:1.5px solid var(--line);border-radius:18px;cursor:pointer;transition:border-color .16s,background-color .16s,opacity .16s}
+.places input{position:absolute;opacity:0;width:1px;height:1px}
+.places .box{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;border:2px solid #b9b1cc;background:#fff;transition:background-color .16s,border-color .16s,transform .16s}
+.places .box svg{width:16px;height:16px;opacity:0}
+.places input:checked + .box{background:var(--press);border-color:var(--press)}
+.places input:checked + .box svg{opacity:1}
+.places input:focus-visible + .box{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 6px var(--yellow)}
+.places label:has(input:not(:checked)){background:var(--paper);border-style:dashed}
+.places label:has(input:not(:checked)) .pt,.places label:has(input:not(:checked)) .pi{opacity:.55}
+.places .box.tap{transform:scale(.8)}
+.pi{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--soft);color:var(--violet-ink);font-weight:800}
+.pt{display:grid;font-size:13.5px;line-height:1.35;color:var(--muted);min-width:0}
+.pt b{font-size:15.5px;font-weight:800;color:var(--ink)}
+.frun{display:flex;align-items:center;justify-content:center;gap:.3em;min-height:50px;margin-top:12px;border-radius:16px;background:var(--press);color:#fff;font-size:16.5px;font-weight:800}
+.hist{display:grid;gap:8px;align-content:start}
+.hl{font-size:14px;font-weight:700;color:var(--muted)}
+.res{display:grid;gap:2px;padding:11px 14px 12px;border-radius:18px;background:var(--paper);border-left:5px solid var(--green);font-size:15.5px;line-height:1.35;font-weight:600}
+.res[hidden]{display:none}
+.res b{font-size:13.5px;font-weight:800;color:var(--muted)}
+.play .fstat.scan{opacity:1;transform:none;background:linear-gradient(90deg,var(--muted) 40%,#b9b1cc 50%,var(--muted) 60%) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:scan 1s linear infinite}
+
+/* Links to the pages about each kind of call and country; one block per language, the page's own is shown. */
+.more{background:#35148f;color:#fff;font-size:14.5px}
+.more .wrap{display:grid;gap:18px;padding-top:34px;padding-bottom:22px}
+.more h2{font-size:15px;font-weight:800;letter-spacing:0;line-height:1.4}
+.more ul{display:flex;flex-wrap:wrap;gap:0 18px}
+.more a{display:inline-flex;align-items:center;min-height:40px;color:#e4dafc;text-underline-offset:3px}
+.more a:hover{color:#fff}
+.more[hidden]{display:none}
+
+/* The cookie question: a strip at the bottom, in place of the phone bar. */
+.consent{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);font-size:14px;line-height:1.35}
+.consent[hidden]{display:none}
+.consent p{flex:1 1 220px;max-width:30em}
+.consent button{min-height:44px;padding:0 18px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font-weight:800;cursor:pointer}
+.asking .bar{display:none}
+
+/* Phone only: once the form has scrolled away, a bar brings the visitor back to it. */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:10px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:#fffffff2;border-top:1px solid var(--line);transform:translateY(110%);visibility:hidden;transition:transform .22s cubic-bezier(.22,.8,.24,1),visibility 0s .22s}
+.bar.show{transform:none;visibility:visible;transition:transform .22s cubic-bezier(.22,.8,.24,1)}
+.bar img{flex:none;width:44px;height:44px}
+.bar a{flex:1;display:grid;place-items:center;min-height:48px;padding:0 14px;border-radius:15px;background:var(--press);color:#fff;font-size:16.5px;font-weight:800;text-decoration:none}
+.has-bar .foot .wrap{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+
+@media (min-width:900px){
+  :root{--pad:32px}
+  .top{padding-top:18px}
+  .hero{grid-template-columns:minmax(0,1.1fr) minmax(0,470px);column-gap:64px;align-items:center;padding-top:56px;padding-bottom:80px}
+  .pitch h1{font-size:clamp(60px,6.6vw,88px);line-height:.98}
+  .pitch .sub{margin-top:24px;max-width:28ch;font-size:23px;line-height:1.35}
+  .cardwrap{grid-column:2;grid-row:1 / span 2;margin-top:110px}
+  .bot{right:-18px;top:-128px;width:180px;height:180px}
+  .hello{right:168px;top:-98px;padding:9px 16px 10px;font-size:19px;border-radius:20px 20px 5px 20px}
+  .hello small{display:block;margin-top:5px;padding-top:5px;border-top:1.5px solid #0000001f;font-size:14.5px;font-weight:600}
+  .card{padding:38px 28px 26px;border-radius:30px}
+  .sticker{left:24px;top:-17px;font-size:16.5px}
+  .chips{flex-wrap:wrap;margin:8px 0 12px;padding:0;overflow:visible}
+  .facts{margin-top:30px;font-size:17px;gap:10px;align-self:start}
+  .sample{grid-template-columns:minmax(0,1fr) minmax(0,560px);column-gap:64px;padding-top:48px;padding-bottom:104px}
+  .sample .about{position:sticky;top:40px;align-self:start}
+  .sample .about p{font-size:19px}
+  .sample .stagecol{grid-column:2}
+  .sec{padding:80px 0}
+  .sec + .sec:not(.pay):not(.biz){padding-top:0}
+  .find + .sec,.pay + .sec{padding-top:80px !important}
+  .find .wrap{grid-template-columns:340px minmax(0,1fr);row-gap:22px}
+  .find .finder{grid-column:2;grid-row:1 / span 2}
+  .find .fcta{grid-column:1;grid-row:2;align-self:start}
+  .find .head{align-self:end}
+  .sec .wrap{grid-template-columns:300px minmax(0,1fr);gap:64px}
+  .sec.biz .wrap{grid-template-columns:1fr}
+  .sec.biz{padding:0 0 80px}
+  .firms{padding:30px 32px}
+  .finder{padding:24px}
+  .fcols{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px}
+  .fq{margin-left:0;max-width:30em}
+  .hist{padding-top:0}
+  .steps{grid-template-columns:repeat(3,1fr);gap:32px}
+  .steps li{grid-template-columns:1fr;gap:8px}
+  .steps li::before{font-size:72px;grid-row:auto}
+  .steps p{grid-column:1}
+  .doubts{gap:28px}
+  .doubts h3{font-size:23px}
+  .last .wrap{padding-top:88px}
+  .bye img{width:280px;height:280px}
+  .bye .hello{font-size:19px;padding:9px 16px 10px}
+  .bar{display:none}
+  .has-bar .foot .wrap{padding-bottom:10px}
+}
+
+/* One moment on load: the phone rings twice, then the robot says hello. */
+@keyframes ring{from{transform:scale(.8);opacity:.9}to{transform:scale(1.9);opacity:0}}
+@keyframes shake{0%,100%{transform:rotate(0)}20%,60%{transform:rotate(-5deg)}40%,80%{transform:rotate(5deg)}}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+@keyframes wave{from{transform:scaleY(.18)}to{transform:scaleY(1)}}
+@keyframes bob{from{transform:translateY(1px) rotate(-4deg)}to{transform:translateY(-1px) rotate(4deg)}}
+@keyframes scan{from{background-position:100% 0}to{background-position:-100% 0}}
+@keyframes flash{from{background:var(--yellow)}to{background:var(--paper)}}
+@media (prefers-reduced-motion:no-preference){
+  .cardwrap .bot i{animation:ring 1.1s ease-out .3s 2 both}
+  .cardwrap .bot i + i{animation-delay:.65s}
+  .cardwrap .bot img{animation:shake .5s ease-in-out .3s 2;transform-origin:50% 90%}
+  .cardwrap .hello{animation:pop .34s cubic-bezier(.2,.9,.3,1.3) 1.5s both}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none !important;transition:none !important}
+}
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <header class="wrap top">
+    <a class="brand" href="/"><img src="/brand-mark.webp?v=1" alt="" width="34" height="34">CallForMe</a>
+    <select class="langs" id="langs" aria-label="Язык страницы" data-al="langs">
+      <option value="ru" lang="ru">Русский</option>
+      <option value="uk" lang="uk">Українська</option>
+      <option value="be" lang="be">Беларуская</option>
+      <option value="en" lang="en">English</option>
+    </select>
+  </header>
+
+  <main id="main">
+  <section class="wrap hero" aria-labelledby="h1">
+    <div class="pitch">
+      <h1 id="h1" data-i="h1">Позвоним за&nbsp;вас</h1>
+      <p class="sub" data-i="sub">Пишете, что нужно. ИИ звонит и говорит на языке собеседника. Вы читаете перевод и получаете итог.</p>
+    </div>
+
+    <!-- On submit the task goes into localStorage "cfm-call-draft" (the shape src/utils/redial.js reads) and the app
+         opens: straight at sign-in when the number is there too, otherwise at the filled call form. -->
+    <div class="cardwrap">
+    <div class="bot" aria-hidden="true"><i></i><i></i><img src="./assets/robot.webp" alt="" width="528" height="528"></div>
+    <p class="hello" lang="pl" aria-hidden="true"><span data-hi>Dzień dobry!</span><small lang="ru" data-i="hello_tr">Добрый день!</small></p>
+    <form class="card" id="start" action="/" method="get" novalidate>
+      <p class="sticker" data-i="free">Первый звонок бесплатно</p>
+      <label class="field">
+        <span data-i="l_task">Что узнать или сделать</span>
+        <textarea id="task" rows="3" maxlength="1000" aria-describedby="task-err" placeholder="Например: запиши меня к врачу на этой неделе, лучше утром" data-ph="ph_task"></textarea>
+      </label>
+      <p class="err" id="task-err" role="alert" hidden data-i="err">Напишите пару слов, что нужно узнать. Или нажмите на пример ниже.</p>
+      <div class="chips" role="group" aria-label="Примеры задач" data-al="chips">
+        <button type="button" data-ex="doctor" data-i="c_doctor">Врач</button>
+        <button type="button" data-ex="bank" data-i="c_bank">Банк</button>
+        <button type="button" data-ex="flat" data-i="c_flat">Квартира</button>
+        <button type="button" data-ex="courier" data-i="c_courier">Курьер</button>
+        <button type="button" data-ex="price" data-i="c_price">Цены</button>
+      </div>
+      <label class="field">
+        <span class="vh" data-i="l_tel">Номер телефона, можно добавить позже</span>
+        <input id="tel" type="tel" inputmode="tel" autocomplete="off" placeholder="Номер телефона (можно позже)" data-ph="ph_tel">
+      </label>
+      <button class="go" type="submit" data-i="go">Позвонить за меня</button>
+      <p class="terms" data-i="terms">До 3 минут бесплатно. Перед звонком попросим войти через Google, Facebook или Telegram.</p>
+      <p class="have"><a href="/?signin=1" data-app="signin" data-i="have">Уже есть аккаунт? Войти</a></p>
+    </form>
+    </div>
+
+    <ul class="facts">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="#1c1828" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg><span data-i="f1">Ассистент сразу говорит, что он ИИ</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="#1c1828" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg><span data-i="f2">Вы видите разговор и можете вмешаться</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="#1c1828" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg><span data-i="f3">Аудио звонка не записывается</span></li>
+    </ul>
+  </section>
+
+  <section class="wrap sample" aria-labelledby="h-sample">
+    <div class="about">
+      <span class="tag" data-i="tag">Пример звонка</span>
+      <h2 id="h-sample" data-i="h_sample">Вы читаете разговор, пока он идёт</h2>
+      <p data-i="s_task">Задача была такая: узнать свободное время в поликлинике и попросить подтверждение по SMS.</p>
+      <p data-i="s_note">Каждая фраза приходит с переводом. Нужно что-то решить? Пишете ответ, и ассистент говорит его за вас.</p>
+    </div>
+    <div class="stagecol">
+      <div class="call" id="call">
+        <div class="call-top">
+          <img src="/brand-mark.webp?v=1" alt="" width="40" height="40">
+          <div><b data-i="c_title">Звонок в поликлинику</b><span><span id="state" data-i="c_done">Звонок завершён</span>, <time id="clock">1:14</time></span></div>
+          <div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="call-body" id="talk">
+          <div class="b them line" data-t="0"><div class="who" data-i="w_ivr">Поликлиника, автоответчик</div><div class="pl" lang="pl">Witamy w przychodni. Aby umówić wizytę, wybierz jeden.</div><div class="tr" data-i="t0">Добро пожаловать в клинику. Чтобы записаться на приём, нажмите один.</div></div>
+          <div class="sys line" data-t="31" data-i="sys1">Ассистент нажал 1 и подождал на линии 22 секунды</div>
+          <div class="b ai line" data-t="34"><div class="who" data-i="w_ai">Ассистент</div><div class="pl" lang="pl">Dzień dobry. Jestem asystentem AI i dzwonię w imieniu klienta, aby zapytać o wolny termin.</div><div class="tr" data-i="t1">Здравствуйте. Я ИИ-ассистент и звоню от имени клиента, чтобы узнать свободное время для записи.</div></div>
+          <div class="b them line" data-t="48"><div class="who" data-i="w_them">Поликлиника</div><div class="pl" lang="pl">Mamy wolne miejsce jutro o 10:30 albo w piątek po południu.</div><div class="tr" data-i="t2">Есть свободное место завтра в 10:30 или в пятницу после обеда.</div></div>
+          <div class="you line" data-t="58"><small data-i="w_you">Вы написали ассистенту</small><span data-i="you">Пятница после обеда</span></div>
+          <div class="b ai line" data-t="62"><div class="who" data-i="w_ai">Ассистент</div><div class="pl" lang="pl">Proszę potwierdzić piątek po południu i wysłać SMS z adresem.</div><div class="tr" data-i="t3">Подтвердите, пожалуйста, пятницу после обеда и отправьте SMS с адресом.</div></div>
+          <div class="result line" data-t="74">
+            <div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg><span data-i="r_label">Итог звонка</span></div>
+            <strong data-i="r_main">Запись на пятницу после обеда подтверждена.</strong>
+            <p data-i="r_next">Что дальше: дождитесь SMS с адресом клиники.</p>
+          </div>
+        </div>
+      </div>
+      <div class="after">
+        <a class="btn-y" href="#start" data-i="s_cta">Попробовать на своём звонке</a>
+        <button class="replay" id="replay" type="button" hidden data-i="replay">Показать ещё раз</button>
+      </div>
+    </div>
+  </section>
+  </main>
+</div>
+
+<section class="sec find" aria-labelledby="h-find">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="h-find" data-i="h_find">Не знаете, куда звонить? Ассистент найдёт сам</h2>
+      <p data-i="find_p">Напишите, что ищете и что спросить. ИИ найдёт в интернете места с телефонами. Вы оставите нужные, и ассистент позвонит в каждое с одним и тем же вопросом.</p>
+      <ul class="notes">
+        <li data-i="find_n1">Один поиск приносит до 8 мест. Кнопка «Найти ещё» добавит другие.</li>
+        <li data-i="find_n2">Итог каждого звонка появляется в истории.</li>
+        <li data-i="find_n3">Каждый звонок оплачивается поминутно. Бесплатный первый звонок покрывает один из них.</li>
+      </ul>
+    </div>
+    <div class="finder" id="finder">
+      <p class="eg" data-i="find_eg">Пример. Места, номера и ответы выдуманы</p>
+      <div class="fq line"><small data-i="find_you">Вы написали</small><span data-i="find_q">Найди в Кракове, где сдают в аренду PS5, и узнай цену на выходные</span></div>
+      <div class="fcols">
+        <div>
+          <p class="fstat line" id="fstat" data-i="find_found">Найдено мест: 4. Снимите галочку с лишних</p>
+          <ul class="places" id="places">
+          <li class="line"><label><input type="checkbox" data-p="1" checked><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg></span><span class="pi" aria-hidden="true">P</span><span class="pt"><b lang="pl">Wypożyczalnia Pierwsza</b><span>+48 000 000 001</span><span lang="pl">ul. Przykładowa 1, Kraków</span></span></label></li>
+          <li class="line"><label><input type="checkbox" data-p="2" checked><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg></span><span class="pi" aria-hidden="true">D</span><span class="pt"><b lang="pl">Wypożyczalnia Druga</b><span>+48 000 000 002</span><span lang="pl">ul. Przykładowa 2, Kraków</span></span></label></li>
+          <li class="line"><label><input type="checkbox" data-p="3" checked><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg></span><span class="pi" aria-hidden="true">T</span><span class="pt"><b lang="pl">Wypożyczalnia Trzecia</b><span>+48 000 000 003</span><span lang="pl">ul. Przykładowa 3, Kraków</span></span></label></li>
+          <li class="line"><label><input type="checkbox" data-p="4"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 7"/></svg></span><span class="pi" aria-hidden="true">C</span><span class="pt"><b lang="pl">Wypożyczalnia Czwarta</b><span>+48 000 000 004</span><span lang="pl">ul. Przykładowa 4, Kraków</span></span></label></li>
+          </ul>
+          <p class="frun line" aria-hidden="true"><span data-i="find_run">Обзвонить</span><span>(<span id="fcount">3</span>)</span></p>
+        </div>
+        <div class="hist" aria-live="off">
+          <p class="hl line" data-i="find_hist">Итоги в истории звонков</p>
+          <div class="res line" data-p="1"><b lang="pl">Wypożyczalnia Pierwsza</b><span data-i="find_r1">Есть. 60 zł за выходные, залог 200 zł.</span></div>
+          <div class="res line" data-p="2"><b lang="pl">Wypożyczalnia Druga</b><span data-i="find_r2">Свободна с субботы. 80 zł за выходные, без залога.</span></div>
+          <div class="res line" data-p="3"><b lang="pl">Wypożyczalnia Trzecia</b><span data-i="find_r3">На эти выходные всё занято.</span></div>
+          <div class="res line" data-p="4" hidden><b lang="pl">Wypożyczalnia Czwarta</b><span data-i="find_r4">Сдают только от недели. 150 zł за неделю.</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="fcta">
+      <a class="btn-v" href="/?action=find" data-app="find" data-i="find_cta">Найти места в приложении</a>
+    </div>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="h-asks">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="h-asks" data-i="h_asks">Что можно поручить</h2>
+      <p data-i="asks_hint">Нажмите на пример, и он попадёт в форму. Текст можно поправить под себя.</p>
+    </div>
+    <div>
+      <ul class="asks">
+        <li><button type="button" data-ex="doctor"><b data-i="a_doctor">Запись к врачу</b><span data-i="ex_doctor">Запиши меня к семейному врачу на следующей неделе, лучше утром.</span><i aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg></i></button></li>
+        <li><button type="button" data-ex="bank"><b data-i="a_bank">Банк</b><span data-i="ex_bank">Спроси, какие документы нужны иностранцу, чтобы открыть счёт, и можно ли записаться в отделение на этой неделе.</span><i aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg></i></button></li>
+        <li><button type="button" data-ex="flat"><b data-i="a_flat">Хозяин квартиры</b><span data-i="ex_flat">Скажи хозяину квартиры, что сломался бойлер, и договорись, когда придёт мастер.</span><i aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg></i></button></li>
+        <li><button type="button" data-ex="courier"><b data-i="a_courier">Доставка</b><span data-i="ex_courier">Попроси курьера перенести доставку посылки на завтра после 17:00.</span><i aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg></i></button></li>
+        <li><button type="button" data-ex="price"><b data-i="a_price">Цены и наличие</b><span data-i="ex_price">Узнай, сколько стоит замена экрана на iPhone 13 и можно ли прийти завтра.</span><i aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg></i></button></li>
+      </ul>
+      <p class="aside" data-i="asks_aside">В экстренной ситуации звоните 112 сами.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="h-how">
+  <div class="wrap">
+    <div class="head"><h2 id="h-how" data-i="h_how">Как это работает</h2></div>
+    <ol class="steps">
+      <li><h3 data-i="st1_t">Пишете задачу</h3><p data-i="st1_d">Куда позвонить и что узнать. Хватит пары слов.</p></li>
+      <li><h3 data-i="st2_t">Входите и запускаете звонок</h3><p data-i="st2_d">Вход через Google, Facebook или Telegram. Первый звонок бесплатный, до 3 минут.</p></li>
+      <li><h3 data-i="st3_t">Читаете разговор и итог</h3><p data-i="st3_d">Перевод идёт по ходу звонка. В конце короткий итог: о чём договорились и что делать дальше.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec pay" aria-labelledby="h-price">
+  <div class="wrap">
+    <div class="head"><h2 id="h-price" data-i="h_price">Сколько стоит</h2><p class="lede" data-i="price_lede">Платите только за минуты разговора.</p></div>
+    <div>
+      <dl class="prices">
+        <div class="free"><dt><span data-i="p1_t">Первый звонок</span><small data-i="p1_s">до 3 минут</small></dt><dd data-i="p1_v">бесплатно</dd></div>
+        <div><dt><span data-i="p2_t">Дальше, за минуту</span><small data-i="p2_s">0,35 кредита</small></dt><dd data-i="p2_v">около 1,40 zł</dd></div>
+      </dl>
+      <div class="fine">
+        <p data-i="p_f1">Один кредит стоит примерно один доллар США. Звонки в некоторые страны дороже. Кредиты не сгорают.</p>
+        <p data-i="p_f2">Пополнить баланс можно картой, через BLIK или криптовалютой в сети TON.</p>
+        <p data-i="p_f3">Бесплатный звонок получают те, кто вошёл через Google, Facebook или Telegram. Аккаунтам с логином и паролем он не даётся.</p>
+      </div>
+      <a class="btn-v" href="#start" data-i="p_cta">Начать с бесплатного звонка</a>
+    </div>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="h-faq">
+  <div class="wrap">
+    <div class="head"><h2 id="h-faq" data-i="h_faq">Что обычно смущает</h2></div>
+    <div>
+      <div class="doubts">
+        <div><h3 data-i="q1">Поймут ли друг друга ассистент и человек на том конце?</h3><p data-i="a1">Ассистент ведёт разговор на языке собеседника. Вы читаете каждую фразу с переводом и в любой момент можете написать свой ответ: ассистент скажет его за вас. Проверить на своём случае можно бесплатно, первым звонком.</p></div>
+        <div><h3 data-i="q2">Что услышит собеседник?</h3><p data-i="a2">Обычный телефонный звонок. В начале ассистент говорит, что он ИИ и звонит по вашему поручению. Дальше он спрашивает то, что вы написали в задаче.</p></div>
+        <div><h3 data-i="q4">Что происходит с моими данными?</h3>
+          <p data-i="a4a">Разговор ведёт Google Gemini, он получает живой звук звонка. Сам звонок идёт через телефонную сеть Twilio.</p>
+          <p data-i="a4b">Аудио настоящих звонков мы не записываем. Текст разговора хранится в вашей истории, пока вы не попросите удалить историю или аккаунт.</p>
+          <p data-i="a4c">Пароли и номера карт ассистенту не диктуйте.</p>
+          <p><a href="/privacy/" data-i="privacy">Политика конфиденциальности</a><a href="/terms/" data-i="tos">Условия использования</a></p>
+        </div>
+      </div>
+      <div class="faq">
+        <details><summary data-i="q3">А если там голосовое меню или очередь?</summary><p data-i="a3">Ассистент умеет проходить голосовое меню. На удержании он ждёт не дольше 25 минут, потом завершает звонок.</p></details>
+        <details><summary data-i="q5">Только Польша и только польский?</summary><p data-i="a5">Нет. Ассистент говорит на польском, немецком, чешском, испанском, французском, итальянском, английском, украинском и русском. Звонки в некоторые страны стоят дороже.</p></details>
+        <details><summary data-i="q6">Можно позвонить в ужонд?</summary><p data-i="a6">Можно. Но там часто спрашивают личные данные. Заранее решите, что вы готовы сообщить, и напишите это в задаче.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec biz" aria-labelledby="h-biz">
+  <div class="wrap">
+    <div class="firms">
+      <h2 id="h-biz" data-i="h_biz">Для фирм, которым нужно обзвонить много мест</h2>
+      <p data-i="biz1">Поиск мест с обзвоном подходит, когда надо сравнить поставщиков, мастерские или цены. Вы пишете, кого искать, оставляете нужные места, и ассистент звонит в каждое.</p>
+      <p data-i="biz2">Загрузить свой список клиентов нельзя: обзвон идёт только по местам, найденным в интернете.</p>
+      <a href="/?app=1" data-app="app" data-i="biz_link">Открыть приложение</a>
+    </div>
+  </div>
+</section>
+
+<section class="last" id="last" aria-labelledby="h-last">
+  <div class="wrap">
+    <h2 id="h-last" data-i="h_last">Первый звонок бесплатно</h2>
+    <p data-i="last_p">До 3 минут. Напишите, что нужно узнать, и ассистент позвонит.</p>
+    <a class="btn-y" href="#start" data-i="last_cta">Написать задачу</a>
+    <div class="bye" aria-hidden="true">
+      <img src="./assets/robot.webp" alt="" width="528" height="528" loading="lazy">
+      <p class="hello" lang="pl"><span data-bye>Do usłyszenia!</span><small lang="ru" data-i="bye_tr">До связи!</small></p>
+    </div>
+  </div>
+</section>
+
+<!-- seo:links -->
+
+<footer class="foot">
+  <div class="wrap">
+    <span>CallForMe</span>
+    <a href="/privacy/" data-i="f_privacy">Конфиденциальность</a>
+    <a href="/terms/" data-i="f_tos">Условия</a>
+  </div>
+</footer>
+
+<div class="consent" id="consent" role="region" hidden>
+  <p></p>
+  <button type="button" data-no></button>
+  <button type="button" data-yes></button>
+</div>
+
+<div class="bar" id="bar">
+  <img src="/brand-mark.webp?v=1" alt="" width="44" height="44">
+  <a href="#start" data-i="bar_cta">Начать бесплатный звонок</a>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var DRAFT_KEY = "cfm-call-draft"; // the key the app's utils/redial.js reads
+
+  // Russian is the text in the page itself; Ukrainian replaces it by key.
+  var en = {
+    title: "CallForMe: AI makes the call for you",
+    langs: "Page language",
+    h1: 'We make the&nbsp;call for&nbsp;you',
+    sub: "You write what you need. AI calls and speaks the other person's language. You read the translation and get a summary.",
+    hello_tr: "Good day!", bye_tr: "Goodbye!",
+    free: "First call free",
+    l_task: "What to find out or get done",
+    ph_task: "For example: book me a doctor's appointment this week, mornings are best",
+    err: "Write a few words about what you need. Or tap an example below.",
+    chips: "Example tasks",
+    c_doctor: "Doctor", c_bank: "Bank", c_flat: "Flat", c_courier: "Courier", c_price: "Prices",
+    l_tel: "Phone number, you can add it later",
+    ph_tel: "Phone number (you can add it later)",
+    go: "Make the call for me",
+    terms: "Up to 3 minutes free. Before the call we ask you to sign in with Google, Facebook or Telegram.",
+    f1: "The assistant says right away that it is an AI",
+    f2: "You see the conversation and can step in",
+    f3: "The call's audio is not recorded",
+    tag: "Sample call",
+    h_sample: "You read the conversation as it happens",
+    s_task: "The task was to ask a clinic for a free slot and request an SMS confirmation.",
+    s_note: "Every line comes with a translation. Something to decide? Write your answer and the assistant says it for you.",
+    c_title: "Call to a clinic", c_live: "Call in progress", c_done: "Call finished",
+    w_ivr: "Clinic, recorded menu", w_ai: "Assistant", w_them: "Clinic", w_you: "You wrote to the assistant",
+    t0: "Welcome to the clinic. To book an appointment, press one.",
+    sys1: "The assistant pressed 1 and waited on hold for 22 seconds",
+    t1: "Good morning. I am an AI assistant calling on behalf of a client to ask about a free appointment.",
+    t2: "We have a free slot tomorrow at 10:30 or on Friday afternoon.",
+    you: "Friday afternoon",
+    t3: "Please confirm Friday afternoon and send an SMS with the address.",
+    r_label: "Call summary",
+    r_main: "The appointment on Friday afternoon is confirmed.",
+    r_next: "What next: wait for the SMS with the clinic's address.",
+    s_cta: "Try it with your own call", replay: "Play again",
+    h_find: "Not sure who to call? The assistant will find them",
+    find_p: "Write what you are looking for and what to ask. AI finds places with phone numbers on the web. You keep the ones you want, and the assistant calls each with the same question.",
+    find_n1: "One search brings up to 8 places. “Find more” adds others.",
+    find_n2: "The summary of every call appears in your history.",
+    find_n3: "Every call is charged by the minute. The free first call covers one of them.",
+    find_cta: "Find places in the app",
+    find_eg: "Example. Places, numbers and answers are made up",
+    find_you: "You wrote",
+    find_q: "Find places in Kraków that rent out a PS5 and ask the weekend price",
+    find_scan: "Looking for places on the web",
+    find_found: "Places found: 4. Untick the ones you don't need",
+    find_run: "Call them",
+    find_hist: "Summaries in your call history",
+    find_r1: "Available. 60 zł for the weekend, 200 zł deposit.",
+    find_r2: "Free from Saturday. 80 zł for the weekend, no deposit.",
+    find_r3: "Fully booked this weekend.",
+    find_r4: "Rents for a week or longer only. 150 zł a week.",
+    h_asks: "What you can hand over",
+    asks_hint: "Tap an example and it goes into the form. You can change the text.",
+    a_doctor: "Doctor's appointment", a_bank: "Bank", a_flat: "Landlord", a_courier: "Delivery", a_price: "Prices and stock",
+    ex_doctor: "Book me with a family doctor next week, mornings are best.",
+    ex_bank: "Ask which documents a foreigner needs to open an account and whether I can book a branch visit this week.",
+    ex_flat: "Tell my landlord that the boiler is broken and agree when a repair person will come.",
+    ex_courier: "Ask the courier to move my parcel delivery to tomorrow after 5 pm.",
+    ex_price: "Find out how much an iPhone 13 screen replacement costs and whether I can come tomorrow.",
+    asks_aside: "In an emergency, call 112 yourself.",
+    h_how: "How it works",
+    st1_t: "Write the task", st1_d: "Who to call and what to find out. A few words are enough.",
+    st2_t: "Sign in and start the call", st2_d: "Sign in with Google, Facebook or Telegram. The first call is free, up to 3 minutes.",
+    st3_t: "Read the conversation and the summary", st3_d: "The translation runs during the call. At the end you get a short summary: what was agreed and what to do next.",
+    h_price: "What it costs", price_lede: "You pay only for the minutes of the call.",
+    p1_t: "First call", p1_s: "up to 3 minutes", p1_v: "free",
+    p2_t: "After that, per minute", p2_s: "0.35 credits", p2_v: "about 1.40 zł",
+    p_f1: "One credit costs about one US dollar. Calls to some countries cost more. Credits do not expire.",
+    p_f2: "Top up by card, BLIK or crypto on the TON network.",
+    p_f3: "The free call is for people who sign in with Google, Facebook or Telegram. Accounts with a username and password do not get it.",
+    p_cta: "Start with the free call",
+    h_faq: "Common doubts",
+    q1: "Will the assistant and the other person understand each other?",
+    a1: "The assistant speaks the other person's language. You read every line with a translation and can write your own answer at any moment: the assistant says it for you. You can check it on your own case for free, with the first call.",
+    q2: "What will the other person hear?",
+    a2: "An ordinary phone call. At the start the assistant says that it is an AI calling on your behalf. Then it asks what you wrote in the task.",
+    q3: "What if there is a phone menu or a queue?",
+    a3: "The assistant can get through phone menus. It waits on hold for up to 25 minutes, then ends the call.",
+    q4: "What happens to my data?",
+    a4a: "Google Gemini runs the conversation and receives the live sound of the call. The call itself goes over Twilio's phone network.",
+    a4b: "We do not record the audio of real calls. The text of the conversation stays in your history until you ask us to delete the history or the account.",
+    a4c: "Do not tell the assistant passwords or card numbers.",
+    privacy: "Privacy policy", tos: "Terms of service",
+    q5: "Only Poland and only Polish?",
+    a5: "No. The assistant speaks Polish, German, Czech, Spanish, French, Italian, English, Ukrainian and Russian. Calls to some countries cost more.",
+    q6: "Can it call a government office?",
+    a6: "Yes. But offices often ask for personal details. Decide in advance what you are ready to share and write it in the task.",
+    h_biz: "For firms that need to call many places",
+    biz1: "Finding and calling places helps when you compare suppliers, workshops or prices. You write who to look for, keep the places you want, and the assistant calls each of them.",
+    biz2: "You cannot upload your own client list: it calls only places found on the web.",
+    biz_link: "Open the app",
+    h_last: "First call free",
+    last_p: "Up to 3 minutes. Write what you need to find out and the assistant will call.",
+    last_cta: "Write the task", bar_cta: "Start the free call",
+    f_privacy: "Privacy", f_tos: "Terms", have: "Have an account? Sign in"
+  };
+  var be = {
+    title: "CallForMe: ШІ патэлефануе за вас",
+    langs: "Мова старонкі",
+    h1: 'Патэлефануем за&nbsp;вас',
+    sub: "Пішаце, што трэба. ШІ тэлефануе і гаворыць на мове суразмоўцы. Вы чытаеце пераклад і атрымліваеце вынік.",
+    hello_tr: "Добры дзень!", bye_tr: "Да сувязі!",
+    free: "Першы званок бясплатна",
+    l_task: "Што даведацца або зрабіць",
+    ph_task: "Напрыклад: запішы мяне да доктара на гэтым тыдні, лепш раніцай",
+    err: "Напішыце некалькі слоў, што трэба даведацца. Або націсніце на прыклад ніжэй.",
+    chips: "Прыклады заданняў",
+    c_doctor: "Доктар", c_bank: "Банк", c_flat: "Кватэра", c_courier: "Кур'ер", c_price: "Цэны",
+    l_tel: "Нумар тэлефона, можна дадаць пазней",
+    ph_tel: "Нумар тэлефона (можна пазней)",
+    go: "Патэлефанаваць за мяне",
+    terms: "Да 3 хвілін бясплатна. Перад званком папросім увайсці праз Google, Facebook або Telegram.",
+    f1: "Асістэнт адразу кажа, што ён ШІ",
+    f2: "Вы бачыце размову і можаце ўмяшацца",
+    f3: "Аўдыё званка не запісваецца",
+    tag: "Прыклад званка",
+    h_sample: "Вы чытаеце размову, пакуль яна ідзе",
+    s_task: "Заданне было такое: даведацца пра вольны час у паліклініцы і папрасіць пацвярджэнне па SMS.",
+    s_note: "Кожная фраза прыходзіць з перакладам. Трэба нешта вырашыць? Пішаце адказ, і асістэнт кажа яго за вас.",
+    c_title: "Званок у паліклініку", c_live: "Ідзе званок", c_done: "Званок завершаны",
+    w_ivr: "Паліклініка, аўтаадказчык", w_ai: "Асістэнт", w_them: "Паліклініка", w_you: "Вы напісалі асістэнту",
+    t0: "Вітаем у клініцы. Каб запісацца на прыём, націсніце адзін.",
+    sys1: "Асістэнт націснуў 1 і пачакаў на лініі 22 секунды",
+    t1: "Добры дзень. Я ШІ-асістэнт і тэлефаную ад імя кліента, каб даведацца пра вольны час для запісу.",
+    t2: "Ёсць вольнае месца заўтра а 10:30 або ў пятніцу пасля абеду.",
+    you: "Пятніца пасля абеду",
+    t3: "Пацвердзіце, калі ласка, пятніцу пасля абеду і дашліце SMS з адрасам.",
+    r_label: "Вынік званка",
+    r_main: "Запіс на пятніцу пасля абеду пацверджаны.",
+    r_next: "Што далей: дачакайцеся SMS з адрасам клінікі.",
+    s_cta: "Паспрабаваць на сваім званку", replay: "Паказаць яшчэ раз",
+    h_find: "Не ведаеце, куды тэлефанаваць? Асістэнт знойдзе сам",
+    find_p: "Напішыце, што шукаеце і што спытаць. ШІ знойдзе ў інтэрнэце месцы з тэлефонамі. Вы пакінеце патрэбныя, і асістэнт патэлефануе ў кожнае з тым самым пытаннем.",
+    find_n1: "Адзін пошук прыносіць да 8 месцаў. Кнопка «Знайсці яшчэ» дадасць іншыя.",
+    find_n2: "Вынік кожнага званка з'яўляецца ў гісторыі.",
+    find_n3: "Кожны званок аплачваецца пахвілінна. Бясплатны першы званок пакрывае адзін з іх.",
+    find_cta: "Знайсці месцы ў праграме",
+    find_eg: "Прыклад. Месцы, нумары і адказы выдуманыя",
+    find_you: "Вы напісалі",
+    find_q: "Знайдзі ў Кракаве, дзе здаюць у арэнду PS5, і даведайся цану на выхадныя",
+    find_scan: "Шукаю месцы ў інтэрнэце",
+    find_found: "Знойдзена месцаў: 4. Зніміце птушку з лішніх",
+    find_run: "Абзваніць",
+    find_hist: "Вынікі ў гісторыі званкоў",
+    find_r1: "Ёсць. 60 zł за выхадныя, заклад 200 zł.",
+    find_r2: "Вольная з суботы. 80 zł за выхадныя, без закладу.",
+    find_r3: "На гэтыя выхадныя ўсё занята.",
+    find_r4: "Здаюць толькі ад тыдня. 150 zł за тыдзень.",
+    h_asks: "Што можна даручыць",
+    asks_hint: "Націсніце на прыклад, і ён трапіць у форму. Тэкст можна паправіць пад сябе.",
+    a_doctor: "Запіс да доктара", a_bank: "Банк", a_flat: "Гаспадар кватэры", a_courier: "Дастаўка", a_price: "Цэны і наяўнасць",
+    ex_doctor: "Запішы мяне да сямейнага доктара на наступным тыдні, лепш раніцай.",
+    ex_bank: "Спытай, якія дакументы патрэбныя замежніку, каб адкрыць рахунак, і ці можна запісацца ў аддзяленне на гэтым тыдні.",
+    ex_flat: "Скажы гаспадару кватэры, што зламаўся бойлер, і дамоўся, калі прыйдзе майстар.",
+    ex_courier: "Папрасі кур'ера перанесці дастаўку пасылкі на заўтра пасля 17:00.",
+    ex_price: "Даведайся, колькі каштуе замена экрана на iPhone 13 і ці можна прыйсці заўтра.",
+    asks_aside: "У экстранай сітуацыі тэлефануйце на 112 самі.",
+    h_how: "Як гэта працуе",
+    st1_t: "Пішаце заданне", st1_d: "Куды патэлефанаваць і што даведацца. Хопіць некалькіх слоў.",
+    st2_t: "Уваходзіце і запускаеце званок", st2_d: "Уваход праз Google, Facebook або Telegram. Першы званок бясплатны, да 3 хвілін.",
+    st3_t: "Чытаеце размову і вынік", st3_d: "Пераклад ідзе падчас званка. У канцы кароткі вынік: пра што дамовіліся і што рабіць далей.",
+    h_price: "Колькі каштуе", price_lede: "Плаціце толькі за хвіліны размовы.",
+    p1_t: "Першы званок", p1_s: "да 3 хвілін", p1_v: "бясплатна",
+    p2_t: "Далей, за хвіліну", p2_s: "0,35 крэдыту", p2_v: "каля 1,40 zł",
+    p_f1: "Адзін крэдыт каштуе прыкладна адзін долар ЗША. Званкі ў некаторыя краіны даражэйшыя. Крэдыты не згараюць.",
+    p_f2: "Папоўніць баланс можна карткай, праз BLIK або крыптавалютай у сетцы TON.",
+    p_f3: "Бясплатны званок атрымліваюць тыя, хто ўвайшоў праз Google, Facebook або Telegram. Акаўнтам з лагінам і паролем ён не даецца.",
+    p_cta: "Пачаць з бясплатнага званка",
+    h_faq: "Што звычайна бянтэжыць",
+    q1: "Ці зразумеюць адно аднаго асістэнт і чалавек на тым канцы?",
+    a1: "Асістэнт вядзе размову на мове суразмоўцы. Вы чытаеце кожную фразу з перакладам і ў любы момант можаце напісаць свой адказ: асістэнт скажа яго за вас. Праверыць на сваім выпадку можна бясплатна, першым званком.",
+    q2: "Што пачуе суразмоўца?",
+    a2: "Звычайны тэлефонны званок. Напачатку асістэнт кажа, што ён ШІ і тэлефануе па вашым даручэнні. Далей ён пытаецца пра тое, што вы напісалі ў заданні.",
+    q3: "А калі там галасавое меню або чарга?",
+    a3: "Асістэнт умее праходзіць галасавое меню. На ўтрыманні ён чакае не даўжэй за 25 хвілін, потым завяршае званок.",
+    q4: "Што адбываецца з маімі данымі?",
+    a4a: "Размову вядзе Google Gemini, ён атрымлівае жывы гук званка. Сам званок ідзе праз тэлефонную сетку Twilio.",
+    a4b: "Аўдыё сапраўдных званкоў мы не запісваем. Тэкст размовы захоўваецца ў вашай гісторыі, пакуль вы не папросіце выдаліць гісторыю або акаўнт.",
+    a4c: "Паролі і нумары картак асістэнту не дыктуйце.",
+    privacy: "Палітыка прыватнасці", tos: "Умовы выкарыстання",
+    q5: "Толькі Польшча і толькі польская?",
+    a5: "Не. Асістэнт гаворыць па-польску, па-нямецку, па-чэшску, па-іспанску, па-французску, па-італьянску, па-англійску, па-ўкраінску і па-руску. Званкі ў некаторыя краіны каштуюць даражэй.",
+    q6: "Можна патэлефанаваць ва ўжонд?",
+    a6: "Можна. Але там часта пытаюцца асабістыя даныя. Загадзя вырашыце, што вы гатовыя паведаміць, і напішыце гэта ў заданні.",
+    h_biz: "Для фірмаў, якім трэба абзваніць шмат месцаў",
+    biz1: "Пошук месцаў з абзвонам падыходзіць, калі трэба параўнаць пастаўшчыкоў, майстэрні або цэны. Вы пішаце, каго шукаць, пакідаеце патрэбныя месцы, і асістэнт тэлефануе ў кожнае.",
+    biz2: "Загрузіць свой спіс кліентаў нельга: абзвон ідзе толькі па месцах, знойдзеных у інтэрнэце.",
+    biz_link: "Адкрыць праграму",
+    h_last: "Першы званок бясплатна",
+    last_p: "Да 3 хвілін. Напішыце, што трэба даведацца, і асістэнт патэлефануе.",
+    last_cta: "Напісаць заданне", bar_cta: "Пачаць бясплатны званок",
+    f_privacy: "Прыватнасць", f_tos: "Умовы", have: "Ужо ёсць акаўнт? Увайсці"
+  };
+  var uk = {
+    title: "CallForMe: ШІ зателефонує за вас",
+    langs: "Мова сторінки",
+    h1: 'Зателефонуємо за&nbsp;вас',
+    sub: "Пишете, що треба. ШІ телефонує і говорить мовою співрозмовника. Ви читаєте переклад і отримуєте підсумок.",
+    hello_tr: "Добрий день!", bye_tr: "До зв'язку!",
+    free: "Перший дзвінок безкоштовно",
+    l_task: "Що дізнатися або зробити",
+    ph_task: "Наприклад: запиши мене до лікаря на цьому тижні, краще зранку",
+    err: "Напишіть кілька слів, що треба дізнатися. Або натисніть на приклад нижче.",
+    chips: "Приклади завдань",
+    c_doctor: "Лікар", c_bank: "Банк", c_flat: "Квартира", c_courier: "Кур'єр", c_price: "Ціни",
+    l_tel: "Номер телефону, можна додати пізніше",
+    ph_tel: "Номер телефону (можна пізніше)",
+    go: "Зателефонувати за мене",
+    terms: "До 3 хвилин безкоштовно. Перед дзвінком попросимо увійти через Google, Facebook або Telegram.",
+    f1: "Асистент одразу каже, що він ШІ",
+    f2: "Ви бачите розмову й можете втрутитися",
+    f3: "Аудіо дзвінка не записується",
+    tag: "Приклад дзвінка",
+    h_sample: "Ви читаєте розмову, поки вона триває",
+    s_task: "Завдання було таке: дізнатися вільний час у поліклініці й попросити підтвердження SMS.",
+    s_note: "Кожна фраза приходить із перекладом. Треба щось вирішити? Пишете відповідь, і асистент каже її за вас.",
+    c_title: "Дзвінок у поліклініку", c_live: "Триває дзвінок", c_done: "Дзвінок завершено",
+    w_ivr: "Поліклініка, автовідповідач", w_ai: "Асистент", w_them: "Поліклініка", w_you: "Ви написали асистентові",
+    t0: "Вітаємо в клініці. Щоб записатися на прийом, натисніть один.",
+    sys1: "Асистент натиснув 1 і почекав на лінії 22 секунди",
+    t1: "Добрий день. Я ШІ-асистент і телефоную від імені клієнта, щоб дізнатися про вільний час для запису.",
+    t2: "Є вільне місце завтра о 10:30 або в п'ятницю після обіду.",
+    you: "П'ятниця після обіду",
+    t3: "Підтвердьте, будь ласка, п'ятницю після обіду й надішліть SMS з адресою.",
+    r_label: "Підсумок дзвінка",
+    r_main: "Запис на п'ятницю після обіду підтверджено.",
+    r_next: "Що далі: дочекайтеся SMS з адресою клініки.",
+    s_cta: "Спробувати на своєму дзвінку", replay: "Показати ще раз",
+    h_find: "Не знаєте, куди телефонувати? Асистент знайде сам",
+    find_p: "Напишіть, що шукаєте і що запитати. ШІ знайде в інтернеті місця з телефонами. Ви залишите потрібні, і асистент зателефонує в кожне з тим самим запитанням.",
+    find_n1: "Один пошук приносить до 8 місць. Кнопка «Знайти ще» додасть інші.",
+    find_n2: "Підсумок кожного дзвінка з'являється в історії.",
+    find_n3: "Кожен дзвінок оплачується похвилинно. Безкоштовний перший дзвінок покриває один із них.",
+    find_cta: "Знайти місця в застосунку",
+    find_eg: "Приклад. Місця, номери й відповіді вигадані",
+    find_you: "Ви написали",
+    find_q: "Знайди в Кракові, де здають в оренду PS5, і дізнайся ціну на вихідні",
+    find_scan: "Шукаю місця в інтернеті",
+    find_found: "Знайдено місць: 4. Зніміть позначку із зайвих",
+    find_run: "Обдзвонити",
+    find_hist: "Підсумки в історії дзвінків",
+    find_r1: "Є. 60 zł за вихідні, застава 200 zł.",
+    find_r2: "Вільна із суботи. 80 zł за вихідні, без застави.",
+    find_r3: "На ці вихідні все зайнято.",
+    find_r4: "Здають лише від тижня. 150 zł за тиждень.",
+    h_asks: "Що можна доручити",
+    asks_hint: "Натисніть на приклад, і він потрапить у форму. Текст можна змінити під себе.",
+    a_doctor: "Запис до лікаря", a_bank: "Банк", a_flat: "Власник квартири", a_courier: "Доставка", a_price: "Ціни й наявність",
+    ex_doctor: "Запиши мене до сімейного лікаря на наступному тижні, краще зранку.",
+    ex_bank: "Запитай, які документи потрібні іноземцю, щоб відкрити рахунок, і чи можна записатися у відділення на цьому тижні.",
+    ex_flat: "Скажи власнику квартири, що зламався бойлер, і домовся, коли прийде майстер.",
+    ex_courier: "Попроси кур'єра перенести доставку посилки на завтра після 17:00.",
+    ex_price: "Дізнайся, скільки коштує заміна екрана на iPhone 13 і чи можна прийти завтра.",
+    asks_aside: "В екстреній ситуації телефонуйте на 112 самі.",
+    h_how: "Як це працює",
+    st1_t: "Пишете завдання", st1_d: "Куди зателефонувати і що дізнатися. Вистачить кількох слів.",
+    st2_t: "Входите й запускаєте дзвінок", st2_d: "Вхід через Google, Facebook або Telegram. Перший дзвінок безкоштовний, до 3 хвилин.",
+    st3_t: "Читаєте розмову й підсумок", st3_d: "Переклад іде під час дзвінка. Наприкінці короткий підсумок: про що домовилися і що робити далі.",
+    h_price: "Скільки коштує", price_lede: "Платите лише за хвилини розмови.",
+    p1_t: "Перший дзвінок", p1_s: "до 3 хвилин", p1_v: "безкоштовно",
+    p2_t: "Далі, за хвилину", p2_s: "0,35 кредиту", p2_v: "близько 1,40 zł",
+    p_f1: "Один кредит коштує приблизно один долар США. Дзвінки в деякі країни дорожчі. Кредити не згоряють.",
+    p_f2: "Поповнити баланс можна карткою, через BLIK або криптовалютою в мережі TON.",
+    p_f3: "Безкоштовний дзвінок отримують ті, хто увійшов через Google, Facebook або Telegram. Акаунтам із логіном і паролем він не надається.",
+    p_cta: "Почати з безкоштовного дзвінка",
+    h_faq: "Що зазвичай бентежить",
+    q1: "Чи зрозуміють одне одного асистент і людина на тому кінці?",
+    a1: "Асистент веде розмову мовою співрозмовника. Ви читаєте кожну фразу з перекладом і будь-коли можете написати свою відповідь: асистент скаже її за вас. Перевірити на своєму випадку можна безкоштовно, першим дзвінком.",
+    q2: "Що почує співрозмовник?",
+    a2: "Звичайний телефонний дзвінок. На початку асистент каже, що він ШІ і телефонує за вашим дорученням. Далі він питає те, що ви написали в завданні.",
+    q3: "А якщо там голосове меню або черга?",
+    a3: "Асистент уміє проходити голосове меню. На утриманні він чекає не довше 25 хвилин, потім завершує дзвінок.",
+    q4: "Що відбувається з моїми даними?",
+    a4a: "Розмову веде Google Gemini, він отримує живий звук дзвінка. Сам дзвінок іде через телефонну мережу Twilio.",
+    a4b: "Аудіо справжніх дзвінків ми не записуємо. Текст розмови зберігається у вашій історії, доки ви не попросите видалити історію або акаунт.",
+    a4c: "Паролі й номери карток асистенту не диктуйте.",
+    privacy: "Політика конфіденційності", tos: "Умови використання",
+    q5: "Тільки Польща і тільки польська?",
+    a5: "Ні. Асистент говорить польською, німецькою, чеською, іспанською, французькою, італійською, англійською, українською та російською. Дзвінки в деякі країни коштують дорожче.",
+    q6: "Можна зателефонувати в ужонд?",
+    a6: "Можна. Але там часто питають особисті дані. Заздалегідь вирішіть, що ви готові повідомити, і напишіть це в завданні.",
+    h_biz: "Для фірм, яким треба обдзвонити багато місць",
+    biz1: "Пошук місць з обдзвоном підходить, коли треба порівняти постачальників, майстерні чи ціни. Ви пишете, кого шукати, залишаєте потрібні місця, і асистент телефонує в кожне.",
+    biz2: "Завантажити свій список клієнтів не можна: обдзвін іде лише по місцях, знайдених в інтернеті.",
+    biz_link: "Відкрити застосунок",
+    h_last: "Перший дзвінок безкоштовно",
+    last_p: "До 3 хвилин. Напишіть, що треба дізнатися, і асистент зателефонує.",
+    last_cta: "Написати завдання", bar_cta: "Почати безкоштовний дзвінок",
+    f_privacy: "Конфіденційність", f_tos: "Умови", have: "Уже є акаунт? Увійти"
+  };
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  // Keep the Russian text that came with the page, so switching back needs no second copy.
+  // Two states have no element of their own in the page; they are swapped in while a demo plays.
+  var ru = { title: document.title, c_live: "Идёт звонок", find_scan: "Ищу места в интернете" };
+  $$("[data-i]").forEach(function (n) { if (!(n.dataset.i in ru)) ru[n.dataset.i] = n.innerHTML; });
+  $$("[data-ph]").forEach(function (n) { ru[n.dataset.ph] = n.getAttribute("placeholder"); });
+  $$("[data-al]").forEach(function (n) { ru[n.dataset.al] = n.getAttribute("aria-label"); });
+
+  var lang = "ru";
+  var TEXT = { ru: ru, uk: uk, be: be, en: en };
+  function dict() { return TEXT[lang]; }
+  function say(node, key) { node.dataset.i = key; node.innerHTML = dict()[key]; }
+  // ?to=pl (de, cs, es, fr, it, en) in an ad's link names the language of the call in the headline, the robot's
+  // greeting and the phone prefix. Without it the page speaks of any language.
+  var CALL = { // ru, uk, be, en, greeting, goodbye, phone prefix
+    pl: ["по-польски", "польською", "па-польску", "in Polish", "Dzień dobry!", "Do usłyszenia!", "+48"],
+    de: ["по-немецки", "німецькою", "па-нямецку", "in German", "Guten Tag!", "Auf Wiederhören!", "+49"],
+    cs: ["по-чешски", "чеською", "па-чэшску", "in Czech", "Dobrý den!", "Na slyšenou!", "+420"],
+    es: ["по-испански", "іспанською", "па-іспанску", "in Spanish", "¡Buenos días!", "¡Hasta luego!", "+34"],
+    fr: ["по-французски", "французькою", "па-французску", "in French", "Bonjour !", "Au revoir !", "+33"],
+    it: ["по-итальянски", "італійською", "па-італьянску", "in Italian", "Buongiorno!", "Arrivederci!", "+39"],
+    en: ["по-английски", "англійською", "па-англійску", "in English", "Good morning!", "Goodbye!", "+44"]
+  };
+  var to = (new URLSearchParams(location.search).get("to") || "").toLowerCase();
+  if (to === "cz") to = "cs";
+  if (Object.prototype.hasOwnProperty.call(CALL, to)) {
+    var words = CALL[to];
+    var ANY = { ru: "на языке собеседника", uk: "мовою співрозмовника", be: "на мове суразмоўцы", en: "speaks the other person's language" };
+    var TEL = { ru: "Номер: # …  (можно позже)", uk: "Номер: # …  (можна пізніше)", be: "Нумар: # …  (можна пазней)", en: "Number: # …  (or add it later)" };
+    ["ru", "uk", "be", "en"].forEach(function (code, i) {
+      var t = TEXT[code];
+      t.h1 += ' <span class="nb">' + words[i] + "</span>";
+      t.sub = t.sub.replace(ANY[code], code === "en" ? "speaks" + words[i].slice(2) : words[i]);
+      t.title += " " + words[i];
+      t.ph_tel = TEL[code].replace("#", words[6]);
+    });
+    $("[data-hi]").textContent = words[4];
+    $("[data-bye]").textContent = words[5];
+    $("[data-hi]").parentNode.lang = $("[data-bye]").parentNode.lang = to;
+  }
+  function setLang(next) {
+    lang = TEXT[next] ? next : "ru";
+    var t = dict();
+    document.documentElement.lang = lang;
+    document.title = t.title;
+    $$("[data-i]").forEach(function (n) { if (t[n.dataset.i] != null) n.innerHTML = t[n.dataset.i]; });
+    $$("[data-ph]").forEach(function (n) { n.setAttribute("placeholder", t[n.dataset.ph]); });
+    $$("[data-al]").forEach(function (n) { n.setAttribute("aria-label", t[n.dataset.al]); });
+    $$("small[lang]").forEach(function (n) { n.lang = lang; });
+    $("#langs").value = lang;
+    // No Belarusian pages about calls yet: the Russian ones.
+    $$("[data-more]").forEach(function (n) { n.hidden = n.dataset.more !== (lang === "be" ? "ru" : lang); });
+  }
+
+  // ?lang=ru|uk|be|en in the address wins. Then the browser's first language; on a phone set to some other language
+  // (Polish, German), Russian, Ukrainian or Belarusian further down its list; English is the last resort.
+  var query = new URLSearchParams(location.search);
+  function pick() {
+    var asked = (query.get("lang") || "").toLowerCase();
+    if (/^(ru|uk|be|en)$/.test(asked)) return asked;
+    var own = [].slice.call(navigator.languages || [navigator.language || ""]).map(function (l) {
+      var code = String(l).slice(0, 2).toLowerCase();
+      return code === "kk" ? "ru" : code;
+    });
+    if (/^(ru|uk|be|en)$/.test(own[0])) return own[0];
+    return own.filter(function (code) { return /^(ru|uk|be)$/.test(code); })[0] || "";
+  }
+  // Search engines get the Russian page its address stands for; /en/ and /uk/ have pages of their own.
+  var guessed = !pick();
+  setLang(/bot|crawl|spider/i.test(navigator.userAgent) && !query.get("lang") ? "ru" : pick() || "en");
+
+  $("#langs").addEventListener("change", function () {
+    guessed = false;
+    setLang(this.value);
+    query.set("lang", lang);
+    try { history.replaceState(null, "", "?" + query.toString() + location.hash); } catch (e) { /* file:// in some browsers */ }
+  });
+
+  // The app's address. The ad's click ids and utm tags travel on, so the app can still tell which ad brought the
+  // visitor; so does the language, unless English was only a fallback (the app also speaks Polish, German, Spanish).
+  function appUrl(what) {
+    var pass = new URLSearchParams(what);
+    query.forEach(function (value, key) { if (/^(utm_\w+|fbclid|gclid|gbraid|wbraid|ttclid)$/.test(key)) pass.set(key, value); });
+    if (!guessed) pass.set("lang", lang);
+    return "/?" + pass.toString();
+  }
+  $$("[data-app]").forEach(function (link) {
+    var what = link.getAttribute("href").replace("/?", "");
+    link.addEventListener("click", function () {
+      link.href = appUrl(what);
+      if (link.dataset.app === "find") document.dispatchEvent(new CustomEvent("cfm:step", { detail: "landing_find" }));
+    });
+  });
+
+  // Examples: a tap puts the text into the form and brings the form into view.
+  var form = $("#start"), task = $("#task"), tel = $("#tel"), err = $("#task-err");
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function clearError() { err.hidden = true; task.removeAttribute("aria-invalid"); }
+  task.addEventListener("animationend", function () { task.classList.remove("flash"); });
+  $$("[data-ex]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      task.value = $('[data-i="ex_' + button.dataset.ex + '"]').textContent;
+      clearError();
+      task.classList.remove("flash");
+      void task.offsetWidth;
+      task.classList.add("flash");
+      if (!button.closest("#start")) $(".cardwrap").scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" });
+    });
+  });
+  task.addEventListener("input", clearError);
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var prompt = task.value.trim();
+    if (prompt.length < 10) { // the app's own minimum for a task
+      err.hidden = false;
+      task.setAttribute("aria-invalid", "true");
+      task.focus();
+      return;
+    }
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({
+        at: Date.now(),
+        form: { phoneNumber: tel.value.trim(), prompt: prompt, userLanguage: { uk: "uk-UA", en: "en-US" }[lang] || "ru-RU", language: "auto", autoPilot: true }
+      }));
+    } catch (e) { /* private mode: the app opens with an empty form */ }
+    document.dispatchEvent(new CustomEvent("cfm:step", { detail: "landing_send" }));
+    location.href = appUrl("action=new-call");
+  });
+
+  // "Find" example: the ticks are real. Unticking a place takes its call out of the results.
+  var boxes = $$("#places input"), count = $("#fcount");
+  function syncPlaces() {
+    var n = 0;
+    boxes.forEach(function (box) {
+      if (box.checked) n++;
+      $('.res[data-p="' + box.dataset.p + '"]').hidden = !box.checked;
+    });
+    count.textContent = n;
+  }
+  boxes.forEach(function (box) { box.addEventListener("change", syncPlaces); });
+
+  if (!("IntersectionObserver" in window)) return;
+
+  // The bottom bar shows only while neither the form nor the last block is on screen.
+  var bar = $("#bar"), seen = { start: true };
+  document.body.classList.add("has-bar");
+  var watch = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { seen[e.target.id] = e.isIntersecting; });
+    bar.classList.toggle("show", !seen.start && !seen.last);
+  });
+  watch.observe(form);
+  watch.observe($("#last"));
+
+  if (still) return;
+
+  // A demo plays once when it comes into view: each .line lights up in turn. steps() returns, for a line,
+  // how long to stay on it; timers are kept so that a replay can start clean.
+  function sequence(root, onLine, onEnd) {
+    var timers = [];
+    function run() {
+      timers.forEach(clearTimeout); timers = [];
+      var lines = $$(".line", root), at = 350;
+      lines.forEach(function (line) { line.classList.remove("on"); });
+      lines.forEach(function (line) {
+        var hold = onLine(line, true);
+        timers.push(setTimeout(function () { line.classList.add("on"); onLine(line, false); }, at));
+        at += hold;
+      });
+      timers.push(setTimeout(onEnd, at));
+    }
+    root.classList.add("play");
+    var once = new IntersectionObserver(function (entries) {
+      if (!entries.some(function (e) { return e.isIntersecting; })) return;
+      once.disconnect();
+      run();
+    }, { threshold: 0.15 });
+    once.observe(root);
+    return run;
+  }
+
+  // The sample call: Polish words light up one by one, the translation follows, the clock jumps to the line's time.
+  var call = $("#call"), state = $("#state"), clock = $("#clock"), replay = $("#replay");
+  $$(".pl", call).forEach(function (pl) {
+    pl.innerHTML = pl.textContent.split(" ").map(function (w) { return '<span class="w">' + w + "</span>"; }).join(" ");
+  });
+  function stamp(seconds) { return Math.floor(seconds / 60) + ":" + ("0" + (seconds % 60)).slice(-2); }
+  var replayCall = sequence(call, function (line, planning) {
+    var words = $$(".w", line), tr = $(".tr", line);
+    if (planning) {
+      if (line === $(".line", call)) { call.classList.add("live"); say(state, "c_live"); clock.textContent = "0:00"; replay.hidden = true; }
+      words.forEach(function (w, i) { w.style.transitionDelay = (i * 75) + "ms"; });
+      if (tr) tr.style.transitionDelay = (words.length * 75 + 150) + "ms";
+      return words.length ? words.length * 75 + 1500 : 1300;
+    }
+    clock.textContent = stamp(Number(line.dataset.t));
+  }, function () {
+    call.classList.remove("live");
+    say(state, "c_done");
+    replay.hidden = false;
+  });
+  replay.addEventListener("click", replayCall);
+
+  // "Find": the query, the search, the places one by one, one tick taken off, then the results.
+  var finder = $("#finder"), fstat = $("#fstat"), last = boxes[boxes.length - 1];
+  sequence(finder, function (line, planning) {
+    if (planning) {
+      if (line === fstat) { last.checked = true; syncPlaces(); say(fstat, "find_scan"); fstat.classList.add("scan"); return 1500; }
+      if (line.classList.contains("frun")) return 900;
+      if (line.classList.contains("res")) return 750;
+      return line.classList.contains("fq") ? 900 : 380;
+    }
+    if (line.classList.contains("frun")) { fstat.classList.remove("scan"); say(fstat, "find_found"); }
+    if (line.classList.contains("hl")) {
+      // The fourth place loses its tick, as a visitor would do it.
+      var box = last.nextElementSibling;
+      box.classList.add("tap");
+      setTimeout(function () { box.classList.remove("tap"); last.checked = false; syncPlaces(); }, 180);
+    }
+  }, function () {});
+})();
+</script>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

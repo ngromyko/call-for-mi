@@ -143,6 +143,11 @@ export function AccountPanel({ money, auth, balance, config, isAdmin, onOpenAuth
       {authenticated ? <InvitePanel onCopy={onCopy} /> : null}
       {authenticated ? <McpConnectPanel onCopy={onCopy} /> : null}
 
+      <nav className="acct-legal" aria-label={t("account.legal")}>
+        <a href="/terms/" target="_blank" rel="noopener">{t("account.terms")}</a>
+        <a href="/privacy/" target="_blank" rel="noopener">{t("account.privacy")}</a>
+      </nav>
+
       <Dialog open={installGuide} className="modal small-modal" onCancel={() => setInstallGuide(false)}>
         <div className="modal-card install-guide">
           <div className="modal-header">

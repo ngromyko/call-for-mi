@@ -1,10 +1,16 @@
-import { trackSignUp } from "../utils/adsTracking.js";
+import { trackSignUp as reportSignUp } from "../utils/adsTracking.js";
+import { countStep } from "../utils/steps.js";
 import { useCallback } from "react";
 import { apiClient } from "../api/client.js";
 import { disablePush } from "../utils/device.js";
 import { defaultAuth } from "../data/defaults.js";
 import { formatBalance } from "../utils/format.js";
 import { freeMinutes } from "../utils/callMetrics.js";
+
+function trackSignUp(userId) {
+  reportSignUp(userId);
+  countStep("signed_up");
+}
 
 export function useAuthActions({
   authDialogMode,

@@ -1,10 +1,12 @@
-import { setAdsConsent, useConsentPending } from "../utils/adsTracking.js";
+import { useEffect, useState } from "react";
+import { consentPending, onConsentChange, setAdsConsent } from "../utils/adsTracking.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
 // Asked once: may we store ad-measurement cookies? Either answer closes it for good.
 export function CookieConsent() {
   const { t } = useI18n();
-  const pending = useConsentPending();
+  const [pending, setPending] = useState(consentPending);
+  useEffect(() => onConsentChange(() => setPending(consentPending())), []);
   if (!pending) return null;
 
   return (

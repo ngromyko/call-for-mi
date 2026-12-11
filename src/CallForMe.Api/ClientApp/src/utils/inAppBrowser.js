@@ -1,3 +1,4 @@
+import { draftHash } from "./address.js";
 import { isTelegramMiniApp, openOutsideTelegram } from "./telegramMiniApp.js";
 
 // The browsers built into Instagram, Facebook, Messenger, Threads, TikTok and Telegram. Ads and shared links open
@@ -25,10 +26,12 @@ export function isInstagramIos() {
 /**
  * This page's address for the phone's own browser. ?signin=google (facebook, telegram) goes straight on to that
  * provider's sign-in page there, ?signin=1 opens the sign-in window, so nobody lands on a bare home page.
+ * A task typed before signing in goes along after "#": that browser does not share this one's storage.
  */
 export function externalUrl(signIn) {
   const url = new URL(window.location.href);
   if (signIn) url.searchParams.set("signin", signIn === true ? "1" : signIn);
+  if (signIn && draftHash()) url.hash = draftHash();
   return url;
 }
 

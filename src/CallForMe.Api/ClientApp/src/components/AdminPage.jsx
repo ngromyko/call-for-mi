@@ -1,4 +1,5 @@
 import { AdminUsers } from "./admin/AdminUsers.jsx";
+import { VisitStepsPanel } from "./admin/VisitStepsPanel.jsx";
 import { AdminPayments } from "./admin/AdminPayments.jsx";
 import { RehearsalPanel } from "./admin/RehearsalPanel.jsx";
 import { MissingBox } from "./admin/MissingBox.jsx";
@@ -118,6 +119,7 @@ export function AdminPage({
             >
               <SettingsStatus config={config} onCheckTwilio={onCheckTwilio} />
               <MissingBox config={config} />
+              <VisitStepsPanel active={open && activeTab === "overview"} />
               <AdminUsers users={users} onRefresh={onRefreshUsers} />
             </div>
 

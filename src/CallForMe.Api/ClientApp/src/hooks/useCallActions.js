@@ -33,7 +33,8 @@ export function useCallActions({
         setNewCallMode(mode);
         setNewCallOpen(true);
       } else {
-        openAuth();
+        // "Find places" needs an account; the search opens once it is there.
+        openAuth(null, "find");
       }
       return;
     }

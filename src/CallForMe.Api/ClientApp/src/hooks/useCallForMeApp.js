@@ -15,7 +15,9 @@ import { useAppData } from "./useAppData.js";
 import { useAuthActions } from "./useAuthActions.js";
 import { useBodyClasses } from "./useBodyClasses.js";
 import { useCallActions } from "./useCallActions.js";
-import { hasDraft, setCallAfterSignUp, wantsCallAfterSignUp } from "../utils/redial.js";
+import { draftIsComplete, hasDraft, setCallAfterSignUp, wantsCallAfterSignUp } from "../utils/redial.js";
+import { rememberApp } from "../utils/address.js";
+import { countStep } from "../utils/steps.js";
 import { usePaymentActions } from "./usePaymentActions.js";
 import { useRealtimeCalls } from "./useRealtimeCalls.js";
 import { useServiceWorker } from "./useServiceWorker.js";
@@ -54,6 +56,11 @@ function saveMobileView(view) {
     localStorage.setItem(storedViewKey, view);
   } catch {
   }
+}
+
+// What opens after the sign-in: the search for "Find places", otherwise the form for one number (a typed task wins).
+function callModeAfterSignUp() {
+  return !hasDraft() && wantsCallAfterSignUp() === "batch" ? "batch" : "single";
 }
 
 export function useCallForMeApp() {
@@ -115,9 +122,12 @@ export function useCallForMeApp() {
   // No mode given: "New account" for a first-time visitor, "Log in" on a device that has signed in before.
   // reason "call": the guest pressed Call in the new call form, which comes back when the window closes.
   // reason "try": "Try it free" on the start screen; the new call form opens once the account is there.
+  // reason "find": "Find places"; the search opens once the account is there.
   const openAuth = useCallback((mode = null, reason = null) => {
     setAuthDialog({ open: true, mode: mode === "login" || mode === "register" ? mode : defaultAuthMode(), reason });
-    if (reason === "try") setCallAfterSignUp(true);
+    if (reason === "try") setCallAfterSignUp("single");
+    if (reason === "find") setCallAfterSignUp("batch");
+    if (!data.authRef.current?.authenticated) countStep("sign_in_open");
     // Without the settings the Google, Facebook and Telegram buttons have nothing to start: fetch them now.
     if (!data.config?.googleAuth?.clientId && !data.config?.facebookAuth?.appId && !data.config?.telegramAuth?.clientId) {
       data.loadConfig().catch(() => {});
@@ -130,10 +140,11 @@ export function useCallForMeApp() {
   const closeAuth = useCallback(() => {
     // "Try it free" ends here either way: with an account the form opens, without one the visitor changed their mind.
     const callNext = hasDraft() || wantsCallAfterSignUp();
+    const callMode = callModeAfterSignUp();
     setCallAfterSignUp(false);
     setAuthDialog(current => {
       if (current.open && (current.reason === "call" || (data.authRef.current?.authenticated && callNext))) {
-        setNewCallMode("single");
+        setNewCallMode(callMode);
         setNewCallOpen(true);
       }
       return { ...current, open: false, reason: null };
@@ -231,13 +242,14 @@ export function useCallForMeApp() {
     if (signedIn) {
       syncPush();
       rememberKnownUser();
+      rememberApp(true);
     }
     // Signed in to place the call they had typed as a guest: back to that form, filled in. The same after
     // "Try it free" came back from Google, Facebook or Telegram with an account: the empty form opens. While the
     // sign-in dialog is still open (it is loading the account), closing it opens the form instead (closeAuth).
     if (signedIn && !authDialog.open && (hasDraft() || wantsCallAfterSignUp())) {
+      setNewCallMode(callModeAfterSignUp());
       setCallAfterSignUp(false);
-      setNewCallMode("single");
       setNewCallOpen(true);
     }
   }, [signedIn]);
@@ -291,6 +303,7 @@ export function useCallForMeApp() {
         data.setAuth(nextAuth);
         data.authRef.current = nextAuth;
         setAuthChecked(true);
+        if (!nextAuth?.authenticated) countStep("app_open");
 
         // Sent here from Instagram or Facebook to sign in with Google: go straight to Google's account chooser
         // (?signin=google), Facebook's or Telegram's sign-in page (?signin=facebook, ?signin=telegram), or at least
@@ -386,7 +399,10 @@ export function useCallForMeApp() {
         if (callId && nextAuth.authenticated) {
           await linkActionsRef.current.selectCall(callId);
         } else if (query.get("action") === "new-call") {
-          linkActionsRef.current.openNewCall();
+          // From the landing page with the number and the task written: only signing in is left. Closing that
+          // window shows the filled form.
+          if (!data.authRef.current?.authenticated && draftIsComplete()) openAuth(null, "call");
+          else linkActionsRef.current.openNewCall();
         } else if (query.get("action") === "find") {
           linkActionsRef.current.openFindCall();
         } else if (query.get("action") === "wallet") {

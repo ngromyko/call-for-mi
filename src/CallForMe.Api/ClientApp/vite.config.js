@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { iconSubsetPlugin } from "./build/iconSubset.js";
 import { selfHostFontsPlugin } from "./build/selfHostFonts.js";
-import { homeJsonLd, renderPrerenderedHome, renderSitemap, renderStaticPages } from "./seo/render.js";
+import { homeJsonLd, renderLandingLinks, renderPrerenderedHome, renderSitemap, renderStaticPages } from "./seo/render.js";
 
 const defaultSiteUrl = "https://callforme.xyz";
 
@@ -63,7 +63,8 @@ function seoFilesPlugin() {
           homeJsonLd(siteUrl, "ru").map(jsonLdScript).join("\n  "))
         // Crawler-visible Russian landing. React replaces it on mount; the inline
         // "js" class hides it meanwhile so app users don't see a flash.
-        .replace("<!-- seo:landing -->", () => renderPrerenderedHome("ru"));
+        .replace("<!-- seo:landing -->", () => renderPrerenderedHome("ru"))
+        .replace("<!-- seo:links -->", () => renderLandingLinks());
     },
     closeBundle() {
       const siteUrl = readSiteUrl();
@@ -104,6 +105,8 @@ export default defineConfig({
     emptyOutDir: false,
     manifest: false,
     rollupOptions: {
+      // The app, and the landing page new visitors get at "/" (Services/HomePage.cs decides who sees which).
+      input: { index: "index.html", landing: "landing/index.html" },
       output: {
         entryFileNames: "assets/[name]-[hash].js",
         chunkFileNames: "assets/[name]-[hash].js",

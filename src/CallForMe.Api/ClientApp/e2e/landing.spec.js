@@ -1,0 +1,128 @@
+import { test, expect, DRAFT_KEY, LIVE_HOST_URL, endsWith, newCallDialog } from "./fixtures.js";
+
+// The landing page a new visitor gets at "/", and the way from its form into the app.
+
+const signUpWindow = page => page.locator("dialog[open]").filter({ has: page.getByLabel(/Username|Логин|Имя пользователя/) });
+const TASK = "Запиши меня к врачу на этой неделе";
+
+test.use({ appCookie: false, appLocale: null });
+
+test.describe("Landing page", () => {
+  test("opens for a new visitor and speaks the language in the link", async ({ page, countedSteps }) => {
+    await page.goto("/?lang=ru&utm_source=ig");
+    await expect(page.locator("h1")).toHaveText(/Позвоним за\s+вас/);
+    await expect(page.locator("#task")).toBeVisible();
+    await page.locator("#langs").selectOption("uk");
+    await expect(page.locator("h1")).toHaveText(/Зателефонуємо за\s+вас/);
+    await expect(page.locator('.more[data-more="uk"]')).toBeVisible();
+    await expect(page.locator('.more[data-more="ru"]')).toBeHidden();
+    expect(countedSteps).toEqual(["landing_open"]);
+  });
+
+  test("a task without a number opens the filled call form in the same language", async ({ page, countedSteps }) => {
+    await page.goto("/?lang=ru&utm_source=ig&utm_campaign=pl");
+    await page.locator("#task").fill(TASK);
+    await page.locator("#start button[type=submit]").click();
+    const dialog = newCallDialog(page);
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('[name="prompt"]')).toHaveValue(TASK);
+    await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+    expect(countedSteps).toEqual(["landing_open", "landing_start", "landing_send", "app_open"]);
+  });
+
+  test("a task with a number goes straight to sign-in; closing it shows the filled form", async ({ page }) => {
+    await page.goto("/?lang=ru");
+    await page.locator("#task").fill(TASK);
+    await page.locator("#tel").fill("+48 123 456 789");
+    await page.locator("#start button[type=submit]").click();
+    const signIn = signUpWindow(page);
+    await expect(signIn).toBeVisible();
+    await signIn.getByRole("button", { name: "Закрыть" }).first().click();
+    const dialog = newCallDialog(page);
+    await expect(dialog.locator('[name="prompt"]')).toHaveValue(TASK);
+    await expect(dialog.locator('[name="phoneNumber"]')).toHaveValue("+48 123 456 789");
+  });
+
+  test("an empty task stays on the page with a hint", async ({ page }) => {
+    await page.goto("/?lang=en");
+    await page.locator("#start button[type=submit]").click();
+    await expect(page.locator("#task-err")).toBeVisible();
+    expect(new URL(page.url()).search).toBe("?lang=en");
+  });
+
+  test("a reload in the app stays in the app", async ({ page }) => {
+    await page.goto("/?lang=en");
+    await page.locator('[data-app="app"]').click();
+    const newCall = page.getByRole("button", { name: endsWith("New call") }).filter({ visible: true }).first();
+    await expect(newCall).toBeVisible();
+    await page.reload();
+    await expect(newCall).toBeVisible();
+  });
+
+  test("Find places and Sign in lead to the sign-in window", async ({ page, countedSteps }) => {
+    await page.goto("/?lang=ru");
+    await page.locator('[data-app="find"]').click();
+    await expect(signUpWindow(page)).toBeVisible();
+    expect(await page.evaluate(() => sessionStorage.getItem("cfm-call-after-signup"))).toBe("batch");
+    expect(countedSteps).toContain("landing_find");
+    await page.context().clearCookies();
+    await page.goto("/?lang=ru");
+    await page.locator('[data-app="signin"]').click();
+    await expect(signUpWindow(page)).toBeVisible();
+  });
+
+  test("a task carried after # by an in-app browser is taken and leaves the address", async ({ page }) => {
+    const draft = encodeURIComponent(JSON.stringify({ phoneNumber: "+48123456789", prompt: TASK }));
+    await page.goto(`/?signin=1&lang=ru#draft=${draft}`);
+    await expect(signUpWindow(page)).toBeVisible();
+    expect(page.url()).not.toContain("draft");
+    expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).form.prompt, DRAFT_KEY)).toBe(TASK);
+  });
+
+  test("an invite link is remembered", async ({ page }) => {
+    await page.goto("/?invite=abcd12");
+    await expect(page.locator("#task")).toBeVisible();
+    await expect.poll(async () => (await page.context().cookies()).find(cookie => cookie.name === "cfm_ref")?.value).toBe("ABCD12");
+  });
+
+  test("Telegram's Mini App and a device that has signed in go on to the app", async ({ page }) => {
+    await page.goto("/#tgWebAppData=x&tgWebAppVersion=8.0&tgWebAppPlatform=web");
+    await expect(page.locator("#root .app-shell")).toBeVisible();
+    await page.context().clearCookies();
+    await page.evaluate(() => { sessionStorage.clear(); localStorage.setItem("cfm-known-user", "1"); });
+    await page.goto("/?utm_source=ig");
+    await expect(page.locator("#root .app-shell")).toBeVisible();
+  });
+
+  test("asks about cookies only after scrolling, and the answer closes it", async ({ page }) => {
+    await page.route(/googletagmanager|facebook/, route => route.abort());
+    await page.route("**/api/ads/consent", route => route.fulfill({ status: 204 }));
+    await page.goto(`${LIVE_HOST_URL}?lang=ru`);
+    await expect(page.locator("#task")).toBeVisible();
+    await expect(page.locator("#consent")).toBeHidden();
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await expect(page.locator("#consent")).toBeVisible();
+    await page.locator("#consent [data-no]").click();
+    await expect(page.locator("#consent")).toBeHidden();
+  });
+
+  test("nothing sticks out sideways, the main button is on the first phone screen", async ({ page }, testInfo) => {
+    for (const lang of ["ru", "uk", "be", "en"]) {
+      await page.goto(`/?lang=${lang}&to=pl`);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      if (testInfo.project.name === "mobile") await expect(page.locator("#start button[type=submit]")).toBeInViewport({ ratio: 1 });
+    }
+  });
+});
+
+test.describe("Account page", () => {
+  test.use({ appCookie: true, appLocale: "en" });
+
+  test("ends with the terms and the privacy policy", async ({ page }) => {
+    await page.goto("/");
+    await page.locator(".mobile-nav").getByRole("button", { name: endsWith("Account") }).click();
+    await expect(page.locator(".acct > *:not(dialog)").last()).toHaveClass("acct-legal");
+    await expect(page.getByRole("link", { name: "Terms of use" })).toHaveAttribute("href", "/terms/");
+    await expect(page.getByRole("link", { name: "Privacy policy" })).toHaveAttribute("href", "/privacy/");
+  });
+});

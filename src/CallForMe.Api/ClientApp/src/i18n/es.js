@@ -450,6 +450,9 @@ export const es = {
     installIosStep1: "Toca Compartir abajo en Safari",
     installIosStep2: "Elige «Añadir a pantalla de inicio»",
     installGuideDone: "Entendido",
+    legal: "Información legal",
+    terms: "Condiciones de uso",
+    privacy: "Privacidad",
     installAction: "Instalar",
     topup: "Recargar"
   },
