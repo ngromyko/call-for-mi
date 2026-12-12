@@ -235,6 +235,23 @@ middle of every sentence) the assistant did not once answer into a pause, at 500
 In the live `echo` rehearsal the guard found the echo within the first two seconds of the assistant's speech (220 to
 240 ms, 28 to 32 %) and the assistant was not cut off once in three calls.
 
+### Speech the server holds open
+
+On 11 December two of a paying client's first four calls (US numbers, through Claude) opened with 6.5 and 11 s of
+silence after "Hello?": the server reported "speech starts" at the hello and "speech ends" only 6 to 10 s later,
+while the line carried nothing above the sound level, and the model waits for the end of speech. One person hung up.
+The `office` rehearsal (quiet talk in the room behind, under the sound level) does the same, 3 calls of 3: speech
+held 5.4 to 8.5 s. `END_SENSITIVITY_HIGH` did not help (5.1 and 7.1 s); with `START_SENSITIVITY_LOW` as well it was
+1.9 and 4.6 s.
+
+What the bridge does: after a second of nothing on the line under the server's "speech", it sends `audioStreamEnd`,
+as the API asks of a client whose audio pauses, once per piece of speech, and goes on sending audio. The server ended
+the speech 0.1 to 0.2 s later in 3 calls of 3, and the first words came at 2.8 to 2.9 s instead of 6.6 to 10. The
+timeline says "told it the audio has paused" each time.
+
+The echo guard acts only on an echo of at least 8 % of the level: background talk once fitted at 3 %, and holding
+back everything up to 2.5 times so weak an echo would hide quiet speech.
+
 ### Waiting for the client's answer
 
 After `ask_user` the other side has been told to wait, so quiet on the line is our own doing. Until the client

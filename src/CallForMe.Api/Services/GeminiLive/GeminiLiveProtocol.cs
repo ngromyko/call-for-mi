@@ -216,6 +216,13 @@ public static class GeminiLiveProtocol
         }.ToJsonString();
 
     /// <summary>A note to the model in the middle of the live conversation (user answers, keypad events, silence checks).</summary>
+    /// <summary>
+    /// Tells the server the audio has paused, which flushes what it holds; the next audio message reopens the stream.
+    /// Sent only with the server's own voice detection on.
+    /// </summary>
+    public static string AudioStreamEnd() =>
+        new JsonObject { ["realtimeInput"] = new JsonObject { ["audioStreamEnd"] = true } }.ToJsonString();
+
     public static string Text(string text) =>
         new JsonObject { ["realtimeInput"] = new JsonObject { ["text"] = text } }.ToJsonString();
 

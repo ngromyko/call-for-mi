@@ -33,7 +33,9 @@ public sealed class EchoGuard
     /// </summary>
     private const double GoneShare = 0.6;
     private const double FarQuieter = 0.4;
-    private const double LeastGain = 0.02;
+    // An echo too weak to count as sound on the line does no harm, and holding back everything up to 2.5 times it
+    // would hide quiet speech: background talk once fitted at 3 %. From about a tenth of the level it matters.
+    private const double LeastGain = 0.08;
     /// <summary>How much louder than the expected echo a frame must be to count as someone speaking over it.</summary>
     private const double Margin = 2.5;
     private const int Floor = 150;

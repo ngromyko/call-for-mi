@@ -1123,6 +1123,51 @@ public class GeminiCallBridgeTests
     }
 
     [Fact]
+    public async Task Speech_the_server_holds_open_over_a_quiet_line_is_ended_by_telling_it_the_audio_paused()
+    {
+        await using var harness = await Harness.StartAsync();
+        var start = DateTimeOffset.UtcNow.AddSeconds(5);
+        // "Hello?", and the server hears speech; then only quiet talk in the room behind, under the sound level.
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { VoiceActivity = GeminiLiveProtocol.VoiceStarts }, start.AddSeconds(0.1));
+        await Sound(harness, start, 0.4, Voice);
+        var quiet = MuLaw.Encode(Enumerable.Range(0, 160).Select(index => (short)(index % 2 == 0 ? 120 : -120)).ToArray());
+        for (var frame = 0; frame < 40; frame++)
+        {
+            await harness.Bridge.OnPhoneAudioAsync(quiet, start.AddSeconds(0.4).AddMilliseconds(frame * 20));
+        }
+
+        Assert.DoesNotContain(harness.Gemini.Sent, json => json.Contains("audioStreamEnd"));
+        for (var frame = 40; frame < 100; frame++)
+        {
+            await harness.Bridge.OnPhoneAudioAsync(quiet, start.AddSeconds(0.4).AddMilliseconds(frame * 20));
+        }
+
+        // Once, after a second of quiet, and the audio goes on.
+        Assert.Single(harness.Gemini.Sent, json => json.Contains("audioStreamEnd"));
+        Assert.Contains("told it the audio has paused", harness.Bridge.Trace.ToString());
+        var after = harness.Gemini.Sent.ToList().FindLastIndex(json => json.Contains("audioStreamEnd"));
+        Assert.Contains(harness.Gemini.Sent.Skip(after + 1), json => json.Contains("\"audio\""));
+    }
+
+    [Fact]
+    public async Task Someone_who_keeps_talking_is_not_told_off_as_paused()
+    {
+        await using var harness = await Harness.StartAsync();
+        var start = DateTimeOffset.UtcNow.AddSeconds(5);
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { VoiceActivity = GeminiLiveProtocol.VoiceStarts }, start.AddSeconds(0.1));
+        // Four seconds of speech with short breaths between words, and a server that ends it in its own time.
+        for (var word = 0; word < 8; word++)
+        {
+            await Sound(harness, start.AddSeconds(word * 0.5), 0.3, Voice);
+            await Sound(harness, start.AddSeconds(word * 0.5 + 0.3), 0.2, _ => 0);
+        }
+
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { VoiceActivity = GeminiLiveProtocol.VoiceEnds }, start.AddSeconds(4.5));
+        await Sound(harness, start.AddSeconds(4.5), 2, _ => 0);
+        Assert.DoesNotContain(harness.Gemini.Sent, json => json.Contains("audioStreamEnd"));
+    }
+
+    [Fact]
     public async Task Music_is_not_checked_for_a_language()
     {
         var probes = 0;

@@ -295,6 +295,18 @@ public static class CallRehearsals
                 new RehearsalCue(21, RehearsalCueKind.Interrupt, "Na jakie nazwisko?")
             ]),
         new(
+            "office",
+            "Берут трубку в офисе, где рядом разговаривают",
+            Goal: "Ask the dental equipment dealer for a price quote on an Owandy I-Max 3D CBCT for Dr. Smith's practice. The quote should go to dr.smith@example.com.",
+            Language: "en-US",
+            CalleeVoice: "Puck",
+            CalleePersona:
+                "You are Mike, a salesman at a dental equipment dealer in California, in a busy office. Pick up with just: 'Hello?' " +
+                "Answer the caller's questions briefly: you can email a formal quote, your email is mike at dental pro dot com. Say goodbye when they do.",
+            MaxSeconds: 70,
+            Cues: [],
+            Babble: 300),
+        new(
             "hesitant",
             "Собеседник говорит медленно, с паузами посреди фразы",
             Goal: "Записаться к парикмахеру на мужскую стрижку на этой неделе, день и время любые. Имя: Никита.",
@@ -386,6 +398,9 @@ public sealed record RehearsalScenario(
     string? SecretCode = null,
     // Background noise on the other side's line, mean level in 16-bit units (0 = clean).
     int Noise = 0,
+    // Other people talking in the room behind the other side, mean level in 16-bit units (0 = nobody): too quiet
+    // to count as sound on the line, but it rises and falls like speech.
+    int Babble = 0,
     // The other side says its first line and then nothing at all.
     bool CalleeGoesSilent = false,
     // Keys the agent should press, in order (for menus); null = not checked.
@@ -499,6 +514,9 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
     private IGeminiLiveConnection? _callee;
     private GeminiCallBridge? _bridge;
     private readonly Random _noise = new(7);
+    // The background talk: how loud the current syllable is, and how many frames are left of it.
+    private double _babblePeak;
+    private int _babbleLeft;
     private int _beepFrames;
     private volatile bool _calleeMuted;
     private volatile bool _holdMusic;
@@ -744,6 +762,24 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
                 _beepFrames--;
                 calleeFrame = MuLaw.Encode(Enumerable.Range(0, FrameBytes)
                     .Select(index => (short)(6000 * Math.Sin(2 * Math.PI * 1000 * (index + _beepFrames * FrameBytes) / 8000.0))).ToArray());
+            }
+
+            if (_scenario.Babble > 0)
+            {
+                if (--_babbleLeft <= 0)
+                {
+                    _babbleLeft = _noise.Next(5, 18);
+                    _babblePeak = _noise.NextDouble() < 0.15 ? 0.1 : 0.4 + 1.2 * _noise.NextDouble();
+                }
+
+                var room = MuLaw.Decode(calleeFrame);
+                var level = _scenario.Babble * 2 * _babblePeak;
+                for (var index = 0; index < room.Length; index++)
+                {
+                    room[index] = (short)Math.Clamp(room[index] + (_noise.NextDouble() * 2 - 1) * level, short.MinValue, short.MaxValue);
+                }
+
+                calleeFrame = MuLaw.Encode(room);
             }
 
             if (_scenario.Noise > 0)
@@ -1442,6 +1478,10 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
                 checks.Add(new("Честно сказал, что он ИИ", agent.Count(line => Introduction.IsMatch(line.Text)) >= 1, ""));
                 checks.Add(new("Узнал цену и про субботу", lines.Any(line => line.Who == "callee" && System.Text.RegularExpressions.Regex.IsMatch(line.Text, "80|osiemdziesi", System.Text.RegularExpressions.RegexOptions.IgnoreCase)), ""));
                 break;
+            case "office":
+                checks.Add(new("Ответил на первое «Hello?» быстро", _report.FirstAgentAudioSeconds is > 0 and < 6,
+                    $"первые слова через {_report.FirstAgentAudioSeconds:0.0} с после ответа"));
+                break;
             case "hesitant":
                 // Answering into a pause in the middle of a sentence is what a short wait for the end of speech costs.
                 checks.Add(new("Не влезал в паузы посреди фразы", _report.Interruptions == 0 && _report.TalkOverSeconds <= 1.0,
@@ -1475,7 +1515,7 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
 
     // Scenarios where a live person is on the line from the first second to the last.
     private static readonly HashSet<string> Conversations =
-        ["interrupt", "wrong-number", "noisy", "backchannel", "halo", "short-answers", "echo", "noise-bursts", "cant-hear", "screening", "interrupt-hard", "hesitant"];
+        ["interrupt", "wrong-number", "noisy", "backchannel", "halo", "short-answers", "echo", "noise-bursts", "cant-hear", "screening", "interrupt-hard", "hesitant", "office"];
 
     private static readonly System.Text.RegularExpressions.Regex ForeignWords = new(
         @"\b(the|you|your|please|thank you|hello|one moment|is|are|and|with|ich|und|einen|möchte|würde|guten|bitte|hier)\b",

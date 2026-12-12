@@ -153,6 +153,12 @@ public sealed class GeminiCallBridge : IAsyncDisposable
     private bool _remoteSpeaking;
     private DateTimeOffset _speechFrom = DateTimeOffset.MinValue;
     private DateTimeOffset _speechEndedAt = DateTimeOffset.MinValue;
+    // People talking quietly in the room behind the other side kept the server "hearing speech" for 6 to 11 s after
+    // a short "Hello?", and the model waited all that time: two of a paying client's four calls opened that way, and
+    // one person hung up. A second of nothing on the line under the server's "speech" and it is told the audio has
+    // paused, as the API asks of a client whose audio stops; once per piece of speech.
+    private static readonly TimeSpan QuietUnderSpeech = TimeSpan.FromSeconds(1);
+    private bool _pauseSent;
     // The turn under way: whether it carried speech, was talked over.
     private bool _turnHadAudio;
     private bool _turnCut;
@@ -302,6 +308,14 @@ public sealed class GeminiCallBridge : IAsyncDisposable
         }
 
         var gemini = _gemini;
+        if (_ready && gemini is not null && _remoteSpeaking && !_pauseSent && !sound && !heldBack &&
+            LastRemoteSound >= _speechFrom.AddSeconds(-1) && now - LastRemoteSound >= QuietUnderSpeech)
+        {
+            _pauseSent = true;
+            Trace.Add(now, $"line: quiet for {Seconds((now - LastRemoteSound).TotalSeconds)} s while the server still hears speech; told it the audio has paused");
+            await SendToGeminiAsync(GeminiLiveProtocol.AudioStreamEnd());
+        }
+
         if (!_ready || gemini is null)
         {
             _earlyAudio.Enqueue(pcm);
@@ -841,6 +855,7 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                     Trace.Add(now, starts ? "gemini hears: speech starts" : "gemini hears: speech ends");
                     _voiceReported = true;
                     _remoteSpeaking = starts;
+                    _pauseSent = false;
                     if (!starts)
                     {
                         _speechEndedAt = now;

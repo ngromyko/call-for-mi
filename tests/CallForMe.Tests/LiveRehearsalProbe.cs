@@ -44,6 +44,7 @@ public sealed class LiveRehearsalProbe
         }
 
         options.HighEndSensitivity = Environment.GetEnvironmentVariable("CALLFORME_GEMINI_END_SENSITIVITY") == "high";
+        options.LowStartSensitivity = Environment.GetEnvironmentVariable("CALLFORME_GEMINI_START_SENSITIVITY") == "low";
         if (Environment.GetEnvironmentVariable("CALLFORME_GEMINI_SEARCH") == "0")
         {
             options.GoogleSearch = false;
