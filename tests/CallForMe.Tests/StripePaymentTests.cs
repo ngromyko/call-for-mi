@@ -43,6 +43,28 @@ public class StripePaymentTests
     }
 
     [Fact]
+    public void A_customer_who_asks_for_dollars_pays_in_dollars_and_everyone_else_in_the_card_currency()
+    {
+        var options = new StripePaymentsOptions { Currency = "pln", PricePerCredit = 4m, UsdPricePerCredit = 1m };
+
+        Assert.True(options.OffersUsd);
+        Assert.Equal(("usd", 1m), options.ChargeFor("USD"));
+        Assert.Equal(("pln", 4m), options.ChargeFor(null));
+        Assert.Equal(("pln", 4m), options.ChargeFor("eur"));
+        Assert.Equal(1000, StripePaymentsOptions.AmountMinor(10m, options.ChargeFor("usd").PricePerCredit));
+
+        // Dollar payments switched off: the dollar request falls back to the card currency.
+        options.UsdPricePerCredit = 0;
+        Assert.False(options.OffersUsd);
+        Assert.Equal(("pln", 4m), options.ChargeFor("usd"));
+
+        // Where dollars are the card currency already, their own price is the one that counts.
+        options = new StripePaymentsOptions { Currency = "usd", PricePerCredit = 1.1m, UsdPricePerCredit = 1m };
+        Assert.False(options.OffersUsd);
+        Assert.Equal(("usd", 1.1m), options.ChargeFor("usd"));
+    }
+
+    [Fact]
     public void Card_payments_stay_off_until_a_key_and_a_sane_price_are_set()
     {
         var options = new StripePaymentsOptions();

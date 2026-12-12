@@ -56,12 +56,13 @@ public static class StripeEndpoints
 
             var reference = NewReference();
             var origin = PublicOrigin(context.Request, twilio.CurrentValue);
+            var charge = options.ChargeFor(request.Currency);
             var order = new StripeCheckoutOrder(
                 reference,
                 BalanceClientId(userId.Value),
                 credits,
-                options.AmountMinorFor(credits),
-                options.NormalizedCurrency,
+                StripePaymentsOptions.AmountMinor(credits, charge.PricePerCredit),
+                charge.Currency,
                 $"{origin}/?payment=success&ref={Uri.EscapeDataString(reference)}",
                 $"{origin}/?payment=cancelled");
             var logger = loggerFactory.CreateLogger("CallForMe.Stripe");

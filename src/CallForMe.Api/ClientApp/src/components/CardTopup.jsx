@@ -32,7 +32,11 @@ export function CardTopup({ config, methodPicker }) {
   const stripe = config.stripePayments || {};
   const min = Number(stripe.minCredits) > 0 ? Number(stripe.minCredits) : 5;
   const max = Number(stripe.maxCredits) >= min ? Number(stripe.maxCredits) : 200;
-  const price = Number(stripe.pricePerCredit) || 0;
+  // Someone whose app shows prices in dollars (in the US, say) pays in dollars; everyone else in the card currency,
+  // which for złoty also brings BLIK.
+  const inDollars = moneyCurrency() === "USD" && Number(stripe.usdPricePerCredit) > 0;
+  const currency = inDollars ? "usd" : stripe.currency;
+  const price = Number(inDollars ? stripe.usdPricePerCredit : stripe.pricePerCredit) || 0;
   const [credits, setCredits] = useState(() => String(Math.min(max, Math.max(min, 10))));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -41,7 +45,7 @@ export function CardTopup({ config, methodPicker }) {
   // A typed amount outside the range is not quietly swapped for another: the field says so and the button waits.
   const inRange = credits.trim() !== "" && Number.isFinite(typed) && typed >= min && typed <= max;
   const value = inRange ? Math.round(typed) : Math.min(max, Math.max(min, Math.round(Number.isFinite(typed) ? typed : min)));
-  const total = formatMoney(value * price, stripe.currency, locale);
+  const total = formatMoney(value * price, currency, locale);
   const pricePerMinute = callPrice(config);
   const minutes = pricePerMinute > 0 ? Math.floor(value / pricePerMinute) : 0;
   const localShown = moneyCurrency() !== "USD";
@@ -52,7 +56,7 @@ export function CardTopup({ config, methodPicker }) {
     setBusy(true);
     setError("");
     try {
-      const result = await apiClient.stripeCheckout(value);
+      const result = await apiClient.stripeCheckout(value, inDollars ? "usd" : undefined);
       // In the Telegram Mini App the payment page opens in the phone's browser (Apple Pay and Google Pay work
       // there); the balance here updates by itself once Stripe confirms.
       if (openOutsideTelegram(result.url)) {
@@ -111,7 +115,7 @@ export function CardTopup({ config, methodPicker }) {
         <Icon>credit_card</Icon>
         {busy ? t("topup.cardOpening") : t("topup.cardPay", { amount: total })}
       </button>
-      <p className="topup-notice">{error || t(stripe.currency === "pln" ? "topup.cardHintBlik" : "topup.cardHint")}</p>
+      <p className="topup-notice">{error || t(currency === "pln" ? "topup.cardHintBlik" : "topup.cardHint")}</p>
     </form>
   );
 }

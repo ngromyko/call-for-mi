@@ -101,7 +101,7 @@ export const apiClient = {
   usdtDepositInfo: () => api("/api/usdt/deposit-info"),
   tonDeposits: () => api("/api/ton/deposits"),
   refreshTonDeposits: () => api("/api/ton/refresh", { method: "POST" }),
-  stripeCheckout: credits => api("/api/stripe/checkout", { method: "POST", body: JSON.stringify({ credits }) }),
+  stripeCheckout: (credits, currency) => api("/api/stripe/checkout", { method: "POST", body: JSON.stringify({ credits, currency }) }),
   stripeCheck: reference => api(`/api/stripe/checkout/${encodeURIComponent(reference)}/check`, { method: "POST" }),
 
   adminUsers: () => api("/api/admin/users"),

@@ -59,7 +59,8 @@ public sealed record SaveStripePaymentsSettingsRequest(
     decimal MinCredits,
     decimal MaxCredits);
 
-public sealed record CreateStripeCheckoutRequest(decimal Credits);
+/// <param name="Currency">"usd" to pay in dollars when the app shows prices in dollars; otherwise the main card currency.</param>
+public sealed record CreateStripeCheckoutRequest(decimal Credits, string? Currency = null);
 
 // Credential: an ID token from Google's own button. AccessToken: from our button, through Google's account chooser.
 // Language: the site language at sign-in, for mail to this account (ru, uk, en, pl, es, de).
