@@ -216,6 +216,43 @@ public class McpToolsTests
     }
 }
 
+public class McpChatGptTests
+{
+    [Theory]
+    [InlineData("chatgpt.com", false)]
+    [InlineData("CHATGPT.COM", false)]
+    [InlineData("platform.openai.com", false)]
+    [InlineData("claude.ai", true)]
+    [InlineData("", true)]
+    [InlineData(null, true)]
+    public void Only_a_connection_from_ChatGPT_goes_without_payment_tools(string? redirectHost, bool offersPayments) =>
+        Assert.Equal(offersPayments, McpEndpoint.OffersPaymentsTo(redirectHost));
+
+    [Fact]
+    public void ChatGPT_gets_every_tool_but_the_payment_ones()
+    {
+        static string[] Names(JsonArray tools) => tools.Select(tool => tool!["name"]!.GetValue<string>()).ToArray();
+
+        var all = Names(McpEndpoint.ToolsFor(offersPayments: true));
+        var chatGpt = Names(McpEndpoint.ToolsFor(offersPayments: false));
+        Assert.Contains("top_up", all);
+        Assert.DoesNotContain("top_up", chatGpt);
+        Assert.DoesNotContain("check_payment", chatGpt);
+        Assert.Equal(all.Length - 2, chatGpt.Length);
+        Assert.Contains("callforme.xyz", McpEndpoint.ApiErrorText(402, "", offersPayments: false));
+        Assert.DoesNotContain("top_up", McpEndpoint.ApiErrorText(402, "", offersPayments: false));
+    }
+
+    [Fact]
+    public void A_call_and_a_message_said_on_it_are_marked_irreversible()
+    {
+        var tools = McpEndpoint.ToolsFor(offersPayments: true).ToDictionary(tool => tool!["name"]!.GetValue<string>(), tool => tool!["annotations"]!);
+        Assert.True(tools["create_call"]["destructiveHint"]!.GetValue<bool>());
+        Assert.True(tools["send_call_message"]["destructiveHint"]!.GetValue<bool>());
+        Assert.True(tools["top_up"]["readOnlyHint"]!.GetValue<bool>());
+    }
+}
+
 public class McpNumberCountryTests
 {
     [Theory]

@@ -21,7 +21,8 @@ public sealed record OAuthRequest(
 
 public sealed record OAuthTokens(string AccessToken, string RefreshToken, int ExpiresIn, string Scope);
 
-public sealed record OAuthAccess(Guid GrantId, Guid UserId, string Resource);
+/// <summary>A live access token: whose it is, for which resource, and the host the client was sent back to at sign-in.</summary>
+public sealed record OAuthAccess(Guid GrantId, Guid UserId, string Resource, string RedirectHost = "");
 
 public sealed record OAuthGrantView(Guid Id, string ClientName, string RedirectHost, DateTimeOffset CreatedAt, DateTimeOffset? LastUsedAt);
 
@@ -280,14 +281,15 @@ public sealed class OAuthStore(SqliteDatabase database, TimeProvider? clock = nu
         command.CommandText = """
             UPDATE oauth_grants SET last_used_at = $now
             WHERE access_hash = $hash AND access_expires_at > $now AND (last_used_at IS NULL OR last_used_at < $stale);
-            SELECT id, user_id, resource FROM oauth_grants WHERE access_hash = $hash AND access_expires_at > $now;
+            SELECT id, user_id, resource, redirect_host FROM oauth_grants WHERE access_hash = $hash AND access_expires_at > $now;
             """;
         command.Parameters.AddWithValue("$hash", Hash(token));
         command.Parameters.AddWithValue("$now", Format(Now));
         command.Parameters.AddWithValue("$stale", Format(Now.AddMinutes(-5)));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken)
-            ? new OAuthAccess(Guid.Parse(reader.GetString(0)), Guid.Parse(reader.GetString(1)), reader.GetString(2))
+            ? new OAuthAccess(Guid.Parse(reader.GetString(0)), Guid.Parse(reader.GetString(1)), reader.GetString(2),
+                reader.IsDBNull(3) ? "" : reader.GetString(3))
             : null;
     }
 
