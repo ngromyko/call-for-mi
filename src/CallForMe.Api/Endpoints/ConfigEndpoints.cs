@@ -132,8 +132,10 @@ public static class ConfigEndpoints
                     enabled = stripeOptions.IsConfigured,
                     currency = stripeOptions.NormalizedCurrency,
                     pricePerCredit = stripeOptions.PricePerCredit,
-                    // Where the app shows prices in dollars, the card page charges dollars at this price; 0 when it does not.
-                    usdPricePerCredit = stripeOptions.OffersUsd ? stripeOptions.UsdPricePerCredit : 0m,
+                    // In any other currency the app shows, the card page charges this many dollars a credit at the day's rate
+                    // (rounded up to a cent); 0 when everyone pays in the main currency.
+                    usdPricePerCredit = stripeOptions.OffersOtherCurrencies ? stripeOptions.UsdPricePerCredit : 0m,
+                    currencies = StripePaymentsOptions.SupportedCurrencies,
                     minCredits = stripeOptions.MinCredits,
                     maxCredits = stripeOptions.MaxCredits,
                     hasSecretKey = StripePaymentsOptions.IsLikelySecretKey(stripeOptions.SecretKey),

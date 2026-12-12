@@ -401,7 +401,7 @@ public sealed class StripePaymentsOptions
     public const string SectionName = "StripePayments";
 
     /// <summary>Two-decimal currencies the card page can charge in. "pln" is the one that lets Stripe offer BLIK.</summary>
-    public static readonly string[] SupportedCurrencies = ["pln", "eur", "usd", "gbp", "czk"];
+    public static readonly string[] SupportedCurrencies = ["pln", "eur", "usd", "gbp", "czk", "uah", "cad", "aud", "chf", "sek", "nok", "dkk"];
 
     public bool Enabled { get; set; }
     public string SecretKey { get; set; } = "";
@@ -411,8 +411,9 @@ public sealed class StripePaymentsOptions
     /// <summary>Price of one credit in <see cref="Currency"/>.</summary>
     public decimal PricePerCredit { get; set; } = 4m;
     /// <summary>
-    /// Price of one credit in US dollars, for a customer whose app shows prices in dollars (in the US, say) while
-    /// <see cref="Currency"/> is another one. 0 turns dollar payments off and everyone pays in <see cref="Currency"/>.
+    /// Price of one credit in US dollars for a customer who pays in a currency other than <see cref="Currency"/>: the one
+    /// their app shows prices in. Dollars are charged as they are, any other currency at the day's exchange rate.
+    /// 0 turns this off and everyone pays in <see cref="Currency"/>.
     /// </summary>
     public decimal UsdPricePerCredit { get; set; } = 1m;
     public decimal MinCredits { get; set; } = 5m;
@@ -457,17 +458,31 @@ public sealed class StripePaymentsOptions
     /// <summary>What the customer pays for this many credits, in the smallest unit of the currency (grosze, cents).</summary>
     public long AmountMinorFor(decimal credits) => AmountMinor(credits, PricePerCredit);
 
-    /// <summary>Whether a customer who asks to pay in dollars can, apart from those for whom dollars are the main currency.</summary>
-    public bool OffersUsd => UsdPricePerCredit > 0 && NormalizedCurrency != "usd";
+    /// <summary>Whether a customer can pay in the currency their app shows, apart from <see cref="Currency"/>.</summary>
+    public bool OffersOtherCurrencies => UsdPricePerCredit > 0;
 
     /// <summary>
-    /// The currency a top-up is charged in and the price of one credit in it: dollars when the customer asks for them
-    /// and they are on, otherwise the main currency.
+    /// The currency a top-up is charged in and the price of one credit in it. The main currency keeps its own price;
+    /// another supported currency the customer asks for costs <see cref="UsdPricePerCredit"/> at the day's rate
+    /// (rates from USD), rounded up to a cent. Anything else falls back to the main currency.
     /// </summary>
-    public (string Currency, decimal PricePerCredit) ChargeFor(string? requestedCurrency) =>
-        OffersUsd && NormalizeCurrency(requestedCurrency) == "usd"
-            ? ("usd", UsdPricePerCredit)
+    public (string Currency, decimal PricePerCredit) ChargeFor(string? requestedCurrency, IReadOnlyDictionary<string, decimal> ratesFromUsd)
+    {
+        var requested = NormalizeCurrency(requestedCurrency);
+        if (requested == NormalizedCurrency || !OffersOtherCurrencies || !IsSupportedCurrency(requested))
+        {
+            return (NormalizedCurrency, PricePerCredit);
+        }
+
+        var rate = requested == "usd" ? 1m : ratesFromUsd.TryGetValue(requested.ToUpperInvariant(), out var found) ? found : 0m;
+        return rate > 0
+            ? (requested, CreditPrice(UsdPricePerCredit, rate))
             : (NormalizedCurrency, PricePerCredit);
+    }
+
+    /// <summary>A dollar price in another currency, rounded up to a cent so the charge never falls under the dollar price.</summary>
+    public static decimal CreditPrice(decimal usdPrice, decimal rateFromUsd) =>
+        Math.Ceiling(usdPrice * rateFromUsd * 100m) / 100m;
 
     public static long AmountMinor(decimal credits, decimal pricePerCredit) =>
         decimal.ToInt64(decimal.Round(credits * pricePerCredit * 100m, 0, MidpointRounding.AwayFromZero));

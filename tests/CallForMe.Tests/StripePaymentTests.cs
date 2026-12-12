@@ -43,25 +43,26 @@ public class StripePaymentTests
     }
 
     [Fact]
-    public void A_customer_who_asks_for_dollars_pays_in_dollars_and_everyone_else_in_the_card_currency()
+    public void A_customer_pays_in_the_currency_their_app_shows_and_the_main_currency_keeps_its_own_price()
     {
+        var rates = new Dictionary<string, decimal> { ["USD"] = 1m, ["EUR"] = 0.926505m, ["GBP"] = 0.77391m, ["PLN"] = 4.136775m };
         var options = new StripePaymentsOptions { Currency = "pln", PricePerCredit = 4m, UsdPricePerCredit = 1m };
 
-        Assert.True(options.OffersUsd);
-        Assert.Equal(("usd", 1m), options.ChargeFor("USD"));
-        Assert.Equal(("pln", 4m), options.ChargeFor(null));
-        Assert.Equal(("pln", 4m), options.ChargeFor("eur"));
-        Assert.Equal(1000, StripePaymentsOptions.AmountMinor(10m, options.ChargeFor("usd").PricePerCredit));
+        Assert.Equal(("usd", 1m), options.ChargeFor("USD", rates));
+        // A dollar at the day's rate, rounded up to a cent so the charge never falls under the dollar price.
+        Assert.Equal(("eur", 0.93m), options.ChargeFor("eur", rates));
+        Assert.Equal(("gbp", 0.78m), options.ChargeFor("gbp", rates));
+        // Złoty keep the admin's price (and BLIK), not the day's rate.
+        Assert.Equal(("pln", 4m), options.ChargeFor("pln", rates));
+        Assert.Equal(("pln", 4m), options.ChargeFor(null, rates));
+        // A currency the card page can't charge in, or one with no rate, falls back to the main currency.
+        Assert.Equal(("pln", 4m), options.ChargeFor("jpy", rates));
+        Assert.Equal(("pln", 4m), options.ChargeFor("sek", rates));
+        Assert.Equal(930, StripePaymentsOptions.AmountMinor(10m, options.ChargeFor("eur", rates).PricePerCredit));
 
-        // Dollar payments switched off: the dollar request falls back to the card currency.
+        // Switched off: everyone pays in the main currency.
         options.UsdPricePerCredit = 0;
-        Assert.False(options.OffersUsd);
-        Assert.Equal(("pln", 4m), options.ChargeFor("usd"));
-
-        // Where dollars are the card currency already, their own price is the one that counts.
-        options = new StripePaymentsOptions { Currency = "usd", PricePerCredit = 1.1m, UsdPricePerCredit = 1m };
-        Assert.False(options.OffersUsd);
-        Assert.Equal(("usd", 1.1m), options.ChargeFor("usd"));
+        Assert.Equal(("pln", 4m), options.ChargeFor("usd", rates));
     }
 
     [Fact]

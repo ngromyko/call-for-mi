@@ -3,10 +3,15 @@
 // The rate is the day's exchange rate, except for the currency card payments are taken in, where it is
 // the price actually charged per credit, so a top-up shows the same sum as the bank statement.
 
-export const DISPLAY_CURRENCIES = ["EUR", "USD", "PLN", "UAH", "GBP", "CZK"];
+export const DISPLAY_CURRENCIES = ["EUR", "USD", "PLN", "UAH", "GBP", "CZK", "CAD", "AUD", "CHF", "SEK", "NOK", "DKK"];
 const STORAGE_KEY = "cfm-currency";
 
 const state = { currency: "USD", rate: 1, locale: undefined };
+
+const CANADA_ZONES = new Set([
+  "America/Toronto", "America/Vancouver", "America/Edmonton", "America/Winnipeg", "America/Halifax", "America/St_Johns",
+  "America/Regina", "America/Montreal", "America/Moncton", "America/Whitehorse", "America/Yellowknife", "America/Iqaluit"
+]);
 
 export function autoCurrency() {
   let zone = "";
@@ -15,7 +20,13 @@ export function autoCurrency() {
   if (zone === "Europe/Kyiv" || zone === "Europe/Kiev") return "UAH";
   if (zone === "Europe/Prague") return "CZK";
   if (zone === "Europe/London") return "GBP";
+  if (zone === "Europe/Zurich") return "CHF";
+  if (zone === "Europe/Stockholm") return "SEK";
+  if (zone === "Europe/Oslo") return "NOK";
+  if (zone === "Europe/Copenhagen") return "DKK";
   if (zone.startsWith("Europe/")) return "EUR";
+  if (zone.startsWith("Australia/")) return "AUD";
+  if (CANADA_ZONES.has(zone)) return "CAD";
   return "USD";
 }
 
@@ -54,6 +65,11 @@ export function setMoneyDisplay({ currency, rate, locale }) {
 
 export function moneyCurrency() {
   return state.currency;
+}
+
+// How many units of the shown currency make a dollar (a credit).
+export function moneyRate() {
+  return state.rate;
 }
 
 // "€0.46", "1,85 zł", "₴20.75". Small sums keep two decimals; hryvnia and koruna round to whole units above 100.

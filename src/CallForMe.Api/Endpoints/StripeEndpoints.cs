@@ -25,6 +25,7 @@ public static class StripeEndpoints
             IOptionsMonitor<TwilioOptions> twilio,
             StripeCheckoutClient client,
             IStripePaymentStore payments,
+            FxRates fx,
             ILoggerFactory loggerFactory,
             CancellationToken cancellationToken) =>
         {
@@ -56,7 +57,8 @@ public static class StripeEndpoints
 
             var reference = NewReference();
             var origin = PublicOrigin(context.Request, twilio.CurrentValue);
-            var charge = options.ChargeFor(request.Currency);
+            // The customer pays in the currency their app shows; the rate is the same one the app shows prices at.
+            var charge = options.ChargeFor(request.Currency, (await fx.GetAsync(cancellationToken)).Rates);
             var order = new StripeCheckoutOrder(
                 reference,
                 BalanceClientId(userId.Value),

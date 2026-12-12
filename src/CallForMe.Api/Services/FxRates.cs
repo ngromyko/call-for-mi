@@ -9,12 +9,13 @@ namespace CallForMe.Api.Services;
 /// </summary>
 public sealed class FxRates(IHttpClientFactory httpClientFactory, ILogger<FxRates> logger)
 {
-    public static readonly string[] DisplayCurrencies = ["USD", "EUR", "PLN", "UAH", "GBP", "CZK"];
+    public static readonly string[] DisplayCurrencies = ["USD", "EUR", "PLN", "UAH", "GBP", "CZK", "CAD", "AUD", "CHF", "SEK", "NOK", "DKK"];
 
     // Rough fallbacks, used only until the first successful fetch.
     private static readonly IReadOnlyDictionary<string, decimal> Fallback = new Dictionary<string, decimal>
     {
-        ["USD"] = 1m, ["EUR"] = 0.86m, ["PLN"] = 3.65m, ["UAH"] = 41.5m, ["GBP"] = 0.75m, ["CZK"] = 21m
+        ["USD"] = 1m, ["EUR"] = 0.86m, ["PLN"] = 3.65m, ["UAH"] = 41.5m, ["GBP"] = 0.75m, ["CZK"] = 21m,
+        ["CAD"] = 1.37m, ["AUD"] = 1.52m, ["CHF"] = 0.80m, ["SEK"] = 9.5m, ["NOK"] = 10.1m, ["DKK"] = 6.4m
     };
 
     private static readonly TimeSpan MaxAge = TimeSpan.FromHours(12);

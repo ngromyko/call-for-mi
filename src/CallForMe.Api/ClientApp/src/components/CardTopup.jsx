@@ -3,7 +3,7 @@ import { Icon } from "./Dialog.jsx";
 import { apiClient } from "../api/client.js";
 import { callPrice } from "../utils/callMetrics.js";
 import { formatBalance } from "../utils/format.js";
-import { moneyCurrency } from "../utils/money.js";
+import { moneyCurrency, moneyRate } from "../utils/money.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { openOutsideTelegram } from "../utils/telegramMiniApp.js";
 
@@ -32,11 +32,15 @@ export function CardTopup({ config, methodPicker }) {
   const stripe = config.stripePayments || {};
   const min = Number(stripe.minCredits) > 0 ? Number(stripe.minCredits) : 5;
   const max = Number(stripe.maxCredits) >= min ? Number(stripe.maxCredits) : 200;
-  // Someone whose app shows prices in dollars (in the US, say) pays in dollars; everyone else in the card currency,
-  // which for złoty also brings BLIK.
-  const inDollars = moneyCurrency() === "USD" && Number(stripe.usdPricePerCredit) > 0;
-  const currency = inDollars ? "usd" : stripe.currency;
-  const price = Number(inDollars ? stripe.usdPricePerCredit : stripe.pricePerCredit) || 0;
+  // The card is charged in the currency the app shows prices in. The main card currency (złoty, which also brings BLIK)
+  // has its own price; any other costs the dollar price at the day's rate, rounded up to a cent as the server does.
+  const shown = moneyCurrency().toLowerCase();
+  const usdPrice = Number(stripe.usdPricePerCredit) || 0;
+  const ownCurrency = shown !== stripe.currency && usdPrice > 0 && (stripe.currencies || []).includes(shown);
+  const currency = ownCurrency ? shown : stripe.currency;
+  const price = ownCurrency
+    ? Math.ceil(Math.round(usdPrice * moneyRate() * 1e6) / 1e4) / 100
+    : Number(stripe.pricePerCredit) || 0;
   const [credits, setCredits] = useState(() => String(Math.min(max, Math.max(min, 10))));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -56,7 +60,7 @@ export function CardTopup({ config, methodPicker }) {
     setBusy(true);
     setError("");
     try {
-      const result = await apiClient.stripeCheckout(value, inDollars ? "usd" : undefined);
+      const result = await apiClient.stripeCheckout(value, currency);
       // In the Telegram Mini App the payment page opens in the phone's browser (Apple Pay and Google Pay work
       // there); the balance here updates by itself once Stripe confirms.
       if (openOutsideTelegram(result.url)) {
