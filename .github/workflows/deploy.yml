@@ -70,6 +70,30 @@ jobs:
           mkdir -p "$(dirname "$DEPLOY_ARCHIVE")"
           tar -czf "$DEPLOY_ARCHIVE" -C "$PUBLISH_DIR" .
 
+      # Pages whose new HTML differs from what the site serves now, read before the restart. Only these are sent
+      # to IndexNow after the deploy, so the search engines hear about new and changed pages, not the same list each time.
+      - name: Find changed pages
+        continue-on-error: true
+        run: |
+          : > artifacts/changed-pages.txt
+          curl --silent --max-time 20 https://callforme.xyz/sitemap.xml -o artifacts/live-sitemap.xml || true
+          for url in $(sed -n 's|.*<loc>\(https\?://[^<]*\)</loc>.*|\1|p' "$PUBLISH_DIR/wwwroot/sitemap.xml"); do
+            path="${url#https://callforme.xyz/}"
+            file="$PUBLISH_DIR/wwwroot/${path}index.html"
+            if [ ! -f "$file" ] || ! grep -q "<loc>$url</loc>" artifacts/live-sitemap.xml; then
+              echo "$url" >> artifacts/changed-pages.txt
+            elif ! curl --silent --fail --max-time 20 "$url" | cmp -s - "$file"; then
+              echo "$url" >> artifacts/changed-pages.txt
+            fi
+          done
+          for file in llms.txt llms-full.txt; do
+            if ! curl --silent --fail --max-time 20 "https://callforme.xyz/$file" | cmp -s - "$PUBLISH_DIR/wwwroot/$file"; then
+              echo "https://callforme.xyz/$file" >> artifacts/changed-pages.txt
+            fi
+          done
+          echo "Changed pages: $(wc -l < artifacts/changed-pages.txt)"
+          cat artifacts/changed-pages.txt
+
       - name: Verify deploy secrets
         run: |
           test -n "$DEPLOY_HOST"
@@ -157,3 +181,17 @@ jobs:
         run: |
           sleep 3
           curl --fail --show-error --silent "http://$DEPLOY_HOST:5226/health"
+
+      # IndexNow tells Bing (whose index ChatGPT search uses), Yandex, Seznam and others about the changed pages.
+      # The key is the file wwwroot/03868af6ab88f166a881ca671f24f4c5.txt. A failure here never fails the deploy.
+      - name: Tell search engines about changed pages
+        continue-on-error: true
+        run: |
+          if [ ! -s artifacts/changed-pages.txt ]; then
+            echo "No changed pages."
+            exit 0
+          fi
+          urls=$(sed 's/.*/"&"/' artifacts/changed-pages.txt | paste -sd, -)
+          body="{\"host\":\"callforme.xyz\",\"key\":\"03868af6ab88f166a881ca671f24f4c5\",\"keyLocation\":\"https://callforme.xyz/03868af6ab88f166a881ca671f24f4c5.txt\",\"urlList\":[$urls]}"
+          curl --silent --show-error --max-time 30 -o /dev/null -w "IndexNow answered %{http_code}\n" \
+            -H "Content-Type: application/json; charset=utf-8" -d "$body" https://api.indexnow.org/indexnow
