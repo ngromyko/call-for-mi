@@ -11,6 +11,8 @@ src/CallForMe.Api/wwwroot/index.html
 src/CallForMe.Api/wwwroot/assets/
 src/CallForMe.Api/wwwroot/robots.txt
 src/CallForMe.Api/wwwroot/sitemap.xml
+src/CallForMe.Api/wwwroot/llms.txt
+src/CallForMe.Api/wwwroot/llms-full.txt
 *.log
 *.tmp
 *.user

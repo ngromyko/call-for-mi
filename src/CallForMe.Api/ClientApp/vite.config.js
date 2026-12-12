@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { iconSubsetPlugin } from "./build/iconSubset.js";
 import { selfHostFontsPlugin } from "./build/selfHostFonts.js";
+import { renderLlmsFull, renderLlmsTxt } from "./seo/llms.js";
 import { homeJsonLd, renderLandingLinks, renderPrerenderedHome, renderSitemap, renderStaticPages } from "./seo/render.js";
 
 const defaultSiteUrl = "https://callforme.xyz";
@@ -84,6 +85,8 @@ function seoFilesPlugin() {
       if (siteUrl) {
         robotsLines.push("", `Sitemap: ${siteUrl}/sitemap.xml`);
         writeFileSync(resolve(outDir, "sitemap.xml"), renderSitemap(siteUrl), "utf8");
+        writeFileSync(resolve(outDir, "llms.txt"), renderLlmsTxt(siteUrl), "utf8");
+        writeFileSync(resolve(outDir, "llms-full.txt"), renderLlmsFull(siteUrl), "utf8");
 
         // Static landing pages (/en/, /uk/, /{lang}/{use-case}/), served by UseDefaultFiles.
         for (const page of renderStaticPages(siteUrl)) {
