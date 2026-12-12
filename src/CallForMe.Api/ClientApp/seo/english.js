@@ -48,7 +48,7 @@ const ukUi = countryUi({
   example: "+44 20 7946 0123",
   otherTitle: "More calls in the UK",
   ctaPrefix: "+44",
-  price: "Most UK landline and mobile numbers cost 0.35 credits per minute, counted by the second (a credit is about US$1), so a 10-minute call costs 3.50 credits. A few mobile networks and service numbers, such as 0870, cost more; the app shows the price for the number before you call. In the UK the app shows prices in pounds, and you can pay in pounds by card, Apple Pay or Google Pay. A call nobody answers, or to an engaged line, is free. Time in a queue counts as call time."
+  price: "A call to a UK landline costs 0.35 credits per minute, counted by the second (a credit is about US$1), so a 10-minute call costs 3.50 credits. Many UK mobile numbers cost 0.80 credits per minute, because UK mobile networks charge far more for calls coming from abroad, and service numbers such as 0870 cost more too. The app shows the price for the number before you call. In the UK the app shows prices in pounds, and you can pay in pounds by card, Apple Pay or Google Pay. A call nobody answers, or to an engaged line, is free. Time in a queue counts as call time."
 });
 
 const canadaUi = countryUi({

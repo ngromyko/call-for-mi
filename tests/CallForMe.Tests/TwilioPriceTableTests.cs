@@ -35,6 +35,9 @@ public class TwilioPriceTableTests
         Assert.Equal(0.0715m, rates["4860"].TwilioRatePerMinute);
         Assert.Equal(0.0315m, rates["48"].TwilioRatePerMinute);
         Assert.Equal("Poland", rates["48"].Country);
+        // A territory's copy of the list (Jersey's of the UK's) is named after the country its rows are for.
+        var jersey = """{"country":"Jersey","outbound_prefix_prices":[{"current_price":"0.32","destination_prefixes":["447"],"origination_prefixes":["ALL"],"friendly_name":"Programmable Outbound Minute - United Kingdom - Mobile"}]}""";
+        Assert.Equal("United Kingdom", Build("+420228880000", jersey)["447"].Country);
 
         // With only the US number, the "ALL" prices apply.
         rates = Build("+15551234567", Poland);

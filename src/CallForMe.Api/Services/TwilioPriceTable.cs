@@ -79,6 +79,8 @@ public sealed class TwilioPriceTable(
 {
     private static readonly string FilePath = Path.GetFullPath(Path.Combine("data", "twilio-prices.json"));
     private static readonly TimeSpan MaxAge = TimeSpan.FromHours(24);
+    // Raised when the way the table is built changes, so a saved table from before is read again from Twilio.
+    private const int FormatVersion = 2;
     private static TwilioPriceSnapshot? _current;
 
     /// <summary>The table in use, or null before the first one is read.</summary>
@@ -178,7 +180,9 @@ public sealed class TwilioPriceTable(
                 continue;
             }
 
-            var byPrefix = new Dictionary<string, List<(string[] Origins, decimal Price)>>(StringComparer.Ordinal);
+            // Territories that share a calling code (Jersey, Christmas Island, Svalbard) repeat the main country's list;
+            // its rows are named after the main country ("Programmable Outbound Minute - United Kingdom - Mobile").
+            var byPrefix = new Dictionary<string, List<(string[] Origins, decimal Price, string Country)>>(StringComparer.Ordinal);
             foreach (var row in prices.EnumerateArray())
             {
                 if (!decimal.TryParse(row.TryGetProperty("current_price", out var price) ? price.GetString() : null,
@@ -213,7 +217,7 @@ public sealed class TwilioPriceTable(
                         byPrefix[prefix] = list = [];
                     }
 
-                    list.Add((origins, perMinute));
+                    list.Add((origins, perMinute, RowCountry(row)));
                 }
             }
 
@@ -227,25 +231,33 @@ public sealed class TwilioPriceTable(
                 }
 
                 var from = CallerNumbers.PickFor(options.FromNumber, sample).TrimStart('+');
-                (int Match, decimal Price)? best = null;
-                foreach (var (origins, price) in rows)
+                (int Match, decimal Price, string Country)? best = null;
+                foreach (var (origins, price, rowCountry) in rows)
                 {
                     var match = origins.Where(origin => origin != "ALL" && from.StartsWith(origin, StringComparison.Ordinal))
                         .Select(origin => origin.Length).DefaultIfEmpty(origins.Contains("ALL") ? 0 : -1).Max();
                     if (match >= 0 && (best is null || match > best.Value.Match || (match == best.Value.Match && price > best.Value.Price)))
                     {
-                        best = (match, price);
+                        best = (match, price, rowCountry);
                     }
                 }
 
                 if (best is { } chosen)
                 {
-                    rates[prefix] = new PrefixRate(name, chosen.Price);
+                    rates[prefix] = new PrefixRate(chosen.Country.Length > 0 ? chosen.Country : name, chosen.Price);
                 }
             }
         }
 
         return rates;
+    }
+
+    /// <summary>"Programmable Outbound Minute - United Kingdom - Mobile - From Eea" gives "United Kingdom".</summary>
+    private static string RowCountry(JsonElement row)
+    {
+        const string Lead = "Programmable Outbound Minute - ";
+        var text = row.TryGetProperty("friendly_name", out var name) ? name.GetString() ?? "" : "";
+        return text.StartsWith(Lead, StringComparison.Ordinal) ? text[Lead.Length..].Split(" - ")[0].Trim() : "";
     }
 
     private static TwilioPriceSnapshot? Load(string path)
@@ -258,7 +270,7 @@ public sealed class TwilioPriceTable(
             }
 
             var saved = JsonSerializer.Deserialize<SavedTable>(File.ReadAllText(path));
-            return saved?.Rates is { Count: > 0 }
+            return saved?.Rates is { Count: > 0 } && saved.Version == FormatVersion
                 ? new TwilioPriceSnapshot(saved.Rates, saved.From ?? "", saved.FetchedAt)
                 : null;
         }
@@ -273,10 +285,10 @@ public sealed class TwilioPriceTable(
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
         var temporary = FilePath + ".tmp";
         await File.WriteAllTextAsync(temporary,
-            JsonSerializer.Serialize(new SavedTable(table.FetchedAt, table.FromSetting, table.Rates.ToDictionary(item => item.Key, item => item.Value))),
+            JsonSerializer.Serialize(new SavedTable(FormatVersion, table.FetchedAt, table.FromSetting, table.Rates.ToDictionary(item => item.Key, item => item.Value))),
             cancellationToken);
         File.Move(temporary, FilePath, overwrite: true);
     }
 
-    private sealed record SavedTable(DateTimeOffset FetchedAt, string? From, Dictionary<string, PrefixRate>? Rates);
+    private sealed record SavedTable(int Version, DateTimeOffset FetchedAt, string? From, Dictionary<string, PrefixRate>? Rates);
 }
