@@ -5,6 +5,16 @@ import { defaultAuth, defaultBalance, defaultConfig } from "../data/defaults.js"
 import { getClientId } from "../utils/format.js";
 import { isLive } from "../utils/callState.js";
 
+let callPricesRequest = null;
+
+function loadCallPrices() {
+  callPricesRequest ||= fetch("/call-prices.json")
+    .then(response => (response.ok ? response.json() : null))
+    .then(data => (Array.isArray(data?.groups) ? data.groups : null))
+    .catch(() => null);
+  return callPricesRequest;
+}
+
 export function useAppData({ showToast, t }) {
   const [config, setConfig] = useState(defaultConfig);
   const [auth, setAuth] = useState(defaultAuth);
@@ -44,7 +54,12 @@ export function useAppData({ showToast, t }) {
 
   const loadConfig = useCallback(async () => {
     const nextConfig = await apiClient.config();
-    setConfig(current => ({ ...current, ...nextConfig }));
+    setConfig(current => ({ ...current, ...nextConfig, callPrices: current?.fullCallPrices || nextConfig.callPrices }));
+    // Every destination dearer than the base price, by Twilio's own rates: a larger list, loaded once and kept over
+    // later config loads. Until it arrives (or if it fails), the config's shorter list of dearer countries is used.
+    loadCallPrices().then(prices => {
+      if (prices) setConfig(current => ({ ...current, callPrices: prices, fullCallPrices: prices }));
+    });
     return nextConfig;
   }, []);
 

@@ -1,8 +1,9 @@
 namespace CallForMe.Api.Services;
 
 // What a minute of calling costs the user, in credits (1 credit = 1 USD).
-// Most destinations cost the base price. Calls to the former USSR countries are several times dearer for us,
-// so there the price is twice our own cost per minute (a 50% margin), rounded up to 0.05.
+// Most destinations cost the base price. Where Twilio's own rate for the number (TwilioPriceTable, read from Twilio
+// once a day) makes a minute dearer for us, the price is twice our cost per minute (a 50% margin), rounded up to 0.05.
+// Until that table is read, the former USSR countries, the dearest destinations we call, are priced from a built-in list.
 public static class CallPricing
 {
     public const decimal CreditsPerMinuteUsd = 0.35m;
@@ -18,9 +19,13 @@ public static class CallPricing
     {
         public decimal CostPerMinute => TwilioRatePerMinute + ConversationRelayRatePerMinute + AiRatePerMinute;
 
-        public decimal CreditsPerMinute =>
-            Math.Max(CreditsPerMinuteUsd, Math.Ceiling(CostPerMinute * Markup / RoundTo) * RoundTo);
+        public decimal CreditsPerMinute => FromTwilioRate(TwilioRatePerMinute);
     }
+
+    /// <summary>The price per minute for a destination Twilio charges this much a minute for: at least the base price.</summary>
+    public static decimal FromTwilioRate(decimal twilioRatePerMinute) =>
+        Math.Max(CreditsPerMinuteUsd,
+            Math.Ceiling((twilioRatePerMinute + ConversationRelayRatePerMinute + AiRatePerMinute) * Markup / RoundTo) * RoundTo);
 
     // Twilio's highest outbound rate for each country (mobile or landline), from twilio.com/voice/pricing, December 2026.
     // Kazakhstan shares +7 with Russia: its numbers start with +76 and +77.
@@ -56,8 +61,13 @@ public static class CallPricing
     }
 
     /// <summary>Credits per minute for a call to this number.</summary>
-    public static decimal PerMinuteFor(string? phoneNumber) =>
-        SurchargedDestination(phoneNumber)?.CreditsPerMinute ?? CreditsPerMinuteUsd;
+    public static decimal PerMinuteFor(string? phoneNumber) => PerMinuteFor(phoneNumber, TwilioPriceTable.Current);
+
+    /// <summary>Credits per minute for a call to this number, by this table of Twilio's prices (null: the built-in list).</summary>
+    public static decimal PerMinuteFor(string? phoneNumber, TwilioPriceSnapshot? prices) =>
+        prices?.For(phoneNumber) is { } rate
+            ? FromTwilioRate(rate.TwilioRatePerMinute)
+            : SurchargedDestination(phoneNumber)?.CreditsPerMinute ?? CreditsPerMinuteUsd;
 
     /// <summary>
     /// What an answered call of this length costs: per second, rounded up to the cent. Minutes are still taken

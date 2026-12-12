@@ -19,7 +19,7 @@ const facts = [
   `Call languages: ${callLanguagesText.en}.`,
   "Ways to use it: the web app at https://callforme.xyz/, a Telegram bot, and a remote MCP connector for Claude, ChatGPT and other AI assistants at https://callforme.xyz/mcp (sign-in with OAuth).",
   "Free to try: a new account that signs in with Google, Facebook or Telegram gets its first call free, up to 3 minutes, to a real number.",
-  "Price: prepaid credits (1 credit is about 1 USD), from 0.35 credits per minute depending on the country called, counted by the second. A call nobody answers, or to a busy line, is free.",
+  "Price: prepaid credits (1 credit is about 1 USD), from 0.35 credits per minute, more to a few countries, mobile networks and special numbers (the price for a number is shown before the call), counted by the second. A call nobody answers, or to a busy line, is free.",
   "Honesty on the line: every call opens with the assistant saying that it is an AI calling on behalf of a user. Audio of real calls is not recorded; the text transcript stays in the user's account.",
   "Limits: a call lasts at most 40 minutes, the assistant waits on hold for at most 25 minutes, and it never says PINs, passwords or SMS codes aloud (the user enters them by a link). It is not for emergencies: call 112 yourself.",
   "CallForMe (callforme.xyz) is not the same service as callforme.tel.",

@@ -50,7 +50,7 @@ const steps = [
   ["Mitlesen oder laufen lassen", "Sie lesen das Gespräch live mit. Wählen Sie eine vorgeschlagene Antwort, tippen Sie selbst etwas ein, oder lassen Sie die KI im Autopilot selbst antworten. Fragt die andere Seite etwas, das Ihre Aufgabe nicht abdeckt, erscheint die Frage auf Ihrem Bildschirm. Nach dem Anruf bekommen Sie eine kurze Zusammenfassung."]
 ];
 
-const price = "Ein Anruf zu einer deutschen oder österreichischen Nummer, Festnetz oder Handy, kostet 0,35 Credits pro Minute und wird sekundengenau abgerechnet (1 Credit entspricht etwa 1 US-Dollar). Ein Anruf von 10 Minuten kostet also 3,50 Credits. Die App zeigt Ihnen die Preise in Euro, und Sie bezahlen in Euro per Karte, Apple Pay oder Google Pay. Hebt niemand ab oder ist besetzt, kostet der Anruf nichts. Zeit in der Warteschleife zählt als Gesprächszeit.";
+const price = "Ein Anruf zu den meisten deutschen und österreichischen Nummern, Festnetz wie Handy, kostet 0,35 Credits pro Minute und wird sekundengenau abgerechnet (1 Credit entspricht etwa 1 US-Dollar). Ein Anruf von 10 Minuten kostet also 3,50 Credits. Einige Mobilfunknetze und Sondernummern sind teurer; die App zeigt Ihnen den Preis für die Nummer vor dem Anruf. Die App zeigt Ihnen die Preise in Euro, und Sie bezahlen in Euro per Karte, Apple Pay oder Google Pay. Hebt niemand ab oder ist besetzt, kostet der Anruf nichts. Zeit in der Warteschleife zählt als Gesprächszeit.";
 
 // Section titles and texts for the German task pages (the same keys as usUi in us.js).
 export const deSetUi = {
@@ -96,7 +96,7 @@ export const deHome = {
     ["Ist das ein echter Anruf?", "Ja. CallForMe wählt eine normale Telefonnummer, im Festnetz oder auf dem Handy."],
     ["Wird das Gespräch aufgezeichnet?", "Nein. Der Ton echter Anrufe wird nicht aufgezeichnet. Das Gesprächsprotokoll als Text und die Zusammenfassung bleiben in Ihrem Anrufverlauf."],
     ["Gibt es die App auf Deutsch?", "Ja. Über die Links auf dieser Seite öffnet sich die App auf Deutsch; die Sprache lässt sich auch in der App umstellen."],
-    ["Was kostet ein Anruf?", `${deUi.freeCall} Danach kostet eine Minute zu einer deutschen oder österreichischen Nummer 0,35 Credits, sekundengenau abgerechnet. Hebt niemand ab oder ist besetzt, kostet der Anruf nichts.`]
+    ["Was kostet ein Anruf?", `${deUi.freeCall} Danach kostet eine Minute zu den meisten deutschen und österreichischen Nummern 0,35 Credits, sekundengenau abgerechnet; einige Mobilfunknetze und Sondernummern sind teurer. Hebt niemand ab oder ist besetzt, kostet der Anruf nichts.`]
   ]
 };
 

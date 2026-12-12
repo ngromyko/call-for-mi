@@ -47,7 +47,7 @@ export function pricierDestination(config, phoneNumber, home) {
 }
 
 // The base price per minute, or, given a phone number, the price for that destination
-// (calls to the former USSR countries cost more; the server sends their prices in config.callPrices).
+// (dearer destinations, by Twilio's rates for them, come from /call-prices.json into config.callPrices).
 export function callPrice(config, phoneNumber, home) {
   const base = Number.isFinite(Number(config?.callPricePerMinute)) ? Number(config.callPricePerMinute) : 0.35;
   const normalized = normalizeNumber(phoneNumber, home || undefined);

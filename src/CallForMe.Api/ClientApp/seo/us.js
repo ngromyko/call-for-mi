@@ -36,7 +36,7 @@ export const usUi = {
   ],
   assistants: ["You can also start the call from Claude or ChatGPT with the CallForMe connector.", "/docs/mcp/", "How to connect it"],
   priceTitle: "What it costs",
-  price: "A call to a US or Canadian number costs 0.35 credits per minute (1 credit is about $1), counted by the second. A 10-minute call costs about $3.50. A call nobody answers, or to a busy line, is free. Time on hold counts as call time. Pay by card, Apple Pay or Google Pay.",
+  price: "A call to a US number, and to most Canadian numbers, costs 0.35 credits per minute (1 credit is about $1), counted by the second. A 10-minute call costs about $3.50. The app shows the price for the number before you call. A call nobody answers, or to a busy line, is free. Time on hold counts as call time. Pay by card, Apple Pay or Google Pay.",
   ctaTitle: "Hand off your next phone call",
   ctaText: "Open the app, tap “New call”, enter the number with +1 and write what you need in plain English."
 };

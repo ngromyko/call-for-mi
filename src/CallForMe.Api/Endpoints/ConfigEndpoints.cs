@@ -18,6 +18,19 @@ public static class ConfigEndpoints
     public static void MapConfigEndpoints(this WebApplication app)
     {
         // Rates from USD for showing prices in the visitor's currency. Public and the same for everyone.
+        // The price per minute of every destination that costs more than the base price, for the app to show the price
+        // of a typed number. Outside /api: it holds nothing about the visitor, so it is compressed and cached.
+        app.MapGet("/call-prices.json", (HttpContext context) =>
+        {
+            var groups = TwilioPriceTable.Current?.Groups
+                ?? CallPricing.Surcharged
+                    .GroupBy(item => item.CreditsPerMinute)
+                    .Select(group => new CallPriceGroup(group.Key, group.SelectMany(item => item.Prefixes).ToArray()))
+                    .ToList();
+            context.Response.Headers.CacheControl = "public, max-age=3600";
+            return Results.Ok(new { basePerMinute = CallPricing.CreditsPerMinuteUsd, groups });
+        });
+
         app.MapGet("/api/fx", async (FxRates fx, CancellationToken ct) =>
         {
             var (rates, asOf) = await fx.GetAsync(ct);

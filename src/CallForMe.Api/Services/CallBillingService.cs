@@ -117,6 +117,13 @@ public sealed class CallBillingService
         public static DestinationPricing FromPhoneNumber(string phoneNumber, bool fromEea)
         {
             var normalized = phoneNumber.Replace(" ", "", StringComparison.Ordinal);
+            if (TwilioPriceTable.Current?.For(normalized) is { } rate)
+            {
+                var perMinute = CallPricing.FromTwilioRate(rate.TwilioRatePerMinute);
+                return new(rate.Country, perMinute > CallPricing.CreditsPerMinuteUsd ? "surcharged" : "standard", perMinute,
+                    rate.TwilioRatePerMinute, ConversationRelayRate, AiEstimatedRate);
+            }
+
             if (CallPricing.SurchargedDestination(normalized) is { } surcharged)
             {
                 return new(surcharged.Country, "surcharged", surcharged.CreditsPerMinute, surcharged.TwilioRatePerMinute, ConversationRelayRate, AiEstimatedRate);

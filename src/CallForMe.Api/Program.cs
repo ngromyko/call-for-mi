@@ -136,6 +136,8 @@ builder.Services.AddHttpClient<TonApiClient>();
 builder.Services.AddHttpClient(nameof(TonPriceClient));
 builder.Services.AddHttpClient(nameof(FxRates));
 builder.Services.AddSingleton<FxRates>();
+builder.Services.AddHttpClient(nameof(TwilioPriceTable));
+builder.Services.AddHostedService<TwilioPriceTable>();
 builder.Services.AddRequestLimits();
 builder.Services.AddSingleton<TonPriceClient>();
 builder.Services.AddHttpClient<StripeCheckoutClient>();

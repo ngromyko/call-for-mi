@@ -18,7 +18,7 @@ export const marketsLang = "en";
 
 export const marketsUi = {
   sectionTitle: "Calls in the UK, Canada, Australia and Ireland",
-  sectionLead: "CallForMe calls numbers in the UK, Canada, Australia and Ireland in English, for the calls you would rather not make yourself: the GP, the council, a phone or energy provider, a government line, a tradie. A minute costs 0.35 credits (about US$0.35).",
+  sectionLead: "CallForMe calls numbers in the UK, Canada, Australia and Ireland in English, for the calls you would rather not make yourself: the GP, the council, a phone or energy provider, a government line, a tradie. A minute costs from 0.35 credits (about US$0.35).",
   otherCountriesTitle: "Other countries"
 };
 
@@ -48,28 +48,28 @@ const ukUi = countryUi({
   example: "+44 20 7946 0123",
   otherTitle: "More calls in the UK",
   ctaPrefix: "+44",
-  price: "A call to a UK number, landline or mobile, costs 0.35 credits per minute, counted by the second (a credit is about US$1), so a 10-minute call costs 3.50 credits. In the UK the app shows prices in pounds, and you can pay in pounds by card, Apple Pay or Google Pay. A call nobody answers, or to an engaged line, is free. Time in a queue counts as call time."
+  price: "Most UK landline and mobile numbers cost 0.35 credits per minute, counted by the second (a credit is about US$1), so a 10-minute call costs 3.50 credits. A few mobile networks and service numbers, such as 0870, cost more; the app shows the price for the number before you call. In the UK the app shows prices in pounds, and you can pay in pounds by card, Apple Pay or Google Pay. A call nobody answers, or to an engaged line, is free. Time in a queue counts as call time."
 });
 
 const canadaUi = countryUi({
   example: "+1 416 555 0143",
   otherTitle: "More calls in Canada",
   ctaPrefix: "+1",
-  price: "A call to a Canadian number costs 0.35 credits per minute, counted by the second. A credit is about US$1, so a 10-minute call costs about US$3.50; in Canada the app shows prices in Canadian dollars. A call nobody answers, or to a busy line, is free. Time on hold counts as call time. Pay by card, Apple Pay or Google Pay."
+  price: "Most Canadian numbers cost 0.35 credits per minute, counted by the second. A few mobile networks and special numbers cost more; the app shows the price for the number before you call. A credit is about US$1, so a 10-minute call costs about US$3.50; in Canada the app shows prices in Canadian dollars. A call nobody answers, or to a busy line, is free. Time on hold counts as call time. Pay by card, Apple Pay or Google Pay."
 });
 
 const australiaUi = countryUi({
   example: "+61 2 5550 1234",
   otherTitle: "More calls in Australia",
   ctaPrefix: "+61",
-  price: "A call to an Australian number, landline or mobile, costs 0.35 credits per minute, counted by the second. A credit is about US$1, so a 10-minute call costs about US$3.50; in Australia the app shows prices in Australian dollars. A call nobody answers, or to a busy line, is free. Time on hold counts as call time. Pay by card, Apple Pay or Google Pay."
+  price: "Most Australian landline and mobile numbers cost 0.35 credits per minute, counted by the second. A few mobile networks and special numbers cost more; the app shows the price for the number before you call. A credit is about US$1, so a 10-minute call costs about US$3.50; in Australia the app shows prices in Australian dollars. A call nobody answers, or to a busy line, is free. Time on hold counts as call time. Pay by card, Apple Pay or Google Pay."
 });
 
 const irelandUi = countryUi({
   example: "+353 20 910 1234",
   otherTitle: "More calls in Ireland",
   ctaPrefix: "+353",
-  price: "A call to an Irish number, landline or mobile, costs 0.35 credits per minute, counted by the second (a credit is about US$1), so a 10-minute call costs 3.50 credits. In Ireland the app shows prices in euros, and you can pay in euros by card, Apple Pay or Google Pay. A call nobody answers, or to a busy line, is free. Time on hold counts as call time."
+  price: "Most Irish landline and mobile numbers cost 0.35 credits per minute, counted by the second (a credit is about US$1), so a 10-minute call costs 3.50 credits. A few mobile networks and special numbers cost more; the app shows the price for the number before you call. In Ireland the app shows prices in euros, and you can pay in euros by card, Apple Pay or Google Pay. A call nobody answers, or to a busy line, is free. Time on hold counts as call time."
 });
 
 const summaryNote = "A short summary and the full transcript are saved in your call history. For this call the summary would read like this:";
@@ -627,7 +627,7 @@ export const marketPages = {
 // A line of `onCall` may carry a third item: its English translation, as the app shows it under the line.
 export const abroadUi = {
   sectionTitle: "Calls in Dutch, Swedish, Danish and Norwegian",
-  sectionLead: "Living in the Netherlands, Sweden, Denmark or Norway and the call has to be in the local language? Write the task in English; the AI speaks Dutch, Swedish, Danish or Norwegian on the call, and you follow a translated transcript. A minute costs 0.35 credits (about US$0.35)."
+  sectionLead: "Living in the Netherlands, Sweden, Denmark or Norway and the call has to be in the local language? Write the task in English; the AI speaks Dutch, Swedish, Danish or Norwegian on the call, and you follow a translated transcript. A minute costs from 0.35 credits (about US$0.35)."
 };
 
 function abroadUiFor({ example, ctaPrefix, country, place, money, otherTitle }) {
@@ -636,7 +636,7 @@ function abroadUiFor({ example, ctaPrefix, country, place, money, otherTitle }) 
       example,
       ctaPrefix,
       otherTitle,
-      price: `A call to a ${country} number, landline or mobile, costs 0.35 credits per minute, counted by the second (a credit is about US$1), so a 10-minute call costs 3.50 credits. In ${place} the app shows prices in ${money}, and you can pay in ${money} by card, Apple Pay or Google Pay. A call nobody answers, or to a busy line, is free. Time on hold counts as call time.`
+      price: `Most ${country} landline and mobile numbers cost 0.35 credits per minute, counted by the second (a credit is about US$1), so a 10-minute call costs 3.50 credits. A few mobile networks and special numbers cost more; the app shows the price for the number before you call. In ${place} the app shows prices in ${money}, and you can pay in ${money} by card, Apple Pay or Google Pay. A call nobody answers, or to a busy line, is free. Time on hold counts as call time.`
     }),
     ctaText: `Open the app, tap “New call”, enter the number with ${ctaPrefix} and write what you need in English. The AI holds the call in ${country}.`
   };
