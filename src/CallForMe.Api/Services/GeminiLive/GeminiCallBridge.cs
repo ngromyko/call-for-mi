@@ -960,7 +960,17 @@ public sealed class GeminiCallBridge : IAsyncDisposable
                 _assistantLine.Append(said);
             }
 
-            if (message.Interrupted)
+            if (message.Interrupted && _hangupRequested)
+            {
+                // The call is ending: what the assistant still says is its goodbye or the message it leaves, and
+                // what interrupts it is a voicemail beep or a "bye" said over it. A voicemail message was cut at its
+                // second word this way and the line closed at once. All that came is played, then the call ends.
+                Trace.Add(now, "assistant: spoken over while the call is ending; what came is played to the end");
+                FlushAssistantLine(interrupted: false);
+                _generating = false;
+                await SendHangupMarkIfDueAsync();
+            }
+            else if (message.Interrupted)
             {
                 // The other side talked over the assistant: drop the rest of what Twilio still has queued, unless
                 // keypad tones are among it.

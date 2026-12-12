@@ -945,6 +945,30 @@ public class GeminiCallBridgeTests
     }
 
     [Fact]
+    public async Task A_voicemail_message_spoken_over_by_the_beep_is_played_to_the_end()
+    {
+        await using var harness = await Harness.StartAsync();
+        // Three seconds of message, and end_call with it, as the model does.
+        await harness.Bridge.HandleAsync(new GeminiServerMessage
+        {
+            Audio = [Pcm16.ToBytes(new short[24000 * 3])],
+            OutputTranscription = "Dzień dobry, asystent AI w imieniu doktora Kowalskiego, w sprawie oferty."
+        });
+        await harness.Bridge.HandleAsync(new GeminiServerMessage
+        {
+            FunctionCalls = [new GeminiFunctionCall("c4", GeminiCallTools.EndCall, new Dictionary<string, string> { ["reason"] = "voicemail" })]
+        });
+        await harness.Bridge.HandleAsync(new GeminiServerMessage { Interrupted = true });
+
+        // Nothing queued is dropped, the line is not marked as cut, and the call ends once it has all been played.
+        Assert.DoesNotContain("clear", harness.Phone.Events);
+        Assert.Contains("mark:hangup", harness.Phone.Events);
+        Assert.Contains("played to the end", harness.Bridge.Trace.ToString());
+        Assert.DoesNotContain(Notes(harness), note => note.Contains("talked over"));
+        Assert.False(harness.Journal.Interrupted);
+    }
+
+    [Fact]
     public async Task End_call_hangs_up_after_the_goodbye_has_been_played()
     {
         await using var harness = await Harness.StartAsync();
