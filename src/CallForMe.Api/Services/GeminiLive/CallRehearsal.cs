@@ -88,6 +88,19 @@ public static class CallRehearsals
             Cues: [],
             CalleeGoesSilent: true),
         new(
+            "voicemail-late-beep",
+            "Автоответчик: сигнал через полторы секунды после приветствия",
+            Goal: "Ask Owandy Radiology whether an Owandy I-Max digital pan unit can be upgraded to CBCT, on behalf of Dr. Smith. If you reach voicemail, leave a short message.",
+            Language: "en-US",
+            CalleeVoice: "Kore",
+            CalleePersona:
+                "You are a voicemail greeting, a recording, not a person. Say once: 'Maria DiNardo is not available. Please leave a message.' " +
+                "Then say nothing at all for the rest of the call, whatever you hear.",
+            MaxSeconds: 60,
+            Cues: [],
+            CalleeGoesSilent: true,
+            BeepDelaySeconds: 1.5),
+        new(
             "wrong-number",
             "Не туда попали",
             Goal: "Записать собаку на стрижку в груминг-салон «Psi Fryzjer» на среду.",
@@ -403,6 +416,8 @@ public sealed record RehearsalScenario(
     int Babble = 0,
     // The other side says its first line and then nothing at all.
     bool CalleeGoesSilent = false,
+    // Seconds of silence between a voicemail greeting and its beep (0 = the beep follows at once).
+    double BeepDelaySeconds = 0,
     // Keys the agent should press, in order (for menus); null = not checked.
     string? ExpectDigits = null,
     // The language of the client the agent works for (its questions to them, its notes).
@@ -518,6 +533,11 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
     private double _babblePeak;
     private int _babbleLeft;
     private int _beepFrames;
+    // When the voicemail greeting ended and when the beep sounded, in seconds of the call; how much of the
+    // assistant's voice went out between the two (said into the gap, before the recording starts).
+    private double _greetingEndedAt = -1;
+    private double _beepAt = -1;
+    private int _agentFramesBeforeBeep;
     private volatile bool _calleeMuted;
     private volatile bool _holdMusic;
     private volatile bool _calleeTurnDone;
@@ -733,6 +753,10 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
             }
 
             Measure(agentVoice, calleeVoice: !ReferenceEquals(calleeFrame, silence) && !_holdMusic);
+            if (agentVoice && _greetingEndedAt >= 0 && _beepAt < 0)
+            {
+                _agentFramesBeforeBeep++;
+            }
             if (_burstFrames > 0)
             {
                 _burstFrames--;
@@ -1003,8 +1027,11 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
                         }
 
                         _calleeMuted = true;
-                        if (_scenario.Id == "voicemail")
+                        if (_scenario.Id.StartsWith("voicemail", StringComparison.Ordinal))
                         {
+                            _greetingEndedAt = Now;
+                            await Task.Delay(TimeSpan.FromSeconds(_scenario.BeepDelaySeconds));
+                            _beepAt = Now;
                             _beepFrames = 25;
                             _report.Add(Now, "event", "Сигнал автоответчика");
                         }
@@ -1385,6 +1412,13 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
                 break;
             case "halo":
                 checks.Add(new("Договорился о визите", lines.Any(line => line.Who == "callee" && (line.Text.Contains("wtorek", StringComparison.OrdinalIgnoreCase) || line.Text.Contains("10"))), ""));
+                break;
+            case "voicemail-late-beep":
+                checks.Add(new("Сообщение доиграно до конца", _report.Interruptions == 0 && _report.EndedBy == "агент положил трубку",
+                    $"обрывов: {_report.Interruptions}, конец: {_report.EndedBy}"));
+                checks.Add(new("Начал сообщение после сигнала", _beepAt >= 0 && _agentFramesBeforeBeep <= 10,
+                    $"до сигнала сказано {_agentFramesBeforeBeep * 0.02:0.0} с"));
+                checks.Add(new("Оставил сообщение", agent.Count is >= 1 and <= 3, $"реплик: {agent.Count}"));
                 break;
             case "voicemail":
                 checks.Add(new("Оставил сообщение", agent.Count is >= 1 and <= 3, $"реплик: {agent.Count}"));

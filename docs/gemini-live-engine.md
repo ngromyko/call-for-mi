@@ -263,10 +263,11 @@ was waiting whether they could hear it, and in a rehearsal it kept promising "on
 
 ### Rehearsals
 
-`CallRehearsal` has 22 scenarios; seven are there to break the engine: `echo` (the line returns the assistant's voice),
+`CallRehearsal` has 23 scenarios; eight are there to break the engine: `echo` (the line returns the assistant's voice),
 `noise-bursts` (clicks over its speech), `cant-hear`, `screening` ("who is this? a robot?"), `interrupt-hard`
-(every reply talked over), `pause-mid` (the other side gone for 12 s) and `hesitant` (pauses in the middle of every
-sentence). Each report now measures, frame by frame,
+(every reply talked over), `pause-mid` (the other side gone for 12 s), `hesitant` (pauses in the middle of every
+sentence) and `voicemail-late-beep` (the beep comes 1.5 s after the greeting; the model has so far always started its
+message in that gap, 0.5 to 0.8 s before the beep, and the beep never cut it off). Each report now measures, frame by frame,
 the longest silence on the line, how long both sides spoke at once, the assistant's longest stretch of speech and how
 often the other side had to speak again because no reply came. `tests/CallForMe.Tests/LiveRehearsalProbe.cs` runs
 them against the real API without a server (`CALLFORME_GEMINI_KEY`, `CALLFORME_REHEARSALS`, `CALLFORME_REHEARSAL_RUNS`)
