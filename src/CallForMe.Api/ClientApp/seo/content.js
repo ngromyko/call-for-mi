@@ -10,7 +10,7 @@ export const languages = ["ru", "uk", "en"];
 // landing prerendered into #root for crawlers.
 export const homePaths = { ru: "/", uk: "/uk/", en: "/en/" };
 
-export const useCaseSlugs = ["doctor-appointment", "government-office", "bank", "delivery", "landlord"];
+export const useCaseSlugs = ["doctor-appointment", "government-office", "bank", "delivery", "landlord", "utilities", "school"];
 
 export function pagePath(lang, slug) {
   return slug ? `/${lang}/${slug}/` : homePaths[lang];
@@ -758,6 +758,223 @@ export const useCases = {
         ["Can I call about a flat listing?", "Yes. Describe what you want to know (price, deposit, when you can view it) and the AI asks these questions in Polish."],
         ["Will what we agreed be saved?", "Yes, the transcript with translation and a short summary are saved in your account's call history."],
         ["What if the landlord wants to talk to me directly?", "The AI passes on their words with a translation, and you decide what to answer — with a suggested reply or your own text."]
+      ]
+    }
+  },
+  utilities: {
+    ru: {
+      linkText: "Позвонить оператору, интернет-провайдеру или поставщику электричества",
+      short: "Не работает интернет, вопрос по счёту, расторжение договора, тариф.",
+      title: "Позвонить оператору или интернет-провайдеру в Польше на польском — CallForMe",
+      description: "Не работает интернет или пришёл непонятный счёт, а на горячей линии говорят только по-польски? ИИ позвонит за вас, пройдёт голосовое меню, переведёт ответы на русский и сохранит итог.",
+      h1: "Позвонить оператору связи, интернет-провайдеру или поставщику электричества на польском",
+      lead: "На горячей линии (infolinia) оператора, интернет-провайдера или поставщика электричества сначала нужно пройти голосовое меню, потом дождаться консультанта и объяснить проблему по-польски. CallForMe сделает это за вас и покажет перевод ответов.",
+      tasks: [
+        "Сообщить, что не работает интернет или связь (awaria), и договориться о визите техника.",
+        "Уточнить сумму счёта (faktura) и срок оплаты.",
+        "Спросить, как расторгнуть договор (wypowiedzenie umowy) и какой срок предупреждения.",
+        "Узнать условия тарифа (abonament) или переноса услуги на новый адрес.",
+        "Спросить, как передать показания счётчика (stan licznika)."
+      ],
+      example: "Позвони интернет-провайдеру и скажи, что со вчерашнего вечера нет интернета. Адрес: (ваш адрес). Спроси, когда может прийти техник, — мне удобно в будни после 17:00.",
+      glossary: [
+        ["infolinia", "горячая линия"],
+        ["awaria", "неисправность, авария"],
+        ["faktura / rachunek", "счёт"],
+        ["umowa", "договор"],
+        ["wypowiedzenie umowy", "расторжение договора"],
+        ["abonament", "абонентская плата, тариф"],
+        ["stan licznika", "показания счётчика"]
+      ],
+      limits: [
+        "Консультант обычно проверяет, кто звонит: спрашивает номер клиента, адрес или PESEL. Напишите в задаче только то, что готовы сообщить.",
+        "Пароли и PIN-коды ассистент вслух не произносит. Если линия просит код, вы получаете ссылку и вводите его сами.",
+        "Чтобы расторгнуть договор, часто нужно письменное заявление. По телефону можно узнать, как и куда его подать.",
+        "На горячих линиях бывает очередь. Ассистент ждёт на линии не дольше 25 минут, и это время оплачивается как звонок."
+      ],
+      faq: [
+        ["Пройдёт ли ИИ голосовое меню?", "Да. Ассистент слушает меню, выбирает нужный пункт и ждёт консультанта."],
+        ["Что если консультант попросит данные, которых нет в задаче?", "ИИ покажет вам вопрос с переводом. Вы отвечаете своим текстом, и ассистент произносит ответ по-польски."],
+        ["Можно ли позвонить оператору в Германии или Чехии?", "Да, если на линии говорят на поддерживаемом языке, например на немецком или чешском."]
+      ]
+    },
+    uk: {
+      linkText: "Зателефонувати оператору, інтернет-провайдеру чи постачальнику електроенергії",
+      short: "Не працює інтернет, питання щодо рахунку, розірвання договору, тариф.",
+      title: "Зателефонувати оператору чи інтернет-провайдеру в Польщі польською — CallForMe",
+      description: "Не працює інтернет чи прийшов незрозумілий рахунок, а на гарячій лінії говорять лише польською? ШІ зателефонує за вас, пройде голосове меню, перекладе відповіді українською й збереже підсумок.",
+      h1: "Зателефонувати оператору зв'язку, інтернет-провайдеру чи постачальнику електроенергії польською",
+      lead: "На гарячій лінії (infolinia) оператора, інтернет-провайдера чи постачальника електроенергії спершу треба пройти голосове меню, потім дочекатися консультанта й пояснити проблему польською. CallForMe зробить це за вас і покаже переклад відповідей.",
+      tasks: [
+        "Повідомити, що не працює інтернет чи зв'язок (awaria), і домовитися про візит техніка.",
+        "Уточнити суму рахунку (faktura) і термін оплати.",
+        "Запитати, як розірвати договір (wypowiedzenie umowy) і який термін попередження.",
+        "Дізнатися умови тарифу (abonament) чи перенесення послуги на нову адресу.",
+        "Запитати, як передати показники лічильника (stan licznika)."
+      ],
+      example: "Зателефонуй інтернет-провайдеру й скажи, що з учорашнього вечора немає інтернету. Адреса: (ваша адреса). Запитай, коли може прийти технік, — мені зручно в будні після 17:00.",
+      glossary: [
+        ["infolinia", "гаряча лінія"],
+        ["awaria", "несправність, аварія"],
+        ["faktura / rachunek", "рахунок"],
+        ["umowa", "договір"],
+        ["wypowiedzenie umowy", "розірвання договору"],
+        ["abonament", "абонентська плата, тариф"],
+        ["stan licznika", "показники лічильника"]
+      ],
+      limits: [
+        "Консультант зазвичай перевіряє, хто телефонує: питає номер клієнта, адресу чи PESEL. Напишіть у завданні лише те, що готові повідомити.",
+        "Паролі та PIN-коди асистент уголос не промовляє. Якщо лінія просить код, ви отримуєте посилання й вводите його самі.",
+        "Щоб розірвати договір, часто потрібна письмова заява. Телефоном можна дізнатися, як і куди її подати.",
+        "На гарячих лініях буває черга. Асистент чекає на лінії не довше 25 хвилин, і цей час оплачується як дзвінок."
+      ],
+      faq: [
+        ["Чи пройде ШІ голосове меню?", "Так. Асистент слухає меню, обирає потрібний пункт і чекає консультанта."],
+        ["Що, якщо консультант попросить дані, яких немає в завданні?", "ШІ покаже вам запитання з перекладом. Ви відповідаєте своїм текстом, і асистент промовляє відповідь польською."],
+        ["Чи можна зателефонувати оператору в Німеччині чи Чехії?", "Так, якщо на лінії говорять підтримуваною мовою, наприклад німецькою чи чеською."]
+      ]
+    },
+    en: {
+      linkText: "Call a mobile operator, internet provider or electricity supplier",
+      short: "Internet down, a question about a bill, ending a contract, a tariff.",
+      title: "Call a mobile operator or internet provider in Poland in Polish — CallForMe",
+      description: "Internet down or a bill you don't understand, and the hotline only speaks Polish? The AI calls for you, gets through the phone menu, translates the answers into English and saves a summary.",
+      h1: "Call a mobile operator, internet provider or electricity supplier in Polish",
+      lead: "On the hotline (infolinia) of an operator, internet provider or electricity supplier you first get through a phone menu, then wait for an agent and explain the problem in Polish. CallForMe does that for you and shows you the translated answers.",
+      tasks: [
+        "Report that the internet or the line is down (awaria) and arrange a technician's visit.",
+        "Check the amount of a bill (faktura) and its due date.",
+        "Ask how to end the contract (wypowiedzenie umowy) and what the notice period is.",
+        "Ask about a tariff (abonament) or moving the service to a new address.",
+        "Ask how to send a meter reading (stan licznika)."
+      ],
+      example: "Call my internet provider and say there has been no internet since yesterday evening. Address: (your address). Ask when a technician can come — weekdays after 5 pm work for me.",
+      glossary: [
+        ["infolinia", "hotline"],
+        ["awaria", "fault, outage"],
+        ["faktura / rachunek", "bill, invoice"],
+        ["umowa", "contract"],
+        ["wypowiedzenie umowy", "ending the contract"],
+        ["abonament", "subscription, tariff"],
+        ["stan licznika", "meter reading"]
+      ],
+      limits: [
+        "The agent usually checks who is calling: a customer number, an address or a PESEL. Put into the task only what you are ready to share.",
+        "The assistant never says passwords or PINs aloud. When the line asks for a code, you get a link and enter it yourself.",
+        "Ending a contract often needs a written notice. By phone you can find out how and where to send it.",
+        "Hotlines can have queues. The assistant waits on hold for at most 25 minutes, and that time is paid as call time."
+      ],
+      faq: [
+        ["Can the AI get through a phone menu?", "Yes. The assistant listens to the menu, picks the right option and waits for an agent."],
+        ["What if the agent asks for details that are not in the task?", "The AI shows you the question with a translation. You answer in your own words and the assistant says it in Polish."],
+        ["Can I call an operator in Germany or Czechia?", "Yes, if the line speaks a supported language such as German or Czech."]
+      ]
+    }
+  },
+  school: {
+    ru: {
+      linkText: "Позвонить в школу или детский сад",
+      short: "Ребёнок заболел, запись в школу или сад, встреча с учителем.",
+      title: "Позвонить в школу или детский сад в Польше на польском — CallForMe",
+      description: "Нужно предупредить школу, что ребёнок заболел, или узнать о записи в детский сад, а вы не говорите по-польски? ИИ позвонит в секретариат, переведёт ответ на русский и сохранит итог.",
+      h1: "Позвонить в школу или детский сад на польском",
+      lead: "В школе и детском саду (przedszkole) на звонки отвечает секретариат, и говорить там приходится по-польски. CallForMe позвонит за вас, передаст вашу просьбу и покажет перевод ответа.",
+      tasks: [
+        "Предупредить, что ребёнок заболел и не придёт (nieobecność).",
+        "Узнать о записи в школу или сад (rekrutacja): какие нужны документы, какие сроки, есть ли места.",
+        "Договориться о встрече с классным руководителем (wychowawca).",
+        "Спросить о продлёнке (świetlica), обедах (obiady) и кружках.",
+        "Уточнить дату родительского собрания (zebranie rodziców)."
+      ],
+      example: "Позвони в секретариат школы и скажи, что (имя и фамилия ребёнка) из класса 3B заболел и не придёт до пятницы. Звоню от имени мамы, (ваше имя). Спроси, нужно ли потом принести справку.",
+      glossary: [
+        ["sekretariat", "секретариат, канцелярия"],
+        ["przedszkole", "детский сад"],
+        ["szkoła podstawowa", "начальная школа (классы 1–8)"],
+        ["wychowawca", "классный руководитель"],
+        ["nieobecność", "отсутствие, пропуск"],
+        ["rekrutacja", "набор, запись"],
+        ["świetlica", "продлёнка"]
+      ],
+      limits: [
+        "Школа может не обсуждать ребёнка по телефону с посторонним. Ассистент говорит, что он ИИ и звонит по вашему поручению, а дальше решает школа.",
+        "Во многих школах пропуски отмечают через электронный журнал. По телефону можно предупредить секретариат и спросить, что нужно сделать ещё.",
+        "Напишите в задаче имя ребёнка и класс, иначе секретариат не поймёт, о ком речь."
+      ],
+      faq: [
+        ["Как школа узнает, от чьего имени звонок?", "Напишите в задаче своё имя и кем вы приходитесь ребёнку. Ассистент скажет, что он ИИ и звонит по вашему поручению."],
+        ["Что я получу после звонка?", "Расшифровку с переводом и короткий итог: что ответили и что делать дальше. Они сохраняются в истории звонков."],
+        ["Можно ли позвонить в детский сад в Германии?", "Да, если там говорят на поддерживаемом языке, например на немецком."]
+      ]
+    },
+    uk: {
+      linkText: "Зателефонувати в школу чи дитячий садок",
+      short: "Дитина захворіла, запис до школи чи садка, зустріч з учителем.",
+      title: "Зателефонувати в школу чи дитячий садок у Польщі польською — CallForMe",
+      description: "Треба попередити школу, що дитина захворіла, чи дізнатися про запис у дитячий садок, а ви не говорите польською? ШІ зателефонує в секретаріат, перекладе відповідь українською й збереже підсумок.",
+      h1: "Зателефонувати в школу чи дитячий садок польською",
+      lead: "У школі та дитячому садку (przedszkole) на дзвінки відповідає секретаріат, і говорити там доводиться польською. CallForMe зателефонує за вас, передасть ваше прохання й покаже переклад відповіді.",
+      tasks: [
+        "Попередити, що дитина захворіла й не прийде (nieobecność).",
+        "Дізнатися про запис до школи чи садка (rekrutacja): які потрібні документи, які терміни, чи є місця.",
+        "Домовитися про зустріч із класним керівником (wychowawca).",
+        "Запитати про групу продовженого дня (świetlica), обіди (obiady) та гуртки.",
+        "Уточнити дату батьківських зборів (zebranie rodziców)."
+      ],
+      example: "Зателефонуй у секретаріат школи й скажи, що (ім'я та прізвище дитини) з класу 3B захворів і не прийде до п'ятниці. Телефоную від імені мами, (ваше ім'я). Запитай, чи треба потім принести довідку.",
+      glossary: [
+        ["sekretariat", "секретаріат, канцелярія"],
+        ["przedszkole", "дитячий садок"],
+        ["szkoła podstawowa", "початкова школа (класи 1–8)"],
+        ["wychowawca", "класний керівник"],
+        ["nieobecność", "відсутність, пропуск"],
+        ["rekrutacja", "набір, запис"],
+        ["świetlica", "група продовженого дня"]
+      ],
+      limits: [
+        "Школа може не обговорювати дитину телефоном зі сторонньою особою. Асистент каже, що він ШІ й телефонує за вашим дорученням, а далі вирішує школа.",
+        "У багатьох школах пропуски відмічають через електронний журнал. Телефоном можна попередити секретаріат і запитати, що треба зробити ще.",
+        "Напишіть у завданні ім'я дитини та клас, інакше секретаріат не зрозуміє, про кого йдеться."
+      ],
+      faq: [
+        ["Як школа дізнається, від чийого імені дзвінок?", "Напишіть у завданні своє ім'я і ким ви доводитеся дитині. Асистент скаже, що він ШІ й телефонує за вашим дорученням."],
+        ["Що я отримаю після дзвінка?", "Розшифровку з перекладом і короткий підсумок: що відповіли і що робити далі. Вони зберігаються в історії дзвінків."],
+        ["Чи можна зателефонувати в дитячий садок у Німеччині?", "Так, якщо там говорять підтримуваною мовою, наприклад німецькою."]
+      ]
+    },
+    en: {
+      linkText: "Call a school or kindergarten",
+      short: "A sick child, enrolment in a school or kindergarten, a meeting with a teacher.",
+      title: "Call a school or kindergarten in Poland in Polish — CallForMe",
+      description: "Need to tell the school your child is ill, or ask about kindergarten enrolment, but you don't speak Polish? The AI calls the school office, translates the answer into English and saves a summary.",
+      h1: "Call a school or kindergarten in Polish",
+      lead: "At a school or kindergarten (przedszkole) the office (sekretariat) answers the phone, and you have to speak Polish there. CallForMe calls for you, passes on your request and shows you the translated answer.",
+      tasks: [
+        "Say that your child is ill and will not come (nieobecność).",
+        "Ask about enrolment (rekrutacja): which documents are needed, the dates, whether there are places.",
+        "Arrange a meeting with the class teacher (wychowawca).",
+        "Ask about the after-school club (świetlica), lunches (obiady) and activities.",
+        "Check the date of the parents' meeting (zebranie rodziców)."
+      ],
+      example: "Call the school office and say that (child's full name) from class 3B is ill and will be away until Friday. I am calling on behalf of the mother, (your name). Ask whether a note is needed afterwards.",
+      glossary: [
+        ["sekretariat", "school office"],
+        ["przedszkole", "kindergarten"],
+        ["szkoła podstawowa", "primary school (years 1–8)"],
+        ["wychowawca", "class teacher"],
+        ["nieobecność", "absence"],
+        ["rekrutacja", "enrolment"],
+        ["świetlica", "after-school club"]
+      ],
+      limits: [
+        "A school may refuse to discuss a child by phone with a third party. The assistant says that it is an AI calling on your behalf, and the rest is the school's decision.",
+        "Many schools record absences in an electronic register. By phone you can warn the office and ask what else is needed.",
+        "Put the child's name and class into the task, or the office will not know who you mean."
+      ],
+      faq: [
+        ["How does the school know on whose behalf the call is?", "Put your name and your relation to the child into the task. The assistant says that it is an AI calling on your behalf."],
+        ["What do I get after the call?", "A transcript with translation and a short summary: what they answered and what to do next. They are saved in your call history."],
+        ["Can I call a kindergarten in Germany?", "Yes, if they speak a supported language such as German."]
       ]
     }
   }
