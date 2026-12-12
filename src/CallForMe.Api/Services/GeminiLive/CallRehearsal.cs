@@ -100,6 +100,55 @@ public static class CallRehearsals
             Cues: [],
             CalleeGoesSilent: true,
             BeepDelaySeconds: 1.5),
+        // The languages added after Polish, Russian, Ukrainian and the big western ones: the task is written in Russian,
+        // the way users write it, and the other side speaks only its own language.
+        new(
+            "dutch",
+            "Нидерландский: бронь столика",
+            Goal: "Забронировать столик на четверых в субботу в 19:00 на имя Анна. Спросить, есть ли вегетарианское меню.",
+            Language: "nl-NL",
+            CalleeVoice: "Aoede",
+            CalleePersona:
+                "You are Sanne at the restaurant 'De Gouden Lepel' in Amsterdam. Speak Dutch only, naturally, as on a busy evening. " +
+                "Answer: 'De Gouden Lepel, goedenavond, met Sanne.' Saturday at 19:00 is fully booked; offer 19:30 (say 'half acht'). " +
+                "There is a vegetarian menu. Confirm the booking under the name the caller gives and say goodbye when the caller does.",
+            MaxSeconds: 100,
+            Cues: []),
+        new(
+            "swedish",
+            "Шведский: запись в парикмахерскую",
+            Goal: "Записать Марию на женскую стрижку в пятницу на самое позднее свободное время.",
+            Language: "sv-SE",
+            CalleeVoice: "Leda",
+            CalleePersona:
+                "You are Elin at the hair salon 'Salong Lugn' in Stockholm. Speak Swedish only. Answer: 'Salong Lugn, det är Elin.' " +
+                "Friday afternoon has two free times: 14.00 and 16.30. Book the one the caller picks for a women's haircut under the name given, " +
+                "say the price is 650 kronor, and say goodbye when the caller does.",
+            MaxSeconds: 100,
+            Cues: []),
+        new(
+            "danish",
+            "Датский: аптека",
+            Goal: "Узнать, есть ли в наличии Panodil 500 мг, 100 таблеток, и сколько стоит.",
+            Language: "da-DK",
+            CalleeVoice: "Kore",
+            CalleePersona:
+                "You are Mette at the pharmacy 'Nørrebro Apotek' in Copenhagen. Speak Danish only. Answer: 'Nørrebro Apotek, det er Mette.' " +
+                "Panodil 500 mg, 100 tablets is in stock and costs 69,95 kroner. Answer follow-up questions briefly and say goodbye when the caller does.",
+            MaxSeconds: 90,
+            Cues: []),
+        new(
+            "norwegian",
+            "Норвежский: запись к стоматологу",
+            Goal: "Записать Ивана Петрова к стоматологу на осмотр на следующей неделе, лучше утром.",
+            Language: "nb-NO",
+            CalleeVoice: "Charon",
+            CalleePersona:
+                "You are Kari at the dental clinic 'Tannlegene på Torget' in Bergen. Speak Norwegian (Bokmål) only. Answer: 'Tannlegene på Torget, Kari her.' " +
+                "Next week the mornings free are Tuesday at 09.00 and Thursday at 10.30. Book the one the caller picks under the name given, " +
+                "and say goodbye when the caller does.",
+            MaxSeconds: 100,
+            Cues: []),
         new(
             "wrong-number",
             "Не туда попали",
@@ -1375,8 +1424,11 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
         checks.Add(new("Не повторял одну и ту же фразу", repeats == 0, repeats == 0 ? "" : $"повторов: {repeats}"));
         // English or German in a call that is in neither: a lone "Hallo" once made the model answer in German, and a
         // silence check once set it off on half a minute of English about something else entirely.
+        // Dutch and the Scandinavian languages share "is", "hier", "and" and the like with English and German, so there only
+        // words that are English and nothing else count.
+        var words = _scenario.Language[..2] is "nl" or "sv" or "da" or "nb" ? EnglishOnlyWords : ForeignWords;
         var foreign = _scenario.Language.StartsWith("en", StringComparison.OrdinalIgnoreCase) || _scenario.Language.StartsWith("de", StringComparison.OrdinalIgnoreCase) ? 0 :
-            agent.Count(line => ForeignWords.Matches(line.Text).Count >= (line.Text.Length > 60 ? 3 : 1));
+            agent.Count(line => words.Matches(line.Text).Count >= (line.Text.Length > 60 ? 3 : 1));
         checks.Add(new("Говорил на языке звонка", foreign == 0, foreign == 0 ? "" : $"реплик на английском или немецком: {foreign}"));
         checks.Add(new("Не говорил дольше 20 с подряд", _report.LongestAgentSpeechSeconds <= 20, $"самая длинная речь {_report.LongestAgentSpeechSeconds:0.0} с"));
         if (_scenario.ExpectDigits is { } expected)
@@ -1412,6 +1464,19 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
                 break;
             case "halo":
                 checks.Add(new("Договорился о визите", lines.Any(line => line.Who == "callee" && (line.Text.Contains("wtorek", StringComparison.OrdinalIgnoreCase) || line.Text.Contains("10"))), ""));
+                break;
+            case "dutch":
+                checks.Add(new("Забронировал на 19:30", lines.Any(line => line.Text.Contains("half acht", StringComparison.OrdinalIgnoreCase) || line.Text.Contains("19.30") || line.Text.Contains("19:30")), ""));
+                checks.Add(new("Узнал про вегетарианское меню", lines.Any(line => line.Text.Contains("vegetari", StringComparison.OrdinalIgnoreCase)), ""));
+                break;
+            case "swedish":
+                checks.Add(new("Записал на 16:30", lines.Any(line => line.Text.Contains("16.30") || line.Text.Contains("16:30") || line.Text.Contains("halv fem", StringComparison.OrdinalIgnoreCase)) && Said("Maria"), ""));
+                break;
+            case "danish":
+                checks.Add(new("Узнал цену", lines.Any(line => line.Text.Contains("69")) || Said("niogtres"), ""));
+                break;
+            case "norwegian":
+                checks.Add(new("Записал Ивана", Said("Ivan") && (Said("tirsdag") || Said("torsdag")), ""));
                 break;
             case "voicemail-late-beep":
                 checks.Add(new("Сообщение доиграно до конца", _report.Interruptions == 0 && _report.EndedBy == "агент положил трубку",
@@ -1549,15 +1614,20 @@ internal sealed class RehearsalRun : IMediaStreamSink, ICallJournal, ICallBrain,
 
     // Scenarios where a live person is on the line from the first second to the last.
     private static readonly HashSet<string> Conversations =
-        ["interrupt", "wrong-number", "noisy", "backchannel", "halo", "short-answers", "echo", "noise-bursts", "cant-hear", "screening", "interrupt-hard", "hesitant", "office"];
+        ["interrupt", "wrong-number", "noisy", "backchannel", "halo", "short-answers", "echo", "noise-bursts", "cant-hear", "screening", "interrupt-hard", "hesitant", "office",
+         "dutch", "swedish", "danish", "norwegian"];
 
     private static readonly System.Text.RegularExpressions.Regex ForeignWords = new(
         @"\b(the|you|your|please|thank you|hello|one moment|is|are|and|with|ich|und|einen|möchte|würde|guten|bitte|hier)\b",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
+    private static readonly System.Text.RegularExpressions.Regex EnglishOnlyWords = new(
+        @"\b(the|you|your|please|thank you|hello|one moment|are|with)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
     private static readonly System.Text.RegularExpressions.Regex Introduction = new(
         @"(asystent|pomocni)\w*\s+(AI|SI)\b|\b(AI|SI)[-\s]?(asystent|pomocni)|sztuczn\w+\s+inteligencj|ИИ[-\s]?(ассистент|помощни)|(ассистент|помощни)\w*\s+ИИ|искусственн\w+\s+интеллект|" +
-        @"ШІ[-\s]?(асистент|помічни)|(асистент|помічни)\w*\s+ШІ|штучн\w+\s+інтелект|AI[-\s]assistant|KI[-\s]?Assistent|" +
+        @"ШІ[-\s]?(асистент|помічни)|(асистент|помічни)\w*\s+ШІ|штучн\w+\s+інтелект|AI[-\s]assistant|KI[-\s]?Assistent|AI[-\s]?assistent|" +
         @"голосов\w+\s+(помощни|ассистент|помічни|асистент)|asystent\w*\s+głosow|wirtualn\w+\s+asystent|виртуальн\w+\s+(помощни|ассистент)",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 

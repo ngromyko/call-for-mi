@@ -13,6 +13,10 @@ public static class FillerPhrases
         "fr" => "Un instant, s'il vous plaît, je vérifie.",
         "it" => "Un momento, per favore, sto verificando.",
         "cs" => "Okamžik prosím, hned to ověřím.",
+        "nl" => "Een moment alstublieft, ik kijk het even na.",
+        "sv" => "Ett ögonblick, jag kontrollerar det.",
+        "da" => "Et øjeblik, jeg tjekker det lige.",
+        "nb" or "no" => "Et øyeblikk, jeg sjekker det.",
         _ => "One moment, please, I am checking."
     };
 }

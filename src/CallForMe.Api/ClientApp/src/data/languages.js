@@ -7,7 +7,11 @@ export const callLanguages = [
   { code: "es-ES", name: "Español" },
   { code: "fr-FR", name: "Français" },
   { code: "it-IT", name: "Italiano" },
-  { code: "cs-CZ", name: "Čeština" }
+  { code: "cs-CZ", name: "Čeština" },
+  { code: "nl-NL", name: "Nederlands" },
+  { code: "sv-SE", name: "Svenska" },
+  { code: "da-DK", name: "Dansk" },
+  { code: "nb-NO", name: "Norsk" }
 ];
 
 export const remoteLanguages = [

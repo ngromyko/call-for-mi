@@ -263,7 +263,7 @@ was waiting whether they could hear it, and in a rehearsal it kept promising "on
 
 ### Rehearsals
 
-`CallRehearsal` has 23 scenarios; eight are there to break the engine: `echo` (the line returns the assistant's voice),
+`CallRehearsal` has 27 scenarios (four of them, `dutch`, `swedish`, `danish` and `norwegian`, check the languages added in December 2026); eight are there to break the engine: `echo` (the line returns the assistant's voice),
 `noise-bursts` (clicks over its speech), `cant-hear`, `screening` ("who is this? a robot?"), `interrupt-hard`
 (every reply talked over), `pause-mid` (the other side gone for 12 s), `hesitant` (pauses in the middle of every
 sentence) and `voicemail-late-beep` (the beep comes 1.5 s after the greeting; the model has so far always started its

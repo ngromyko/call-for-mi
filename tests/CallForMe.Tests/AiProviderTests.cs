@@ -142,6 +142,8 @@ public class TwimlTests
         Assert.Equal(CallForMe.Api.Services.CallLanguages.Supported.Order(), languages.Keys.Order());
         Assert.Equal("flux", languages["de-DE"]);
         Assert.Equal("nova-3-general", languages["pl-PL"]);
+        Assert.Equal("flux", languages["nl-NL"]);
+        Assert.Equal("nova-3-general", languages["sv-SE"]);
 
         options.LanguageSwitching = false;
         Assert.DoesNotContain("<Language", CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options));
@@ -151,6 +153,10 @@ public class TwimlTests
     [InlineData("+48732786917", "pl-PL")]
     [InlineData("+375291234567", "ru-RU")]
     [InlineData("+41441234567", "de-DE")]
+    [InlineData("+31201234567", "nl-NL")]
+    [InlineData("+46812345678", "sv-SE")]
+    [InlineData("+4532123456", "da-DK")]
+    [InlineData("+4722123456", "nb-NO")]
     [InlineData("+3725123456", null)]
     public void The_country_of_the_number_gives_the_first_language(string phone, string? language) =>
         Assert.Equal(language, CallForMe.Api.Services.CallLanguages.ForPhone(phone));
@@ -201,9 +207,11 @@ public class TwimlTests
                 CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options, "annaVoice"))
             .Descendants("Language").ToList();
         Assert.NotEmpty(languages);
-        // The chosen voice speaks the call's language; the other languages get native speakers on the same model.
+        // The chosen voice speaks the call's language, and the languages that have no native voice of their own (Dutch,
+        // the Scandinavian ones); the others get native speakers on the same model.
         Assert.Equal("annaVoice-v4-1.0_0.45_0.8", languages.Single(item => item.Attribute("code")?.Value == "pl-PL").Attribute("voice")?.Value);
-        Assert.All(languages.Where(item => item.Attribute("code")?.Value != "pl-PL"),
+        Assert.Equal("annaVoice-v4-1.0_0.45_0.8", languages.Single(item => item.Attribute("code")?.Value == "sv-SE").Attribute("voice")?.Value);
+        Assert.All(languages.Where(item => item.Attribute("code")?.Value is { } code && code != "pl-PL" && CallForMe.Api.Services.ElevenLabsVoices.NativeFor(code) is not null),
             item => Assert.DoesNotContain("annaVoice", item.Attribute("voice")?.Value));
 
         Assert.Contains("voice=\"defaultVoice-v4-1.0_0.45_0.8\"", CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options, "removedVoice"));
@@ -212,5 +220,23 @@ public class TwimlTests
         // Google and Amazon voices belong to one language, so users cannot pick them.
         options.TtsProvider = "Google";
         Assert.DoesNotContain("annaVoice", CallForMe.Api.Services.TwimlFactory.CreateConversationRelay(call, options, "annaVoice"));
+    }
+
+    [Theory]
+    [InlineData("no", "nb-NO")]
+    [InlineData("nn-NO", "nb-NO")]
+    [InlineData("nb", "nb-NO")]
+    [InlineData("sv", "sv-SE")]
+    [InlineData("da_DK", "da-DK")]
+    [InlineData("nl-BE", "nl-NL")]
+    [InlineData("fi", null)]
+    public void Norwegian_in_any_spelling_and_the_new_languages_are_recognised(string code, string? expected) =>
+        Assert.Equal(expected, CallForMe.Api.Services.CallLanguages.Normalize(code));
+
+    [Fact]
+    public void A_language_without_a_native_elevenlabs_voice_speaks_through_the_english_one()
+    {
+        var voice = CallForMe.Api.Services.ElevenLabsVoices.For("sv-SE", "sv-SE", null, "v4");
+        Assert.StartsWith(CallForMe.Api.Services.ElevenLabsVoices.NativeFor("en-US")!, voice);
     }
 }

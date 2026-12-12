@@ -602,6 +602,10 @@ public static class TwimlFactory
         "es" => "Hola. Soy un asistente de inteligencia artificial y llamo en nombre de un usuario. La conversación puede ser transcrita.",
         "fr" => "Bonjour. Je suis un assistant IA et j'appelle au nom d'un utilisateur. La conversation peut être transcrite.",
         "it" => "Buongiorno. Sono un assistente IA e chiamo per conto di un utente. La conversazione potrebbe essere trascritta.",
+        "nl" => "Goedendag. Ik ben een AI-assistent en bel namens een gebruiker. Het gesprek kan worden uitgeschreven.",
+        "sv" => "Hej. Jag är en AI-assistent och ringer för en användares räkning. Samtalet kan komma att transkriberas.",
+        "da" => "Goddag. Jeg er en AI-assistent og ringer på vegne af en bruger. Samtalen kan blive transskriberet.",
+        "nb" or "no" => "Hei. Jeg er en KI-assistent og ringer på vegne av en bruker. Samtalen kan bli transkribert.",
         "cs" => "Dobrý den. Jsem asistent AI a volám jménem uživatele. Hovor může být přepsán.",
         _ => "Hello. I am an AI assistant calling on behalf of a user. This conversation may be transcribed."
     };

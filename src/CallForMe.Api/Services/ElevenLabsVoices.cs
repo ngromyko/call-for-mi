@@ -77,7 +77,9 @@ public static class ElevenLabsVoices
             return WithModel(chosen, model);
         }
 
-        return Native.TryGetValue(language, out var native)
+        // A language with no native voice of its own (Dutch, the Scandinavian ones) speaks through the English one:
+        // the model is multilingual, so it speaks that language, with a slight accent.
+        return Native.TryGetValue(language, out var native) || Native.TryGetValue("en-US", out native)
             ? $"{native}-{model}-{DefaultSettings}"
             : WithModel(chosen ?? "", model);
     }

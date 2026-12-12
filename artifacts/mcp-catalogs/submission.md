@@ -25,10 +25,10 @@ Do these first on the server:
 ## Shared text
 
 - **Name:** CallForMe
-- **One-liner (≤ 100 chars):** AI places phone calls for you in 9 languages and reports back.
+- **One-liner (≤ 100 chars):** AI places phone calls for you in 13 languages and reports back.
 - **Short (≤ 30 chars, OpenAI):** AI phone calls for you
 - **Description:**
-  > CallForMe makes real phone calls for you. Tell your AI assistant who to call and what to achieve. Examples: book a doctor's appointment, check an order, ask a landlord or a shop. CallForMe's voice assistant phones the number and speaks the other person's language (9 languages: Russian, Ukrainian, English, Polish, German, Spanish, French, Italian, Czech). You can follow the live transcript, answer its questions mid-call, and get a summary at the end. Calls are billed per minute from prepaid credits (1 credit ≈ 1 USD; the price per minute depends on the country called and is shown before and during the call). PINs and other secret codes are never handled through the assistant; only you enter them, on the site.
+  > CallForMe makes real phone calls for you. Tell your AI assistant who to call and what to achieve. Examples: book a doctor's appointment, check an order, ask a landlord or a shop. CallForMe's voice assistant phones the number and speaks the other person's language (13 languages: Russian, Ukrainian, English, Polish, German, Spanish, French, Italian, Czech, Dutch, Swedish, Danish, Norwegian). You can follow the live transcript, answer its questions mid-call, and get a summary at the end. Calls are billed per minute from prepaid credits (1 credit ≈ 1 USD; the price per minute depends on the country called and is shown before and during the call). PINs and other secret codes are never handled through the assistant; only you enter them, on the site.
 - **Categories:** Productivity; Communication (Utilities as a fallback)
 - **Website / docs:** https://callforme.xyz/
 - **Privacy policy:** https://callforme.xyz/privacy/
@@ -142,7 +142,7 @@ Negative examples (the tools should not fire): "What's the weather?", "Write me 
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "xyz.callforme/callforme",
   "title": "CallForMe",
-  "description": "AI places phone calls for you in 9 languages and reports back.",
+  "description": "AI places phone calls for you in 13 languages and reports back.",
   "version": "1.0.0",
   "websiteUrl": "https://callforme.xyz/",
   "icons": [

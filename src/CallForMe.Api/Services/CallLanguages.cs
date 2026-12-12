@@ -5,7 +5,7 @@ public static class CallLanguages
 {
     /// <summary>Every language the line can listen and speak in. A call may move between them while it runs.</summary>
     public static readonly IReadOnlyList<string> Supported =
-        ["ru-RU", "uk-UA", "en-US", "pl-PL", "de-DE", "es-ES", "fr-FR", "it-IT", "cs-CZ"];
+        ["ru-RU", "uk-UA", "en-US", "pl-PL", "de-DE", "es-ES", "fr-FR", "it-IT", "cs-CZ", "nl-NL", "sv-SE", "da-DK", "nb-NO"];
 
     // Country calling code -> the language a stranger there most likely answers in.
     // Only languages from Supported; a country with none of them is left out and starts in English.
@@ -20,6 +20,7 @@ public static class CallLanguages
         ("+33", "fr-FR"), ("+32", "fr-FR"), ("+352", "fr-FR"), ("+377", "fr-FR"),
         ("+39", "it-IT"), ("+378", "it-IT"),
         ("+420", "cs-CZ"),
+        ("+31", "nl-NL"), ("+46", "sv-SE"), ("+45", "da-DK"), ("+47", "nb-NO"),
         ("+44", "en-US"), ("+1", "en-US"), ("+61", "en-US"), ("+64", "en-US"), ("+353", "en-US"),
         ("+91", "en-US"), ("+65", "en-US"), ("+27", "en-US"), ("+356", "en-US")
     }.OrderByDescending(item => item.Prefix.Length).ToArray();
@@ -50,6 +51,12 @@ public static class CallLanguages
     public static string? Normalize(string? code)
     {
         var primary = (code ?? "").Trim().Replace('_', '-').Split('-')[0];
+        // Norwegian is written "no", "nb" (Bokmål) or "nn" (Nynorsk); calls are held in Bokmål.
+        if (primary.Equals("no", StringComparison.OrdinalIgnoreCase) || primary.Equals("nn", StringComparison.OrdinalIgnoreCase))
+        {
+            primary = "nb";
+        }
+
         return primary.Length == 0
             ? null
             : Supported.FirstOrDefault(item => item.StartsWith(primary + "-", StringComparison.OrdinalIgnoreCase));

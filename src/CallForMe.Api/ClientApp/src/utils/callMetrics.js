@@ -17,7 +17,7 @@ function normalizeNumber(phoneNumber, homeCountryCode = "+48") {
 // The country codes the server knows (CallLanguages.ByCountry), longest first.
 const COUNTRY_CODES = ["+48", "+49", "+43", "+41", "+423", "+380", "+7", "+375", "+996", "+34", "+52", "+54", "+56", "+57",
   "+51", "+58", "+593", "+598", "+506", "+33", "+32", "+352", "+377", "+39", "+378", "+420", "+44", "+1", "+61", "+64",
-  "+353", "+91", "+65", "+27", "+356"].sort((a, b) => b.length - a.length);
+  "+353", "+91", "+65", "+27", "+356", "+31", "+46", "+45", "+47"].sort((a, b) => b.length - a.length);
 
 // The country code a number without one gets: the country of the user's most recent call, as on the server
 // (CallEndpoints: "a number with no country code is taken to be in the country this user called last").
