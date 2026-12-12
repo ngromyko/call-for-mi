@@ -1,5 +1,16 @@
 # CallForMe MCP server: catalog submissions
 
+## Status (12 Dec 2026)
+
+- **Official MCP Registry: published** as `xyz.callforme/callforme` 1.0.0 (HTTP domain auth). The key is in `~/.config/callforme/mcp-registry-key.pem` (hex in `mcp-registry-key.hex`), not in git; the public line is served from `Mcp:RegistryAuth` on prod. `server.json` is next to this file. To republish: bump `version`, `mcp-publisher login http --domain callforme.xyz --private-key-file <hex>`, `mcp-publisher publish`.
+- **Anthropic directory:** submitted 10 Dec, waiting.
+- **Glama, PulseMCP, mcp.directory:** pull from the official registry on their own (PulseMCP's manual form is paused).
+- **Docker MCP Catalog:** entry ready in `docker-mcp-registry/servers/callforme/`; the PR to docker/mcp-registry is not opened yet.
+- **awesome-remote-mcp-servers:** needs a Glama connector page first and a link to it from callforme.xyz, plus a star on the repo from the PR's account.
+- **Login needed (owner's accounts):** mcp.so, MCP Market, mcpservers.org, LobeHub, cursor.directory, OpenAI plugins.
+- **Smithery:** stopped taking submissions on 31 Oct 2026. **Cline marketplace:** repo idle since June 2025.
+- **Name clash:** another service, CallForMe at callforme.tel, is in the registry as `tel.callforme/callforme` ("Let your agent call businesses for you").
+
 Server: `https://callforme.xyz/mcp`. It uses Streamable HTTP with JSON answers and no SSE stream.
 Sign-in: OAuth 2.1 with PKCE S256. Clients register through CIMD or DCR, both public clients. Tokens are audience-bound to `/mcp` and carry the scope `calls`.
 Discovery: `https://callforme.xyz/.well-known/oauth-protected-resource` and `https://callforme.xyz/.well-known/oauth-authorization-server`.
@@ -14,10 +25,10 @@ Do these first on the server:
 ## Shared text
 
 - **Name:** CallForMe
-- **One-liner (≤ 100 chars):** AI places phone calls for you in 30+ languages and reports back.
+- **One-liner (≤ 100 chars):** AI places phone calls for you in 9 languages and reports back.
 - **Short (≤ 30 chars, OpenAI):** AI phone calls for you
 - **Description:**
-  > CallForMe makes real phone calls for you. Tell your AI assistant who to call and what to achieve. Examples: book a doctor's appointment, check an order, ask a landlord or a shop. CallForMe's voice assistant phones the number and speaks the other person's language (30+ languages). You can follow the live transcript, answer its questions mid-call, and get a summary at the end. Calls are billed per minute from prepaid credits (1 credit ≈ 1 USD; the price per minute depends on the country called and is shown before and during the call). PINs and other secret codes are never handled through the assistant; only you enter them, on the site.
+  > CallForMe makes real phone calls for you. Tell your AI assistant who to call and what to achieve. Examples: book a doctor's appointment, check an order, ask a landlord or a shop. CallForMe's voice assistant phones the number and speaks the other person's language (9 languages: Russian, Ukrainian, English, Polish, German, Spanish, French, Italian, Czech). You can follow the live transcript, answer its questions mid-call, and get a summary at the end. Calls are billed per minute from prepaid credits (1 credit ≈ 1 USD; the price per minute depends on the country called and is shown before and during the call). PINs and other secret codes are never handled through the assistant; only you enter them, on the site.
 - **Categories:** Productivity; Communication (Utilities as a fallback)
 - **Website / docs:** https://callforme.xyz/
 - **Privacy policy:** https://callforme.xyz/privacy/
@@ -131,7 +142,7 @@ Negative examples (the tools should not fire): "What's the weather?", "Write me 
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "xyz.callforme/callforme",
   "title": "CallForMe",
-  "description": "AI places phone calls for you in 30+ languages and reports back.",
+  "description": "AI places phone calls for you in 9 languages and reports back.",
   "version": "1.0.0",
   "websiteUrl": "https://callforme.xyz/",
   "icons": [
