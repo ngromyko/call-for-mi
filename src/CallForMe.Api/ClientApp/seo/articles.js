@@ -479,7 +479,7 @@ export const articles = {
             head: ["", "CallForMe", "callforme.tel", "call4me"],
             rows: [
               ["Where it calls", "Numbers in international format. Calls to some countries cost more", "The US and Canada", "The US, Canada, the EU, the UK and a few more countries"],
-              ["Call languages", `Nine: ${callLanguagesText.en}`, "English first, can switch to Spanish. Other languages have to be asked for in advance", "Not stated on the home page"],
+              ["Call languages", `13: ${callLanguagesText.en}`, "English first, can switch to Spanish. Other languages have to be asked for in advance", "Not stated on the home page"],
               ["How you use it", "Web app, Telegram bot, connector for Claude, ChatGPT and other assistants", "Connector and API for AI assistants", "Connector for AI assistants, ChatGPT plugin"],
               ["Translation of the call into your language", "Yes, during the call, and you can reply in your own words", "Not stated", "Not stated"],
               ["Price", "From 0.35 credits per minute (1 credit ≈ 1 USD), counted by the second", "1 USD per answered call with the first 2 minutes, then 0.40 USD per minute", "0.25 USD per minute, time on hold at half price. Some countries cost more"],

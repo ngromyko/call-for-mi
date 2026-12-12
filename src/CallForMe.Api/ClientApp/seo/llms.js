@@ -4,6 +4,8 @@ import { callLanguagesText, home, homeModes, homeSteps, homePaths, pagePath, ui,
 import { countryPage, countrySlugs } from "./countries.js";
 import { articles, articleSlugs } from "./articles.js";
 import { usUi, usUseCaseSlugs, usUseCases } from "./us.js";
+import { abroad, abroadKeys, abroadPages, abroadSlugs, abroadUi, marketKeys, marketPage, marketPages, markets, marketSlugs, marketsUi } from "./english.js";
+import { deHome, deHomePath, deUseCaseSlugs, deUseCases } from "./german.js";
 
 const lang = "en";
 
@@ -13,6 +15,7 @@ const facts = [
   "What it does: places a real phone call to a regular phone number, talks to the person or business in their language, shows you a live transcript with translation, lets you reply in your own words, and saves a summary.",
   "Who it is for: people living in Poland and other European countries who do not speak the local language well enough to handle things by phone (doctor, government office, bank, landlord, courier, school).",
   "In the United States and Canada: it calls +1 numbers in English (or another call language), gets through phone menus and waits on hold, for calls a person would rather not make: cancelling a subscription, an insurance claim, a pharmacy, an appointment, a bill.",
+  "In the UK, Ireland and Australia it does the same in English: the GP, the council, broadband and energy providers, letting agents, tradies. In the Netherlands, Sweden, Denmark and Norway it holds the call in the local language while the user writes and reads English. In Germany and Austria it has pages in German, for locals who would rather not make the call.",
   `Call languages: ${callLanguagesText.en}.`,
   "Ways to use it: the web app at https://callforme.xyz/, a Telegram bot, and a remote MCP connector for Claude, ChatGPT and other AI assistants at https://callforme.xyz/mcp (sign-in with OAuth).",
   "Free to try: a new account that signs in with Google, Facebook or Telegram gets its first call free, up to 3 minutes, to a real number.",
@@ -54,6 +57,14 @@ export function renderLlmsTxt(siteUrl) {
     "",
     ...usUseCaseSlugs.map(slug => link(siteUrl, pagePath(lang, slug), usUseCases[slug].linkText, usUseCases[slug].short)),
     "",
+    `## ${marketsUi.sectionTitle}`,
+    "",
+    ...marketSlugs.map(slug => link(siteUrl, pagePath(lang, slug), marketPage(slug).linkText, marketPage(slug).short)),
+    "",
+    `## ${abroadUi.sectionTitle}`,
+    "",
+    ...abroadSlugs.map(slug => link(siteUrl, pagePath(lang, slug), abroadPages[slug].linkText, abroadPages[slug].short)),
+    "",
     "## Calls by country",
     "",
     ...countrySlugs.map(slug => link(siteUrl, pagePath(lang, slug), countryPage(slug, lang).linkText, countryPage(slug, lang).short)),
@@ -62,6 +73,8 @@ export function renderLlmsTxt(siteUrl) {
     "",
     link(siteUrl, homePaths.ru, "CallForMe по-русски"),
     link(siteUrl, homePaths.uk, "CallForMe українською"),
+    link(siteUrl, deHomePath, "CallForMe auf Deutsch", "pages in German for people in Germany and Austria"),
+    ...deUseCaseSlugs.map(slug => link(siteUrl, `${deHomePath}${slug}/`, deUseCases[slug].linkText, deUseCases[slug].short)),
     "",
     "## Optional",
     "",
@@ -94,6 +107,31 @@ function articleSection(section) {
     parts.push([row(section.table.head), row(section.table.head.map(() => "---")), ...section.table.rows.map(row)].join("\n"));
   }
   return parts.join("\n\n");
+}
+
+// A page in English only, with an example conversation; `s` holds its section texts (see usUi in us.js).
+// A line of the conversation may carry its English translation as a third item.
+function taskPage(siteUrl, slug, p, s) {
+  const t = ui[lang];
+  return page(siteUrl, pagePath(lang, slug), p.h1, [
+    p.lead,
+    `## ${t.tasksTitle}`,
+    bullets(p.tasks),
+    `## ${s.typeTitle}`,
+    `> ${p.example}`,
+    `## ${s.onCallTitle}`,
+    p.onCallNote ?? s.onCallNote,
+    p.onCall.map(([speaker, line, translation]) => `- ${speaker}: ${line}${translation ? ` (${translation})` : ""}`).join("\n"),
+    `## ${s.resultTitle}`,
+    p.result,
+    `> ${p.summary}`,
+    `## ${t.limitsTitle}`,
+    bullets(p.limits),
+    `## ${s.priceTitle}`,
+    s.price,
+    `## ${t.faqTitle}`,
+    faq(p.faq)
+  ]);
 }
 
 export function renderLlmsFull(siteUrl) {
@@ -131,28 +169,28 @@ export function renderLlmsFull(siteUrl) {
         faq(p.faq)
       ]);
     }),
-    ...usUseCaseSlugs.map(slug => {
-      const p = usUseCases[slug];
-      return page(siteUrl, pagePath(lang, slug), p.h1, [
-        p.lead,
-        `## ${t.tasksTitle}`,
-        bullets(p.tasks),
-        `## ${usUi.typeTitle}`,
-        `> ${p.example}`,
-        `## ${usUi.onCallTitle}`,
-        usUi.onCallNote,
-        p.onCall.map(([speaker, line]) => `- ${speaker}: ${line}`).join("\n"),
-        `## ${usUi.resultTitle}`,
-        p.result,
-        `> ${p.summary}`,
-        `## ${t.limitsTitle}`,
-        bullets(p.limits),
-        `## ${usUi.priceTitle}`,
-        usUi.price,
-        `## ${t.faqTitle}`,
-        faq(p.faq)
-      ]);
+    ...usUseCaseSlugs.map(slug => taskPage(siteUrl, slug, usUseCases[slug], usUi)),
+    ...marketKeys.flatMap(key => {
+      const m = markets[key];
+      const h = m.hub;
+      return [
+        page(siteUrl, pagePath(lang, h.slug), h.h1, [
+          h.lead,
+          `## ${h.callsTitle}`,
+          bullets(h.calls),
+          `## ${h.numbersTitle}`,
+          ...h.numbers,
+          `## ${m.ui.priceTitle}`,
+          m.ui.price,
+          `## ${t.limitsTitle}`,
+          bullets(h.limits),
+          `## ${t.faqTitle}`,
+          faq(h.faq)
+        ]),
+        ...m.slugs.map(slug => taskPage(siteUrl, slug, marketPages[slug], m.ui))
+      ];
     }),
+    ...abroadKeys.map(key => taskPage(siteUrl, abroad[key].slug, abroadPages[abroad[key].slug], abroad[key].ui)),
     ...countrySlugs.map(slug => {
       const p = countryPage(slug, lang);
       return page(siteUrl, pagePath(lang, slug), p.h1, [

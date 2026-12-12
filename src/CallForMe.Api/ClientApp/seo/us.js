@@ -342,7 +342,7 @@ export const usUseCases = {
     faq: [
       ["Can I compare the answers?", "Each call has its own summary in your call history, so you can read them one after another and compare."],
       ["Will a business give a price to an AI?", "Many quote a standard price to any caller. Some want to see the job first, or call you back; put your number in the task if that's fine with you."],
-      ["Can it call a business in Spanish?", "Yes. Spanish is one of the nine call languages. Pick it for the call, or leave the language on auto-detect."]
+      ["Can it call a business in Spanish?", "Yes. Spanish is one of the 13 call languages. Pick it for the call, or leave the language on auto-detect."]
     ]
   },
   "call-dmv": {

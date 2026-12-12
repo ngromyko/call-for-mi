@@ -99,9 +99,9 @@ export const ui = {
 };
 
 export const callLanguagesText = {
-  ru: "русский, украинский, английский, польский, немецкий, испанский, французский, итальянский и чешский",
-  uk: "українська, російська, англійська, польська, німецька, іспанська, французька, італійська та чеська",
-  en: "English, Russian, Ukrainian, Polish, German, Spanish, French, Italian and Czech"
+  ru: "русский, украинский, английский, польский, немецкий, испанский, французский, итальянский, чешский, нидерландский, шведский, датский и норвежский",
+  uk: "українська, російська, англійська, польська, німецька, іспанська, французька, італійська, чеська, нідерландська, шведська, данська та норвезька",
+  en: "English, Russian, Ukrainian, Polish, German, Spanish, French, Italian, Czech, Dutch, Swedish, Danish and Norwegian"
 };
 
 const steps = {
@@ -271,7 +271,7 @@ export const useCases = {
       faq: [
         ["Можно ли так записаться к врачу по NFZ?", "CallForMe звонит в регистратуру и передаёт вашу просьбу на польском. Условия записи (по NFZ, платно, нужно ли направление) определяет сама поликлиника — ИИ спросит и переведёт ответ."],
         ["Что если регистратура задаст вопрос, на который ИИ не знает ответа?", "В режиме подсказок или автопилота ИИ покажет вам вопрос с переводом и дождётся вашего ответа. Вы пишете его по-русски, ИИ произносит по-польски."],
-        ["Работает ли это в других странах?", "Да, если собеседник говорит на одном из поддерживаемых языков: польский, немецкий, чешский, испанский, французский, итальянский, английский, украинский или русский."]
+        ["Работает ли это в других странах?", "Да, если собеседник говорит на одном из поддерживаемых языков: польский, немецкий, чешский, испанский, французский, итальянский, нидерландский, шведский, датский, норвежский, английский, украинский или русский."]
       ]
     },
     uk: {
@@ -306,7 +306,7 @@ export const useCases = {
       faq: [
         ["Чи можна так записатися до лікаря за NFZ?", "CallForMe телефонує в реєстратуру й передає ваше прохання польською. Умови запису (за NFZ, платно, чи потрібне направлення) визначає сама поліклініка — ШІ запитає й перекладе відповідь."],
         ["Що, якщо реєстратура поставить питання, на яке ШІ не знає відповіді?", "У режимі підказок або автопілота ШІ покаже вам питання з перекладом і дочекається вашої відповіді. Ви пишете її українською, ШІ промовляє польською."],
-        ["Чи працює це в інших країнах?", "Так, якщо співрозмовник говорить однією з підтримуваних мов: польська, німецька, чеська, іспанська, французька, італійська, англійська, українська або російська."]
+        ["Чи працює це в інших країнах?", "Так, якщо співрозмовник говорить однією з підтримуваних мов: польська, німецька, чеська, іспанська, французька, італійська, нідерландська, шведська, данська, норвезька, англійська, українська або російська."]
       ]
     },
     en: {
@@ -341,7 +341,7 @@ export const useCases = {
       faq: [
         ["Can I book an NFZ appointment this way?", "CallForMe calls the front desk and passes on your request in Polish. Booking conditions (NFZ or private, whether a referral is needed) are set by the clinic — the AI asks and translates the answer."],
         ["What if the clinic asks something the AI doesn't know?", "In suggestions or autopilot mode the AI shows you the question with a translation and waits for your answer. You type it in English, the AI says it in Polish."],
-        ["Does it work outside Poland?", "Yes, as long as the other side speaks a supported language: Polish, German, Czech, Spanish, French, Italian, English, Ukrainian or Russian."]
+        ["Does it work outside Poland?", "Yes, as long as the other side speaks a supported language: Polish, German, Czech, Spanish, French, Italian, Dutch, Swedish, Danish, Norwegian, English, Ukrainian or Russian."]
       ]
     }
   },
