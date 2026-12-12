@@ -132,6 +132,23 @@ html:not(.js) body { overflow: auto; }
   font-style: italic;
 }
 
+.seo-code {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  background: var(--seo-surface);
+  border: 1px solid var(--seo-line);
+  border-radius: 12px;
+  overflow-x: auto;
+  font-size: 14px;
+}
+.seo-table { overflow-x: auto; background: var(--seo-surface); border: 1px solid var(--seo-line); border-radius: 14px; }
+.seo-table table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 15px; }
+.seo-table th, .seo-table td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--seo-line); }
+.seo-table tr:last-child th, .seo-table tr:last-child td { border-bottom: 0; }
+.seo-table thead th { background: var(--seo-surface-2); }
+.seo-table td { color: #454154; }
+.seo-section > p + ul, .seo-section > .seo-steps + p { margin-top: 12px; }
+
 .seo-glossary { display: grid; gap: 8px; margin: 0; }
 .seo-glossary div {
   display: grid;

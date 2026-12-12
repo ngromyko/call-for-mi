@@ -31,6 +31,7 @@ export const ui = {
     useCasesTitle: "Куда можно позвонить",
     otherUseCases: "Другие сценарии",
     countriesTitle: "Звонки по странам",
+    guidesTitle: "Звонки из ИИ-ассистента и сравнение",
     otherCountries: "Другие страны",
     tasksTitle: "Что CallForMe может сделать за вас",
     howTitle: "Как это работает",
@@ -56,6 +57,7 @@ export const ui = {
     useCasesTitle: "Куди можна зателефонувати",
     otherUseCases: "Інші сценарії",
     countriesTitle: "Дзвінки за країнами",
+    guidesTitle: "Дзвінки з ШІ-асистента та порівняння",
     otherCountries: "Інші країни",
     tasksTitle: "Що CallForMe може зробити за вас",
     howTitle: "Як це працює",
@@ -81,6 +83,7 @@ export const ui = {
     useCasesTitle: "Who you can call",
     otherUseCases: "Other use cases",
     countriesTitle: "Calls by country",
+    guidesTitle: "Calls from an AI assistant, and a comparison",
     otherCountries: "Other countries",
     tasksTitle: "What CallForMe can do for you",
     howTitle: "How it works",
@@ -95,7 +98,7 @@ export const ui = {
   }
 };
 
-const callLanguagesText = {
+export const callLanguagesText = {
   ru: "русский, украинский, английский, польский, немецкий, испанский, французский, итальянский и чешский",
   uk: "українська, російська, англійська, польська, німецька, іспанська, французька, італійська та чеська",
   en: "English, Russian, Ukrainian, Polish, German, Spanish, French, Italian and Czech"

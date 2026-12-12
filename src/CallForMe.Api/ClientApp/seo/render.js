@@ -11,6 +11,7 @@ import {
   useCaseSlugs,
   useCases
 } from "./content.js";
+import { articles, articleSlugs } from "./articles.js";
 import { countryPage, countrySlugs } from "./countries.js";
 
 // "/" is the landing page for a new visitor: these pages lead straight to the call form, or to the app.
@@ -104,6 +105,15 @@ function countryCards(lang, exceptSlug) {
       </div>`;
 }
 
+function articleCards(lang, exceptSlug) {
+  return `<div class="seo-grid">
+        ${articleSlugs.filter(slug => slug !== exceptSlug).map(slug => {
+          const page = articles[slug][lang];
+          return `<a class="seo-card seo-card-link" href="${e(pagePath(lang, slug))}"><h3>${e(page.linkText)}</h3><p>${e(page.short)}</p></a>`;
+        }).join("\n        ")}
+      </div>`;
+}
+
 function ctaBlock(lang) {
   const t = ui[lang];
   return `<section class="seo-cta">
@@ -134,6 +144,7 @@ export function renderLandingLinks() {
     return `<nav class="more" data-more="${lang}" lang="${lang}" aria-label="${e(t.useCasesTitle)}"${lang === "ru" ? "" : " hidden"}><div class="wrap">
   ${row(t.useCasesTitle, useCaseSlugs.map(slug => `<li><a href="${e(pagePath(lang, slug))}">${e(useCases[slug][lang].linkText)}</a></li>`))}
   ${row(t.countriesTitle, countrySlugs.map(slug => `<li><a href="${e(pagePath(lang, slug))}">${e(countryPage(slug, lang).linkText)}</a></li>`))}
+  ${row(t.guidesTitle, articleSlugs.map(slug => `<li><a href="${e(pagePath(lang, slug))}">${e(articles[slug][lang].linkText)}</a></li>`))}
 </div></nav>`;
   }).join("\n");
 }
@@ -147,6 +158,9 @@ function footer(lang) {
     </nav>
     <nav aria-label="${e(t.countriesTitle)}">
       ${countrySlugs.map(slug => `<a href="${e(pagePath(lang, slug))}">${e(countryPage(slug, lang).linkText)}</a>`).join("\n      ")}
+    </nav>
+    <nav aria-label="${e(t.guidesTitle)}">
+      ${articleSlugs.map(slug => `<a href="${e(pagePath(lang, slug))}">${e(articles[slug][lang].linkText)}</a>`).join("\n      ")}
     </nav>
     <nav aria-label="${e(t.languagesLabel)}">
       ${languages.map(code => `<a href="${e(homePaths[code])}" hreflang="${code}" lang="${code}">${e(ui[code].langName)}</a>`).join("\n      ")}
@@ -177,6 +191,10 @@ export function renderHomeMain(lang) {
     <section class="seo-section" id="countries">
       <h2>${e(t.countriesTitle)}</h2>
       ${countryCards(lang)}
+    </section>
+    <section class="seo-section" id="guides">
+      <h2>${e(t.guidesTitle)}</h2>
+      ${articleCards(lang)}
     </section>
     <section class="seo-section">
       <h2>${e(h.featuresTitle)}</h2>
@@ -252,7 +270,7 @@ function document({ lang, siteUrl, slug, title, description, body, ld }) {
   <link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
   <link rel="icon" href="/icon-192.png?v=3" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
-  <link rel="stylesheet" href="/seo.css?v=3">
+  <link rel="stylesheet" href="/seo.css?v=4">
   ${ld.map(jsonLd).join("\n  ")}
 </head>
 <body class="seo-body">
@@ -411,6 +429,78 @@ function renderCountryPage(siteUrl, lang, slug) {
   });
 }
 
+function articleSection(section) {
+  const parts = [`<h2>${e(section.title)}</h2>`];
+  if (section.steps) {
+    parts.push(`<ol class="seo-steps">
+        ${section.steps.map(([t, d]) => `<li><h3>${e(t)}</h3><p>${e(d)}</p></li>`).join("\n        ")}
+      </ol>`);
+  }
+  for (const paragraph of section.text ?? []) parts.push(`<p>${e(paragraph)}</p>`);
+  if (section.code) parts.push(`<pre class="seo-code"><code>${e(section.code)}</code></pre>`);
+  if (section.list) parts.push(list(section.list));
+  if (section.table) {
+    parts.push(`<div class="seo-table"><table>
+        <thead><tr>${section.table.head.map(cell => `<th scope="col">${e(cell)}</th>`).join("")}</tr></thead>
+        <tbody>
+          ${section.table.rows.map(([name, ...cells]) => `<tr><th scope="row">${e(name)}</th>${cells.map(cell => `<td>${e(cell)}</td>`).join("")}</tr>`).join("\n          ")}
+        </tbody>
+      </table></div>`);
+  }
+  if (section.link) parts.push(`<p><a href="${e(section.link[0])}">${e(section.link[1])}</a></p>`);
+  return `<section class="seo-section">
+      ${parts.join("\n      ")}
+    </section>`;
+}
+
+function renderArticlePage(siteUrl, lang, slug) {
+  const p = articles[slug][lang];
+  const t = ui[lang];
+  const url = siteUrl + pagePath(lang, slug);
+  const body = `<nav class="seo-breadcrumbs" aria-label="${e(t.breadcrumbsLabel)}">
+    <a href="${e(homePaths[lang])}">CallForMe</a> <span aria-hidden="true">›</span> <span>${e(p.linkText)}</span>
+  </nav>
+  <main class="seo-main">
+    <section class="seo-hero">
+      <h1>${e(p.h1)}</h1>
+      <p class="seo-lead">${e(p.lead)}</p>
+      <a class="seo-button" href="${appPath}">${e(t.ctaButton)}</a>
+      <p class="seo-free">${e(t.freeCall)}</p>
+    </section>
+    ${p.sections.map(articleSection).join("\n    ")}
+    ${faqSection(lang, p.faq)}
+    ${ctaBlock(lang)}
+    <section class="seo-section">
+      <h2>${e(t.guidesTitle)}</h2>
+      ${articleCards(lang, slug)}
+    </section>
+    <section class="seo-section">
+      <h2>${e(t.useCasesTitle)}</h2>
+      ${useCaseCards(lang)}
+    </section>
+  </main>`;
+
+  return document({
+    lang,
+    siteUrl,
+    slug,
+    title: p.title,
+    description: p.description,
+    body,
+    ld: [
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "CallForMe", item: siteUrl + homePaths[lang] },
+          { "@type": "ListItem", position: 2, name: p.linkText, item: url }
+        ]
+      },
+      faqJsonLd(p.faq)
+    ]
+  });
+}
+
 // Returns [{ path, html }] for every static page ("/" is handled separately).
 export function renderStaticPages(siteUrl) {
   const pages = [];
@@ -424,12 +514,15 @@ export function renderStaticPages(siteUrl) {
     for (const slug of countrySlugs) {
       pages.push({ path: pagePath(lang, slug), html: renderCountryPage(siteUrl, lang, slug) });
     }
+    for (const slug of articleSlugs) {
+      pages.push({ path: pagePath(lang, slug), html: renderArticlePage(siteUrl, lang, slug) });
+    }
   }
   return pages;
 }
 
 export function renderSitemap(siteUrl) {
-  const groups = [null, ...useCaseSlugs, ...countrySlugs];
+  const groups = [null, ...useCaseSlugs, ...countrySlugs, ...articleSlugs];
   const entries = [];
   for (const slug of groups) {
     for (const lang of languages) {
