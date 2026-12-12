@@ -159,6 +159,11 @@ a{color:inherit}
 .result .ok svg{flex:none;width:28px;height:28px;padding:6px;border-radius:50%;background:var(--green)}
 .result strong{display:block;margin-top:8px;font-size:21px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
 .result p{margin-top:6px;font-size:15px;color:var(--muted)}
+.listen{max-width:560px;margin-top:14px;padding:14px 16px 13px;border-radius:22px;background:#ffffff24}
+.listen[hidden]{display:none}
+.listen b{display:block;font-size:16px;font-weight:800}
+.listen audio{display:block;width:100%;height:40px;margin-top:10px}
+.listen small{display:block;margin-top:9px;font-size:13.5px;line-height:1.35;font-weight:600;color:#e6dcff}
 .after{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;max-width:560px;margin-top:18px}
 .btn{display:inline-grid;place-items:center;min-height:56px;padding:0 24px;border-radius:16px;background:var(--press);color:#fff;font-size:18px;font-weight:800;letter-spacing:-.01em;text-decoration:none;text-align:center;transition:transform .12s,background-color .12s}
 .btn:hover{background:var(--deep)}
@@ -432,6 +437,12 @@ a{color:inherit}
           </div>
         </div>
       </div>
+      <!-- A recording the server made itself (GeminiLive/DemoCallRecording): shown only where it has one in this language. -->
+      <div class="listen" id="listen" hidden>
+        <b data-i="listen_t">Послушайте, как это звучит</b>
+        <audio controls preload="none"></audio>
+        <small data-i="listen_n">Запись пробного звонка, около минуты. Ассистент записывается к врачу, а клинику на том конце играет ИИ.</small>
+      </div>
       <div class="after">
         <a class="btn white" href="#start" data-i="s_cta">Попробовать на своём звонке</a>
       </div>
@@ -603,6 +614,8 @@ a{color:inherit}
     r_main: "The appointment on Friday afternoon is confirmed.",
     r_next: "What next: wait for the SMS with the clinic's address.",
     s_cta: "Try it with your own call",
+    listen_t: "Hear how it sounds",
+    listen_n: "A recording of a test call, about a minute. The assistant books a doctor's appointment; the clinic on the other end is played by an AI.",
     h_find: "Not sure who to call? The assistant will find them",
     find_p: "Write what you are looking for and what to ask. AI finds places with phone numbers on the web. You keep the ones you want, and the assistant calls each with the same question.",
     find_n3: "Every call is charged by the minute. The free first call covers one of them.",
@@ -692,6 +705,8 @@ a{color:inherit}
     r_main: "Запіс на пятніцу пасля абеду пацверджаны.",
     r_next: "Што далей: дачакайцеся SMS з адрасам клінікі.",
     s_cta: "Паспрабаваць на сваім званку",
+    listen_t: "Паслухайце, як гэта гучыць",
+    listen_n: "Запіс пробнага званка, каля хвіліны. Асістэнт запісваецца да лекара, а клініку на тым канцы іграе ШІ.",
     h_find: "Не ведаеце, куды тэлефанаваць? Асістэнт знойдзе сам",
     find_p: "Напішыце, што шукаеце і што спытаць. ШІ знойдзе ў інтэрнэце месцы з тэлефонамі. Вы пакінеце патрэбныя, і асістэнт патэлефануе ў кожнае з тым самым пытаннем.",
     find_n3: "Кожны званок аплачваецца пахвілінна. Бясплатны першы званок пакрывае адзін з іх.",
@@ -781,6 +796,8 @@ a{color:inherit}
     r_main: "Запис на п'ятницю після обіду підтверджено.",
     r_next: "Що далі: дочекайтеся SMS з адресою клініки.",
     s_cta: "Спробувати на своєму дзвінку",
+    listen_t: "Послухайте, як це звучить",
+    listen_n: "Запис пробного дзвінка, близько хвилини. Асистент записується до лікаря, а клініку на тому кінці грає ШІ.",
     h_find: "Не знаєте, куди телефонувати? Асистент знайде сам",
     find_p: "Напишіть, що шукаєте і що запитати. ШІ знайде в інтернеті місця з телефонами. Ви залишите потрібні, і асистент зателефонує в кожне з тим самим запитанням.",
     find_n3: "Кожен дзвінок оплачується похвилинно. Безкоштовний перший дзвінок покриває один із них.",
@@ -879,6 +896,18 @@ a{color:inherit}
     $("[data-bye]").textContent = words[5];
     $("[data-hi]").parentNode.lang = $("[data-bye]").parentNode.lang = to;
   }
+  // The recorded sample call is in the page's language (the Russian one for Belarusian).
+  var listen = $("#listen"), tape = $("audio", listen);
+  function showTape() {
+    var src = "/api/demo-call/recording?locale=" + (lang === "be" ? "ru" : lang);
+    if (tape.getAttribute("src") === src) return;
+    listen.hidden = true;
+    tape.pause();
+    tape.setAttribute("src", src);
+    fetch(src, { method: "HEAD" }).then(function (response) {
+      if (response.ok && tape.getAttribute("src") === src) listen.hidden = false;
+    }).catch(function () { /* no recording: the written sample stays alone */ });
+  }
   function setLang(next) {
     lang = TEXT[next] ? next : "ru";
     var t = dict();
@@ -891,6 +920,7 @@ a{color:inherit}
     $("#langs").value = lang;
     // No Belarusian pages about calls yet: the Russian ones.
     $$("[data-more]").forEach(function (n) { n.hidden = n.dataset.more !== (lang === "be" ? "ru" : lang); });
+    showTape();
   }
 
   // ?lang=ru|uk|be|en in the address wins. Then the browser's first language; on a phone set to some other language
