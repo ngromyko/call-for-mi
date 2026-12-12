@@ -159,6 +159,153 @@ public class CostTrackingTests
         });
     }
 
+    [Fact]
+    public void A_top_up_is_earned_only_as_far_as_calls_spend_it_less_their_cost_and_the_fee_on_the_spent_part()
+    {
+        // The US client of 11 Dec 2026: $10 (40 zł) by card, Stripe's fee 0.575, a free trial and three paid calls.
+        var paidAt = new DateTimeOffset(2026, 12, 11, 10, 0, 0, TimeSpan.Zero);
+        var payment = new CustomerPayment("p1", "card", paidAt, "PLN", 40m, 10m, 0.575m);
+        var calls = new[]
+        {
+            Call("trial", paidAt.AddMinutes(30), charged: 0m, voice: 0.02m, relay: 0.004m, gemini: 0.03m, trial: true),
+            Call("a", paidAt.AddHours(1), charged: 0.53m, voice: 0.02m, relay: 0.008m, gemini: 0.07m, textAi: 0.01m),
+            Call("b", paidAt.AddHours(2), charged: 0.70m, voice: 0.03m, relay: 0.008m, gemini: 0.08m, textAi: 0.004m),
+            Call("c", paidAt.AddHours(3), charged: 0.21m, voice: 0.01m, relay: 0.004m, gemini: 0.04m, textAi: 0.002m),
+        };
+
+        var (payments, shares) = CallEconomics.Allocate([payment], calls);
+
+        Assert.Equal(1.44m, payments[0].Used);                       // 8.56 of the 10 is still owed in calls
+        var paid = shares.Where(share => share.Used > 0).ToList();
+        Assert.Equal(3, paid.Count);
+        Assert.Equal(1.44m, paid.Sum(share => share.Used));
+        Assert.Equal(0.286m, paid.Sum(share => share.Cost));
+        Assert.Equal(0.0828m, paid.Sum(share => share.Fee));          // 0.575 × 1.44 / 10, per call
+        Assert.Equal(1.44m - 0.286m - 0.0828m, paid.Sum(share => share.Earned));
+        // The trial is free: all of its cost is promotion.
+        var trial = shares.Single(share => share.CallId == "trial");
+        Assert.Equal(0m, trial.Used);
+        Assert.Equal(0.054m, trial.Promo);
+    }
+
+    [Fact]
+    public void Calls_take_paid_credits_oldest_top_up_first_and_the_rest_is_promotion()
+    {
+        var start = new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
+        var first = new CustomerPayment("p1", "card", start, "USD", 1m, 1m, 0.10m);
+        var second = new CustomerPayment("p2", "card", start.AddHours(2), "USD", 5m, 5m, null);   // Stripe's fee not known yet
+        var calls = new[]
+        {
+            // Before any top-up: welcome bonus credits.
+            Call("bonus", start.AddHours(-1), charged: 1.00m, voice: 0.2m),
+            // 1.50 charged, only 1.00 of paid credits so far: two thirds paid, a third bonus.
+            Call("over", start.AddHours(1), charged: 1.50m, voice: 0.3m),
+            // The free first call ran past its free time: half its time was free.
+            Call("free", start.AddHours(3), charged: 0.40m, voice: 0.2m, freeShare: 0.5m),
+        };
+
+        var (payments, shares) = CallEconomics.Allocate([second, first], calls);
+
+        Assert.Equal(["p1", "p2"], payments.Select(payment => payment.Id));
+        Assert.Equal(1m, payments[0].Used);
+        Assert.Equal(0.40m, payments[1].Used);
+        var bonus = shares.Single(share => share.CallId == "bonus");
+        Assert.Equal((0m, 0m, 0.2m), (bonus.Used, bonus.Cost, bonus.Promo));
+        var over = shares.Single(share => share.CallId == "over");
+        Assert.Equal((1m, 0.2m, 0.1m, 0.1m), (over.Used, over.Cost, over.Fee, over.Promo));
+        var free = shares.Single(share => share.CallId == "free");
+        Assert.Equal((0.40m, 0.1m, 0m, 0.1m), (free.Used, free.Cost, free.Fee, free.Promo));
+    }
+
+    [Fact]
+    public async Task Profit_keeps_client_money_promotion_phone_numbers_and_the_admin_s_calls_apart()
+    {
+        await WithDatabaseAsync(async database =>
+        {
+            var ledger = Ledger(database);
+            var day = DateOnly.FromDateTime(DateTime.UtcNow);
+            var when = DateTimeOffset.UtcNow.ToString("O");
+            var paidAt = DateTimeOffset.UtcNow.AddHours(-2).ToString("O");
+            var john = Guid.NewGuid();
+            var anna = Guid.NewGuid();
+            var adminId = Guid.NewGuid();
+
+            // John's calls to the US at 0.35 a minute, per second: 90 s 0.53, 120 s 0.70, 36 s 0.21; and a free trial.
+            async Task<Guid> PaidCall(int seconds, decimal voice, decimal gemini)
+            {
+                var id = await AddCallAsync(database, "+12025550100", seconds, "GeminiLive", null);
+                await ledger.SetAsync(id, CostComponents.TwilioVoice, voice, CostSources.Actual, null, CancellationToken.None);
+                await ledger.SetAsync(id, CostComponents.Gemini, gemini, CostSources.Tokens, null, CancellationToken.None);
+                await ExecuteAsync(database, $"UPDATE calls SET user_id = '{john}' WHERE id = '{id}'");
+                return id;
+            }
+
+            await PaidCall(90, 0.02m, 0.07m);     // + a 2-minute Media Stream 0.008: 0.098
+            await PaidCall(120, 0.03m, 0.08m);    // 0.118
+            await PaidCall(36, 0.01m, 0.04m);     // 0.054
+            var trial = await PaidCall(60, 0.02m, 0.03m);
+            var adminCall = await AddCallAsync(database, "+48501234567", 60, "GeminiLive", null);
+            await ledger.SetAsync(adminCall, CostComponents.TwilioVoice, 0.0715m, CostSources.PriceList, null, CancellationToken.None);
+
+            await ExecuteAsync(database, $"""
+                UPDATE calls SET test_mode = 'trial' WHERE id = '{trial}';
+                INSERT INTO users (id, username, display_name, password_hash, password_salt, created_at) VALUES ('{john}', 'john', 'John', 'h', 's', '{when}');
+                INSERT INTO users (id, username, password_hash, password_salt, created_at) VALUES ('{anna}', 'anna', 'h', 's', '{when}');
+                INSERT INTO users (id, username, password_hash, password_salt, created_at) VALUES ('{adminId}', 'admin', 'h', 's', '{when}');
+                UPDATE calls SET user_id = '{adminId}' WHERE id = '{adminCall}';
+                INSERT INTO stripe_payments (id, client_id, reference, session_id, currency, amount_minor, credits_amount, status, created_at, confirmed_at, fee_usd)
+                VALUES ('p1', 'user-{john:N}', 'R1', 'cs1', 'pln', 4000, '10', 'Confirmed', '{paidAt}', '{paidAt}', '0.575');
+                INSERT INTO stripe_payments (id, client_id, reference, session_id, currency, amount_minor, credits_amount, status, created_at, confirmed_at)
+                VALUES ('p2', 'user-{adminId:N}', 'R2', 'cs2', 'usd', 500, '5', 'Confirmed', '{paidAt}', '{paidAt}');
+                INSERT INTO ton_payments (id, client_id, external_id, comment, wallet_address, asset_currency, ton_amount, credits_amount, status, created_at, received_at)
+                VALUES ('t1', 'user-{anna:N}', 'e1', 'c', 'w', 'usdt', '5', '5', 'Confirmed', '{paidAt}', '{paidAt}');
+                INSERT INTO client_balances (client_id, balance, updated_at) VALUES ('user-{john:N}', '8.56', '{when}'), ('user-{anna:N}', '5', '{when}');
+                INSERT INTO provider_daily_costs (provider, day, category, usage, usage_unit, amount, updated_at) VALUES
+                  ('twilio', '{day:yyyy-MM-dd}', 'totalprice', 1.5, 'usd', 1.5, '{when}'),
+                  ('twilio', '{day:yyyy-MM-dd}', 'phonenumbers', 1, 'numbers', 1.15, '{when}');
+                """);
+
+            var report = await new CallEconomics(database, ledger).ReportAsync(day.AddDays(-1), day, CancellationToken.None);
+
+            Assert.Equal(2, report.Customers.Count);                  // the admin's own top-up is not a client's
+            var client = report.Customers.Single(customer => customer.ClientId == $"user-{john:N}");
+            Assert.Equal("John (john)", client.Label);
+            var payment = Assert.Single(client.Payments);
+            Assert.Equal(("card", "PLN", 40m, 10m, 0.575m), (payment.Method, payment.Currency, payment.Amount, payment.Credits, payment.Fee));
+            Assert.Equal(3, client.PaidCalls);
+            Assert.Equal(1.44m, client.Used);
+            Assert.Equal(0.27m, client.UsedCost);
+            Assert.Equal(0.0828m, client.FeeOnUsed);
+            Assert.Equal(1.44m - 0.27m - 0.0828m, client.Earned);
+            Assert.Equal(8.56m, client.PaidLeft);
+            Assert.Equal(8.56m, client.Balance);
+            Assert.Equal(0.054m, client.PromoCost);                    // the trial
+            var crypto = report.Customers.Single(customer => customer.ClientId == $"user-{anna:N}");
+            Assert.Equal(("crypto", "USDT", (decimal?)null), (crypto.Payments[0].Method, crypto.Payments[0].Currency, crypto.Payments[0].Fee));
+            Assert.Equal(1, crypto.FeesNoData);
+
+            var profit = report.Profit;
+            Assert.Equal(15m, profit.Received);
+            Assert.Equal(2, profit.Payments);
+            Assert.Equal(0.575m, profit.Fees);
+            Assert.Equal(1, profit.FeesNoData);
+            Assert.Equal(1.44m, profit.Used);
+            Assert.Equal(1.0872m, profit.Earned);
+            Assert.Equal(13.56m, profit.StillOwed);
+            Assert.Equal(13.56m, profit.StillOwedPaid);
+            Assert.Equal(0.054m, profit.PromoCost);
+            Assert.Equal(1, profit.PromoCalls);
+            Assert.Equal(1.15m, profit.PhoneNumbers);
+            Assert.Equal(1, profit.AdminCalls);
+            Assert.Equal(0.0985m, profit.AdminCost);                  // 0.0715 line + 0.004 stream + 0.023 Gemini estimate
+            Assert.Equal(1.0872m - 0.054m - 1.15m - 0.0985m, profit.Profit);
+        });
+    }
+
+    private static CallMoney Call(string id, DateTimeOffset completedAt, decimal charged, decimal voice = 0m, decimal relay = 0m, decimal gemini = 0m,
+        decimal textAi = 0m, bool trial = false, decimal freeShare = 0m) =>
+        new(id, "u", DateOnly.FromDateTime(completedAt.UtcDateTime), trial, charged, voice, true, relay, gemini, textAi, false, completedAt, freeShare);
+
     private static async Task<Guid> AddCallAsync(SqliteDatabase database, string phone, int seconds, string engine, string? billingJson)
     {
         var id = Guid.NewGuid();

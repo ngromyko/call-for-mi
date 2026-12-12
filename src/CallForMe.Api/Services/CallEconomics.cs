@@ -22,11 +22,99 @@ public sealed record CallMoney(
     decimal Gemini,
     decimal TextAi,
     /// <summary>No token record for this Gemini call: Gemini is Google's per-minute price, an upper estimate.</summary>
-    bool GeminiEstimated = false)
+    bool GeminiEstimated = false,
+    /// <summary>When the call ended: orders a client's calls against their top-ups.</summary>
+    DateTimeOffset CompletedAt = default,
+    /// <summary>The part of the call's time that was the account's free first call (0..1): free to the client.</summary>
+    decimal FreeShare = 0m)
 {
     public decimal Cost => TwilioVoice + TwilioRelay + Gemini + TextAi;
     public decimal Margin => Charged - Cost;
 }
+
+/// <summary>
+/// One top-up of real money: by card (Stripe) or crypto (TON, USDT). Amount and Currency are what the client paid;
+/// Credits are what it bought, 1 credit = 1 USD. Fee is Stripe's fee in USD (fee_usd): null while Stripe has not
+/// settled it, and always null for crypto, where no fee is recorded. Used is how much of it calls have spent so far.
+/// </summary>
+public sealed record CustomerPayment(
+    string Id,
+    string Method,
+    DateTimeOffset At,
+    string Currency,
+    decimal? Amount,
+    decimal Credits,
+    decimal? Fee,
+    decimal Used = 0m);
+
+/// <summary>
+/// One call of a paying client, split by who paid for it. Used: credits of it taken from the client's real money.
+/// Cost: what that paid part cost us. Fee: the payment fee on those credits. Promo: the rest of the call's cost
+/// (free first-call time, bonus or promo credits, a trial, a call before the first top-up, an unanswered call).
+/// </summary>
+public sealed record CallShare(string CallId, DateOnly Day, decimal Used, decimal Cost, decimal Fee, decimal Promo, bool Estimated)
+{
+    public decimal Earned => Used - Cost - Fee;
+}
+
+/// <summary>
+/// A paying client, all time: what they paid, what their calls spent of it, what those calls cost us, the payment
+/// fee on the spent part, what we earned on it, and what we still owe them in calls (their balance now).
+/// </summary>
+public sealed record CustomerMoney(
+    string ClientId,
+    string Label,
+    DateTimeOffset FirstPaid,
+    IReadOnlyList<CustomerPayment> Payments,
+    decimal Received,
+    decimal Fees,
+    /// <summary>Card payments whose Stripe fee is not known yet.</summary>
+    int FeesPending,
+    /// <summary>Crypto payments: no fee is recorded for them.</summary>
+    int FeesNoData,
+    int PaidCalls,
+    decimal Used,
+    decimal UsedCost,
+    /// <summary>Paid calls whose cost is partly an estimate (Twilio's rate before its price, Gemini without tokens).</summary>
+    int EstimatedCalls,
+    decimal FeeOnUsed,
+    decimal Earned,
+    /// <summary>Paid credits not spent yet: Received minus Used.</summary>
+    decimal PaidLeft,
+    /// <summary>The client's balance now (paid and bonus credits): what we still owe them in calls. Null: no balance row.</summary>
+    decimal? Balance,
+    /// <summary>The cost of this client's calls that their real money did not cover.</summary>
+    decimal PromoCost);
+
+/// <summary>
+/// What the business made over the period, in parts that do not mix:
+/// customer money (received, fees, spent on calls, the cost of those calls, earned, still owed),
+/// promotion (calls nobody paid for), fixed costs (phone numbers, from Twilio's bill), the admin's own calls
+/// and AI outside calls. Profit = Earned − PromoCost − PhoneNumbers − AdminCost − OtherAi.
+/// </summary>
+public sealed record ProfitSummary(
+    decimal Received,
+    int Payments,
+    decimal Fees,
+    int FeesPending,
+    int FeesNoData,
+    decimal Used,
+    int PaidCalls,
+    decimal UsedCost,
+    decimal FeeOnUsed,
+    decimal Earned,
+    /// <summary>Balances of paying clients now (all time, not the period).</summary>
+    decimal StillOwed,
+    /// <summary>Of StillOwed, paid credits not spent yet.</summary>
+    decimal StillOwedPaid,
+    decimal PromoCost,
+    int PromoCalls,
+    /// <summary>Phone numbers rental by Twilio's bill ("phonenumbers"); null while the bill is not loaded.</summary>
+    decimal? PhoneNumbers,
+    decimal AdminCost,
+    int AdminCalls,
+    decimal OtherAi,
+    decimal Profit);
 
 public sealed record EconomicsDay(
     DateOnly Day,
@@ -83,7 +171,11 @@ public sealed record EconomicsReport(
     /// <summary>The admin's own top-ups (tests): left out of revenue.</summary>
     decimal AdminPaid,
     /// <summary>Gemini calls with no token record, priced by Google's per-minute rate (an upper estimate).</summary>
-    int CallsWithGeminiEstimate);
+    int CallsWithGeminiEstimate,
+    /// <summary>Profit over the period, its parts kept apart (see ProfitSummary).</summary>
+    ProfitSummary Profit,
+    /// <summary>Every paying client, all time, the most recent top-up first.</summary>
+    IReadOnlyList<CustomerMoney> Customers);
 
 public sealed record AdminCalls(int Calls, decimal Charged, decimal Cost, decimal TwilioVoice, decimal TwilioRelay, decimal Gemini, decimal TextAi);
 
@@ -124,7 +216,7 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
 
     private async Task<IReadOnlyList<CallMoney>> LoadAsync(string where, Action<Microsoft.Data.Sqlite.SqliteCommand> bind, CancellationToken cancellationToken)
     {
-        var rows = new List<(string Id, string? User, string Phone, bool Answered, long Seconds, bool Trial, string? Engine, DateOnly Day, string? BillingJson, int? FreeSeconds, long? Duration)>();
+        var rows = new List<(string Id, string? User, string Phone, bool Answered, long Seconds, bool Trial, string? Engine, DateTimeOffset CompletedAt, string? BillingJson, int? FreeSeconds, long? Duration)>();
         await using (var connection = database.OpenConnection())
         await using (var command = connection.CreateCommand())
         {
@@ -144,7 +236,7 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
                     reader.GetInt64(4),
                     !reader.IsDBNull(5),
                     reader.IsDBNull(6) ? null : reader.GetString(6),
-                    DateOnly.FromDateTime(DateTimeOffset.Parse(reader.GetString(7), CultureInfo.InvariantCulture).UtcDateTime),
+                    DateTimeOffset.Parse(reader.GetString(7), CultureInfo.InvariantCulture),
                     reader.IsDBNull(8) ? null : reader.GetString(8),
                     reader.IsDBNull(9) ? null : reader.GetInt32(9),
                     reader.IsDBNull(10) ? null : reader.GetInt64(10)));
@@ -177,10 +269,15 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
             var gemini = geminiEstimated
                 ? minutes * (prices.GeminiAudioInputPerMinute + prices.GeminiAudioOutputPerMinute)
                 : Sum(CostComponents.Gemini);
+            // The free first call: the share of its time that was free, so that part of its cost is promotion.
+            var total = row.Duration ?? row.Seconds;
+            var freeShare = row.FreeSeconds is > 0 && row.Answered
+                ? total <= 0 ? 1m : Math.Min(1m, (decimal)row.FreeSeconds.Value / total)
+                : 0m;
             result.Add(new CallMoney(
                 row.Id,
                 row.User,
-                row.Day,
+                DateOnly.FromDateTime(row.CompletedAt.UtcDateTime),
                 row.Trial,
                 // An account's free first call is charged only for what ran past its free seconds.
                 row.FreeSeconds is > 0
@@ -191,10 +288,199 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
                 relay,
                 Math.Round(gemini, 4),
                 Math.Round(Sum(CostComponents.TextAi), 4),
-                geminiEstimated));
+                geminiEstimated,
+                row.CompletedAt,
+                freeShare));
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Splits one client's calls between their real money and everything else. From the first top-up on, a call's
+    /// charge is taken from paid credits first, oldest top-up first, as far as the top-ups made before the call
+    /// ended reach; what is left of the charge was paid with bonus or promo credits. The paid part carries its share
+    /// of the call's cost (less the free first-call time) and of the payment fee; the rest of the cost is promotion.
+    /// </summary>
+    public static (IReadOnlyList<CustomerPayment> Payments, IReadOnlyList<CallShare> Calls) Allocate(
+        IReadOnlyList<CustomerPayment> payments, IEnumerable<CallMoney> calls)
+    {
+        var ordered = payments.OrderBy(payment => payment.At).ToList();
+        var used = new decimal[ordered.Count];
+        var shares = new List<CallShare>();
+        var arrived = 0;
+        var oldest = 0;
+        foreach (var call in calls.OrderBy(call => call.CompletedAt))
+        {
+            while (arrived < ordered.Count && ordered[arrived].At <= call.CompletedAt)
+            {
+                arrived++;
+            }
+
+            var want = call.Charged;
+            var take = 0m;
+            var fee = 0m;
+            while (want > 0 && oldest < arrived)
+            {
+                var payment = ordered[oldest];
+                var left = payment.Credits - used[oldest];
+                if (left <= 0)
+                {
+                    oldest++;
+                    continue;
+                }
+
+                var part = Math.Min(left, want);
+                used[oldest] += part;
+                take += part;
+                want -= part;
+                if (payment.Fee is { } paymentFee && payment.Credits > 0)
+                {
+                    fee += paymentFee * part / payment.Credits;
+                }
+            }
+
+            var cost = Math.Round(call.Cost, 4);
+            var paidCost = call.Charged > 0 ? Math.Round(cost * (1m - call.FreeShare) * take / call.Charged, 4) : 0m;
+            shares.Add(new CallShare(
+                call.CallId,
+                call.Day,
+                take,
+                paidCost,
+                Math.Round(fee, 4),
+                cost - paidCost,
+                !call.TwilioVoiceActual || call.GeminiEstimated));
+        }
+
+        return (ordered.Select((payment, index) => payment with { Used = used[index] }).ToList(), shares);
+    }
+
+    /// <summary>Every client who paid real money (the admin left out), all time, with their calls split by Allocate.</summary>
+    private async Task<(IReadOnlyList<CustomerMoney> Customers, IReadOnlyDictionary<string, CallShare> Shares)> CustomersAsync(
+        IReadOnlySet<string> adminClients, CancellationToken cancellationToken)
+    {
+        var byClient = new Dictionary<string, List<CustomerPayment>>(StringComparer.OrdinalIgnoreCase);
+        await using (var connection = database.OpenConnection())
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                SELECT 'card', id, client_id, COALESCE(confirmed_at, created_at), currency, amount_minor, credits_amount, fee_usd FROM stripe_payments
+                WHERE status = 'Confirmed'
+                UNION ALL
+                SELECT 'crypto', id, client_id, COALESCE(confirmed_at, received_at, created_at), asset_currency, ton_amount, credits_amount, NULL FROM ton_payments
+                WHERE COALESCE(status, 'Confirmed') = 'Confirmed'
+                """;
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                var client = reader.GetString(2);
+                if (adminClients.Contains(client))
+                {
+                    continue;
+                }
+
+                var card = reader.GetString(0) == "card";
+                var amount = Money(reader.GetValue(5));
+                var payment = new CustomerPayment(
+                    reader.GetString(1),
+                    reader.GetString(0),
+                    DateTimeOffset.Parse(reader.GetString(3), CultureInfo.InvariantCulture),
+                    reader.IsDBNull(4) ? (card ? "" : "TON") : reader.GetString(4).ToUpperInvariant(),
+                    card ? amount / 100m : amount,
+                    Money(reader.GetValue(6)) ?? 0m,
+                    reader.IsDBNull(7) ? null : Money(reader.GetValue(7)));
+                if (!byClient.TryGetValue(client, out var list))
+                {
+                    byClient[client] = list = [];
+                }
+
+                list.Add(payment);
+            }
+        }
+
+        // Balances are kept per client ("user-{id:N}"); calls per user id.
+        var users = new Dictionary<string, (string UserId, string Label)>(StringComparer.OrdinalIgnoreCase);
+        var balances = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        var clients = byClient.Keys.ToList();
+        if (clients.Count > 0)
+        {
+            await using var connection = database.OpenConnection();
+            var ids = clients
+                .Select(client => client.StartsWith("user-", StringComparison.Ordinal) && Guid.TryParseExact(client[5..], "N", out var guid) ? guid.ToString() : null)
+                .Where(id => id is not null)
+                .ToList();
+            if (ids.Count > 0)
+            {
+                await using var command = connection.CreateCommand();
+                command.CommandText = $"SELECT id, username, display_name FROM users WHERE lower(id) IN ({string.Join(",", ids.Select((_, index) => $"$u{index}"))})";
+                for (var index = 0; index < ids.Count; index++)
+                {
+                    command.Parameters.AddWithValue($"$u{index}", ids[index]);
+                }
+
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    var id = reader.GetString(0);
+                    var name = reader.GetString(1);
+                    var display = reader.IsDBNull(2) ? null : reader.GetString(2);
+                    users[$"user-{Guid.Parse(id):N}"] = (id, string.IsNullOrWhiteSpace(display) || display == name ? name : $"{display} ({name})");
+                }
+            }
+
+            await using (var command = connection.CreateCommand())
+            {
+                command.CommandText = $"SELECT client_id, balance FROM client_balances WHERE client_id IN ({string.Join(",", clients.Select((_, index) => $"$c{index}"))})";
+                for (var index = 0; index < clients.Count; index++)
+                {
+                    command.Parameters.AddWithValue($"$c{index}", clients[index]);
+                }
+
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    balances[reader.GetString(0)] = Money(reader.GetValue(1)) ?? 0m;
+                }
+            }
+        }
+
+        var calls = (await ForUsersAsync(users.Values.Select(user => user.UserId).ToList(), cancellationToken))
+            .ToLookup(call => call.UserId ?? "", StringComparer.OrdinalIgnoreCase);
+        var customers = new List<CustomerMoney>();
+        var shares = new Dictionary<string, CallShare>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (client, list) in byClient)
+        {
+            var user = users.TryGetValue(client, out var found) ? found : ((string UserId, string Label)?)null;
+            var (payments, split) = Allocate(list, user is null ? [] : calls[user.Value.UserId]);
+            var paid = split.Where(share => share.Used > 0).ToList();
+            foreach (var share in split)
+            {
+                shares[share.CallId] = share;
+            }
+
+            var received = payments.Sum(payment => payment.Credits);
+            var used = paid.Sum(share => share.Used);
+            customers.Add(new CustomerMoney(
+                client,
+                user?.Label ?? client,
+                payments[0].At,
+                payments,
+                received,
+                payments.Sum(payment => payment.Fee ?? 0m),
+                payments.Count(payment => payment.Method == "card" && payment.Fee is null),
+                payments.Count(payment => payment.Method != "card"),
+                paid.Count,
+                used,
+                paid.Sum(share => share.Cost),
+                paid.Count(share => share.Estimated),
+                paid.Sum(share => share.Fee),
+                paid.Sum(share => share.Earned),
+                received - used,
+                balances.TryGetValue(client, out var balance) ? balance : null,
+                split.Sum(share => share.Promo)));
+        }
+
+        return (customers.OrderByDescending(customer => customer.Payments[^1].At).ToList(), shares);
     }
 
     private static decimal VoiceRate(string? billingJson)
@@ -364,6 +650,41 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
         }
 
         var callCost = calls.Sum(call => call.Cost);
+
+        // Profit over the period, its parts kept apart. Clients' money: top-ups made in the period, and the calls of
+        // the period split by Allocate. Promotion: the cost of the period's calls that real money did not cover.
+        var (customers, shares) = await CustomersAsync(adminClients, cancellationToken);
+        var periodPayments = customers.SelectMany(customer => customer.Payments)
+            .Where(payment => DateOnly.FromDateTime(payment.At.UtcDateTime) is var day && day >= from && day <= to)
+            .ToList();
+        var periodShares = calls.Select(call => shares.GetValueOrDefault(call.CallId)).OfType<CallShare>().Where(share => share.Used > 0).ToList();
+        var promoParts = calls.Select(call => shares.TryGetValue(call.CallId, out var share) ? share.Promo : Math.Round(call.Cost, 4)).ToList();
+        var earned = periodShares.Sum(share => share.Earned);
+        var promo = promoParts.Sum();
+        var numbers = Billed(category => category == "phonenumbers");
+        var adminCost = admin.Sum(call => call.Cost);
+        var otherAiTotal = Math.Round(otherAi.Values.Sum(), 4);
+        var profit = new ProfitSummary(
+            periodPayments.Sum(payment => payment.Credits),
+            periodPayments.Count,
+            periodPayments.Sum(payment => payment.Fee ?? 0m),
+            periodPayments.Count(payment => payment.Method == "card" && payment.Fee is null),
+            periodPayments.Count(payment => payment.Method != "card"),
+            periodShares.Sum(share => share.Used),
+            periodShares.Count,
+            periodShares.Sum(share => share.Cost),
+            periodShares.Sum(share => share.Fee),
+            earned,
+            customers.Sum(customer => customer.Balance ?? 0m),
+            customers.Sum(customer => Math.Max(0m, Math.Min(customer.Balance ?? 0m, customer.PaidLeft))),
+            promo,
+            promoParts.Count(part => part > 0),
+            numbers,
+            adminCost,
+            admin.Count,
+            otherAiTotal,
+            earned - promo - (numbers ?? 0m) - adminCost - otherAiTotal);
+
         return new EconomicsReport(
             from,
             to,
@@ -408,7 +729,9 @@ public sealed class CallEconomics(SqliteDatabase database, CallCostLedger ledger
             Math.Round(chargedPaid - costPaid, 4),
             Math.Round(promoCost, 4),
             adminPaid,
-            calls.Count(call => call.GeminiEstimated));
+            calls.Count(call => call.GeminiEstimated),
+            profit,
+            customers);
     }
 
     private static decimal? Money(object? value) =>

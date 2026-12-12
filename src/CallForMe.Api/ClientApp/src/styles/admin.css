@@ -918,3 +918,14 @@
 .economics-subtitle { margin: 16px 0 6px; font-size: 12px; }
 .economics-scroll { max-height: 320px; overflow: auto; }
 .economics-footnote { margin-top: 8px !important; }
+.economics-table td:nth-child(2) { white-space: nowrap; }
+.economics-ledger .economics-group td { padding-top: 12px; color: var(--muted); font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+.economics-table .economics-total td { font-weight: 700; }
+.economics-ledger .economics-total td:nth-child(3) { font-weight: 400; }
+.economics-ledger .economics-info td:nth-child(2) { color: var(--muted); }
+.economics-table .good td:nth-child(2), .economics-table td.good { color: #0f7b3f; }
+.economics-table .bad td:nth-child(2), .economics-table td.bad { color: #c0392b; }
+.economics-customers td { vertical-align: top; white-space: nowrap; }
+.economics-customers td small { display: block; color: var(--muted); font-size: 10px; }
+.economics-customers td small + strong { display: block; margin-top: 2px; }
+.economics-customers td:nth-child(2) small { color: inherit; font-size: 11px; }
