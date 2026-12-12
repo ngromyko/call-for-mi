@@ -8,13 +8,13 @@
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://callforme.xyz/docs/mcp/">
 <link rel="icon" href="/favicon.ico?v=3" sizes="any">
-<style>body{margin:0;background:#f4f2f9;color:#1c1828;font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}main{max-width:760px;margin:0 auto;padding:32px 20px 64px}a{color:#2c6fc4}h1{font-size:28px;margin:8px 0 4px}h2{font-size:19px;margin:28px 0 6px}.muted{color:#5d586d;font-size:14px}nav a{font-weight:700;text-decoration:none;color:#7650c4}ul,ol{padding-left:22px}code{background:#e9e5f3;padding:1px 5px;border-radius:4px;font-size:14px}table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid #e0dbec;padding:6px 8px;text-align:left;vertical-align:top}</style>
+<style>body{margin:0;background:#f4f2f9;color:#1c1828;font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}main{max-width:760px;margin:0 auto;padding:32px 20px 64px}a{color:#2c6fc4}h1{font-size:28px;margin:8px 0 4px}h2{font-size:19px;margin:28px 0 6px}.muted{color:#5d586d;font-size:14px}nav a{font-weight:700;text-decoration:none;color:#7650c4}ul,ol{padding-left:22px}h3{font-size:16px;margin:20px 0 4px}code{background:#e9e5f3;padding:1px 5px;border-radius:4px;font-size:14px}pre{background:#e9e5f3;padding:10px 12px;border-radius:8px;overflow-x:auto;margin:6px 0}pre code{padding:0;background:none}table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid #e0dbec;padding:6px 8px;text-align:left;vertical-align:top}</style>
 </head>
 <body>
 <main>
 <nav><a href="/">← CallForMe</a></nav>
 <h1>CallForMe for AI assistants (MCP)</h1>
-<p class="muted">Last updated: 10 December 2026</p>
+<p class="muted">Last updated: 12 December 2026</p>
 
 <p>CallForMe makes real phone calls for you. An AI voice assistant does the talking, and it always tells the person it calls that it is an AI calling for you and that it will pass the conversation on to you. Connect it to Claude, ChatGPT or another assistant that supports remote
 MCP servers, tell the assistant who to call and what to achieve, and CallForMe's voice assistant phones the number,
@@ -24,16 +24,63 @@ speaks the other person's language (30+ languages), and reports back with a tran
 <p><code>https://callforme.xyz/mcp</code> — remote MCP over Streamable HTTP. Sign-in is OAuth 2.1 (PKCE); you sign in
 to your CallForMe account and allow access. Nothing else to configure.</p>
 
-<h2>Connect</h2>
-<ul>
-<li><b>Claude</b> (web, desktop, mobile): Settings → Connectors → Add custom connector → name <i>CallForMe</i>, URL
-<code>https://callforme.xyz/mcp</code> → Connect → sign in on callforme.xyz → Allow.</li>
-<li><b>Claude Code</b>: <code>claude mcp add --transport http callforme https://callforme.xyz/mcp</code>, then run
-<code>/mcp</code> to sign in.</li>
-<li><b>ChatGPT</b>: Settings → Apps → Advanced → turn on developer mode → Create → URL
-<code>https://callforme.xyz/mcp</code>, authentication OAuth.</li>
-<li><b>Other clients</b> (Cursor, VS Code and others): add a remote MCP server with the URL above; the client opens the sign-in page.</li>
-</ul>
+<h2 id="connect">Connect your assistant</h2>
+<p>Every assistant uses the same address. The first time, it opens the CallForMe sign-in page: sign in and press Allow.</p>
+
+<h3 id="claude">Claude (web, desktop, mobile)</h3>
+<p>Settings → Connectors → Add custom connector → name <i>CallForMe</i>, URL <code>https://callforme.xyz/mcp</code> →
+Connect → sign in on callforme.xyz → Allow.</p>
+
+<h3 id="claude-code">Claude Code</h3>
+<pre><code>claude mcp add --transport http callforme https://callforme.xyz/mcp</code></pre>
+<p>Then run <code>/mcp</code> inside Claude Code and sign in.</p>
+
+<h3 id="chatgpt">ChatGPT</h3>
+<p>Settings → Apps → Advanced → turn on developer mode → Create → URL <code>https://callforme.xyz/mcp</code>,
+authentication OAuth.</p>
+
+<h3 id="cursor">Cursor</h3>
+<p>Add this to <code>~/.cursor/mcp.json</code> (or <code>.cursor/mcp.json</code> in a project), then sign in from
+Settings → MCP:</p>
+<pre><code>{
+  "mcpServers": {
+    "callforme": { "url": "https://callforme.xyz/mcp" }
+  }
+}</code></pre>
+
+<h3 id="vscode">VS Code (GitHub Copilot)</h3>
+<p>Add this to <code>.vscode/mcp.json</code>, or run “MCP: Add Server” and choose HTTP:</p>
+<pre><code>{
+  "servers": {
+    "callforme": { "type": "http", "url": "https://callforme.xyz/mcp" }
+  }
+}</code></pre>
+
+<h3 id="codex">Codex</h3>
+<pre><code>codex mcp add callforme --url https://callforme.xyz/mcp
+codex mcp login callforme</code></pre>
+
+<h3 id="gemini-cli">Gemini CLI</h3>
+<pre><code>gemini mcp add --transport http callforme https://callforme.xyz/mcp</code></pre>
+<p>Then run <code>/mcp auth callforme</code> inside Gemini CLI and sign in.</p>
+
+<h3 id="windsurf">Windsurf</h3>
+<p>Add this to <code>~/.codeium/windsurf/mcp_config.json</code>:</p>
+<pre><code>{
+  "mcpServers": {
+    "callforme": { "serverUrl": "https://callforme.xyz/mcp" }
+  }
+}</code></pre>
+
+<h3 id="other">Other clients</h3>
+<p>Any client that supports remote MCP servers over Streamable HTTP with OAuth works: add a server with the URL
+<code>https://callforme.xyz/mcp</code>; the client opens the sign-in page.</p>
+
+<h3>First request to try</h3>
+<pre><code>Call +48 22 123 45 67 and ask whether they are open on Saturday. Tell me the answer.</code></pre>
+<p>Replace the number with a real one. A new account that signs in with Google, Facebook or Telegram gets its first
+call free, up to 3 minutes.</p>
+
 <p>You can see and disconnect connected assistants at any time on the site: Account → Connect an AI assistant.</p>
 
 <h2>What you can ask</h2>
