@@ -95,8 +95,15 @@ a{color:inherit}
 .pitch h1{font-size:clamp(35px,10.6vw,48px);line-height:1.02;font-weight:800;letter-spacing:-.04em;text-wrap:balance}
 .pitch .sub{margin-top:12px;font-size:16.5px;line-height:1.4;font-weight:600;max-width:34ch;text-wrap:pretty}
 
+/* A real screenshot of a finished call in the app, cut off with a fade so the form still starts near the top. */
+.shot{margin:16px auto 0;width:min(300px,80vw);max-height:252px;overflow:hidden;border-radius:26px;border:5px solid #ffffff;background:#f4f2fb;
+  box-shadow:0 18px 40px #1a0a5c55;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+.shot img{display:block;width:100%;height:auto}
+
 /* The robot looks over the corner of the form; where there is room (a wide screen), it says hello in Polish. */
 .cardwrap{position:relative;margin-top:74px}
+/* On a phone the screenshot above takes the robot's place, so the form and its button stay on the first screen. */
+@media (max-width:899px){.cardwrap{margin-top:30px}.cardwrap .bot{display:none}}
 .bot{position:absolute;right:-8px;top:-70px;width:100px;height:100px;pointer-events:none}
 .bot img{position:relative;width:100%;height:100%}
 .bot i{position:absolute;inset:4%;border:2px solid #ffffff66;border-radius:50%;opacity:0}
@@ -304,6 +311,7 @@ a{color:inherit}
   .hero{grid-template-columns:minmax(0,1.1fr) minmax(0,470px);column-gap:64px;align-items:center;padding-top:56px;padding-bottom:80px}
   .pitch h1{font-size:clamp(60px,6.6vw,88px);line-height:.98}
   .pitch .sub{margin-top:24px;max-width:28ch;font-size:23px;line-height:1.35}
+  .shot{margin:32px 0 0;width:320px;max-height:420px;transform:rotate(-2deg)}
   .cardwrap{grid-column:2;grid-row:1 / span 2;margin-top:110px}
   .bot{right:-18px;top:-128px;width:180px;height:180px}
   .cardwrap .hello{display:block}
@@ -373,6 +381,9 @@ a{color:inherit}
     <div class="pitch">
       <h1 id="h1" data-i="h1">Позвоним за&nbsp;вас</h1>
       <p class="sub" data-i="sub">Пишете, что нужно. ИИ звонит и говорит на языке собеседника. Вы читаете перевод и получаете итог.</p>
+      <!-- The real app screen: the sample call as the app shows it on a phone (a screenshot, per language). -->
+      <figure class="shot"><img src="/landing-shots/call-ru.webp?v=1" data-shot width="390" height="555" decoding="async" fetchpriority="high"
+        alt="Экран звонка в приложении: итог «Запись на пятницу после обеда подтверждена» и фраза клиники по-польски с переводом"></figure>
     </div>
 
     <!-- On submit the task goes into localStorage "cfm-call-draft" (the shape src/utils/redial.js reads) and the app
@@ -912,6 +923,16 @@ a{color:inherit}
     lang = TEXT[next] ? next : "ru";
     var t = dict();
     document.documentElement.lang = lang;
+    var shot = $("[data-shot]");
+    if (shot) {
+      var shotLang = lang === "uk" || lang === "en" ? lang : "ru";
+      shot.src = "/landing-shots/call-" + shotLang + ".webp?v=1";
+      shot.alt = {
+        ru: "Экран звонка в приложении: итог «Запись на пятницу после обеда подтверждена» и фраза клиники по-польски с переводом",
+        uk: "Екран дзвінка в застосунку: підсумок «Запис на пʼятницю після обіду підтверджено» і фраза клініки польською з перекладом",
+        en: "The call screen in the app: the result “Friday afternoon appointment confirmed” and the clinic's line in Polish with a translation"
+      }[shotLang];
+    }
     document.title = t.title;
     $$("[data-i]").forEach(function (n) { if (t[n.dataset.i] != null) n.innerHTML = t[n.dataset.i]; });
     $$("[data-ph]").forEach(function (n) { n.setAttribute("placeholder", t[n.dataset.ph]); });
