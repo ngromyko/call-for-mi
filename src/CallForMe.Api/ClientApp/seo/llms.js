@@ -3,6 +3,7 @@
 import { callLanguagesText, home, homeModes, homeSteps, homePaths, pagePath, ui, useCaseSlugs, useCases } from "./content.js";
 import { countryPage, countrySlugs } from "./countries.js";
 import { articles, articleSlugs } from "./articles.js";
+import { usUi, usUseCaseSlugs, usUseCases } from "./us.js";
 
 const lang = "en";
 
@@ -11,6 +12,7 @@ const lang = "en";
 const facts = [
   "What it does: places a real phone call to a regular phone number, talks to the person or business in their language, shows you a live transcript with translation, lets you reply in your own words, and saves a summary.",
   "Who it is for: people living in Poland and other European countries who do not speak the local language well enough to handle things by phone (doctor, government office, bank, landlord, courier, school).",
+  "In the United States and Canada: it calls +1 numbers in English (or another call language), gets through phone menus and waits on hold, for calls a person would rather not make: cancelling a subscription, an insurance claim, a pharmacy, an appointment, a bill.",
   `Call languages: ${callLanguagesText.en}.`,
   "Ways to use it: the web app at https://callforme.xyz/, a Telegram bot, and a remote MCP connector for Claude, ChatGPT and other AI assistants at https://callforme.xyz/mcp (sign-in with OAuth).",
   "Free to try: a new account that signs in with Google, Facebook or Telegram gets its first call free, up to 3 minutes, to a real number.",
@@ -47,6 +49,10 @@ export function renderLlmsTxt(siteUrl) {
     "## Who you can call",
     "",
     ...useCaseSlugs.map(slug => link(siteUrl, pagePath(lang, slug), useCases[slug][lang].linkText, useCases[slug][lang].short)),
+    "",
+    `## ${usUi.sectionTitle}`,
+    "",
+    ...usUseCaseSlugs.map(slug => link(siteUrl, pagePath(lang, slug), usUseCases[slug].linkText, usUseCases[slug].short)),
     "",
     "## Calls by country",
     "",
@@ -121,6 +127,28 @@ export function renderLlmsFull(siteUrl) {
         `> ${p.example}`,
         `## ${t.limitsTitle}`,
         bullets(p.limits),
+        `## ${t.faqTitle}`,
+        faq(p.faq)
+      ]);
+    }),
+    ...usUseCaseSlugs.map(slug => {
+      const p = usUseCases[slug];
+      return page(siteUrl, pagePath(lang, slug), p.h1, [
+        p.lead,
+        `## ${t.tasksTitle}`,
+        bullets(p.tasks),
+        `## ${usUi.typeTitle}`,
+        `> ${p.example}`,
+        `## ${usUi.onCallTitle}`,
+        usUi.onCallNote,
+        p.onCall.map(([speaker, line]) => `- ${speaker}: ${line}`).join("\n"),
+        `## ${usUi.resultTitle}`,
+        p.result,
+        `> ${p.summary}`,
+        `## ${t.limitsTitle}`,
+        bullets(p.limits),
+        `## ${usUi.priceTitle}`,
+        usUi.price,
         `## ${t.faqTitle}`,
         faq(p.faq)
       ]);
