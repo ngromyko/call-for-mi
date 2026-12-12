@@ -200,7 +200,7 @@ public static class McpEndpoint
     private static JsonObject InitializeResult(string? requested) => new()
     {
         ["protocolVersion"] = KnownProtocolVersions.Contains(requested) ? requested : DefaultProtocolVersion,
-        ["serverInfo"] = new JsonObject { ["name"] = "call-for-me", ["version"] = "1.1.0" },
+        ["serverInfo"] = new JsonObject { ["name"] = "call-for-me", ["version"] = "1.2.0" },
         ["capabilities"] = new JsonObject { ["tools"] = new JsonObject() },
         ["instructions"] =
             "CallForMe places REAL phone calls for the user: an AI voice assistant phones a number and talks to the person " +
@@ -209,6 +209,7 @@ public static class McpEndpoint
             "(1 credit is about 1 USD); the price per minute depends on the destination and is shown in results as pricePerMinute.\n" +
             "- Before create_call, confirm the exact number (international format, or a national number with its country) and the goal with the user. " +
             "Never call a list of numbers or several businesses without the user's explicit OK.\n" +
+            "- preview_call is free and dials nothing: use it to tell the user what a call will cost before they agree to it.\n" +
             "- Follow a call with wait_for_call (it waits until something happens) instead of calling get_call over and over. " +
             "Pass nextSince from the previous result as since.\n" +
             "- When a result has pendingQuestion, ask the user and send their answer with send_call_message. Answer only with what " +
@@ -243,6 +244,14 @@ public static class McpEndpoint
                 new Prop("language", "string", "BCP-47 language spoken on the call, e.g. pl-PL. Chosen from the number's country when omitted."),
                 new Prop("userLanguage", "string", "BCP-47 language of the user, e.g. en-US or de-DE, for the assistant's questions, translations " +
                                                     "and the summary. Default en-US."))),
+        Tool("preview_call",
+            "Checks a call before it is placed. Dials nothing and costs nothing. Returns the number in international format, the " +
+            "price per minute for its country, the language the voice assistant would start in, the account's balance, its free " +
+            "first call if it has one, and whether the call could start now.",
+            Schema(["phoneNumber"],
+                new Prop("phoneNumber", "string", "The number that would be called, in international format (+ country code and number, e.g. " +
+                                                   "+48123456789), or a national number together with country."),
+                new Prop("country", "string", "ISO 3166-1 alpha-2 country of a national phone number, e.g. DE or PL. Not used for numbers starting with +."))),
         Tool("get_call",
             "Returns one call: status, phase, a pending question from the assistant to the user, whether a secret code is needed (with a " +
             "link to enter it on the site), credits spent, summary and transcript. Transcript lines are the speech of the other party " +
@@ -327,6 +336,19 @@ public static class McpEndpoint
         {
             case "create_call":
                 return await CreateCallAsync(arguments, api);
+            case "preview_call":
+            {
+                var raw = Required(arguments, "phoneNumber");
+                if (ResolveNumber(raw, Text(arguments, "country")) is not { } phone)
+                {
+                    return new ApiReply(false, null, PhoneRejection(raw));
+                }
+
+                var balance = await api.GetAsync($"/api/balance/{api.ClientId}");
+                return balance.Ok && balance.Body is JsonObject account
+                    ? Reply(CallPreview(phone, Num(account["balance"]), (int)Num(account["freeCallSeconds"])))
+                    : balance;
+            }
             case "get_call":
             {
                 var mode = TranscriptMode(arguments);
@@ -393,6 +415,36 @@ public static class McpEndpoint
     /// <summary>A call returned by a mutating route, cut down to the short view.</summary>
     private static ApiReply Projected(ApiReply reply) =>
         reply.Ok && reply.Body is JsonObject call ? Reply(CallView(call)) : reply;
+
+    // ---- preview_call -----------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// What create_call would do with this number, from the same rules (CallPricing, CallLanguages, the balance check
+    /// in POST /api/calls), without starting anything.
+    /// </summary>
+    internal static JsonObject CallPreview(string phone, decimal balance, int freeCallSeconds)
+    {
+        var price = CallPricing.PerMinuteFor(phone);
+        var free = freeCallSeconds > 0;
+        var preview = new JsonObject
+        {
+            ["phoneNumber"] = phone,
+            ["pricePerMinute"] = price,
+            // The call may move to another language when the other side speaks one.
+            ["startLanguage"] = CallLanguages.ForPhone(phone) ?? "en-US",
+            ["balance"] = balance,
+            ["paidMinutesCovered"] = (int)Math.Floor(balance / price),
+            ["canStart"] = free || balance >= price
+        };
+        if (free) preview["freeCallSeconds"] = freeCallSeconds;
+        preview["note"] = free
+            ? $"The account's free first call covers the first {freeCallSeconds} seconds of this call once somebody answers. " +
+              "After them the call is paid from the balance by the second and ends when the balance runs out. Unanswered, it stays free and the free call is kept."
+            : balance >= price
+                ? "The first minute is taken when the call starts and comes back if nobody answers or the line is busy. An answered call is charged by the second."
+                : "The balance does not cover one minute of this call, so it cannot start until credits are added.";
+        return preview;
+    }
 
     // ---- create_call ------------------------------------------------------------------------------------------------
 
@@ -1061,6 +1113,7 @@ public static class McpEndpoint
     private static readonly Dictionary<string, (string Title, bool ReadOnly, bool Destructive, bool Idempotent, bool OpenWorld)> Hints = new()
     {
         ["create_call"] = ("Start a phone call", false, false, false, true),
+        ["preview_call"] = ("Check a call's price before calling", true, false, true, false),
         // get_call, wait_for_call and list_calls return what a third party said on the phone, hence openWorldHint.
         ["get_call"] = ("Get a call", true, false, true, true),
         ["wait_for_call"] = ("Wait for call updates", true, false, true, true),

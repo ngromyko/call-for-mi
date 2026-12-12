@@ -233,6 +233,37 @@ public class McpNumberCountryTests
         Assert.Null(CallForMe.Api.Services.McpEndpoint.ResolveNumber(number, country));
 
     [Fact]
+    public void Preview_prices_a_call_without_starting_it()
+    {
+        var poland = McpEndpoint.CallPreview("+48123456789", balance: 1.00m, freeCallSeconds: 0);
+        Assert.Equal(0.35m, poland["pricePerMinute"]!.GetValue<decimal>());
+        Assert.Equal("pl-PL", poland["startLanguage"]!.GetValue<string>());
+        Assert.Equal(2, poland["paidMinutesCovered"]!.GetValue<int>());
+        Assert.True(poland["canStart"]!.GetValue<bool>());
+        Assert.Null(poland["freeCallSeconds"]);
+        Assert.Contains("comes back if nobody answers", poland["note"]!.GetValue<string>());
+
+        // Calls to Ukraine cost more; a country with no language of its own in the table starts in English.
+        var ukraine = McpEndpoint.CallPreview("+380441234567", balance: 0.50m, freeCallSeconds: 0);
+        Assert.Equal(CallPricing.PerMinuteFor("+380441234567"), ukraine["pricePerMinute"]!.GetValue<decimal>());
+        Assert.True(ukraine["pricePerMinute"]!.GetValue<decimal>() > 0.50m);
+        Assert.False(ukraine["canStart"]!.GetValue<bool>());
+        Assert.Contains("cannot start", ukraine["note"]!.GetValue<string>());
+        Assert.Equal("en-US", McpEndpoint.CallPreview("+81312345678", 5m, 0)["startLanguage"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Preview_says_when_the_free_first_call_covers_it()
+    {
+        // The free first call needs no balance, to any destination.
+        var preview = McpEndpoint.CallPreview("+380441234567", balance: 0m, freeCallSeconds: 180);
+        Assert.True(preview["canStart"]!.GetValue<bool>());
+        Assert.Equal(180, preview["freeCallSeconds"]!.GetValue<int>());
+        Assert.Equal(0, preview["paidMinutesCovered"]!.GetValue<int>());
+        Assert.Contains("first 180 seconds", preview["note"]!.GetValue<string>());
+    }
+
+    [Fact]
     public void Call_view_links_to_the_call_and_the_code_field()
     {
         var call = new System.Text.Json.Nodes.JsonObject

@@ -185,7 +185,7 @@ The site itself is an MCP server at `/mcp` (JSON-RPC over HTTP POST). A user cre
 the app (Account → Connect an AI assistant) and gets a personal link `https://callforme.xyz/mcp/cfm_…` to
 paste as a custom connector; clients that send headers can use `https://callforme.xyz/mcp` with
 `Authorization: Bearer cfm_…`. The key is stored only as a hash, is shown once, and can be replaced or
-revoked in the app. Tools: `create_call`, `get_call`, `list_calls`, `send_call_message`, `set_autopilot`,
+revoked in the app. Tools: `create_call`, `preview_call` (price, language and balance check before a call; dials nothing), `get_call`, `list_calls`, `send_call_message`, `set_autopilot`,
 `end_call`, `get_balance`, `get_stats`, `top_up` (GRAM / USDT payment details and wallet links), `check_payment`,
 `redeem_promo_code`. The same key also works as a bearer token for the HTTP API.
 

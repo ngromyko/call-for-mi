@@ -158,6 +158,7 @@ public sealed class OAuthTests : IAsyncLifetime
         // Directory listings require a title and read-only/destructive hints on every tool.
         Assert.Contains("\"destructiveHint\":true", listed);
         Assert.Contains("wait_for_call", listed);
+        Assert.Contains("preview_call", listed);
         Assert.Contains("\"additionalProperties\":false", listed);
 
         // Bad arguments come back as a tool result with isError, not as a protocol error.
@@ -170,6 +171,12 @@ public sealed class OAuthTests : IAsyncLifetime
             """{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"create_call","arguments":{"phoneNumber":"123 45 67","prompt":"Hi"}}}""")).Content.ReadAsStringAsync())!;
         Assert.True(local["result"]!["isError"]!.GetValue<bool>());
         Assert.Contains("country code", local["result"]!["content"]![0]!["text"]!.GetValue<string>());
+
+        // A preview refuses the same numbers a call would.
+        var preview = JsonNode.Parse(await (await McpAsync(access,
+            """{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"preview_call","arguments":{"phoneNumber":"123 45 67"}}}""")).Content.ReadAsStringAsync())!;
+        Assert.True(preview["result"]!["isError"]!.GetValue<bool>());
+        Assert.Contains("country code", preview["result"]!["content"]![0]!["text"]!.GetValue<string>());
 
         // A method that is not a string is an invalid request, not a server error.
         var odd = await McpAsync(access, """{"jsonrpc":"2.0","id":5,"method":42}""");
